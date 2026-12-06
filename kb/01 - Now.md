@@ -13,7 +13,7 @@ updated: 2026-12-05
 - `@angleos/brand` package (D-004): built; next the sync bot, then angle-ai and filmkit move from their own copies
   to imports (Epic on the board).
 
-Tasks live on the board: [[projects/brand/Tasks]].
+Tasks live on the board: [[projects/design/Tasks]].
 
 ## Related
-- [[projects/brand/00 - Home]]
+- [[projects/design/00 - Home]]

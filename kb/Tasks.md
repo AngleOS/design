@@ -4,15 +4,15 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 ## In Progress
 
-- [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/brand/issues/1) `brand#1` · High
+- [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 
 ## Todo
 
-- [@angleos/ui: workspace, scaffold, Storybook and release pipeline](https://github.com/AngleOS/brand/issues/3) `brand#3` · High
+- [@angleos/ui: workspace, scaffold, Storybook and release pipeline](https://github.com/AngleOS/design/issues/3) `design#3` · High
 
 ## Backlog
 
-- [UI/UX library: @angleos/ui for every Angle app, site and docs](https://github.com/AngleOS/brand/issues/2) `brand#2` · High
-- [@angleos/ui primitives from angle-ai's components/ui](https://github.com/AngleOS/brand/issues/4) `brand#4` · High
-- [@angleos/ui marketing and docs blocks](https://github.com/AngleOS/brand/issues/5) `brand#5` · Medium
-- [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/brand/issues/6) `brand#6` · Medium
+- [UI/UX library: @angleos/ui for every Angle app, site and docs](https://github.com/AngleOS/design/issues/2) `design#2` · High
+- [@angleos/ui primitives from angle-ai's components/ui](https://github.com/AngleOS/design/issues/4) `design#4` · High
+- [@angleos/ui marketing and docs blocks](https://github.com/AngleOS/design/issues/5) `design#5` · Medium
+- [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium

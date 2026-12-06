@@ -1,6 +1,12 @@
-# Angle brand
+# Angle design
+
+Angle's design system: **`@angleos/brand`**, Angle's identity (below), and **`@angleos/ui`**, a themeable component
+library for Angle's apps and sites and for client apps under their own brands (in progress:
+[#2](https://github.com/AngleOS/design/issues/2)). Every project takes both from here, never from its own copies.
 
 ![Angle brand board](dist/angle-brand-board.png)
+
+## @angleos/brand
 
 Angle's marks, colour, type and line motif, and every asset rendered from them. Open the brand book,
 [`dist/index.html`](dist/index.html), from a checkout for the full guide and every file.

@@ -1,4 +1,7 @@
-# brand
+# design
+
+Angle's design system (D-006): `@angleos/brand` and the themeable `@angleos/ui` (coming: #2). `@angleos/ui` never
+names an Angle colour, font or mark: components read semantic tokens, and the Angle theme lives in `@angleos/brand`.
 
 Angle's brand: the marks, palette, type and line motif in `lib/brand.js`, and every asset rendered from them into
 `dist/` by `npm run build` (Node 22, resvg; no ImageMagick or design app). The brand book is `dist/index.html`.

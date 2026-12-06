@@ -12,4 +12,4 @@ updated: 2026-12-05
 - Pear is never text on white (contrast 1.3:1); light UI uses the `paper` colourway.
 
 ## Related
-- [[projects/brand/00 - Home]]
+- [[projects/design/00 - Home]]

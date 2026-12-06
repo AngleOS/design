@@ -11,4 +11,4 @@ updated: 2026-12-05
   book, Angle HQ photography from the owner's wallpaper.
 
 ## Related
-- [[projects/brand/00 - Home]]
+- [[projects/design/00 - Home]]
