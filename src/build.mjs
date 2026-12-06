@@ -96,6 +96,14 @@ out("app-icon/site.webmanifest", JSON.stringify({
   ]),
 }, null, 2) + "\n", "app-icon", "a starting manifest");
 
+// Finder folders: Get Info on a folder, click its icon, paste the .icns (or drag it on).
+for (const v of Object.keys(C.FOLDERS)) {
+  const svg = C.folder(v);
+  art(`folder/angle-folder-${v}`, svg, "folder", [512, 1024], `${v}: a folder's PNG`);
+  out(`folder/angle-folder-${v}.icns`, icns(Object.fromEntries([16, 32, 64, 128, 256, 512, 1024].map((s) => [s, png(svg, s)]))), "folder",
+    `${v}: Finder folder icon (Get Info → paste)`);
+}
+
 // Social.
 for (const g of ["night", "castleton", "pear"]) art(`social/og-${g}`, C.card(1200, 630, g), "social", [1200], "Open Graph / link preview, 1200×630");
 art("social/github-social-preview", C.card(1280, 640, "night"), "social", [1280], "GitHub repo social preview, 1280×640");

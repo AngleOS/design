@@ -79,3 +79,14 @@ test("jpegSize reads a JPEG's frame size", () => {
   const j = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x05, 0x00, 0x07, 0x03]);
   assert.deepEqual(jpegSize(j), { w: 7, h: 5 });
 });
+
+test("each Finder folder renders at every icns size with the mark on its front", async () => {
+  const { FOLDERS, folder } = await import("../src/compose.mjs");
+  assert.deepEqual(Object.keys(FOLDERS), ["blue", "castleton", "night"]);
+  for (const v of Object.keys(FOLDERS)) {
+    const svg = folder(v);
+    assert.ok(svg.includes(FOLDERS[v].mark), `${v}: the mark is drawn in its colour`);
+    for (const s of [16, 1024]) assert.deepEqual(pngSize(png(svg, s)), { w: s, h: s });
+  }
+  assert.ok(contrast(FOLDERS.castleton.mark, FOLDERS.castleton.front[0]) >= 3, "Pear reads on the Castleton front");
+});

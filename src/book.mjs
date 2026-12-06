@@ -13,6 +13,7 @@ const QUICK = [
   ["1Password vaults: Automation", "infra/angle-infra-512.png", "or the host's own: infra/angle-infra-<host>-512.png"],
   ["Account picture", "avatar/angle-avatar-night-1024.png", "GitHub, Slack, Mattermost, X: any square"],
   ["App icon", "app-icon/options/angle-app-night-1024.png", "iOS / PWA; macOS: angle.icns"],
+  ["Finder folder", "folder/angle-folder-blue-512.png", "Get Info on a folder, click its icon, paste folder/angle-folder-&lt;colour&gt;.icns"],
   ["Logo for slides and docs", "logo/png/angle-horizontal-night.png", "transparent; on light: -paper or -light"],
   ["Link preview", "social/og-night.png", "1200×630 Open Graph image"],
   ["Desktop wallpaper", "wallpaper/angle-night-5k.png", "also 4K, MacBook Pro 14/16, iPhone"],
@@ -279,6 +280,7 @@ ${group("Avatars", "avatar", "Square account pictures: the icon fits a circle cr
 ${group("Infrastructure", "infra")}
 ${group("App icons", "app-icon", "Drop-in set for a web app: favicon, Apple touch icon, PWA icons, badge, manifest, macOS icns.")}
 ${group("App icon options", "app-option")}
+${group("Finder folders", "folder", "macOS folder icons with the Angle icon pressed in: <code>blue</code> matches the system folder. Get Info, click the icon, paste the <code>.icns</code>.")}
 ${group("Social", "social")}
 ${group("Email", "email")}
 ${group("Wallpapers", "wallpaper")}
