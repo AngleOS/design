@@ -1,6 +1,6 @@
 // Every composed artwork as an SVG document: avatars, the infrastructure badge, app icons, social cards, wallpapers
 // and the brand board. Pure functions of their arguments; build.mjs renders and writes them.
-import { colourways, doc, grid, hex, lockups, motif, n, palette, place, heightAt } from "./brand.mjs";
+import { colourways, doc, grid, hex, lockups, motif, n, palette, place, heightAt } from "../lib/brand.js";
 
 const P = (k) => palette[k].hex;
 

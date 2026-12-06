@@ -10,8 +10,8 @@ updated: 2026-12-05
   HQ photography.
 - In use: the 1Password vault icons (Angle vault: `dist/avatar/angle-avatar-silver-512.png`; automation vaults:
   `dist/infra/angle-infra*-512.png`).
-- Next: point angle-ai and filmkit at this repo instead of their own copies (see
-  [[projects/brand/04 - Open Questions]]).
+- `@angleos/brand` package (D-004): built; next the sync bot, then angle-ai and filmkit move from their own copies
+  to imports (Epic on the board).
 
 Tasks live on the board: [[projects/brand/Tasks]].
 

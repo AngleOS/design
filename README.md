@@ -24,12 +24,49 @@ Angle's marks, colour, type and line motif, and every asset rendered from them. 
 | Fonts | [`fonts/`](fonts): Geist, Geist Mono, Michroma; woff2 for the web, ttf to install |
 | The original guidelines | [`guidelines/Branding Guidelines_Angle.pdf`](guidelines/Branding%20Guidelines_Angle.pdf) |
 
+## Use it in a project
+
+Every Angle project takes the brand from here, never from its own copies: `@angleos/brand` is this repo as a
+package (4 MB: code, fonts, logos, web icons, tokens; no photography or wallpapers). Each release is vendored into
+the consuming repo at `vendor/angle-brand/` by a bot PR, so a brand change reaches every project without anyone
+editing them (see `kb/02 - Decisions.md`, D-004). Depend on it with `"@angleos/brand": "file:<path>/vendor/angle-brand"`.
+
+```js
+import { palette, colourways, logoSvg, logoDataUri, motifSvg } from "@angleos/brand";
+import { Logo, Mark, Wordmark, Motif } from "@angleos/brand/react";
+
+<Logo className="h-6 w-auto" />                      // follows the theme: --angle-mark / --angle-word
+<Logo lockup="vertical" colourway="paper" />          // or a fixed colourway
+<Mark mark="pear" className="size-8" />               // the icon alone, decorative
+<Motif className="absolute inset-0 -z-10 opacity-60" width={1600} height={900} />
+<img src={logoDataUri({ colourway: "night", ground: true })} />   // next/og, emails, CSS url()
+```
+
+```css
+@import "tailwindcss";
+@import "@angleos/brand/tailwind.css";   /* bg-night, text-pear, font-display, pear-50 … 950 */
+@import "@angleos/brand/fonts.css";      /* Michroma, Geist, Geist Mono, self-hosted */
+@import "@angleos/brand/css";            /* --angle-* variables and the .angle-<colourway> classes */
+```
+
+| Entry | What |
+|---|---|
+| `@angleos/brand` | palette, scales, colourways, type, mark paths, lockups, `logoSvg`, `logoDataUri`, `motifSvg`, `contrast` |
+| `@angleos/brand/react` | `Logo`, `Mark`, `Wordmark`, `Motif`: no hooks, so Server Components work |
+| `@angleos/brand/css` · `/tailwind.css` · `/scss` · `/tokens.json` | the tokens |
+| `@angleos/brand/fonts.css` · `/fonts/*` | the fonts |
+| `@angleos/brand/assets/*` | `dist/` files: `assets/logo/svg/angle-icon.svg`, `assets/app-icon/favicon.ico`, … |
+| `angle-brand <web\|logos\|app-icons\|email\|fonts> <dir>` | copies files where a tool needs real files (a web app's `public/`, Electron, Expo); run it in a build script and gitignore the output |
+
+Changing the brand: edit `lib/`, `npm run build`, bump `version` in `package.json`, push. CI tags the release and
+every consumer gets a PR.
+
 ## The brand in brief
 
 - **Colour:** Pear `#E3EF26` (the mark, accents, the lines) · Castleton Green `#145237` · Night `#07120F` (the
   default ground) · Jet `#2C2C2C` · Silver `#C8C8C8`. Pear is never text on white (1.3:1).
 - **Logo:** horizontal by default; vertical, icon or wordmark alone where the space calls for it. Only the
-  colourways in `src/brand.mjs`; one cap height of clear space all round; never redrawn, re-spaced or given effects.
+  colourways in `lib/brand.js`; one cap height of clear space all round; never redrawn, re-spaced or given effects.
 - **Type:** Michroma for display (standing in for the guide's Mugen Grotesk), Geist for UI and text, Geist Mono
   for code and labels.
 - **Motif:** 45° lines rising from a corner into horizontal lines, fading out. For brand surfaces, not working UI.
@@ -37,9 +74,9 @@ Angle's marks, colour, type and line motif, and every asset rendered from them. 
 ## Layout
 
 ```
-src/brand.mjs       the source: palette, colourways, type, mark geometry, motif
-src/marks/          the vector marks (copies of angle-ai apps/web/public/brand/)
-src/compose.mjs     every composition: avatars, infra badge, app icons, social, wallpapers, board
+lib/                the package: brand.js (palette, colourways, type, geometry, motif), marks.js (the vector
+                    marks), svg.js, react.js, fonts.css, cli.js, and their types
+src/compose.mjs     the build: every composition: avatars, infra badge, app icons, social, wallpapers, board
 src/tokens.mjs      design tokens in each format
 src/book.mjs        the brand book (dist/index.html)
 src/formats.mjs     PNG (resvg), ICO, ICNS, ASE, GPL writers

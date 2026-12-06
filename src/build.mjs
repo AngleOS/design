@@ -2,7 +2,7 @@
 // building; CI rebuilds and fails when it's stale. Never edit dist/ by hand.
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { colourways, palette, scales, rgb, lockups, type } from "./brand.mjs";
+import { colourways, palette, scales, rgb, lockups, type } from "../lib/brand.js";
 import * as C from "./compose.mjs";
 import { ase, gpl, icns, ico, jpegSize, png, pngSize } from "./formats.mjs";
 import { tokens } from "./tokens.mjs";

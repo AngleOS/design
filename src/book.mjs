@@ -1,6 +1,6 @@
 // The brand book: dist/index.html, generated with everything else so it never drifts from the assets. Open it from
 // a checkout (it loads ../fonts and the files next to it); no build step or server needed.
-import { CLEAR, MIN_WIDTH, colourways, contrast, lockups, motif, n, palette, place, rgb, scales, type } from "./brand.mjs";
+import { CLEAR, MIN_WIDTH, colourways, contrast, lockups, motif, n, palette, place, rgb, scales, type } from "../lib/brand.js";
 import { APP_ICONS } from "./compose.mjs";
 
 const P = (k) => palette[k].hex;
@@ -179,7 +179,7 @@ footer { padding: 40px clamp(16px, 4vw, 48px) 64px; color: var(--muted); font-si
 <div class="eyebrow">AngleOS / brand</div>
 <h1>Angle brand system</h1>
 <p class="lede">The marks, colour, type and motif, and every asset rendered from them: logos, account pictures, app
-icons, social cards, wallpapers and design tokens. One source (<code>src/brand.mjs</code>); <code>npm run build</code> renders the rest.</p>
+icons, social cards, wallpapers and design tokens. One source (<code>lib/brand.js</code>); <code>npm run build</code> renders the rest.</p>
 </div>
 
 <section>

@@ -1,9 +1,47 @@
 {
   "name": "@angleos/brand",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Angle's brand: marks, palette, type, motif, and every asset rendered from them.",
+  "license": "SEE LICENSE IN TRADEMARKS.md",
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./react": {
+      "types": "./lib/react.d.ts",
+      "default": "./lib/react.js"
+    },
+    "./css": "./dist/tokens/angle.css",
+    "./tailwind.css": "./dist/tokens/tailwind.css",
+    "./scss": "./dist/tokens/angle.scss",
+    "./tokens.json": "./dist/tokens/angle.tokens.json",
+    "./fonts.css": "./lib/fonts.css",
+    "./fonts/*": "./fonts/*",
+    "./assets/*": "./dist/*",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "angle-brand": "lib/cli.js"
+  },
+  "files": [
+    "lib/",
+    "fonts/",
+    "dist/logo/",
+    "dist/app-icon/",
+    "!dist/app-icon/options/",
+    "dist/avatar/",
+    "dist/email/",
+    "dist/social/",
+    "dist/tokens/",
+    "TRADEMARKS.md",
+    "README.md"
+  ],
   "scripts": {
     "build": "node src/build.mjs",
     "photos": "photography/angle-hq/make.sh && node src/build.mjs",
@@ -12,7 +50,17 @@
   "engines": {
     "node": ">=22"
   },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
   "devDependencies": {
-    "@resvg/resvg-js": "2.6.2"
+    "@resvg/resvg-js": "2.6.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }

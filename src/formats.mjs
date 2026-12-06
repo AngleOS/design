@@ -1,7 +1,7 @@
 // Rendering and the container formats build.mjs writes: PNG (resvg), ICO, ICNS, Adobe ASE and GIMP GPL. All plain
 // byte layouts, so the build needs no ImageMagick, iconutil or design app, and runs the same on macOS and Linux.
 import { Resvg } from "@resvg/resvg-js";
-import { fontFiles } from "./brand.mjs";
+import { fontFiles } from "../lib/brand.js";
 
 const root = new URL("..", import.meta.url).pathname;
 

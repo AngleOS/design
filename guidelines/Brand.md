@@ -1,4 +1,4 @@
-<!-- From AngleOS/angle-ai kb/Brand.md (2026-12-05): angle-ai's own brand rules, kept here beside the guide they come from. src/brand.mjs is the source for everything this repo renders. -->
+<!-- From AngleOS/angle-ai kb/Brand.md (2026-12-05): angle-ai's own brand rules, kept here beside the guide they come from. lib/brand.js is the source for everything this repo renders. -->
 # Brand
 
 Source: the owner's *Branding Guidelines_Angle.pdf* (30 pages). The page renders in `pages/` are references.

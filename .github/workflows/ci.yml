@@ -38,3 +38,24 @@ jobs:
           done
           stale=$(git status --porcelain --untracked-files=all -- dist | grep -Ev '^ M .*\.(png|ico|icns)$' || true)
           [ -z "$stale" ] || { echo "::error::dist/ is stale: run npm run build and commit"; echo "$stale"; exit 1; }
+
+  # A new `version` in package.json on master becomes release v<version>, with the package tarball attached: what
+  # the sync bot vendors into every consuming project.
+  release:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: [self-hosted, ci-light, Linux]
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Release the package if its version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p 'require("./package.json").version')
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v is already released"; exit 0; fi
+          npm pack --silent >/dev/null
+          gh release create "v$v" "angleos-brand-$v.tgz" --target "$GITHUB_SHA" --title "@angleos/brand $v" \
+            --notes "Package \`@angleos/brand\` $v. Consuming projects get it at \`vendor/angle-brand/\` by a bot PR."

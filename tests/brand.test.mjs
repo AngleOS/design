@@ -2,7 +2,7 @@
 // formats are well formed.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { colourways, contrast, lockups, palette, place, scales, ICON, WORD } from "../src/brand.mjs";
+import { colourways, contrast, lockups, palette, place, scales, ICON, WORD } from "../lib/brand.js";
 import { ase, icns, ico, jpegSize, png, pngSize } from "../src/formats.mjs";
 import { tokens } from "../src/tokens.mjs";
 
