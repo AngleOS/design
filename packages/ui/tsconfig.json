@@ -1,0 +1,19 @@
+{
+  // Type-checks everything: the library, its stories and the Storybook and Vitest config. tsconfig.build.json emits
+  // the library alone into dist/.
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["vite/client", "node"]
+  },
+  "include": ["src", ".storybook", "vitest.config.ts"]
+}

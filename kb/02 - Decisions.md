@@ -93,6 +93,41 @@ angle's brand / colors." Then: "the problem is angle-ai is its own project. angl
   local design checkout for same-day iteration before a release.
 - Amends D-005: the library lives here, but themeable rather than styled by the Angle tokens directly.
 
+## D-007 · 2026-12-05 · One npm workspace; photography stays in git with the brand
+
+- Decision: the repo root is an npm workspace (`angleos-design`, private) of `packages/brand` (everything the root
+  held: `lib/`, `src/`, `dist/`, `fonts/`, `guidelines/`, `photography/`, tests) and `packages/ui`. One lockfile; each
+  package keeps its own version, tests and release (`brand-v*`, `ui-v*`). `@angleos/brand`'s entry points are
+  unchanged (they're relative to its package root); it adds `./theme.css`.
+- Photography (the 9.6 MB master and `dist/photography/`, about 100 MB) moves with the brand and stays in git: it's
+  already out of the package tarball (`files`), `make.sh` and the brand book find it where they did, and moving it to
+  release assets would split the brand book from its images for one clone-size saving. Revisit if more sets come.
+- Why npm workspaces: the repo already used npm; `npm pack -w` gives each package its tarball for the sync bot.
+
+## D-008 · 2026-12-05 · `@angleos/ui` ships compiled ES modules and a Tailwind source stylesheet
+
+- Decision: `tsc` compiles `src/` to `dist/`, one `.js` and `.d.ts` per file (unbundled, so each client component
+  keeps its own `"use client"`), built by the release (`prepack`) and not committed. CSS ships as `styles.css`, a
+  Tailwind v4 layer the app's Tailwind compiles: `@source "./dist"` for the classes, `@theme inline` mapping the
+  tokens, the `.dark` variant. Consumers need React 19 and Tailwind v4.
+- Why: compiled ESM imports as is in Next 16 (RSC, Turbopack) and Vite, with no `transpilePackages`, plugin or
+  TypeScript settings in each app, and from a vendored `file:` directory that sits outside the app's source. Source
+  TSX would need every consumer to transpile `node_modules` and match our TS and JSX settings. A precompiled
+  stylesheet would duplicate the app's Tailwind (two preflights, two utility sets, order fights); shadcn's model,
+  where the app's Tailwind builds the components' classes, gives one stylesheet with only the classes used.
+- TypeScript 7 (`tsc`, `@typescript/native`) builds and type-checks; the `typescript` package is TypeScript 6 only
+  because Storybook reads component props through its compiler API (Storybook's own recommendation).
+
+## D-009 · 2026-12-05 · Storybook: tested in CI, not uploaded; hosted on ca-server (proposed)
+
+- Decision: CI builds Storybook and runs every story as a Vitest browser test (headless Chromium, every theme, light
+  and dark, with the a11y checks) on `ci-light`; it uploads no build (the free plan's artifact quota).
+- Proposal for browsing it: a Tailscale-only site, `design.ca-server` (LAN + Tailscale, like `dev.ca-server` and
+  `notes.ca-server`): a Traefik route in infra's `preview-platform/traefik/dynamic/` to a small static file server,
+  and a `deploy-design` runner (infra's per-repo deploy runners) that on each push to master runs
+  `npm ci && npm run build-storybook` and publishes `packages/ui/storybook-static/`, with the brand book
+  (`packages/brand/dist/`) beside it at `/brand/`. Nothing public, no new account or spend. Owner: infra.
+
 ## Related
 - Rollout: [AngleOS/design#1](https://github.com/AngleOS/design/issues/1) (Epic): the sync bot [projects#620](https://github.com/AngleOS/projects/issues/620), [angle-ai#6100](https://github.com/AngleOS/angle-ai/issues/6100), [filmkit#169](https://github.com/AngleOS/filmkit/issues/169)
 - [[projects/design/00 - Home]] · [[projects/design/04 - Open Questions]]

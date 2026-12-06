@@ -1,0 +1,14 @@
+{
+  // dist/: one ES module and one .d.ts per source file, so each keeps its own "use client" for React Server
+  // Components (README.md, "Shipping").
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "types": []
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.stories.tsx"]
+}

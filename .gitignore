@@ -1,2 +1,6 @@
 node_modules/
 .DS_Store
+# @angleos/ui builds into the release tarball, not git (packages/brand/dist/ is committed: D-002).
+packages/ui/dist/
+packages/ui/storybook-static/
+*.tgz

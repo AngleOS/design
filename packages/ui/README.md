@@ -1,0 +1,75 @@
+# @angleos/ui
+
+A themeable React component library: Radix primitives, Tailwind v4, class-variance-authority, lucide icons (angle-ai's
+shadcn components, style radix-nova). It names no brand: every component reads only the semantic tokens below, and a
+theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a client app writes its own.
+
+## Use it
+
+Vendored like `@angleos/brand` (a bot PR keeps `vendor/angle-ui/` at the latest `ui-v*` release):
+`"@angleos/ui": "file:vendor/angle-ui"`, with React 19 and Tailwind v4 in the app.
+
+```css
+/* the app's global stylesheet */
+@import "tailwindcss";
+@import "@angleos/ui/styles.css";
+@import "@angleos/ui/themes/neutral.css";   /* or "@angleos/brand/theme.css", or the app's own theme */
+```
+
+```tsx
+import { Button } from "@angleos/ui";
+
+<Button variant="outline" size="sm">Cancel</Button>
+<Button asChild><a href="/start">Start</a></Button>
+```
+
+Dark mode is the `.dark` class on `<html>` (or any ancestor): the theme's dark tokens and Tailwind's `dark:` variants.
+
+## Theming
+
+A theme is a stylesheet that sets these custom properties on `:root`, and the colours again on `.dark` (whatever
+`.dark` leaves out carries over). The list is `themeTokens` in `src/theme.ts`, with the `Theme` type; the test fails
+when a theme here, or Angle's, misses one.
+
+| Token | Is |
+|---|---|
+| `--background` · `--foreground` | the page and its text |
+| `--card` · `--popover` (each with `-foreground`) | raised surfaces: cards; menus, popovers, tooltips |
+| `--primary` · `--primary-foreground` | the main action and the brand's colour |
+| `--secondary` · `--muted` · `--accent` (each with `-foreground`) | a quieter action; subdued surfaces and secondary text; hover and selected rows |
+| `--destructive` | danger: delete, errors (text on its 10% tint, so dark enough for 4.5:1) |
+| `--border` · `--input` · `--ring` | dividers; form control edges; the focus ring |
+| `--chart-1` … `--chart-5` | data series |
+| `--sidebar`, `--sidebar-foreground`, `-primary`, `-accent` (with `-foreground`), `-border`, `-ring` | the app sidebar's own set |
+| `--radius` | the base corner; `rounded-sm` … `rounded-4xl` scale from it |
+| `--font-sans` · `--font-mono` · `--font-display` | text and UI; code; headlines |
+
+`styles.css` maps them to Tailwind (`bg-primary`, `text-muted-foreground`, `rounded-lg`, `font-display`) and adds the
+layout grid's `--control` height (32 px, 44 px on touch), which an app may set and a theme doesn't. A theme loads its
+own fonts. The neutral theme (`themes/neutral.css`) is shadcn's neutral with system fonts.
+
+## Shipping
+
+The package is compiled: `tsc` writes one ES module and one `.d.ts` per source file into `dist/`, which the release
+tarball carries (git doesn't). Next 16 (React Server Components, Turbopack) and Vite both import it as is, with no
+`transpilePackages` or plugin, and a client component keeps its own `"use client"` because files aren't bundled
+together. The CSS isn't compiled: `styles.css` points the app's Tailwind at `dist/` (`@source`), so the app builds
+one stylesheet with only the classes it uses and its own Tailwind version. Why this over shipping TSX source:
+`kb/02 - Decisions.md`, D-008.
+
+## Work on it
+
+```sh
+npm run storybook        # http://localhost:6006: a theme switcher (neutral, Angle, Saltmarsh) and light/dark
+npm test                 # typecheck, build, the package tests, then every story in headless Chromium
+npm run build-storybook  # a static Storybook in storybook-static/
+```
+
+Storybook shows every story under three themes: neutral, Angle (`@angleos/brand/theme.css`), and Saltmarsh, a
+fictional client brand (`.storybook/demo-theme.css`) that proves nothing here is Angle's. `npm test` runs each story
+under all three, light and dark: its `play` function and the a11y addon's checks (contrast included), so a theme's
+colours are tested as well as the component. Nothing in this package may name Angle's colours, fonts or marks
+(`tests/package.test.mjs`); only the Storybook wiring loads Angle's theme.
+
+A new component: its source in `src/components/`, its export in `src/index.ts`, and a `*.stories.tsx` beside it with
+a `play` test. Bump `version` in `package.json` to release it as `ui-v<version>`.
