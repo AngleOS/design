@@ -3,7 +3,7 @@ type: project
 status: active
 tags: [brand]
 updated: 2026-12-05
-issues: [AngleOS/brand#1, AngleOS/projects#620, AngleOS/angle-ai#6100, AngleOS/filmkit#169]
+issues: [AngleOS/brand#1, AngleOS/brand#2, AngleOS/projects#620, AngleOS/angle-ai#6100, AngleOS/filmkit#169]
 ---
 # Decisions
 
@@ -51,6 +51,23 @@ changing stuff when we tweak the brand".
   and the bot goes away.
 - filmkit publishes publicly and can't depend on a private package; it copies what its Angle theme needs at build
   time from the vendored package.
+
+## D-005 · 2026-12-05 · A complete UI/UX library, `@angleos/ui`, lives here beside the brand
+
+Owner: "yes evantually i want a complete ui/ux library we can reuse on all projects. weve made great progress on ui
+and ux while working on angle-ai and refining that work into a reusable library we can use across web apps, public
+facing marketing sites, docs, etc would be a huge win for brand awareness, ux, and general brand cohesiveness."
+
+- Decision: this repo becomes a workspace of two packages, `@angleos/brand` (D-004) and `@angleos/ui`: angle-ai's
+  shadcn components (radix-nova style: Radix, Tailwind v4, CVA, lucide) refined into a library styled only through
+  the brand tokens, plus marketing and docs blocks, with Storybook as its workshop and living documentation, and
+  angle-ai's `kb/UI direction.md` and `kb/UI consistency rules.md` as its UX guidelines. It ships through the same
+  release and vendoring pipeline as the brand package.
+- Why here: the components are the brand's most visible expression; one repo keeps tokens, components and guidelines
+  changing together and gives one release to every project.
+- Shipped as a package, not a shadcn registry: a registry copies source into each project, which is the drift D-004
+  removes. Projects that need a variant extend through props and tokens, and a missing variant goes into the library.
+- Rollout: [AngleOS/brand#2](https://github.com/AngleOS/brand/issues/2) (Epic).
 
 ## Related
 - Rollout: [AngleOS/brand#1](https://github.com/AngleOS/brand/issues/1) (Epic): the sync bot [projects#620](https://github.com/AngleOS/projects/issues/620), [angle-ai#6100](https://github.com/AngleOS/angle-ai/issues/6100), [filmkit#169](https://github.com/AngleOS/filmkit/issues/169)
