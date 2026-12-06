@@ -1,0 +1,131 @@
+// Renders dist/ from src/: `npm run build`. dist/ is committed so anyone (or any tool) can take a file without
+// building; CI rebuilds and fails when it's stale. Never edit dist/ by hand.
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { colourways, palette, scales, rgb, lockups, type } from "./brand.mjs";
+import * as C from "./compose.mjs";
+import { ase, gpl, icns, ico, jpegSize, png, pngSize } from "./formats.mjs";
+import { tokens } from "./tokens.mjs";
+import { book } from "./book.mjs";
+
+const DIST = new URL("../dist/", import.meta.url).pathname;
+const manifest = [];
+
+/** Writes dist/<path> and records it: `group` and `note` feed the brand book and README. */
+function out(path, data, group, note = "") {
+  mkdirSync(dirname(DIST + path), { recursive: true });
+  writeFileSync(DIST + path, data);
+  const e = { path, group, note, bytes: Buffer.byteLength(data) };
+  if (path.endsWith(".png")) Object.assign(e, pngSize(data));
+  manifest.push(e);
+}
+/** An SVG and its PNGs at `widths`. */
+function art(base, svg, group, widths, note = "") {
+  out(`${base}.svg`, svg, group, note);
+  for (const w of widths) out(`${base}${widths.length > 1 ? `-${w}` : ""}.png`, png(svg, w), group, note);
+}
+
+// Clear dist/ except photography/, which photography/*/make.sh writes (it needs ImageMagick; the rest doesn't).
+mkdirSync(DIST, { recursive: true });
+for (const f of readdirSync(DIST)) if (f !== "photography") rmSync(DIST + f, { recursive: true, force: true });
+const walk = (dir) => readdirSync(DIST + dir, { withFileTypes: true }).flatMap((d) =>
+  d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]);
+try {
+  for (const path of walk("photography").sort()) {
+    const data = readFileSync(DIST + path);
+    const size = path.endsWith(".png") ? pngSize(data) : path.endsWith(".jpg") ? jpegSize(data) : {};
+    manifest.push({ path, group: "photo", note: path.includes("/full/") ? "the whole frame" : "cropped for a screen", bytes: data.length, ...size });
+  }
+} catch (e) {
+  if (e.code !== "ENOENT") throw e;
+}
+
+// Logos: every lockup in every colourway (the icon and wordmark have one colour each, so once per colour).
+for (const name of Object.keys(lockups)) {
+  out(`logo/svg/angle-${name}.svg`, C.logoCurrent(name), "logo", "currentColor: takes the CSS text colour");
+  const seen = new Set();
+  for (const [cw, c] of Object.entries(colourways)) {
+    const key = name === "icon" ? c.mark : name === "wordmark" ? c.word : cw;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const svg = C.logo(name, name === "icon" || name === "wordmark" ? key : cw);
+    const width = { horizontal: 2048, vertical: 1200, icon: 1024, wordmark: 2048 }[name];
+    out(`logo/svg/angle-${name}-${key}.svg`, svg, "logo", c.note ?? "");
+    out(`logo/png/angle-${name}-${key}.png`, png(svg, width), "logo", c.note ?? "");
+  }
+}
+for (const [cw, c] of Object.entries(colourways)) {
+  if (!c.ground) continue;
+  for (const name of ["horizontal", "vertical"]) art(`logo/plate/angle-${name}-${cw}`, C.plate(name, cw), "plate", [1600], c.note ?? "");
+}
+
+// Avatars: account pictures and vault icons.
+for (const cw of ["silver", "night", "jet", "castleton", "pear", "paper"]) {
+  art(`avatar/angle-avatar-${cw}`, C.avatar(cw), "avatar", [512, 1024], colourways[cw].note ?? "");
+}
+
+// Infrastructure: the Automation vaults, hosts, services.
+art("infra/angle-infra", C.infra(), "infra", [512, 1024], "1Password Automation vaults; any infrastructure resource");
+for (const host of ["ca-macbook", "ca-server", "ca-server-2"]) {
+  art(`infra/angle-infra-${host}`, C.infra(host.toUpperCase()), "infra", [512, 1024], `the ${host} vault and host`);
+}
+
+// App icons: browsers, iOS, Android/PWA, macOS.
+out("app-icon/favicon.svg", C.tile(32, { radius: 0.22, markWidth: 0.8 }), "app-icon", "<link rel=icon type=image/svg+xml>");
+out("app-icon/favicon.ico", ico([16, 32, 48].map((s) => png(C.tile(s, { radius: 0.18, markWidth: s === 16 ? 0.86 : 0.8 }), s))), "app-icon", "16, 32, 48");
+const app = C.appIcon("night");
+out("app-icon/apple-touch-icon.png", png(app, 180), "app-icon", "iOS home screen: full bleed, iOS rounds it");
+for (const s of [192, 512]) {
+  out(`app-icon/icon-${s}.png`, png(app, s), "app-icon", "PWA manifest, purpose any");
+  out(`app-icon/icon-maskable-${s}.png`, png(C.appIcon("night", { markWidth: 0.56 }), s), "app-icon", "PWA manifest, purpose maskable: mark inside the safe zone");
+}
+out("app-icon/badge-96.png", png(C.badge(), 96), "app-icon", "notification badge: white on transparency");
+const mac = C.macos("night");
+out("app-icon/macos.svg", mac, "app-icon", "macOS icon grid");
+out("app-icon/angle.icns", icns(Object.fromEntries([16, 32, 64, 128, 256, 512, 1024].map((s) => [s, png(mac, s)]))), "app-icon", "macOS app bundle icon");
+// The flagship style in every colourway, as an iOS/PWA square and a macOS icon, for picking per product or surface.
+for (const v of Object.keys(C.APP_ICONS)) {
+  art(`app-icon/options/angle-app-${v}`, C.appIcon(v), "app-option", [1024, 180], `${v}: iOS / PWA, full bleed`);
+  out(`app-icon/options/angle-app-${v}-macos-1024.png`, png(C.macos(v), 1024), "app-option", `${v}: macOS grid`);
+}
+out("app-icon/site.webmanifest", JSON.stringify({
+  name: "Angle", short_name: "Angle", theme_color: palette.night.hex, background_color: palette.night.hex, display: "standalone",
+  icons: [192, 512].flatMap((s) => [
+    { src: `icon-${s}.png`, sizes: `${s}x${s}`, type: "image/png", purpose: "any" },
+    { src: `icon-maskable-${s}.png`, sizes: `${s}x${s}`, type: "image/png", purpose: "maskable" },
+  ]),
+}, null, 2) + "\n", "app-icon", "a starting manifest");
+
+// Social.
+for (const g of ["night", "castleton", "pear"]) art(`social/og-${g}`, C.card(1200, 630, g), "social", [1200], "Open Graph / link preview, 1200×630");
+art("social/github-social-preview", C.card(1280, 640, "night"), "social", [1280], "GitHub repo social preview, 1280×640");
+art("social/x-header", C.card(1500, 500, "night", { logo: { cx: 0.42, cy: 0.46, w: 0.3 } }), "social", [1500], "X / Twitter header, 1500×500");
+art("social/linkedin-banner", C.card(1584, 396, "night", { logo: { cx: 0.47, cy: 0.5, w: 0.26 } }), "social", [1584], "LinkedIn banner, 1584×396");
+for (const cw of ["light", "night"]) out(`email/angle-email-logo-${cw}.png`, png(C.emailLogo(cw), 800), "email", "email header, shown 400 px wide (2×)");
+
+// Wallpapers.
+for (const g of ["night", "castleton"]) {
+  for (const [w, h, label] of [[5120, 2880, "5k"], [3840, 2160, "4k"], [3456, 2234, "macbook-pro-16"], [3024, 1964, "macbook-pro-14"]]) {
+    out(`wallpaper/angle-${g}-${label}.png`, png(C.desktop(w, h, g), w), "wallpaper", `${w}×${h}`);
+  }
+  for (const [w, h, label] of [[1320, 2868, "iphone-pro-max"], [1206, 2622, "iphone-pro"]]) {
+    out(`wallpaper/angle-${g}-${label}.png`, png(C.phone(w, h, g), w), "wallpaper", `${w}×${h}`);
+  }
+}
+
+// Tokens and swatches.
+const t = tokens();
+for (const [file, body] of Object.entries(t)) out(`tokens/${file}`, body, "tokens");
+const swatches = [
+  ...Object.values(palette).map((c) => ({ name: c.name, rgb: rgb(c.hex) })),
+  ...Object.entries(scales).flatMap(([k, s]) => Object.entries(s).map(([step, h]) => ({ name: `${palette[k].name} ${step}`, rgb: rgb(h) }))),
+];
+out("tokens/angle.ase", ase(swatches), "tokens", "Adobe Swatch Exchange: Illustrator, Photoshop, InDesign, Affinity");
+out("tokens/angle.gpl", gpl("Angle", swatches), "tokens", "GIMP, Inkscape, Krita");
+
+// The board, the brand book, and the manifest (last, so it lists everything else).
+art("angle-brand-board", C.board(), "board", [2400], "one-glance overview");
+out("index.html", book(manifest), "book", "the brand book: open in a browser");
+manifest.sort((a, b) => a.path.localeCompare(b.path));
+writeFileSync(DIST + "manifest.json", JSON.stringify({ type, files: manifest }, null, 1) + "\n");
+console.log(`dist/: ${manifest.length} files, ${(manifest.reduce((s, e) => s + e.bytes, 0) / 1e6).toFixed(1)} MB`);

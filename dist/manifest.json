@@ -1,0 +1,1738 @@
+{
+ "type": {
+  "display": {
+   "family": "Michroma",
+   "file": "fonts/michroma/Michroma-Regular.ttf",
+   "use": "Brand moments, 18 px and up, uppercase",
+   "stands_in_for": "Mugen Grotesk SemiBold (the guide's display face; needs a licence)"
+  },
+  "sans": {
+   "family": "Geist",
+   "use": "UI and body text"
+  },
+  "mono": {
+   "family": "Geist Mono",
+   "use": "Code, labels, technical surfaces"
+  }
+ },
+ "files": [
+  {
+   "path": "angle-brand-board.png",
+   "group": "board",
+   "note": "one-glance overview",
+   "bytes": 157730,
+   "w": 2400,
+   "h": 1350
+  },
+  {
+   "path": "angle-brand-board.svg",
+   "group": "board",
+   "note": "one-glance overview",
+   "bytes": 22811
+  },
+  {
+   "path": "app-icon/angle.icns",
+   "group": "app-icon",
+   "note": "macOS app bundle icon",
+   "bytes": 934662
+  },
+  {
+   "path": "app-icon/apple-touch-icon.png",
+   "group": "app-icon",
+   "note": "iOS home screen: full bleed, iOS rounds it",
+   "bytes": 29769,
+   "w": 180,
+   "h": 180
+  },
+  {
+   "path": "app-icon/badge-96.png",
+   "group": "app-icon",
+   "note": "notification badge: white on transparency",
+   "bytes": 848,
+   "w": 96,
+   "h": 96
+  },
+  {
+   "path": "app-icon/favicon.ico",
+   "group": "app-icon",
+   "note": "16, 32, 48",
+   "bytes": 1443
+  },
+  {
+   "path": "app-icon/favicon.svg",
+   "group": "app-icon",
+   "note": "<link rel=icon type=image/svg+xml>",
+   "bytes": 811
+  },
+  {
+   "path": "app-icon/icon-192.png",
+   "group": "app-icon",
+   "note": "PWA manifest, purpose any",
+   "bytes": 33210,
+   "w": 192,
+   "h": 192
+  },
+  {
+   "path": "app-icon/icon-512.png",
+   "group": "app-icon",
+   "note": "PWA manifest, purpose any",
+   "bytes": 198019,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "app-icon/icon-maskable-192.png",
+   "group": "app-icon",
+   "note": "PWA manifest, purpose maskable: mark inside the safe zone",
+   "bytes": 33585,
+   "w": 192,
+   "h": 192
+  },
+  {
+   "path": "app-icon/icon-maskable-512.png",
+   "group": "app-icon",
+   "note": "PWA manifest, purpose maskable: mark inside the safe zone",
+   "bytes": 200612,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "app-icon/macos.svg",
+   "group": "app-icon",
+   "note": "macOS icon grid",
+   "bytes": 4323
+  },
+  {
+   "path": "app-icon/options/angle-app-castleton-1024.png",
+   "group": "app-option",
+   "note": "castleton: iOS / PWA, full bleed",
+   "bytes": 901268,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "app-icon/options/angle-app-castleton-180.png",
+   "group": "app-option",
+   "note": "castleton: iOS / PWA, full bleed",
+   "bytes": 32729,
+   "w": 180,
+   "h": 180
+  },
+  {
+   "path": "app-icon/options/angle-app-castleton-macos-1024.png",
+   "group": "app-option",
+   "note": "castleton: macOS grid",
+   "bytes": 629026,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "app-icon/options/angle-app-castleton.svg",
+   "group": "app-option",
+   "note": "castleton: iOS / PWA, full bleed",
+   "bytes": 3798
+  },
+  {
+   "path": "app-icon/options/angle-app-infra-1024.png",
+   "group": "app-option",
+   "note": "infra: iOS / PWA, full bleed",
+   "bytes": 873397,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "app-icon/options/angle-app-infra-180.png",
+   "group": "app-option",
+   "note": "infra: iOS / PWA, full bleed",
+   "bytes": 39433,
+   "w": 180,
+   "h": 180
+  },
+  {
+   "path": "app-icon/options/angle-app-infra-macos-1024.png",
+   "group": "app-option",
+   "note": "infra: macOS grid",
+   "bytes": 624466,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "app-icon/options/angle-app-infra.svg",
+   "group": "app-option",
+   "note": "infra: iOS / PWA, full bleed",
+   "bytes": 4601
+  },
+  {
+   "path": "app-icon/options/angle-app-jet-1024.png",
+   "group": "app-option",
+   "note": "jet: iOS / PWA, full bleed",
+   "bytes": 443491,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "app-icon/options/angle-app-jet-180.png",
+   "group": "app-option",
+   "note": "jet: iOS / PWA, full bleed",
+   "bytes": 18281,
+   "w": 180,
+   "h": 180
+  },
+  {
+   "path": "app-icon/options/angle-app-jet-macos-1024.png",
+   "group": "app-option",
+   "note": "jet: macOS grid",
+   "bytes": 331409,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "app-icon/options/angle-app-jet.svg",
+   "group": "app-option",
+   "note": "jet: iOS / PWA, full bleed",
+   "bytes": 3693
+  },
+  {
+   "path": "app-icon/options/angle-app-night-1024.png",
+   "group": "app-option",
+   "note": "night: iOS / PWA, full bleed",
+   "bytes": 730558,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "app-icon/options/angle-app-night-180.png",
+   "group": "app-option",
+   "note": "night: iOS / PWA, full bleed",
+   "bytes": 29769,
+   "w": 180,
+   "h": 180
+  },
+  {
+   "path": "app-icon/options/angle-app-night-macos-1024.png",
+   "group": "app-option",
+   "note": "night: macOS grid",
+   "bytes": 522545,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "app-icon/options/angle-app-night.svg",
+   "group": "app-option",
+   "note": "night: iOS / PWA, full bleed",
+   "bytes": 3731
+  },
+  {
+   "path": "app-icon/options/angle-app-paper-1024.png",
+   "group": "app-option",
+   "note": "paper: iOS / PWA, full bleed",
+   "bytes": 279803,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "app-icon/options/angle-app-paper-180.png",
+   "group": "app-option",
+   "note": "paper: iOS / PWA, full bleed",
+   "bytes": 13311,
+   "w": 180,
+   "h": 180
+  },
+  {
+   "path": "app-icon/options/angle-app-paper-macos-1024.png",
+   "group": "app-option",
+   "note": "paper: macOS grid",
+   "bytes": 225042,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "app-icon/options/angle-app-paper.svg",
+   "group": "app-option",
+   "note": "paper: iOS / PWA, full bleed",
+   "bytes": 3732
+  },
+  {
+   "path": "app-icon/options/angle-app-pear-1024.png",
+   "group": "app-option",
+   "note": "pear: iOS / PWA, full bleed",
+   "bytes": 849489,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "app-icon/options/angle-app-pear-180.png",
+   "group": "app-option",
+   "note": "pear: iOS / PWA, full bleed",
+   "bytes": 31689,
+   "w": 180,
+   "h": 180
+  },
+  {
+   "path": "app-icon/options/angle-app-pear-macos-1024.png",
+   "group": "app-option",
+   "note": "pear: macOS grid",
+   "bytes": 597352,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "app-icon/options/angle-app-pear.svg",
+   "group": "app-option",
+   "note": "pear: iOS / PWA, full bleed",
+   "bytes": 3714
+  },
+  {
+   "path": "app-icon/options/angle-app-silver-1024.png",
+   "group": "app-option",
+   "note": "silver: iOS / PWA, full bleed",
+   "bytes": 449261,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "app-icon/options/angle-app-silver-180.png",
+   "group": "app-option",
+   "note": "silver: iOS / PWA, full bleed",
+   "bytes": 17359,
+   "w": 180,
+   "h": 180
+  },
+  {
+   "path": "app-icon/options/angle-app-silver-macos-1024.png",
+   "group": "app-option",
+   "note": "silver: macOS grid",
+   "bytes": 334099,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "app-icon/options/angle-app-silver.svg",
+   "group": "app-option",
+   "note": "silver: iOS / PWA, full bleed",
+   "bytes": 3747
+  },
+  {
+   "path": "app-icon/site.webmanifest",
+   "group": "app-icon",
+   "note": "a starting manifest",
+   "bytes": 652
+  },
+  {
+   "path": "avatar/angle-avatar-castleton-1024.png",
+   "group": "avatar",
+   "note": "",
+   "bytes": 10115,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "avatar/angle-avatar-castleton-512.png",
+   "group": "avatar",
+   "note": "",
+   "bytes": 4159,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "avatar/angle-avatar-castleton.svg",
+   "group": "avatar",
+   "note": "",
+   "bytes": 808
+  },
+  {
+   "path": "avatar/angle-avatar-jet-1024.png",
+   "group": "avatar",
+   "note": "",
+   "bytes": 10074,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "avatar/angle-avatar-jet-512.png",
+   "group": "avatar",
+   "note": "",
+   "bytes": 4126,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "avatar/angle-avatar-jet.svg",
+   "group": "avatar",
+   "note": "",
+   "bytes": 808
+  },
+  {
+   "path": "avatar/angle-avatar-night-1024.png",
+   "group": "avatar",
+   "note": "the default",
+   "bytes": 10120,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "avatar/angle-avatar-night-512.png",
+   "group": "avatar",
+   "note": "the default",
+   "bytes": 4143,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "avatar/angle-avatar-night.svg",
+   "group": "avatar",
+   "note": "the default",
+   "bytes": 808
+  },
+  {
+   "path": "avatar/angle-avatar-paper-1024.png",
+   "group": "avatar",
+   "note": "light UI: passes WCAG AA",
+   "bytes": 10119,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "avatar/angle-avatar-paper-512.png",
+   "group": "avatar",
+   "note": "light UI: passes WCAG AA",
+   "bytes": 4140,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "avatar/angle-avatar-paper.svg",
+   "group": "avatar",
+   "note": "light UI: passes WCAG AA",
+   "bytes": 808
+  },
+  {
+   "path": "avatar/angle-avatar-pear-1024.png",
+   "group": "avatar",
+   "note": "",
+   "bytes": 10129,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "avatar/angle-avatar-pear-512.png",
+   "group": "avatar",
+   "note": "",
+   "bytes": 4146,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "avatar/angle-avatar-pear.svg",
+   "group": "avatar",
+   "note": "",
+   "bytes": 808
+  },
+  {
+   "path": "avatar/angle-avatar-silver-1024.png",
+   "group": "avatar",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 9993,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "avatar/angle-avatar-silver-512.png",
+   "group": "avatar",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 4205,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "avatar/angle-avatar-silver.svg",
+   "group": "avatar",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 808
+  },
+  {
+   "path": "email/angle-email-logo-light.png",
+   "group": "email",
+   "note": "email header, shown 400 px wide (2×)",
+   "bytes": 5060,
+   "w": 800,
+   "h": 112
+  },
+  {
+   "path": "email/angle-email-logo-night.png",
+   "group": "email",
+   "note": "email header, shown 400 px wide (2×)",
+   "bytes": 5095,
+   "w": 800,
+   "h": 112
+  },
+  {
+   "path": "index.html",
+   "group": "book",
+   "note": "the brand book: open in a browser",
+   "bytes": 85202
+  },
+  {
+   "path": "infra/angle-infra-1024.png",
+   "group": "infra",
+   "note": "1Password Automation vaults; any infrastructure resource",
+   "bytes": 353967,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "infra/angle-infra-512.png",
+   "group": "infra",
+   "note": "1Password Automation vaults; any infrastructure resource",
+   "bytes": 148938,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "infra/angle-infra-ca-macbook-1024.png",
+   "group": "infra",
+   "note": "the ca-macbook vault and host",
+   "bytes": 353935,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "infra/angle-infra-ca-macbook-512.png",
+   "group": "infra",
+   "note": "the ca-macbook vault and host",
+   "bytes": 148948,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "infra/angle-infra-ca-macbook.svg",
+   "group": "infra",
+   "note": "the ca-macbook vault and host",
+   "bytes": 6384
+  },
+  {
+   "path": "infra/angle-infra-ca-server-1024.png",
+   "group": "infra",
+   "note": "the ca-server vault and host",
+   "bytes": 353677,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "infra/angle-infra-ca-server-2-1024.png",
+   "group": "infra",
+   "note": "the ca-server-2 vault and host",
+   "bytes": 353491,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "infra/angle-infra-ca-server-2-512.png",
+   "group": "infra",
+   "note": "the ca-server-2 vault and host",
+   "bytes": 148758,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "infra/angle-infra-ca-server-2.svg",
+   "group": "infra",
+   "note": "the ca-server-2 vault and host",
+   "bytes": 6389
+  },
+  {
+   "path": "infra/angle-infra-ca-server-512.png",
+   "group": "infra",
+   "note": "the ca-server vault and host",
+   "bytes": 148812,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "infra/angle-infra-ca-server.svg",
+   "group": "infra",
+   "note": "the ca-server vault and host",
+   "bytes": 6383
+  },
+  {
+   "path": "infra/angle-infra.svg",
+   "group": "infra",
+   "note": "1Password Automation vaults; any infrastructure resource",
+   "bytes": 6391
+  },
+  {
+   "path": "logo/plate/angle-horizontal-castleton.png",
+   "group": "plate",
+   "note": "",
+   "bytes": 13299,
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "path": "logo/plate/angle-horizontal-castleton.svg",
+   "group": "plate",
+   "note": "",
+   "bytes": 2469
+  },
+  {
+   "path": "logo/plate/angle-horizontal-jet.png",
+   "group": "plate",
+   "note": "",
+   "bytes": 13007,
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "path": "logo/plate/angle-horizontal-jet.svg",
+   "group": "plate",
+   "note": "",
+   "bytes": 2469
+  },
+  {
+   "path": "logo/plate/angle-horizontal-light.png",
+   "group": "plate",
+   "note": "print and hero art on white (p. 6); not for UI",
+   "bytes": 13172,
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "path": "logo/plate/angle-horizontal-light.svg",
+   "group": "plate",
+   "note": "print and hero art on white (p. 6); not for UI",
+   "bytes": 2469
+  },
+  {
+   "path": "logo/plate/angle-horizontal-night.png",
+   "group": "plate",
+   "note": "the default",
+   "bytes": 13197,
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "path": "logo/plate/angle-horizontal-night.svg",
+   "group": "plate",
+   "note": "the default",
+   "bytes": 2469
+  },
+  {
+   "path": "logo/plate/angle-horizontal-paper.png",
+   "group": "plate",
+   "note": "light UI: passes WCAG AA",
+   "bytes": 13166,
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "path": "logo/plate/angle-horizontal-paper.svg",
+   "group": "plate",
+   "note": "light UI: passes WCAG AA",
+   "bytes": 2469
+  },
+  {
+   "path": "logo/plate/angle-horizontal-pear.png",
+   "group": "plate",
+   "note": "",
+   "bytes": 13156,
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "path": "logo/plate/angle-horizontal-pear.svg",
+   "group": "plate",
+   "note": "",
+   "bytes": 2469
+  },
+  {
+   "path": "logo/plate/angle-horizontal-silver.png",
+   "group": "plate",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 13959,
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "path": "logo/plate/angle-horizontal-silver.svg",
+   "group": "plate",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 2469
+  },
+  {
+   "path": "logo/plate/angle-vertical-castleton.png",
+   "group": "plate",
+   "note": "",
+   "bytes": 12978,
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "path": "logo/plate/angle-vertical-castleton.svg",
+   "group": "plate",
+   "note": "",
+   "bytes": 2473
+  },
+  {
+   "path": "logo/plate/angle-vertical-jet.png",
+   "group": "plate",
+   "note": "",
+   "bytes": 12818,
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "path": "logo/plate/angle-vertical-jet.svg",
+   "group": "plate",
+   "note": "",
+   "bytes": 2473
+  },
+  {
+   "path": "logo/plate/angle-vertical-light.png",
+   "group": "plate",
+   "note": "print and hero art on white (p. 6); not for UI",
+   "bytes": 12967,
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "path": "logo/plate/angle-vertical-light.svg",
+   "group": "plate",
+   "note": "print and hero art on white (p. 6); not for UI",
+   "bytes": 2473
+  },
+  {
+   "path": "logo/plate/angle-vertical-night.png",
+   "group": "plate",
+   "note": "the default",
+   "bytes": 12981,
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "path": "logo/plate/angle-vertical-night.svg",
+   "group": "plate",
+   "note": "the default",
+   "bytes": 2473
+  },
+  {
+   "path": "logo/plate/angle-vertical-paper.png",
+   "group": "plate",
+   "note": "light UI: passes WCAG AA",
+   "bytes": 12973,
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "path": "logo/plate/angle-vertical-paper.svg",
+   "group": "plate",
+   "note": "light UI: passes WCAG AA",
+   "bytes": 2473
+  },
+  {
+   "path": "logo/plate/angle-vertical-pear.png",
+   "group": "plate",
+   "note": "",
+   "bytes": 12983,
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "path": "logo/plate/angle-vertical-pear.svg",
+   "group": "plate",
+   "note": "",
+   "bytes": 2473
+  },
+  {
+   "path": "logo/plate/angle-vertical-silver.png",
+   "group": "plate",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 13864,
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "path": "logo/plate/angle-vertical-silver.svg",
+   "group": "plate",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 2473
+  },
+  {
+   "path": "logo/png/angle-horizontal-castleton.png",
+   "group": "logo",
+   "note": "",
+   "bytes": 22312,
+   "w": 2048,
+   "h": 249
+  },
+  {
+   "path": "logo/png/angle-horizontal-jet.png",
+   "group": "logo",
+   "note": "",
+   "bytes": 17896,
+   "w": 2048,
+   "h": 249
+  },
+  {
+   "path": "logo/png/angle-horizontal-light.png",
+   "group": "logo",
+   "note": "print and hero art on white (p. 6); not for UI",
+   "bytes": 18332,
+   "w": 2048,
+   "h": 249
+  },
+  {
+   "path": "logo/png/angle-horizontal-mono-night.png",
+   "group": "logo",
+   "note": "on light photos",
+   "bytes": 20043,
+   "w": 2048,
+   "h": 249
+  },
+  {
+   "path": "logo/png/angle-horizontal-mono-silver.png",
+   "group": "logo",
+   "note": "on dark photos, quieter",
+   "bytes": 24210,
+   "w": 2048,
+   "h": 249
+  },
+  {
+   "path": "logo/png/angle-horizontal-mono-white.png",
+   "group": "logo",
+   "note": "on dark photos",
+   "bytes": 22312,
+   "w": 2048,
+   "h": 249
+  },
+  {
+   "path": "logo/png/angle-horizontal-night.png",
+   "group": "logo",
+   "note": "the default",
+   "bytes": 20312,
+   "w": 2048,
+   "h": 249
+  },
+  {
+   "path": "logo/png/angle-horizontal-paper.png",
+   "group": "logo",
+   "note": "light UI: passes WCAG AA",
+   "bytes": 18588,
+   "w": 2048,
+   "h": 249
+  },
+  {
+   "path": "logo/png/angle-horizontal-pear.png",
+   "group": "logo",
+   "note": "",
+   "bytes": 20043,
+   "w": 2048,
+   "h": 249
+  },
+  {
+   "path": "logo/png/angle-horizontal-silver.png",
+   "group": "logo",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 22273,
+   "w": 2048,
+   "h": 249
+  },
+  {
+   "path": "logo/png/angle-icon-castleton.png",
+   "group": "logo",
+   "note": "light UI: passes WCAG AA",
+   "bytes": 11799,
+   "w": 1024,
+   "h": 372
+  },
+  {
+   "path": "logo/png/angle-icon-jet.png",
+   "group": "logo",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 7940,
+   "w": 1024,
+   "h": 372
+  },
+  {
+   "path": "logo/png/angle-icon-night.png",
+   "group": "logo",
+   "note": "",
+   "bytes": 7940,
+   "w": 1024,
+   "h": 372
+  },
+  {
+   "path": "logo/png/angle-icon-pear.png",
+   "group": "logo",
+   "note": "the default",
+   "bytes": 8058,
+   "w": 1024,
+   "h": 372
+  },
+  {
+   "path": "logo/png/angle-icon-silver.png",
+   "group": "logo",
+   "note": "on dark photos, quieter",
+   "bytes": 8152,
+   "w": 1024,
+   "h": 372
+  },
+  {
+   "path": "logo/png/angle-icon-white.png",
+   "group": "logo",
+   "note": "",
+   "bytes": 11799,
+   "w": 1024,
+   "h": 372
+  },
+  {
+   "path": "logo/png/angle-vertical-castleton.png",
+   "group": "logo",
+   "note": "",
+   "bytes": 21773,
+   "w": 1200,
+   "h": 524
+  },
+  {
+   "path": "logo/png/angle-vertical-jet.png",
+   "group": "logo",
+   "note": "",
+   "bytes": 17637,
+   "w": 1200,
+   "h": 524
+  },
+  {
+   "path": "logo/png/angle-vertical-light.png",
+   "group": "logo",
+   "note": "print and hero art on white (p. 6); not for UI",
+   "bytes": 18501,
+   "w": 1200,
+   "h": 524
+  },
+  {
+   "path": "logo/png/angle-vertical-mono-night.png",
+   "group": "logo",
+   "note": "on light photos",
+   "bytes": 20701,
+   "w": 1200,
+   "h": 524
+  },
+  {
+   "path": "logo/png/angle-vertical-mono-silver.png",
+   "group": "logo",
+   "note": "on dark photos, quieter",
+   "bytes": 24374,
+   "w": 1200,
+   "h": 524
+  },
+  {
+   "path": "logo/png/angle-vertical-mono-white.png",
+   "group": "logo",
+   "note": "on dark photos",
+   "bytes": 21773,
+   "w": 1200,
+   "h": 524
+  },
+  {
+   "path": "logo/png/angle-vertical-night.png",
+   "group": "logo",
+   "note": "the default",
+   "bytes": 20022,
+   "w": 1200,
+   "h": 524
+  },
+  {
+   "path": "logo/png/angle-vertical-paper.png",
+   "group": "logo",
+   "note": "light UI: passes WCAG AA",
+   "bytes": 19417,
+   "w": 1200,
+   "h": 524
+  },
+  {
+   "path": "logo/png/angle-vertical-pear.png",
+   "group": "logo",
+   "note": "",
+   "bytes": 20701,
+   "w": 1200,
+   "h": 524
+  },
+  {
+   "path": "logo/png/angle-vertical-silver.png",
+   "group": "logo",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 21739,
+   "w": 1200,
+   "h": 524
+  },
+  {
+   "path": "logo/png/angle-wordmark-jet.png",
+   "group": "logo",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 21248,
+   "w": 2048,
+   "h": 269
+  },
+  {
+   "path": "logo/png/angle-wordmark-night.png",
+   "group": "logo",
+   "note": "",
+   "bytes": 24220,
+   "w": 2048,
+   "h": 269
+  },
+  {
+   "path": "logo/png/angle-wordmark-pear.png",
+   "group": "logo",
+   "note": "",
+   "bytes": 21376,
+   "w": 2048,
+   "h": 269
+  },
+  {
+   "path": "logo/png/angle-wordmark-silver.png",
+   "group": "logo",
+   "note": "on dark photos, quieter",
+   "bytes": 25163,
+   "w": 2048,
+   "h": 269
+  },
+  {
+   "path": "logo/png/angle-wordmark-white.png",
+   "group": "logo",
+   "note": "the default",
+   "bytes": 24220,
+   "w": 2048,
+   "h": 269
+  },
+  {
+   "path": "logo/svg/angle-horizontal-castleton.svg",
+   "group": "logo",
+   "note": "",
+   "bytes": 2418
+  },
+  {
+   "path": "logo/svg/angle-horizontal-jet.svg",
+   "group": "logo",
+   "note": "",
+   "bytes": 2418
+  },
+  {
+   "path": "logo/svg/angle-horizontal-light.svg",
+   "group": "logo",
+   "note": "print and hero art on white (p. 6); not for UI",
+   "bytes": 2418
+  },
+  {
+   "path": "logo/svg/angle-horizontal-mono-night.svg",
+   "group": "logo",
+   "note": "on light photos",
+   "bytes": 2418
+  },
+  {
+   "path": "logo/svg/angle-horizontal-mono-silver.svg",
+   "group": "logo",
+   "note": "on dark photos, quieter",
+   "bytes": 2418
+  },
+  {
+   "path": "logo/svg/angle-horizontal-mono-white.svg",
+   "group": "logo",
+   "note": "on dark photos",
+   "bytes": 2418
+  },
+  {
+   "path": "logo/svg/angle-horizontal-night.svg",
+   "group": "logo",
+   "note": "the default",
+   "bytes": 2418
+  },
+  {
+   "path": "logo/svg/angle-horizontal-paper.svg",
+   "group": "logo",
+   "note": "light UI: passes WCAG AA",
+   "bytes": 2418
+  },
+  {
+   "path": "logo/svg/angle-horizontal-pear.svg",
+   "group": "logo",
+   "note": "",
+   "bytes": 2418
+  },
+  {
+   "path": "logo/svg/angle-horizontal-silver.svg",
+   "group": "logo",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 2418
+  },
+  {
+   "path": "logo/svg/angle-horizontal.svg",
+   "group": "logo",
+   "note": "currentColor: takes the CSS text colour",
+   "bytes": 2355
+  },
+  {
+   "path": "logo/svg/angle-icon-castleton.svg",
+   "group": "logo",
+   "note": "light UI: passes WCAG AA",
+   "bytes": 763
+  },
+  {
+   "path": "logo/svg/angle-icon-jet.svg",
+   "group": "logo",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 763
+  },
+  {
+   "path": "logo/svg/angle-icon-night.svg",
+   "group": "logo",
+   "note": "",
+   "bytes": 763
+  },
+  {
+   "path": "logo/svg/angle-icon-pear.svg",
+   "group": "logo",
+   "note": "the default",
+   "bytes": 763
+  },
+  {
+   "path": "logo/svg/angle-icon-silver.svg",
+   "group": "logo",
+   "note": "on dark photos, quieter",
+   "bytes": 763
+  },
+  {
+   "path": "logo/svg/angle-icon-white.svg",
+   "group": "logo",
+   "note": "",
+   "bytes": 763
+  },
+  {
+   "path": "logo/svg/angle-icon.svg",
+   "group": "logo",
+   "note": "currentColor: takes the CSS text colour",
+   "bytes": 692
+  },
+  {
+   "path": "logo/svg/angle-vertical-castleton.svg",
+   "group": "logo",
+   "note": "",
+   "bytes": 2424
+  },
+  {
+   "path": "logo/svg/angle-vertical-jet.svg",
+   "group": "logo",
+   "note": "",
+   "bytes": 2424
+  },
+  {
+   "path": "logo/svg/angle-vertical-light.svg",
+   "group": "logo",
+   "note": "print and hero art on white (p. 6); not for UI",
+   "bytes": 2424
+  },
+  {
+   "path": "logo/svg/angle-vertical-mono-night.svg",
+   "group": "logo",
+   "note": "on light photos",
+   "bytes": 2424
+  },
+  {
+   "path": "logo/svg/angle-vertical-mono-silver.svg",
+   "group": "logo",
+   "note": "on dark photos, quieter",
+   "bytes": 2424
+  },
+  {
+   "path": "logo/svg/angle-vertical-mono-white.svg",
+   "group": "logo",
+   "note": "on dark photos",
+   "bytes": 2424
+  },
+  {
+   "path": "logo/svg/angle-vertical-night.svg",
+   "group": "logo",
+   "note": "the default",
+   "bytes": 2424
+  },
+  {
+   "path": "logo/svg/angle-vertical-paper.svg",
+   "group": "logo",
+   "note": "light UI: passes WCAG AA",
+   "bytes": 2424
+  },
+  {
+   "path": "logo/svg/angle-vertical-pear.svg",
+   "group": "logo",
+   "note": "",
+   "bytes": 2424
+  },
+  {
+   "path": "logo/svg/angle-vertical-silver.svg",
+   "group": "logo",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 2424
+  },
+  {
+   "path": "logo/svg/angle-vertical.svg",
+   "group": "logo",
+   "note": "currentColor: takes the CSS text colour",
+   "bytes": 2359
+  },
+  {
+   "path": "logo/svg/angle-wordmark-jet.svg",
+   "group": "logo",
+   "note": "the AngleOS GitHub picture and the Angle vault",
+   "bytes": 1845
+  },
+  {
+   "path": "logo/svg/angle-wordmark-night.svg",
+   "group": "logo",
+   "note": "",
+   "bytes": 1845
+  },
+  {
+   "path": "logo/svg/angle-wordmark-pear.svg",
+   "group": "logo",
+   "note": "",
+   "bytes": 1845
+  },
+  {
+   "path": "logo/svg/angle-wordmark-silver.svg",
+   "group": "logo",
+   "note": "on dark photos, quieter",
+   "bytes": 1845
+  },
+  {
+   "path": "logo/svg/angle-wordmark-white.svg",
+   "group": "logo",
+   "note": "the default",
+   "bytes": 1845
+  },
+  {
+   "path": "logo/svg/angle-wordmark.svg",
+   "group": "logo",
+   "note": "currentColor: takes the CSS text colour",
+   "bytes": 1778
+  },
+  {
+   "path": "photography/.DS_Store",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 6148
+  },
+  {
+   "path": "photography/full/angle-hq-1280-lossless.webp",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 755024
+  },
+  {
+   "path": "photography/full/angle-hq-1280.heic",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 85061
+  },
+  {
+   "path": "photography/full/angle-hq-1280.jpg",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 185855,
+   "w": 1280,
+   "h": 720
+  },
+  {
+   "path": "photography/full/angle-hq-1280.png",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 1084437,
+   "w": 1280,
+   "h": 720
+  },
+  {
+   "path": "photography/full/angle-hq-1280.webp",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 78706
+  },
+  {
+   "path": "photography/full/angle-hq-1920-lossless.webp",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 1478732
+  },
+  {
+   "path": "photography/full/angle-hq-1920.heic",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 172677
+  },
+  {
+   "path": "photography/full/angle-hq-1920.jpg",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 387053,
+   "w": 1920,
+   "h": 1080
+  },
+  {
+   "path": "photography/full/angle-hq-1920.png",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 2147140,
+   "w": 1920,
+   "h": 1080
+  },
+  {
+   "path": "photography/full/angle-hq-1920.webp",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 138994
+  },
+  {
+   "path": "photography/full/angle-hq-3840-lossless.webp",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 4295808
+  },
+  {
+   "path": "photography/full/angle-hq-3840.heic",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 550961
+  },
+  {
+   "path": "photography/full/angle-hq-3840.jpg",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 1238580,
+   "w": 3840,
+   "h": 2161
+  },
+  {
+   "path": "photography/full/angle-hq-3840.png",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 6522050,
+   "w": 3840,
+   "h": 2161
+  },
+  {
+   "path": "photography/full/angle-hq-3840.webp",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 385202
+  },
+  {
+   "path": "photography/full/angle-hq-5120-lossless.webp",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 6501142
+  },
+  {
+   "path": "photography/full/angle-hq-5120.heic",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 858924
+  },
+  {
+   "path": "photography/full/angle-hq-5120.jpg",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 1942645,
+   "w": 5120,
+   "h": 2881
+  },
+  {
+   "path": "photography/full/angle-hq-5120.png",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 9906038,
+   "w": 5120,
+   "h": 2881
+  },
+  {
+   "path": "photography/full/angle-hq-5120.webp",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 625640
+  },
+  {
+   "path": "photography/full/angle-hq-7600-lossless.webp",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 4406708
+  },
+  {
+   "path": "photography/full/angle-hq-7600.heic",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 1705944
+  },
+  {
+   "path": "photography/full/angle-hq-7600.jpg",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 3278367,
+   "w": 7600,
+   "h": 4276
+  },
+  {
+   "path": "photography/full/angle-hq-7600.png",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 10046835,
+   "w": 7600,
+   "h": 4276
+  },
+  {
+   "path": "photography/full/angle-hq-7600.webp",
+   "group": "photo",
+   "note": "the whole frame",
+   "bytes": 1513446
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-4k.jpg",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 1235633,
+   "w": 3840,
+   "h": 2160
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-4k.png",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 6520258,
+   "w": 3840,
+   "h": 2160
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-5k.jpg",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 1939200,
+   "w": 5120,
+   "h": 2880
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-5k.png",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 9905072,
+   "w": 5120,
+   "h": 2880
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-iphone-pro-max.jpg",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 657357,
+   "w": 1320,
+   "h": 2868
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-iphone-pro-max.png",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 3228861,
+   "w": 1320,
+   "h": 2868
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-iphone-pro.jpg",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 571272,
+   "w": 1206,
+   "h": 2622
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-iphone-pro.png",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 2819026,
+   "w": 1206,
+   "h": 2622
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-macbook-pro-14.jpg",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 998446,
+   "w": 3024,
+   "h": 1964
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-macbook-pro-14.png",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 5214537,
+   "w": 3024,
+   "h": 1964
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-macbook-pro-16.jpg",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 1222855,
+   "w": 3456,
+   "h": 2234
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-macbook-pro-16.png",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 6334445,
+   "w": 3456,
+   "h": 2234
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-og.jpg",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 156621,
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-og.png",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 918683,
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-square.jpg",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 810640,
+   "w": 2048,
+   "h": 2048
+  },
+  {
+   "path": "photography/wallpaper/angle-hq-square.png",
+   "group": "photo",
+   "note": "cropped for a screen",
+   "bytes": 3691846,
+   "w": 2048,
+   "h": 2048
+  },
+  {
+   "path": "social/github-social-preview.png",
+   "group": "social",
+   "note": "GitHub repo social preview, 1280×640",
+   "bytes": 59759,
+   "w": 1280,
+   "h": 640
+  },
+  {
+   "path": "social/github-social-preview.svg",
+   "group": "social",
+   "note": "GitHub repo social preview, 1280×640",
+   "bytes": 5828
+  },
+  {
+   "path": "social/linkedin-banner.png",
+   "group": "social",
+   "note": "LinkedIn banner, 1584×396",
+   "bytes": 39913,
+   "w": 1584,
+   "h": 396
+  },
+  {
+   "path": "social/linkedin-banner.svg",
+   "group": "social",
+   "note": "LinkedIn banner, 1584×396",
+   "bytes": 5941
+  },
+  {
+   "path": "social/og-castleton.png",
+   "group": "social",
+   "note": "Open Graph / link preview, 1200×630",
+   "bytes": 47921,
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "path": "social/og-castleton.svg",
+   "group": "social",
+   "note": "Open Graph / link preview, 1200×630",
+   "bytes": 5926
+  },
+  {
+   "path": "social/og-night.png",
+   "group": "social",
+   "note": "Open Graph / link preview, 1200×630",
+   "bytes": 59094,
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "path": "social/og-night.svg",
+   "group": "social",
+   "note": "Open Graph / link preview, 1200×630",
+   "bytes": 5893
+  },
+  {
+   "path": "social/og-pear.png",
+   "group": "social",
+   "note": "Open Graph / link preview, 1200×630",
+   "bytes": 38526,
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "path": "social/og-pear.svg",
+   "group": "social",
+   "note": "Open Graph / link preview, 1200×630",
+   "bytes": 5926
+  },
+  {
+   "path": "social/x-header.png",
+   "group": "social",
+   "note": "X / Twitter header, 1500×500",
+   "bytes": 27858,
+   "w": 1500,
+   "h": 500
+  },
+  {
+   "path": "social/x-header.svg",
+   "group": "social",
+   "note": "X / Twitter header, 1500×500",
+   "bytes": 5735
+  },
+  {
+   "path": "tokens/angle.ase",
+   "group": "tokens",
+   "note": "Adobe Swatch Exchange: Illustrator, Photoshop, InDesign, Affinity",
+   "bytes": 1462
+  },
+  {
+   "path": "tokens/angle.css",
+   "group": "tokens",
+   "note": "",
+   "bytes": 2654
+  },
+  {
+   "path": "tokens/angle.gpl",
+   "group": "tokens",
+   "note": "GIMP, Inkscape, Krita",
+   "bytes": 735
+  },
+  {
+   "path": "tokens/angle.scss",
+   "group": "tokens",
+   "note": "",
+   "bytes": 1807
+  },
+  {
+   "path": "tokens/angle.tokens.json",
+   "group": "tokens",
+   "note": "",
+   "bytes": 6307
+  },
+  {
+   "path": "tokens/tailwind.css",
+   "group": "tokens",
+   "note": "",
+   "bytes": 1295
+  },
+  {
+   "path": "wallpaper/angle-castleton-4k.png",
+   "group": "wallpaper",
+   "note": "3840×2160",
+   "bytes": 193895,
+   "w": 3840,
+   "h": 2160
+  },
+  {
+   "path": "wallpaper/angle-castleton-5k.png",
+   "group": "wallpaper",
+   "note": "5120×2880",
+   "bytes": 291535,
+   "w": 5120,
+   "h": 2880
+  },
+  {
+   "path": "wallpaper/angle-castleton-iphone-pro-max.png",
+   "group": "wallpaper",
+   "note": "1320×2868",
+   "bytes": 112955,
+   "w": 1320,
+   "h": 2868
+  },
+  {
+   "path": "wallpaper/angle-castleton-iphone-pro.png",
+   "group": "wallpaper",
+   "note": "1206×2622",
+   "bytes": 89277,
+   "w": 1206,
+   "h": 2622
+  },
+  {
+   "path": "wallpaper/angle-castleton-macbook-pro-14.png",
+   "group": "wallpaper",
+   "note": "3024×1964",
+   "bytes": 164911,
+   "w": 3024,
+   "h": 1964
+  },
+  {
+   "path": "wallpaper/angle-castleton-macbook-pro-16.png",
+   "group": "wallpaper",
+   "note": "3456×2234",
+   "bytes": 178736,
+   "w": 3456,
+   "h": 2234
+  },
+  {
+   "path": "wallpaper/angle-night-4k.png",
+   "group": "wallpaper",
+   "note": "3840×2160",
+   "bytes": 241515,
+   "w": 3840,
+   "h": 2160
+  },
+  {
+   "path": "wallpaper/angle-night-5k.png",
+   "group": "wallpaper",
+   "note": "5120×2880",
+   "bytes": 374700,
+   "w": 5120,
+   "h": 2880
+  },
+  {
+   "path": "wallpaper/angle-night-iphone-pro-max.png",
+   "group": "wallpaper",
+   "note": "1320×2868",
+   "bytes": 139098,
+   "w": 1320,
+   "h": 2868
+  },
+  {
+   "path": "wallpaper/angle-night-iphone-pro.png",
+   "group": "wallpaper",
+   "note": "1206×2622",
+   "bytes": 111583,
+   "w": 1206,
+   "h": 2622
+  },
+  {
+   "path": "wallpaper/angle-night-macbook-pro-14.png",
+   "group": "wallpaper",
+   "note": "3024×1964",
+   "bytes": 207908,
+   "w": 3024,
+   "h": 1964
+  },
+  {
+   "path": "wallpaper/angle-night-macbook-pro-16.png",
+   "group": "wallpaper",
+   "note": "3456×2234",
+   "bytes": 223637,
+   "w": 3456,
+   "h": 2234
+  }
+ ]
+}

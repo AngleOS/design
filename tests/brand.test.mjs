@@ -1,0 +1,81 @@
+// The brand's invariants: approved colourways stay legible, the marks keep the source geometry, and the container
+// formats are well formed.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { colourways, contrast, lockups, palette, place, scales, ICON, WORD } from "../src/brand.mjs";
+import { ase, icns, ico, jpegSize, png, pngSize } from "../src/formats.mjs";
+import { tokens } from "../src/tokens.mjs";
+
+const P = (k) => palette[k].hex;
+
+test("every colourway's logo stands out from its ground (WCAG non-text 3:1)", () => {
+  for (const [k, c] of Object.entries(colourways)) {
+    if (!c.ground) continue;
+    // `light` is the guide's own hero (p. 6): Pear on white, for print and art, never UI. Its wordmark must pass.
+    if (k !== "light") assert.ok(contrast(P(c.mark), P(c.ground)) >= 3, `${k}: mark ${contrast(P(c.mark), P(c.ground)).toFixed(2)}:1`);
+    assert.ok(contrast(P(c.word), P(c.ground)) >= 4.5, `${k}: wordmark ${contrast(P(c.word), P(c.ground)).toFixed(2)}:1`);
+  }
+});
+
+test("contrast matches WCAG's reference values", () => {
+  assert.equal(contrast("#000000", "#FFFFFF").toFixed(1), "21.0");
+  assert.equal(contrast(P("pear"), "#FFFFFF").toFixed(1), "1.3");
+});
+
+test("the horizontal lockup keeps the source logo's geometry", () => {
+  // angle-logo-on-night.svg: viewBox="33.1758 48.3203 93.6484 11.3633".
+  assert.equal(+lockups.horizontal.w.toFixed(4), 93.6484);
+  assert.equal(+lockups.horizontal.h.toFixed(4), 11.3633);
+  assert.equal(ICON.d.length, 1);
+  assert.equal(WORD.d.length, 5);
+});
+
+test("place centres a lockup at the width asked", () => {
+  const g = place("icon", { cx: 100, cy: 50, width: 62.6016, mark: "#000" });
+  assert.match(g, /^<g transform="translate\(68\.6992 38\.6367\) scale\(2\)">/);
+});
+
+test("tint scales run light to dark around the colour", () => {
+  for (const s of Object.values(scales)) {
+    const steps = Object.keys(s).map(Number);
+    assert.deepEqual(steps, [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]);
+    for (let i = 1; i < steps.length; i++) assert.ok(contrast(s[steps[i]], "#FFFFFF") > contrast(s[steps[i - 1]], "#FFFFFF"));
+  }
+});
+
+test("tokens carry every palette colour in every format", () => {
+  const t = tokens();
+  for (const c of Object.values(palette)) {
+    for (const f of ["angle.css", "angle.scss", "angle.tokens.json"]) assert.ok(t[f].includes(c.hex), `${f} lacks ${c.name}`);
+  }
+  assert.doesNotThrow(() => JSON.parse(t["angle.tokens.json"]));
+});
+
+test("PNG, ICO and ICNS are well formed", () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>';
+  const a = png(svg, 16), b = png(svg, 32);
+  assert.deepEqual(pngSize(b), { w: 32, h: 32 });
+  const i = ico([a, b]);
+  assert.equal(i.readUInt16LE(2), 1);
+  assert.equal(i.readUInt16LE(4), 2);
+  assert.equal(i[6 + 16], 32);
+  assert.equal(i.readUInt32LE(6 + 8), a.length);
+  assert.equal(i.readUInt32LE(6 + 12), 6 + 16 * 2);
+  const sizes = Object.fromEntries([16, 32, 64, 128, 256, 512, 1024].map((s) => [s, png(svg, s)]));
+  const m = icns(sizes);
+  assert.equal(m.subarray(0, 4).toString(), "icns");
+  assert.equal(m.readUInt32BE(4), m.length);
+});
+
+test("ASE holds named RGB swatches", () => {
+  const f = ase([{ name: "Pear", rgb: [227, 239, 38] }]);
+  assert.equal(f.subarray(0, 4).toString(), "ASEF");
+  assert.equal(f.readUInt32BE(8), 1);
+  assert.equal(f.subarray(f.length - 2 - 12 - 4, f.length - 2 - 12).toString(), "RGB ");
+});
+
+test("jpegSize reads a JPEG's frame size", () => {
+  // SOI, then a baseline SOF0 for 7×5.
+  const j = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x05, 0x00, 0x07, 0x03]);
+  assert.deepEqual(jpegSize(j), { w: 7, h: 5 });
+});
