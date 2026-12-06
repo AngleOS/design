@@ -28,7 +28,7 @@ function art(base, svg, group, widths, note = "") {
 // Clear dist/ except photography/, which photography/*/make.sh writes (it needs ImageMagick; the rest doesn't).
 mkdirSync(DIST, { recursive: true });
 for (const f of readdirSync(DIST)) if (f !== "photography") rmSync(DIST + f, { recursive: true, force: true });
-const walk = (dir) => readdirSync(DIST + dir, { withFileTypes: true }).flatMap((d) =>
+const walk = (dir) => readdirSync(DIST + dir, { withFileTypes: true }).filter((d) => !d.name.startsWith(".")).flatMap((d) =>
   d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]);
 try {
   for (const path of walk("photography").sort()) {

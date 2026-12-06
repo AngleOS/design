@@ -470,7 +470,7 @@
    "path": "index.html",
    "group": "book",
    "note": "the brand book: open in a browser",
-   "bytes": 85202
+   "bytes": 85067
   },
   {
    "path": "infra/angle-infra-1024.png",
@@ -1213,12 +1213,6 @@
    "group": "logo",
    "note": "currentColor: takes the CSS text colour",
    "bytes": 1778
-  },
-  {
-   "path": "photography/.DS_Store",
-   "group": "photo",
-   "note": "cropped for a screen",
-   "bytes": 6148
   },
   {
    "path": "photography/full/angle-hq-1280-lossless.webp",
