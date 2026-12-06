@@ -36,6 +36,8 @@ Every Angle project takes the brand from here, never from its own copies: `@angl
 package (4 MB: code, fonts, logos, web icons, tokens; no photography or wallpapers). Each release is vendored into
 the consuming repo at `vendor/angle-brand/` by a bot PR, so a brand change reaches every project without anyone
 editing them (see `kb/02 - Decisions.md`, D-004). Depend on it with `"@angleos/brand": "file:<path>/vendor/angle-brand"`.
+The consuming repos are listed in `consumers.json` (`repo`, `package`, `path`): add a project there and the bot
+(AngleOS/projects `bin/design-sync`) opens its first PR within minutes.
 
 ```js
 import { palette, colourways, logoSvg, logoDataUri, motifSvg } from "@angleos/brand";
