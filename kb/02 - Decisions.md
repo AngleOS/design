@@ -3,6 +3,7 @@ type: project
 status: active
 tags: [brand]
 updated: 2026-12-05
+issues: [AngleOS/brand#1, AngleOS/projects#620, AngleOS/angle-ai#6100, AngleOS/filmkit#169]
 ---
 # Decisions
 
@@ -52,4 +53,5 @@ changing stuff when we tweak the brand".
   time from the vendored package.
 
 ## Related
+- Rollout: [AngleOS/brand#1](https://github.com/AngleOS/brand/issues/1) (Epic): the sync bot [projects#620](https://github.com/AngleOS/projects/issues/620), [angle-ai#6100](https://github.com/AngleOS/angle-ai/issues/6100), [filmkit#169](https://github.com/AngleOS/filmkit/issues/169)
 - [[projects/brand/00 - Home]] · [[projects/brand/04 - Open Questions]]
