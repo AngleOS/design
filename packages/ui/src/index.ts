@@ -1,5 +1,5 @@
-// @angleos/ui: the components, hooks, `cn`, and the theming contract. CSS: @angleos/ui/styles.css (the Tailwind layer
-// every app imports) and a theme, @angleos/ui/themes/neutral.css or the app's own.
+// @angleos/ui: the components, hooks, UX helpers, `cn`, and the theming contract. CSS: @angleos/ui/styles.css (the
+// Tailwind layer every app imports) and a theme, @angleos/ui/themes/neutral.css or the app's own.
 export { Alert, AlertDescription, AlertTitle, alertVariants } from "./components/alert.js";
 export {
   AlertDialog,
@@ -150,6 +150,7 @@ export { Textarea } from "./components/textarea.js";
 export { Toggle, toggleVariants } from "./components/toggle.js";
 export { ToggleGroup, ToggleGroupItem } from "./components/toggle-group.js";
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./components/tooltip.js";
+export { VisibleViewport } from "./components/visible-viewport.js";
 export {
   useIsMobile,
   useIsMobileFromFirstRender,
@@ -162,7 +163,16 @@ export { useReturnFocus } from "./hooks/use-return-focus.js";
 export { useScrollEdges } from "./hooks/use-scroll-edges.js";
 export { useVisibleHeight } from "./hooks/use-visible-height.js";
 export { focusAfterRow, useFocusAfterRow } from "./lib/row-focus.js";
+export {
+  DEFAULT_ERROR_MESSAGE,
+  type FormatUserErrorOptions,
+  LOCAL_SERVICE_UNREACHABLE_MESSAGE,
+  OFFLINE_MESSAGE,
+  formatUserError,
+  isNetworkError,
+} from "./lib/user-error.js";
 export { cn } from "./lib/utils.js";
+export { SMALLEST_KEYBOARD_PX, type VisibleLayout, visibleLayout } from "./lib/visible-layout.js";
 export {
   type DarkTheme,
   type Theme,
