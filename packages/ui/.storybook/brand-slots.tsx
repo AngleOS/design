@@ -9,32 +9,42 @@ import { OG_SIZE, svgDataUri, type ImageSize, type OgBackgroundArt, type OgLogo,
 export type StoryThemeName = "neutral" | "angle" | "demo";
 export type StoryScheme = "light" | "dark";
 
-const StoryThemeContext = createContext<{ theme: StoryThemeName; scheme: StoryScheme }>({
+const ANGLE_COLOURWAYS = new Set<OgColourway>(["night", "jet", "castleton", "pear", "silver", "paper"]);
+
+const StoryThemeContext = createContext<{ theme: StoryThemeName; scheme: StoryScheme; colourway: string }>({
   theme: "neutral",
   scheme: "light",
+  colourway: "default",
 });
 
 export function StoryThemeProvider({
   theme,
   scheme,
+  colourway = "default",
   children,
 }: {
   theme: StoryThemeName;
   scheme: StoryScheme;
+  colourway?: string;
   children: React.ReactNode;
 }) {
-  return <StoryThemeContext.Provider value={{ theme, scheme }}>{children}</StoryThemeContext.Provider>;
+  return <StoryThemeContext.Provider value={{ theme, scheme, colourway }}>{children}</StoryThemeContext.Provider>;
 }
 
 export function useStoryTheme() {
   return useContext(StoryThemeContext);
 }
 
+function resolveAngleColourway(scheme: StoryScheme, colourway: string): OgColourway {
+  if (ANGLE_COLOURWAYS.has(colourway as OgColourway)) return colourway as OgColourway;
+  return scheme === "dark" ? "night" : "paper";
+}
+
 /** A brand logo matching the active Storybook theme, passed into SiteHeader / SiteFooter slots. */
 export function StoryBrandLogo({ className = "h-5 w-auto" }: { className?: string }) {
-  const { theme, scheme } = useStoryTheme();
+  const { theme, scheme, colourway } = useStoryTheme();
   if (theme === "angle") {
-    return <Logo colourway={scheme === "dark" ? "night" : "paper"} className={className} />;
+    return <Logo colourway={resolveAngleColourway(scheme, colourway)} className={className} />;
   }
   if (theme === "demo") {
     return (
@@ -115,13 +125,12 @@ export interface StoryOgPreset {
 
 /** OG card preset matching the active Storybook theme and light/dark scheme. */
 export function useStoryOgPreset(size: ImageSize = OG_SIZE): StoryOgPreset {
-  const { theme, scheme } = useStoryTheme();
+  const { theme, scheme, colourway } = useStoryTheme();
   const scale = size.width / OG_SIZE.width;
   const artSize = Math.round(Math.min(size.height, OG_SIZE.height * scale));
 
   if (theme === "angle") {
-    const colourway: OgColourway = scheme === "dark" ? "night" : "paper";
-    return ogPreset({ colourway, size });
+    return ogPreset({ colourway: resolveAngleColourway(scheme, colourway), size });
   }
 
   if (theme === "demo") {
@@ -169,3 +178,17 @@ export function useStoryOgPreset(size: ImageSize = OG_SIZE): StoryOgPreset {
     backgroundArt: { src: svgDataUri(artSvg), width: artSize, height: artSize, position: "bottom-right" },
   };
 }
+
+/** Placeholder SVG captures for Screenshot stories (Storybook wiring, outside library source). */
+export const storyMockScreenshots = {
+  desktop:
+    "data:image/svg+xml," +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900"><rect width="1440" height="900" fill="#18181b"/><rect x="48" y="48" width="280" height="804" rx="16" fill="#27272a"/><rect x="360" y="48" width="1032" height="120" rx="16" fill="#27272a"/><rect x="360" y="200" width="1032" height="652" rx="16" fill="#27272a"/></svg>`,
+    ),
+  mobile:
+    "data:image/svg+xml," +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844"><rect width="390" height="844" fill="#18181b"/><rect x="20" y="32" width="350" height="90" rx="16" fill="#27272a"/><rect x="20" y="144" width="350" height="668" rx="16" fill="#27272a"/></svg>`,
+    ),
+};

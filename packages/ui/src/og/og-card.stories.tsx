@@ -5,9 +5,11 @@ import { OgCard } from "./og-card.js";
 import { OgFramedShot } from "./og-framed-shot.js";
 import { drawableTitle, OG_SIZE, svgDataUri } from "./utils.js";
 
-const mockCapture = svgDataUri(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="475" viewBox="0 0 760 475"><rect width="760" height="475" fill="#18181b"/><rect x="24" y="24" width="160" height="427" rx="10" fill="#27272a"/><rect x="204" y="24" width="532" height="72" rx="10" fill="#27272a"/><rect x="204" y="116" width="532" height="335" rx="10" fill="#27272a"/></svg>`,
-);
+function buildMockCapture(bg: string, panel: string) {
+  return svgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="760" height="475" viewBox="0 0 760 475"><rect width="760" height="475" fill="${bg}"/><rect x="24" y="24" width="160" height="427" rx="10" fill="${panel}"/><rect x="204" y="24" width="532" height="72" rx="10" fill="${panel}"/><rect x="204" y="116" width="532" height="335" rx="10" fill="${panel}"/></svg>`,
+  );
+}
 
 function ScaledFrame({ width, height, children }: { width: number; height: number; children: React.ReactNode }) {
   const scale = 0.55;
@@ -50,7 +52,10 @@ function FramedShotPreview({ kind }: { kind: "macos" | "windows" | "iphone" }) {
         logo={preset.logo}
         backgroundArt={preset.backgroundArt}
         headline="Fast, ready now"
-        captureSrc={mockCapture}
+        captureSrc={buildMockCapture(
+          preset.theme.background,
+          preset.theme.frameBackground ?? preset.theme.frameBorder ?? preset.theme.foreground,
+        )}
         frame={{
           size,
           kind,

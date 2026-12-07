@@ -1,9 +1,24 @@
 // Rendering and the container formats build.mjs writes: PNG (resvg), ICO, ICNS, Adobe ASE and GIMP GPL. All plain
 // byte layouts, so the build needs no ImageMagick, iconutil or design app, and runs the same on macOS and Linux.
+import v8 from "node:v8";
+import vm from "node:vm";
 import { Resvg } from "@resvg/resvg-js";
 import { fontFiles } from "../lib/brand.js";
 
 const root = new URL("..", import.meta.url).pathname;
+let collect;
+
+function gc() {
+  if (!collect) {
+    if (typeof globalThis.gc === "function") {
+      collect = globalThis.gc;
+    } else {
+      v8.setFlagsFromString("--expose_gc");
+      collect = vm.runInNewContext("gc");
+    }
+  }
+  collect();
+}
 
 /** Renders an SVG document to a PNG `width` pixels wide, with the brand fonts and no system fonts. */
 export function png(svg, width) {
@@ -14,6 +29,22 @@ export function png(svg, width) {
     textRendering: 2,
   });
   return r.render().asPng();
+}
+
+/**
+ * Renders an SVG to PNG and reclaims `@resvg/resvg-js`'s native Rust buffers before returning.
+ *
+ * `@resvg/resvg-js` holds font databases and raw RGBA pixmaps behind N-API wrappers without reporting their size to
+ * V8, and Node runs N-API finalizers on the event loop. In a long synchronous loop (`build.mjs`), renders pile up to
+ * ~800+ MB RSS and OOM-kill inside `ci-light`'s 1 GiB container; collecting and yielding once keeps RSS bounded.
+ */
+export async function pngAsync(svg, width) {
+  try {
+    return png(svg, width);
+  } finally {
+    gc();
+    await new Promise((resolve) => setImmediate(resolve));
+  }
 }
 
 /** A PNG's pixel size, from its IHDR chunk. */

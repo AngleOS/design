@@ -2,9 +2,11 @@ import { createElement, type ReactElement } from "react";
 import type { OgBackgroundArt, OgLogo, OgTheme, ShotFrame } from "./types.js";
 import { deviceBorder, HEADLINE_LINE_HEIGHT, svgDataUri, windowBarHeight } from "./utils.js";
 
-const trafficLights = svgDataUri(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 14"><circle cx="7" cy="7" r="7" fill="#ff5f57"/><circle cx="34" cy="7" r="7" fill="#febc2e"/><circle cx="61" cy="7" r="7" fill="#28c840"/></svg>`,
-);
+function windowDots(fill: string): string {
+  return svgDataUri(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 14"><circle cx="7" cy="7" r="7" fill="${fill}" fill-opacity="0.45"/><circle cx="34" cy="7" r="7" fill="${fill}" fill-opacity="0.45"/><circle cx="61" cy="7" r="7" fill="${fill}" fill-opacity="0.45"/></svg>`,
+  );
+}
 
 function captionButtons(stroke: string): string {
   return svgDataUri(
@@ -44,12 +46,12 @@ export function OgFramedShot({
   const isPhone = frame.kind === "iphone";
   const barHeight = windowBarHeight(frame);
   const borderWidth = deviceBorder(frame);
-  const frameBg = theme.frameBackground ?? "#18181b";
-  const frameBorder = theme.frameBorder ?? "#3f3f46";
+  const frameBg = theme.frameBackground ?? theme.background;
+  const frameBorder = theme.frameBorder ?? theme.muted ?? theme.foreground;
   const isMac = frame.kind === "macos";
 
   const barIcon = isMac
-    ? { src: trafficLights, width: barHeight * 1.4, height: (barHeight * 1.4 * 14) / 68 }
+    ? { src: windowDots(theme.muted ?? theme.foreground), width: barHeight * 1.4, height: (barHeight * 1.4 * 14) / 68 }
     : { src: captionButtons(theme.foreground), width: barHeight * 1.8, height: (barHeight * 1.8 * 12) / 92 };
 
   const deviceStyle = isPhone
