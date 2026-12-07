@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { colourways, contrast, lockups, palette, place, scales, ICON, WORD } from "../lib/brand.js";
-import { ase, icns, ico, jpegSize, png, pngSize } from "../src/formats.mjs";
+import { ase, icns, ico, jpegSize, png, pngAsync, pngSize } from "../src/formats.mjs";
 import { themes } from "../lib/theme.js";
 import { tokens } from "../src/tokens.mjs";
 
@@ -104,4 +104,16 @@ test("each Finder folder renders at every icns size with the mark on its front",
     for (const s of [16, 1024]) assert.deepEqual(pngSize(png(svg, s)), { w: s, h: s });
   }
   assert.ok(contrast(FOLDERS.castleton.mark, FOLDERS.castleton.front[0]) >= 3, "Pear reads on the Castleton front");
+});
+
+test("pngAsync matches png output and reclaims native resvg memory across large renders", async () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="#07120F"/></svg>';
+  assert.deepEqual(await pngAsync(svg, 64), png(svg, 64));
+
+  // Warm up allocator with one 3200×1800 render (~23 MB raw RGBA), then repeat 8× (~184 MB if leaked).
+  await pngAsync(svg, 3200);
+  const baseline = process.memoryUsage().rss;
+  for (let i = 0; i < 8; i++) await pngAsync(svg, 3200);
+  const growthMiB = (process.memoryUsage().rss - baseline) / (1024 * 1024);
+  assert.ok(growthMiB < 64, `expected bounded RSS after 8× 3200×1800 renders, grew by ${growthMiB.toFixed(1)} MiB`);
 });
