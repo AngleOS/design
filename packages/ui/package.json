@@ -1,7 +1,9 @@
 {
   "name": "@angleos/ui",
   "version": "0.2.0",
-  "private": true,
+  "publishConfig": {
+    "registry": "https://npm.ca-server/"
+  },
   "description": "A themeable React component library: Radix, Tailwind v4 and semantic tokens, for any brand's theme.",
   "license": "UNLICENSED",
   "type": "module",
