@@ -87,6 +87,42 @@ test("Button renders from the built package, styled only through the tokens", ()
   assert.equal(cn("p-2", false, "p-4"), "p-4");
 });
 
+// Hard-coded colours are forbidden in @angleos/ui sources: components read semantic tokens only (design#4).
+const tailwindPalette =
+  /\b(?:bg|text|border|ring|outline|fill|stroke|from|via|to|divide|shadow|decoration|accent|caret|placeholder)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black|white)\b/;
+const hexInCode = /(?:["'`[]|:\s*)#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})\b/i;
+const colourFunction = /\b(?:rgba?|hsla?|oklch|oklab)\(/;
+
+function hardCodedColours(text) {
+  const patterns = [tailwindPalette, hexInCode, colourFunction];
+  if (!patterns.some((p) => p.test(text))) return [];
+  return text
+    .split("\n")
+    .flatMap((line, i) => (patterns.some((p) => p.test(line)) ? [`${i + 1}: ${line.trim()}`] : []));
+}
+
+test("hard-coded colour scanner catches palette classes, hex values and colour functions", () => {
+  assert.equal(hardCodedColours('className="bg-zinc-950 text-sm"').length, 1);
+  assert.equal(hardCodedColours('className="bg-black/40"').length, 1);
+  assert.equal(hardCodedColours('className="bg-muted text-muted-foreground"').length, 0);
+  assert.equal(hardCodedColours('className="hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)]"').length, 0);
+  assert.equal(hardCodedColours('style={{ color: "#07120f" }}').length, 1);
+  assert.equal(hardCodedColours('className="bg-[#fff]"').length, 1);
+  assert.equal(hardCodedColours("// reference issue (#264)").length, 0);
+  assert.equal(hardCodedColours("color: oklch(0.7 0.1 20)").length, 1);
+});
+
+test("no source file in packages/ui/src hard-codes colours", () => {
+  const scanned = files(join(root, "src"))
+    .map((f) => relative(root, f))
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
+  assert.ok(scanned.length >= 20, `expected components in src/, found ${scanned.length}`);
+  const offenders = scanned.flatMap((f) =>
+    hardCodedColours(readFileSync(join(root, f), "utf8")).map((hit) => `${f}:${hit}`),
+  );
+  assert.deepEqual(offenders, []);
+});
+
 test("every export resolves, and the tarball ships the build and the CSS, not the sources", () => {
   const { exports } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   for (const [key, target] of Object.entries(exports))
@@ -94,5 +130,5 @@ test("every export resolves, and the tarball ships the build and the CSS, not th
   const [{ files: packed }] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: root, encoding: "utf8" }));
   const paths = packed.map((f) => f.path);
   for (const f of ["dist/index.js", "dist/index.d.ts", "dist/components/button.js", "styles.css", "themes/neutral.css"]) assert.ok(paths.includes(f), f);
-  assert.deepEqual(paths.filter((p) => /^(src|\.storybook|tests)\/|\.stories\./.test(p)), []);
+  assert.deepEqual(paths.filter((p) => /^(src|\.storybook|tests)\/|\.stories\.|\.test\.|test-setup\./.test(p)), []);
 });
