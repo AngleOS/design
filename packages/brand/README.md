@@ -28,11 +28,11 @@ Angle's marks, colour, type and line motif, and every asset rendered from them. 
 ## Use it in a project
 
 Every Angle project takes the brand from here, never from its own copies: `@angleos/brand` is this repo as a
-package (4 MB: code, fonts, logos, web icons, tokens; no photography or wallpapers). Each release is vendored into
-the consuming repo at `vendor/angle-brand/` by a bot PR, so a brand change reaches every project without anyone
-editing them (see `kb/02 - Decisions.md`, D-004). Depend on it with `"@angleos/brand": "file:<path>/vendor/angle-brand"`.
-The consuming repos are listed in [`consumers.json`](../../consumers.json) (`repo`, `package`, `path`): add a project
-there and the bot (AngleOS/projects `bin/design-sync`) opens its first PR within minutes.
+package (4 MB: code, fonts, logos, web icons, tokens; no photography or wallpapers). Each release is published to
+the private Verdaccio registry (`https://npm.ca-server/`, LAN/tailnet only; `kb/02 - Decisions.md`, D-007) — set
+`@angleos:registry=https://npm.ca-server/` in `.npmrc` and depend on `"@angleos/brand": "^1.2.1"` — and attached as a
+GitHub Release tarball for external/client repos. The consuming repos are listed in
+[`consumers.json`](../../consumers.json) (`repo`, `package`, `path`).
 
 ```js
 import { palette, colourways, logoSvg, logoDataUri, motifSvg } from "@angleos/brand";

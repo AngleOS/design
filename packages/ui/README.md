@@ -6,8 +6,9 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Vendored like `@angleos/brand` (a bot PR keeps `vendor/angle-ui/` at the latest `ui-v*` release):
-`"@angleos/ui": "file:vendor/angle-ui"`, with React 19 and Tailwind v4 in the app.
+Published to the private Verdaccio registry (`https://npm.ca-server/`, LAN/tailnet only; D-007) with a GitHub Release
+tarball (`ui-v*`) for external/client repos. Set `@angleos:registry=https://npm.ca-server/` in `.npmrc` and depend on
+`"@angleos/ui": "^0.1.1"`, with React 19 and Tailwind v4 in the app.
 
 ```css
 /* the app's global stylesheet */

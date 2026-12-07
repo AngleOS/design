@@ -70,13 +70,26 @@ jobs:
       - run: npm test
       - run: npm run build-storybook -- --quiet
 
-  # A new `version` in a package's package.json on master becomes release <package>-v<version> (brand-v1.2.0,
-  # ui-v0.1.0) with the package's tarball attached: what the sync bot vendors into every consuming project
-  # (vendor/angle-<package>/). Brand releases before the workspace were tagged v<version>; the bot reads those as brand.
-  release:
-    needs: [brand, ui]
-    if: github.event_name == 'push'
+  release-test:
     runs-on: [self-hosted, ci-light, Linux]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: node --test tests/release.test.mjs
+
+  # A new `version` in a package's package.json on master becomes release <package>-v<version> (brand-v1.2.0,
+  # ui-v0.1.0) with its tarball attached (for external/client repos) AND is published to the private Verdaccio
+  # registry on ca-server (D-007). Both targets are checked independently and idempotently. Brand releases before
+  # the workspace were tagged v<version>; the script treats those as already released on GitHub.
+  release:
+    needs: [brand, ui, release-test]
+    if: github.event_name == 'push'
+    # Pin to X64 so the job always lands on ca-server's ci-light pool (LAN access to https://npm.ca-server;
+    # the MacBook's ARM64 ci-light runner may be off-LAN).
+    runs-on: [self-hosted, ci-light, Linux, X64]
     timeout-minutes: 10
     permissions:
       contents: write
@@ -86,24 +99,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
-      - name: Release each package whose version is new
-        # The ci-light image has no gh CLI: the REST API through curl. `npm pack` runs a package's prepack (ui: build).
+      - name: Release and publish packages
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          api() { curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$@"; }
-          released() { api "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$1" >/dev/null 2>&1; }
-          for dir in packages/*/; do
-            pkg=$(basename "$dir")
-            name=$(node -p "require('./${dir}package.json').name")
-            v=$(node -p "require('./${dir}package.json').version")
-            tag="$pkg-v$v"
-            if released "$tag" || { [ "$pkg" = brand ] && released "v$v"; }; then echo "$tag is already released"; continue; fi
-            tgz=$(npm pack -w "$name" --silent | tail -1)
-            body=$(node -e 'const [tag, name, v, pkg] = process.argv.slice(1); console.log(JSON.stringify({ tag_name: tag,
-              target_commitish: process.env.GITHUB_SHA, name: `${name} ${v}`,
-              body: `Package \`${name}\` ${v}. Consuming projects get it at \`vendor/angle-${pkg}/\` by a bot PR.` }))' "$tag" "$name" "$v" "$pkg")
-            upload=$(api -X POST "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases" -d "$body" | node -p 'JSON.parse(require("fs").readFileSync(0)).upload_url.replace(/\{.*/, "")')
-            api -X POST -H "Content-Type: application/gzip" --data-binary "@$tgz" "$upload?name=$tgz" >/dev/null
-            echo "released $tag"
-          done
+          VERDACCIO_REGISTRY: https://npm.ca-server/
+          VERDACCIO_PUBLISH_TOKEN: ${{ secrets.VERDACCIO_PUBLISH_TOKEN }}
+          NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/.github/certs/ca-server-localca.crt
+        run: node scripts/release.mjs
