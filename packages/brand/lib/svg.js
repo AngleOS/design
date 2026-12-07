@@ -69,3 +69,6 @@ export function motifSvg({ title, ...opts } = {}) {
   const label = title ? ` role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>` : ` aria-hidden="true">`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${p.viewBox}" preserveAspectRatio="xMaxYMax slice"${label}${p.body}</svg>`;
 }
+
+/** The line motif as a data: URI, for <img src>, CSS url() and Satori / next/og renderers. */
+export const motifDataUri = (opts) => "data:image/svg+xml," + encodeURIComponent(motifSvg(opts));

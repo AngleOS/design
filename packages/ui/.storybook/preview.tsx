@@ -6,6 +6,7 @@ import "@angleos/brand/fonts.css";
 import angle from "@angleos/brand/theme.css?inline";
 import neutral from "../themes/neutral.css?inline";
 import demo from "./demo-theme.css?inline";
+import { StoryThemeProvider, type StoryScheme, type StoryThemeName } from "./brand-slots.js";
 import "./storybook.css";
 
 const themes: Record<string, string> = { neutral, angle, demo };
@@ -13,23 +14,32 @@ const colourways = ["night", "jet", "castleton", "pear", "silver", "paper"] as c
 const darkColourways = new Set<string>(["night", "jet", "castleton"]);
 
 const withTheme: Decorator = (Story, { globals }) => {
+  const themeName: StoryThemeName = globals.theme in themes ? globals.theme : "neutral";
+  const colourway = typeof globals.colourway === "string" ? globals.colourway : "default";
+  const isAngleColourway = themeName === "angle" && colourway !== "default";
+  const effectiveScheme: StoryScheme = isAngleColourway
+    ? darkColourways.has(colourway)
+      ? "dark"
+      : "light"
+    : globals.scheme === "dark"
+      ? "dark"
+      : "light";
   const style =
     document.getElementById("theme") ??
     document.head.appendChild(Object.assign(document.createElement("style"), { id: "theme" }));
-  const theme = typeof globals.theme === "string" ? globals.theme : "neutral";
-  const colourway = typeof globals.colourway === "string" ? globals.colourway : "default";
-  const isAngleColourway = theme === "angle" && colourway !== "default";
-  style.textContent = themes[theme] ?? neutral;
+  style.textContent = themes[themeName] ?? neutral;
 
   const root = document.documentElement;
   for (const cw of colourways) root.classList.remove(`angle-${cw}`);
   if (isAngleColourway) {
     root.classList.add(`angle-${colourway}`);
-    root.classList.toggle("dark", darkColourways.has(colourway));
-  } else {
-    root.classList.toggle("dark", globals.scheme === "dark");
   }
-  return <Story />;
+  root.classList.toggle("dark", effectiveScheme === "dark");
+  return (
+    <StoryThemeProvider theme={themeName} scheme={effectiveScheme} colourway={colourway}>
+      <Story />
+    </StoryThemeProvider>
+  );
 };
 
 const preview: Preview = {

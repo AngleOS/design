@@ -19,6 +19,18 @@
       "types": "./dist/checks/index.d.ts",
       "default": "./dist/checks/index.js"
     },
+    "./marketing": {
+      "types": "./dist/marketing/index.d.ts",
+      "default": "./dist/marketing/index.js"
+    },
+    "./docs": {
+      "types": "./dist/docs/index.d.ts",
+      "default": "./dist/docs/index.js"
+    },
+    "./og": {
+      "types": "./dist/og/index.d.ts",
+      "default": "./dist/og/index.js"
+    },
     "./styles.css": "./styles.css",
     "./themes/neutral.css": "./themes/neutral.css",
     "./package.json": "./package.json"
@@ -46,7 +58,7 @@
     "tailwindcss": ">=4"
   },
   "devDependencies": {
-    "@angleos/brand": "^1.3.0",
+    "@angleos/brand": "^1.4.0",
     "@storybook/addon-a11y": "11.0.2",
     "@storybook/addon-vitest": "11.0.2",
     "@storybook/react-vite": "11.0.2",
