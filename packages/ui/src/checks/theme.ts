@@ -50,7 +50,8 @@ export const DEFAULT_CONTRAST_PAIRS: readonly ContrastPair[] = [
 
 /**
  * Parses a theme stylesheet into a map of selector → custom property name (without `--`) → value.
- * Duplicate selector blocks (e.g. multiple `:root` blocks) are merged in declaration order.
+ * Duplicate selector blocks (e.g. multiple `:root` blocks) are merged in declaration order, and the final
+ * declaration in a block may omit its trailing semicolon.
  */
 export function parseThemeBlocks(css: string): Record<string, Record<string, string>> {
   const blocks: Record<string, Record<string, string>> = {};
@@ -58,8 +59,9 @@ export function parseThemeBlocks(css: string): Record<string, Record<string, str
 
   for (const [, rawSelector = "", body = ""] of stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const props: [string, string][] = [];
-    for (const [, name = "", value = ""] of body.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)) {
-      props.push([name.trim(), value.trim()]);
+    for (const [, name = "", value = ""] of body.matchAll(/--([\w-]+)\s*:\s*([^;]+?)(?:;|$)/g)) {
+      const trimmed = value.trim();
+      if (trimmed) props.push([name.trim(), trimmed]);
     }
     if (props.length === 0) continue;
     for (const selector of rawSelector.split(",").map((s) => s.trim())) {
@@ -71,15 +73,72 @@ export function parseThemeBlocks(css: string): Record<string, Record<string, str
   return blocks;
 }
 
+const STRICT_NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+
 function clamp01(n: number): number {
   return Math.min(1, Math.max(0, n));
 }
 
-function parseAlpha(raw: string | undefined): number {
-  if (!raw) return 1;
-  const trimmed = raw.trim();
-  if (trimmed.endsWith("%")) return clamp01(Number.parseFloat(trimmed) / 100);
-  return clamp01(Number.parseFloat(trimmed));
+function parseStrictNumber(raw: string): number | undefined {
+  if (!STRICT_NUMBER.test(raw)) return undefined;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function parseAlpha(raw: string | undefined): number | undefined {
+  if (raw === undefined) return 1;
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed === "none") return 0;
+  if (trimmed.endsWith("%")) {
+    const pct = parseStrictNumber(trimmed.slice(0, -1));
+    return pct === undefined ? undefined : clamp01(pct / 100);
+  }
+  const num = parseStrictNumber(trimmed);
+  return num === undefined ? undefined : clamp01(num);
+}
+
+function parseHueDegrees(raw: string): number | undefined {
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed === "none") return 0;
+  if (trimmed.endsWith("deg")) {
+    return parseStrictNumber(trimmed.slice(0, -3));
+  }
+  if (trimmed.endsWith("grad")) {
+    const grad = parseStrictNumber(trimmed.slice(0, -4));
+    return grad === undefined ? undefined : grad * 0.9;
+  }
+  if (trimmed.endsWith("rad")) {
+    const rad = parseStrictNumber(trimmed.slice(0, -3));
+    return rad === undefined ? undefined : (rad * 180) / Math.PI;
+  }
+  if (trimmed.endsWith("turn")) {
+    const turn = parseStrictNumber(trimmed.slice(0, -4));
+    return turn === undefined ? undefined : turn * 360;
+  }
+  return parseStrictNumber(trimmed);
+}
+
+function parseOklchLightness(raw: string): number | undefined {
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed === "none") return 0;
+  if (trimmed.endsWith("%")) {
+    const pct = parseStrictNumber(trimmed.slice(0, -1));
+    return pct === undefined ? undefined : clamp01(pct / 100);
+  }
+  const num = parseStrictNumber(trimmed);
+  return num === undefined ? undefined : clamp01(num);
+}
+
+function parseOklchChroma(raw: string): number | undefined {
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed === "none") return 0;
+  if (trimmed.endsWith("%")) {
+    // CSS Color 4: 100% chroma in oklch() maps to 0.4.
+    const pct = parseStrictNumber(trimmed.slice(0, -1));
+    return pct === undefined ? undefined : Math.max(0, (pct / 100) * 0.4);
+  }
+  const num = parseStrictNumber(trimmed);
+  return num === undefined ? undefined : Math.max(0, num);
 }
 
 function linearToSrgb(c: number): number {
@@ -133,19 +192,27 @@ function hslToRgba(hDeg: number, sPct: number, lPct: number, a: number): RgbaCol
   return { r: r1 + m, g: g1 + m, b: b1 + m, a };
 }
 
+const NAMED_COLORS: Record<string, RgbaColor> = {
+  white: { r: 1, g: 1, b: 1, a: 1 },
+  black: { r: 0, g: 0, b: 0, a: 1 },
+  transparent: { r: 0, g: 0, b: 0, a: 0 },
+};
+
 /**
- * Parses a CSS colour literal (`#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, `hsl()`, `hsla()`, `oklch()`)
- * into normalized sRGB channels `[0, 1]`. Returns `undefined` if unsupported.
+ * Parses a CSS colour literal (`white`, `black`, `transparent`, `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`,
+ * `rgba()`, `hsl()`, `hsla()`, `oklch()`) into normalized sRGB channels `[0, 1]`. Returns `undefined` if unsupported.
  */
 export function parseCssColor(raw: string): RgbaColor | undefined {
   const value = raw.trim();
+  const named = NAMED_COLORS[value.toLowerCase()];
+  if (named) return { ...named };
 
   const hex = value.match(/^#([0-9a-f]+)$/i);
   if (hex) {
     const digits = hex[1] ?? "";
     if (digits.length === 3 || digits.length === 4) {
-      const [r, g, b, a = "f"] = digits.split("").map((d) => Number.parseInt(d + d, 16) / 255);
-      return { r: r ?? 0, g: g ?? 0, b: b ?? 0, a: typeof a === "number" ? a : 1 };
+      const [r, g, b, a = 1] = digits.split("").map((d) => Number.parseInt(d + d, 16) / 255);
+      return { r: r ?? 0, g: g ?? 0, b: b ?? 0, a };
     }
     if (digits.length === 6 || digits.length === 8) {
       const r = Number.parseInt(digits.slice(0, 2), 16) / 255;
@@ -159,46 +226,61 @@ export function parseCssColor(raw: string): RgbaColor | undefined {
 
   const oklch = value.match(/^oklch\(\s*([^\s/]+)\s+([^\s/]+)\s+([^\s/)]+)(?:\s*\/\s*([^)]+))?\s*\)$/i);
   if (oklch) {
-    const rawL = oklch[1] ?? "";
-    const L = rawL.endsWith("%") ? Number.parseFloat(rawL) / 100 : Number.parseFloat(rawL);
-    const C = Number.parseFloat(oklch[2] ?? "");
-    const H = Number.parseFloat(oklch[3] ?? "");
+    const L = parseOklchLightness(oklch[1] ?? "");
+    const C = parseOklchChroma(oklch[2] ?? "");
+    const H = parseHueDegrees(oklch[3] ?? "");
     const a = parseAlpha(oklch[4]);
-    if ([L, C, H, a].some(Number.isNaN)) return undefined;
+    if (L === undefined || C === undefined || H === undefined || a === undefined) return undefined;
     return oklchToRgba(L, C, H, a);
   }
 
   const rgb = value.match(/^rgba?\(\s*([^)]+)\s*\)$/i);
   if (rgb) {
-    const [channelsPart = "", alphaPart] = (rgb[1] ?? "").split("/");
+    const [channelsPart = "", alphaPart, extraSlash] = (rgb[1] ?? "").split("/");
+    if (extraSlash !== undefined) return undefined;
     const parts = channelsPart
       .trim()
       .split(/[\s,]+/)
       .filter(Boolean);
-    if (parts.length < 3) return undefined;
-    const toChannel = (p: string) =>
-      p.endsWith("%") ? clamp01(Number.parseFloat(p) / 100) : clamp01(Number.parseFloat(p) / 255);
-    const r = toChannel(parts[0] ?? "0");
-    const g = toChannel(parts[1] ?? "0");
-    const b = toChannel(parts[2] ?? "0");
+    if (parts.length !== 3 && !(parts.length === 4 && alphaPart === undefined)) return undefined;
+    const toChannel = (p: string): number | undefined => {
+      const lower = p.toLowerCase();
+      if (lower === "none") return 0;
+      if (lower.endsWith("%")) {
+        const pct = parseStrictNumber(lower.slice(0, -1));
+        return pct === undefined ? undefined : clamp01(pct / 100);
+      }
+      const num = parseStrictNumber(lower);
+      return num === undefined ? undefined : clamp01(num / 255);
+    };
+    const r = toChannel(parts[0] ?? "");
+    const g = toChannel(parts[1] ?? "");
+    const b = toChannel(parts[2] ?? "");
     const a = parseAlpha(alphaPart ?? parts[3]);
-    if ([r, g, b, a].some(Number.isNaN)) return undefined;
+    if (r === undefined || g === undefined || b === undefined || a === undefined) return undefined;
     return { r, g, b, a };
   }
 
   const hsl = value.match(/^hsla?\(\s*([^)]+)\s*\)$/i);
   if (hsl) {
-    const [channelsPart = "", alphaPart] = (hsl[1] ?? "").split("/");
+    const [channelsPart = "", alphaPart, extraSlash] = (hsl[1] ?? "").split("/");
+    if (extraSlash !== undefined) return undefined;
     const parts = channelsPart
       .trim()
       .split(/[\s,]+/)
       .filter(Boolean);
-    if (parts.length < 3) return undefined;
-    const h = Number.parseFloat(parts[0] ?? "0");
-    const s = Number.parseFloat(parts[1] ?? "0");
-    const l = Number.parseFloat(parts[2] ?? "0");
+    if (parts.length !== 3 && !(parts.length === 4 && alphaPart === undefined)) return undefined;
+    const parsePercentOrNone = (p: string): number | undefined => {
+      const lower = p.toLowerCase();
+      if (lower === "none") return 0;
+      const body = lower.endsWith("%") ? lower.slice(0, -1) : lower;
+      return parseStrictNumber(body);
+    };
+    const h = parseHueDegrees(parts[0] ?? "");
+    const s = parsePercentOrNone(parts[1] ?? "");
+    const l = parsePercentOrNone(parts[2] ?? "");
     const a = parseAlpha(alphaPart ?? parts[3]);
-    if ([h, s, l, a].some(Number.isNaN)) return undefined;
+    if (h === undefined || s === undefined || l === undefined || a === undefined) return undefined;
     return hslToRgba(h, s, l, a);
   }
 
@@ -300,6 +382,9 @@ function resolveTokenValue(
 
 /**
  * Checks WCAG 2.1 contrast ratios for every semantic foreground/surface pair in a theme stylesheet.
+ *
+ * Emits a violation when a referenced colour token cannot be parsed, and composites translucent surface tokens
+ * (e.g. `oklch(1 0 0 / 10%)` or `rgba(0, 0, 0, 0.05)`) over the selector's `--background` before measuring contrast.
  */
 export function checkThemeContrast(css: string, options: ThemeContrastCheckOptions = {}): CheckViolation[] {
   const file = options.file ?? "theme.css";
@@ -320,14 +405,33 @@ export function checkThemeContrast(css: string, options: ThemeContrastCheckOptio
       continue;
     }
 
-    for (const pair of pairs) {
-      const fgRaw = resolveTokenValue(pair.foreground, block, root);
-      const bgRaw = resolveTokenValue(pair.background, block, root);
-      if (!fgRaw || !bgRaw) continue;
+    const reportedUnparseable = new Set<string>();
+    const resolveColor = (token: string): RgbaColor | undefined => {
+      const raw = resolveTokenValue(token, block, root);
+      if (!raw) return undefined;
+      const parsed = parseCssColor(raw);
+      if (!parsed && !reportedUnparseable.has(token)) {
+        reportedUnparseable.add(token);
+        violations.push({
+          rule: "theme-contrast",
+          file,
+          message: `${selector}: unable to parse --${token} colour value "${raw}".`,
+        });
+      }
+      return parsed;
+    };
 
-      const fg = parseCssColor(fgRaw);
-      const bg = parseCssColor(bgRaw);
+    const pageBg = resolveColor("background");
+
+    for (const pair of pairs) {
+      const fg = resolveColor(pair.foreground);
+      let bg = resolveColor(pair.background);
       if (!fg || !bg) continue;
+
+      if (bg.a < 1 && pair.background !== "background") {
+        if (!pageBg) continue;
+        bg = blendOver(bg, pageBg);
+      }
 
       const effectiveBg = pair.tintAlpha !== undefined ? blendOver(fg, bg, pair.tintAlpha) : bg;
       const ratio = contrastRatio(fg, effectiveBg);

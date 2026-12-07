@@ -46,10 +46,8 @@ export function formatUserError(err: unknown, options: FormatUserErrorOptions = 
     localServiceMessage = LOCAL_SERVICE_UNREACHABLE_MESSAGE,
   } = options;
 
-  if (localService && err instanceof TypeError) return localServiceMessage;
-  if (!localService && (isNetworkError(err) || (err instanceof TypeError && FETCH_FAILED.test(err.message)))) {
-    return offlineMessage;
-  }
+  if (localService && err instanceof TypeError && FETCH_FAILED.test(err.message)) return localServiceMessage;
+  if (!localService && isNetworkError(err)) return offlineMessage;
   if (!localService && isNavigatorOffline()) return offlineMessage;
 
   if (err instanceof Error) {

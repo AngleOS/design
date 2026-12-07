@@ -66,7 +66,7 @@ test("formatUserError never leaks raw fetch messages and supports local service 
   assert.equal(formatUserError(new TypeError("NetworkError when attempting to fetch resource.")), OFFLINE_MESSAGE);
   assert.equal(formatUserError(new TypeError("Failed to fetch"), { offlineMessage: "No signal." }), "No signal.");
 
-  // Local / loopback runtimes do not depend on internet connectivity.
+  // Local / loopback runtimes do not depend on internet connectivity, and unrelated TypeError bugs are not mislabelled.
   assert.equal(formatUserError(new TypeError("Failed to fetch"), { localService: true }), LOCAL_SERVICE_UNREACHABLE_MESSAGE);
   assert.equal(
     formatUserError(new TypeError("Failed to fetch"), {
@@ -74,6 +74,10 @@ test("formatUserError never leaks raw fetch messages and supports local service 
       localServiceMessage: "Desktop daemon stopped.",
     }),
     "Desktop daemon stopped.",
+  );
+  assert.equal(
+    formatUserError(new TypeError("Cannot read properties of undefined"), { localService: true }),
+    "Cannot read properties of undefined",
   );
 
   // Plain application errors pass through; empty or raw-fetch strings fall back cleanly.

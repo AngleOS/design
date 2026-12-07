@@ -7,8 +7,10 @@
    The components' classes name only the theming contract's tokens (src/theme.ts): bg-primary, text-muted-foreground,
    rounded-lg, font-sans. A theme sets the tokens as CSS custom properties on :root and again on .dark. */
 
-/* The compiled components, for Tailwind to find their classes (it skips node_modules on its own). */
+/* The compiled components, for Tailwind to find their classes (it skips node_modules on its own). Exclude the
+   Node-only checks module so doc-comment examples of banned classes are never emitted into consumer CSS. */
 @source "./dist";
+@source not "./dist/checks";
 
 /* Dark mode is the .dark class on an ancestor (usually <html>): the theme's dark tokens and the dark: variants. */
 @custom-variant dark (&:is(.dark *));

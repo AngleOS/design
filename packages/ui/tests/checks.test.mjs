@@ -50,23 +50,39 @@ test("findHardCodedColours catches palette classes, hex literals, and colour fun
   assert.deepEqual(findHardCodedColours(ok, "ok.tsx"), []);
 });
 
-test("findRawErrorToasts catches raw error messages and allows formatted copy", () => {
+test("findRawErrorToasts catches single-line, multi-line, and prefixed raw error toasts", () => {
   const bad = [
     "toast.error(err.message);",
     "toast.error(error?.message ?? 'oops');",
     "toast.error(String(err));",
     "toast.error(err.toString());",
+    'toast.error("Failed: " + String(err));',
+    "toast.error(`Failed: ${String(err)}`);",
+    `toast.error(
+      err instanceof Error
+        ? err.message
+        : "Failed",
+    );`,
+    `toast.error(
+      "Could not save",
+      { description: err.message },
+    );`,
   ].join("\n");
   const hits = findRawErrorToasts(bad, "toasts.tsx");
-  assert.equal(hits.length, 4);
+  assert.equal(hits.length, 8);
   assert.deepEqual(
     hits.map((h) => h.line),
-    [1, 2, 3, 4],
+    [1, 2, 3, 4, 5, 6, 7, 12],
   );
 
   const ok = [
     "// toast.error(err.message) in comment is ignored",
+    "/* toast.error(String(err)) in block comment is ignored */",
     "toast.error(formatUserError(err));",
+    `toast.error(
+      formatUserError(err),
+      { description: "Try again later." },
+    );`,
     'toast.error("Could not save changes.");',
   ].join("\n");
   assert.deepEqual(findRawErrorToasts(ok, "ok.tsx"), []);
@@ -88,20 +104,27 @@ test("findArbitraryScaleValues catches arbitrary px spacing and font sizes", () 
   assert.deepEqual(findArbitraryScaleValues(ok, "ok.tsx"), []);
 });
 
-test("findControlSizeOverrides catches hard-coded heights on Button and Input only", () => {
+test("findControlSizeOverrides catches hard-coded heights on Button and Input including arrow props and nested cn()", () => {
   const bad = [
     '<Button className="h-9 px-3">Save</Button>',
     '<Button variant="ghost" className="size-8" />',
     '<Input className="min-h-11" />',
     '<Button className={"h-[34px] w-full"}>Go</Button>',
+    '<Button onClick={() => save()} className="h-9">Save</Button>',
+    '<Input onChange={(e) => set(e.target.value)} className="h-9" />',
+    '<Button className={cn({ "opacity-50": disabled }, "h-9")}>Go</Button>',
+    '<Button className="md:h-9">Responsive</Button>',
   ].join("\n");
   const hits = findControlSizeOverrides(bad, "controls.tsx");
-  assert.equal(hits.length, 4);
+  assert.equal(hits.length, 8);
 
   const ok = [
     '<Button size="sm" className="px-6">Save</Button>',
     '<Button size="icon" aria-label="Add"><Plus /></Button>',
+    '<Input className="max-h-10" />',
+    '<Button onClick={() => save()} className="max-h-12 w-full">Save</Button>',
     '<div className="h-9 size-8 min-h-11" />',
+    '// <Button className="h-9">Commented</Button>',
   ].join("\n");
   assert.deepEqual(findControlSizeOverrides(ok, "ok.tsx"), []);
 });
@@ -141,16 +164,38 @@ test("directory runners respect allow-lists, ignore tests/stories, and assertNoV
   }
 });
 
-test("parseCssColor and contrastRatio handle hex, rgb, hsl, and oklch accurately", () => {
+test("parseCssColor and contrastRatio handle hex, named keywords, rgb, hsl, oklch units/none, and reject malformed values", () => {
   const black = parseCssColor("#000000");
   const white = parseCssColor("#ffffff");
   assert.ok(black && white);
   assert.equal(Math.round(contrastRatio(black, white)), 21);
 
+  assert.deepEqual(parseCssColor("white"), { r: 1, g: 1, b: 1, a: 1 });
+  assert.deepEqual(parseCssColor("black"), { r: 0, g: 0, b: 0, a: 1 });
+
   const oklchWhite = parseCssColor("oklch(1 0 0)");
   const oklchBlack = parseCssColor("oklch(0 0 0)");
-  assert.ok(oklchWhite && oklchBlack);
+  const oklchAchromatic = parseCssColor("oklch(0.97 0 none)");
+  assert.ok(oklchWhite && oklchBlack && oklchAchromatic);
   assert.equal(Math.round(contrastRatio(oklchBlack, oklchWhite)), 21);
+  assert.ok(oklchAchromatic.r > 0.9 && oklchAchromatic.g > 0.9 && oklchAchromatic.b > 0.9);
+
+  // Angle units (turn, rad, grad) and percentage chroma (50% = 0.2) match their degree/numeric equivalents.
+  const fromDeg = parseCssColor("oklch(0.6 0.2 180deg)");
+  const fromTurn = parseCssColor("oklch(0.6 50% 0.5turn)");
+  const fromRad = parseCssColor("oklch(0.6 0.2 3.14159265rad)");
+  const fromGrad = parseCssColor("oklch(0.6 0.2 200grad)");
+  assert.ok(fromDeg && fromTurn && fromRad && fromGrad);
+  for (const c of [fromTurn, fromRad, fromGrad]) {
+    assert.ok(Math.abs(c.r - fromDeg.r) < 1e-4);
+    assert.ok(Math.abs(c.g - fromDeg.g) < 1e-4);
+    assert.ok(Math.abs(c.b - fromDeg.b) < 1e-4);
+  }
+
+  const hslTurn = parseCssColor("hsl(0.5turn 100% 50%)");
+  const hslDeg = parseCssColor("hsl(180deg 100% 50%)");
+  assert.ok(hslTurn && hslDeg);
+  assert.ok(Math.abs(hslTurn.g - hslDeg.g) < 1e-4 && Math.abs(hslTurn.b - hslDeg.b) < 1e-4);
 
   const rgbMid = parseCssColor("rgb(118, 118, 118)");
   assert.ok(rgbMid);
@@ -159,18 +204,25 @@ test("parseCssColor and contrastRatio handle hex, rgb, hsl, and oklch accurately
   const hslDark = parseCssColor("hsl(0 0% 10%)");
   assert.ok(hslDark);
   assert.ok(contrastRatio(hslDark, white) > 15);
+
+  // Malformed values return undefined instead of silently truncating.
+  assert.equal(parseCssColor("oklch(0.5 0.1 20xyz)"), undefined);
+  assert.equal(parseCssColor("#12345"), undefined);
+  assert.equal(parseCssColor("not-a-colour"), undefined);
 });
 
-test("checkThemeTokens and checkThemeContrast detect missing tokens and low contrast", () => {
+test("checkThemeTokens and checkThemeContrast detect missing tokens, unparseable colours, translucent surfaces, and omitted trailing semicolons", () => {
   const badTheme = `
     :root {
       --background: #ffffff;
       --foreground: #cccccc;
       --destructive: #ff9999;
+      --card: not-a-color;
+      --card-foreground: #000000
     }
     .dark {
       --background: #111111;
-      --foreground: #222222;
+      --foreground: #222222
     }
   `;
   const tokenIssues = checkThemeTokens(badTheme, { file: "bad.css" });
@@ -179,6 +231,33 @@ test("checkThemeTokens and checkThemeContrast detect missing tokens and low cont
   assert.ok(contrastIssues.some((v) => v.message.includes(":root: --foreground on --background")));
   assert.ok(contrastIssues.some((v) => v.message.includes(".dark: --foreground on --background")));
   assert.ok(contrastIssues.some((v) => v.message.includes("10% --destructive tint")));
+  assert.ok(contrastIssues.some((v) => v.message.includes('unable to parse --card colour value "not-a-color"')));
+
+  // Translucent surfaces composite over the selector's --background rather than ignoring alpha.
+  const translucentTheme = `
+    :root {
+      --background: white;
+      --foreground: black;
+      --muted: rgba(0, 0, 0, 0.05);
+      --muted-foreground: #444444
+    }
+    .dark {
+      --background: #0b0b0b;
+      --foreground: #fafafa;
+      --muted: oklch(1 0 0 / 10%);
+      --muted-foreground: #d4d4d4
+    }
+  `;
+  assert.deepEqual(
+    checkThemeContrast(translucentTheme, {
+      file: "translucent.css",
+      pairs: [
+        { foreground: "foreground", background: "background" },
+        { foreground: "muted-foreground", background: "muted" },
+      ],
+    }),
+    [],
+  );
 });
 
 test("neutral, demo, and Angle themes pass checkThemeTokens and checkThemeContrast", () => {

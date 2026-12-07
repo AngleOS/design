@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { collectSourceFiles } from "./files.js";
 import type { CheckRuleId, CheckViolation, SourceCheckOptions } from "./types.js";
 
-// Tailwind colour palette utilities (bg-zinc-950, text-red-500, border-black/10, etc.).
+// Tailwind colour palette utilities (e.g. bg-zinc-950, text-red-500, border-black/10).
 export const TAILWIND_PALETTE_PATTERN =
   /\b(?:bg|text|border|ring|outline|fill|stroke|from|via|to|divide|shadow|decoration|accent|caret|placeholder)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black|white)\b/;
 
@@ -13,9 +13,8 @@ export const HEX_COLOUR_PATTERN = /(?:["'`[]|:\s*)#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0
 // Raw CSS colour functions in app/component code.
 export const COLOUR_FUNCTION_PATTERN = /\b(?:rgba?|hsla?|oklch|oklab)\(/;
 
-// Raw error messages passed straight to user-facing error toasts (e.g. `toast.error(err.message)` leaks "Failed to fetch").
-export const RAW_ERROR_TOAST_PATTERN =
-  /toast\.error\(\s*(?:[^;)\n]*?\.message\b|String\([^)]*\)|[^;)\n]*?\.toString\(\))/g;
+// Raw error expressions inside `toast.error(...)` argument lists.
+export const RAW_ERROR_TOAST_PATTERN = /\.message\b|\bString\s*\(|\.toString\s*\(/;
 
 // Arbitrary pixel spacing or font sizes off Tailwind's 4 px / type scales (e.g. `p-[13px]`, `gap-[7px]`, `text-[13px]`).
 export const ARBITRARY_SPACING_PX_PATTERN =
@@ -23,9 +22,9 @@ export const ARBITRARY_SPACING_PX_PATTERN =
 export const ARBITRARY_TEXT_PX_PATTERN = /\btext-\[\d+(?:\.\d+)?px\]/;
 
 // Explicit height/size overrides on Button or Input components that break the shared `--control` grid.
-const CONTROL_TAG_PATTERN = /<(Button|Input)\b([^>]*)>/g;
+// Anchored with `(?<![-\w])` so `max-h-*` is not misread as `h-*`, while responsive prefixes like `md:h-9` still match.
 const CONTROL_SIZE_OVERRIDE_PATTERN =
-  /\b(?:(?:min-)?h|size)-(?:(?:[7-9]|1[0-2])\b|\[\d+(?:\.\d+)?(?:px|rem)\])/;
+  /(?<![-\w])(?:(?:min-)?h|size)-(?:(?:[7-9]|1[0-2])\b|\[\d+(?:\.\d+)?(?:px|rem)\])/;
 
 function isCommentLine(line: string): boolean {
   const trimmed = line.trim();
@@ -38,6 +37,124 @@ function lineNumberAt(source: string, index: number): number {
     if (source.charCodeAt(i) === 10) line += 1;
   }
   return line;
+}
+
+/**
+ * Replaces JS/TS line and block comments with spaces while preserving line breaks, character offsets, and quoted
+ * strings so downstream scanners ignore commented-out code without losing line numbers.
+ */
+function maskComments(source: string): string {
+  const out = source.split("");
+  let i = 0;
+  const n = source.length;
+
+  const skipQuoted = (quote: string) => {
+    i += 1;
+    while (i < n) {
+      const ch = source[i];
+      if (ch === "\\") {
+        i += 2;
+        continue;
+      }
+      if (quote === "`" && ch === "$" && source[i + 1] === "{") {
+        i += 2;
+        let depth = 1;
+        while (i < n && depth > 0) {
+          const c = source[i];
+          if (c === '"' || c === "'" || c === "`") {
+            skipQuoted(c);
+          } else if (c === "/" && source[i + 1] === "/") {
+            maskLineComment();
+          } else if (c === "/" && source[i + 1] === "*") {
+            maskBlockComment();
+          } else {
+            if (c === "{") depth += 1;
+            else if (c === "}") depth -= 1;
+            i += 1;
+          }
+        }
+        continue;
+      }
+      i += 1;
+      if (ch === quote) return;
+    }
+  };
+
+  const maskLineComment = () => {
+    while (i < n && source[i] !== "\n") {
+      out[i] = " ";
+      i += 1;
+    }
+  };
+
+  const maskBlockComment = () => {
+    out[i] = " ";
+    out[i + 1] = " ";
+    i += 2;
+    while (i < n) {
+      if (source[i] === "*" && source[i + 1] === "/") {
+        out[i] = " ";
+        out[i + 1] = " ";
+        i += 2;
+        return;
+      }
+      if (source[i] !== "\n") out[i] = " ";
+      i += 1;
+    }
+  };
+
+  while (i < n) {
+    const ch = source[i];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      skipQuoted(ch);
+    } else if (ch === "/" && source[i + 1] === "/") {
+      maskLineComment();
+    } else if (ch === "/" && source[i + 1] === "*") {
+      maskBlockComment();
+    } else {
+      i += 1;
+    }
+  }
+  return out.join("");
+}
+
+/** Advances past a quoted string literal starting at `start` (returns index immediately after closing quote). */
+function skipStringLiteral(source: string, start: number): number {
+  const quote = source[start];
+  const n = source.length;
+  let i = start + 1;
+  while (i < n) {
+    const ch = source[i];
+    if (ch === "\\") {
+      i += 2;
+      continue;
+    }
+    if (quote === "`" && ch === "$" && source[i + 1] === "{") {
+      i = skipBalanced(source, i + 1, "{", "}");
+      continue;
+    }
+    i += 1;
+    if (ch === quote) return i;
+  }
+  return n;
+}
+
+/** Advances past a balanced pair (`open` / `close`) starting at `start`, respecting quotes. */
+function skipBalanced(source: string, start: number, open: string, close: string): number {
+  const n = source.length;
+  let depth = 1;
+  let i = start + 1;
+  while (i < n && depth > 0) {
+    const ch = source[i];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      i = skipStringLiteral(source, i);
+      continue;
+    }
+    if (ch === open) depth += 1;
+    else if (ch === close) depth -= 1;
+    i += 1;
+  }
+  return i;
 }
 
 /**
@@ -74,17 +191,25 @@ export function findHardCodedColours(source: string, file: string): CheckViolati
 }
 
 /**
- * Checks a single source string for `toast.error(...)` calls that pass a raw `error.message` or `String(err)`.
+ * Checks a single source string for `toast.error(...)` calls that pass a raw `error.message`, `String(err)`, or
+ * `.toString()` (including across multiple lines and inside options objects or template literals).
  * Network failures reject with browser-internal strings ("Failed to fetch", "Load failed"); use `formatUserError`.
  */
 export function findRawErrorToasts(source: string, file: string): CheckViolation[] {
-  if (!source.includes("toast.error(")) return [];
+  if (!source.includes("toast.error")) return [];
+  const masked = maskComments(source);
   const violations: CheckViolation[] = [];
   const lines = source.split("\n");
-  for (const match of source.matchAll(RAW_ERROR_TOAST_PATTERN)) {
-    const line = lineNumberAt(source, match.index ?? 0);
+
+  for (const match of masked.matchAll(/\btoast\.error\s*\(/g)) {
+    const callStart = match.index ?? 0;
+    const openParen = callStart + match[0].length - 1;
+    const closeAfter = skipBalanced(masked, openParen, "(", ")");
+    const args = masked.slice(openParen + 1, Math.max(openParen + 1, closeAfter - 1));
+    if (!RAW_ERROR_TOAST_PATTERN.test(args)) continue;
+
+    const line = lineNumberAt(source, callStart);
     const text = lines[line - 1] ?? "";
-    if (isCommentLine(text)) continue;
     violations.push({
       rule: "no-raw-error-toasts",
       file,
@@ -131,6 +256,51 @@ export function findArbitraryScaleValues(source: string, file: string): CheckVio
   return violations;
 }
 
+/** Extracts the JSX `className` attribute value(s) at brace depth 0 within an opening tag's attributes. */
+function extractClassNameValues(attrs: string): string[] {
+  const values: string[] = [];
+  const n = attrs.length;
+  let i = 0;
+  while (i < n) {
+    const ch = attrs[i];
+    if (ch === '"' || ch === "'" || ch === "`") {
+      i = skipStringLiteral(attrs, i);
+      continue;
+    }
+    if (ch === "{") {
+      i = skipBalanced(attrs, i, "{", "}");
+      continue;
+    }
+    if (
+      attrs.startsWith("className", i) &&
+      (i === 0 || !/[\w$-]/.test(attrs[i - 1] ?? "")) &&
+      !/[\w$-]/.test(attrs[i + 9] ?? "")
+    ) {
+      let j = i + 9;
+      while (j < n && /\s/.test(attrs[j] ?? "")) j += 1;
+      if (attrs[j] === "=") {
+        j += 1;
+        while (j < n && /\s/.test(attrs[j] ?? "")) j += 1;
+        const valChar = attrs[j];
+        if (valChar === '"' || valChar === "'") {
+          const end = skipStringLiteral(attrs, j);
+          values.push(attrs.slice(j + 1, Math.max(j + 1, end - 1)));
+          i = end;
+          continue;
+        }
+        if (valChar === "{") {
+          const end = skipBalanced(attrs, j, "{", "}");
+          values.push(attrs.slice(j + 1, Math.max(j + 1, end - 1)));
+          i = end;
+          continue;
+        }
+      }
+    }
+    i += 1;
+  }
+  return values;
+}
+
 /**
  * Checks a single source string for hard-coded height/size classes on `<Button>` or `<Input>` elements.
  * Controls share the `--control` layout grid (32 px mouse, 44 px touch); choose the `size` variant instead.
@@ -138,26 +308,45 @@ export function findArbitraryScaleValues(source: string, file: string): CheckVio
 export function findControlSizeOverrides(source: string, file: string): CheckViolation[] {
   if (!source.includes("<Button") && !source.includes("<Input")) return [];
 
+  const masked = maskComments(source);
   const violations: CheckViolation[] = [];
   const lines = source.split("\n");
-  for (const match of source.matchAll(CONTROL_TAG_PATTERN)) {
+  const n = masked.length;
+
+  for (const match of masked.matchAll(/<(Button|Input)(?=[\s/>])/g)) {
+    const tagStart = match.index ?? 0;
     const component = match[1];
-    const attrs = match[2] ?? "";
-    const classAttr = attrs.match(/\bclassName\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/);
-    if (!classAttr) continue;
-    const classText = classAttr[1] ?? classAttr[2] ?? classAttr[3] ?? "";
-    const override = classText.match(CONTROL_SIZE_OVERRIDE_PATTERN);
-    if (!override) continue;
-    const line = lineNumberAt(source, match.index ?? 0);
-    const text = lines[line - 1] ?? "";
-    if (isCommentLine(text)) continue;
-    violations.push({
-      rule: "control-size-overrides",
-      file,
-      line,
-      message: `Avoid hard-coding "${override[0]}" on <${component}>; take the height from the size variant so rows keep the --control grid.`,
-      snippet: text.trim(),
-    });
+    let i = tagStart + match[0].length;
+    while (i < n) {
+      const ch = masked[i];
+      if (ch === '"' || ch === "'" || ch === "`") {
+        i = skipStringLiteral(masked, i);
+        continue;
+      }
+      if (ch === "{") {
+        i = skipBalanced(masked, i, "{", "}");
+        continue;
+      }
+      if (ch === ">") break;
+      i += 1;
+    }
+    if (i >= n) continue;
+
+    const attrs = masked.slice(tagStart + match[0].length, i);
+    for (const classText of extractClassNameValues(attrs)) {
+      const override = classText.match(CONTROL_SIZE_OVERRIDE_PATTERN);
+      if (!override) continue;
+      const line = lineNumberAt(source, tagStart);
+      const text = lines[line - 1] ?? "";
+      violations.push({
+        rule: "control-size-overrides",
+        file,
+        line,
+        message: `Avoid hard-coding "${override[0]}" on <${component}>; take the height from the size variant so rows keep the --control grid.`,
+        snippet: text.trim(),
+      });
+      break;
+    }
   }
   return violations;
 }
