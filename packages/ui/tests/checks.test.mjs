@@ -78,6 +78,8 @@ test("findRawErrorToasts catches single-line, multi-line, and prefixed raw error
   const ok = [
     "// toast.error(err.message) in comment is ignored",
     "/* toast.error(String(err)) in block comment is ignored */",
+    "<p>Don't leak raw errors</p>",
+    "// toast.error(err.message) after a JSX apostrophe is still masked",
     "toast.error(formatUserError(err));",
     `toast.error(
       formatUserError(err),
@@ -124,6 +126,7 @@ test("findControlSizeOverrides catches hard-coded heights on Button and Input in
     '<Input className="max-h-10" />',
     '<Button onClick={() => save()} className="max-h-12 w-full">Save</Button>',
     '<div className="h-9 size-8 min-h-11" />',
+    "<p>Don't override shared control heights</p>",
     '// <Button className="h-9">Commented</Button>',
   ].join("\n");
   assert.deepEqual(findControlSizeOverrides(ok, "ok.tsx"), []);
@@ -283,7 +286,9 @@ test("neutral, demo, and Angle themes pass checkThemeTokens and checkThemeContra
 });
 
 test("@angleos/ui's own source passes all static UX guideline checks", () => {
-  assert.deepEqual(runUiChecks(join(root, "src")), []);
-  assert.deepEqual(checkArbitraryScaleValues(join(root, "src")), []);
+  // shadcn radix-nova TabsList uses an intentional 3 px pill inset (`p-[3px]`).
+  const tabsPillInsetAllow = ["components/tabs.tsx"];
+  assert.deepEqual(runUiChecks(join(root, "src"), { ruleAllow: { "arbitrary-scale-values": tabsPillInsetAllow } }), []);
+  assert.deepEqual(checkArbitraryScaleValues(join(root, "src"), { allow: tabsPillInsetAllow }), []);
   assert.deepEqual(checkControlSizeOverrides(join(root, "src")), []);
 });

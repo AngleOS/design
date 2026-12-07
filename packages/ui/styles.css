@@ -9,11 +9,74 @@
 
 /* The compiled components, for Tailwind to find their classes (it skips node_modules on its own). Exclude the
    Node-only checks module so doc-comment examples of banned classes are never emitted into consumer CSS. */
+@import "tw-animate-css";
 @source "./dist";
 @source not "./dist/checks";
 
 /* Dark mode is the .dark class on an ancestor (usually <html>): the theme's dark tokens and the dark: variants. */
 @custom-variant dark (&:is(.dark *));
+
+/* State and orientation variants matching Radix and Base UI data attributes (shadcn radix-nova). */
+@custom-variant data-open {
+  &:where([data-state="open"]),
+  &:where([data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-closed {
+  &:where([data-state="closed"]),
+  &:where([data-closed]:not([data-closed="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-checked {
+  &:where([data-state="checked"]),
+  &:where([data-checked]:not([data-checked="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-unchecked {
+  &:where([data-state="unchecked"]),
+  &:where([data-unchecked]:not([data-unchecked="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-selected {
+  &:where([data-selected="true"]) {
+    @slot;
+  }
+}
+@custom-variant data-disabled {
+  &:where([data-disabled="true"]),
+  &:where([data-disabled]:not([data-disabled="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-active {
+  &:where([data-state="active"]),
+  &:where([data-active]:not([data-active="false"])) {
+    @slot;
+  }
+}
+@custom-variant data-horizontal {
+  &:where([data-orientation="horizontal"]) {
+    @slot;
+  }
+}
+@custom-variant data-vertical {
+  &:where([data-orientation="vertical"]) {
+    @slot;
+  }
+}
+
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
 
 /* Tailwind's colour, radius and font utilities, read from the theme's tokens. The fonts need nothing here: a theme's
    --font-sans and --font-mono replace Tailwind's defaults, and --font-display falls back to the sans. */
@@ -33,6 +96,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-caution: var(--caution);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -49,6 +113,12 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-code-keyword: var(--code-keyword);
+  --color-code-string: var(--code-string);
+  --color-code-title: var(--code-title);
+  --color-code-number: var(--code-number);
+  --color-code-attr: var(--code-attr);
+  --color-code-green: var(--code-green);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -59,6 +129,7 @@
 }
 
 @theme {
+  --font-heading: var(--font-sans);
   --font-display: var(--font-sans);
 }
 
@@ -69,6 +140,10 @@
   :root {
     --control: 2rem;
     --control-lg: 2.25rem;
+    --safe-top: env(safe-area-inset-top);
+    --safe-right: env(safe-area-inset-right);
+    --safe-bottom: env(safe-area-inset-bottom);
+    --safe-left: env(safe-area-inset-left);
   }
   @media (pointer: coarse) {
     :root {
@@ -82,5 +157,15 @@
   }
   body {
     @apply bg-background font-sans text-foreground;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

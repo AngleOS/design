@@ -11,12 +11,14 @@ export const themeColors = [
   "muted", "muted-foreground",
   "accent", "accent-foreground",
   "destructive",
+  "caution",
   "border", "input", "ring",
   "chart-1", "chart-2", "chart-3", "chart-4", "chart-5",
   "sidebar", "sidebar-foreground",
   "sidebar-primary", "sidebar-primary-foreground",
   "sidebar-accent", "sidebar-accent-foreground",
   "sidebar-border", "sidebar-ring",
+  "code-keyword", "code-string", "code-title", "code-number", "code-attr", "code-green",
 ] as const;
 
 /** Every token: the colours, the base corner radius (the rest of the radius scale derives from it) and the fonts. */

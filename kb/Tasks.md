@@ -4,18 +4,17 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 ## In Review
 
-- [Publish @angleos/brand and @angleos/ui to private Verdaccio in release workflow (D-007)](https://github.com/AngleOS/design/issues/15) `design#15` · High
+- [@angleos/ui primitives from angle-ai's components/ui](https://github.com/AngleOS/design/issues/4) `design#4` · High
+- [@angleos/ui marketing and docs blocks](https://github.com/AngleOS/design/issues/5) `design#5` · Medium
+- [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
-- [@angleos/ui primitives from angle-ai's components/ui](https://github.com/AngleOS/design/issues/4) `design#4` · High
 
 ## Backlog
 
 - [UI/UX library: brand-agnostic @angleos/ui for Angle and client apps](https://github.com/AngleOS/design/issues/2) `design#2` · High
-- [@angleos/ui marketing and docs blocks](https://github.com/AngleOS/design/issues/5) `design#5` · Medium
-- [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 
 ## Done
 
@@ -25,3 +24,5 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Weekly memory consolidation (2026-W49)](https://github.com/AngleOS/design/issues/11) `design#11`
 - [Weekly review-findings mining (2026-W49)](https://github.com/AngleOS/design/issues/12) `design#12`
 - [kb: sync from ca-macbook-pro (conflicts with master)](https://github.com/AngleOS/design/pull/7) `design#7`
+- [Publish @angleos/brand and @angleos/ui to private Verdaccio in release workflow (D-007)](https://github.com/AngleOS/design/issues/15) `design#15` · High
+- [fix master: brand](https://github.com/AngleOS/design/issues/26) `design#26`

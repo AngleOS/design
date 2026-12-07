@@ -76,7 +76,7 @@ function maskComments(source: string): string {
         continue;
       }
       i += 1;
-      if (ch === quote) return;
+      if (ch === quote || (quote !== "`" && ch === "\n")) return;
     }
   };
 

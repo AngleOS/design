@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { colourways, contrast, lockups, palette, place, scales, ICON, WORD } from "../lib/brand.js";
-import { ase, icns, ico, jpegSize, png, pngSize } from "../src/formats.mjs";
+import { ase, icns, ico, jpegSize, png, pngAsync, pngSize } from "../src/formats.mjs";
 import { themes } from "../lib/theme.js";
 import { tokens } from "../src/tokens.mjs";
 
@@ -87,12 +87,24 @@ test("the Angle UI theme: each one a colourway, its text pairs readable (WCAG AA
   for (const [k, t] of Object.entries(themes)) {
     assert.ok(colourways[k], k);
     for (const [bg, fg] of [["background", "foreground"], ["card", "card-foreground"], ["primary", "primary-foreground"],
-      ["muted", "muted-foreground"], ["sidebar", "sidebar-foreground"]]) {
+      ["muted", "muted-foreground"], ["sidebar", "sidebar-foreground"], ["background", "caution"], ["card", "caution"],
+      ["muted", "code-keyword"], ["muted", "code-string"], ["muted", "code-title"], ["muted", "code-number"],
+      ["muted", "code-attr"], ["muted", "code-green"]]) {
       assert.ok(contrast(t.colors[bg], t.colors[fg]) >= 4.5, `${k}: ${fg} on ${bg}`);
     }
     assert.match(css, new RegExp(`\\.angle-${k} \\{\\n  color-scheme: ${t.scheme};\\n  --background: ${t.colors.background};`));
   }
   assert.match(css, /^\.dark \{\n  color-scheme: dark;\n  --background: #07120F;/m);
+});
+
+test("index.d.ts ThemeColor matches the keys of themes[colourway].colors", () => {
+  const dts = readFileSync(new URL("../lib/index.d.ts", import.meta.url), "utf8");
+  const match = dts.match(/export type ThemeColor =([\s\S]*?);/);
+  assert.ok(match, "ThemeColor declaration found in lib/index.d.ts");
+  const declared = [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
+  for (const [k, t] of Object.entries(themes)) {
+    assert.deepEqual(Object.keys(t.colors).sort(), declared, `${k}: ThemeColor in lib/index.d.ts matches themes.${k}.colors`);
+  }
 });
 
 test("each Finder folder renders at every icns size with the mark on its front", async () => {
@@ -104,4 +116,16 @@ test("each Finder folder renders at every icns size with the mark on its front",
     for (const s of [16, 1024]) assert.deepEqual(pngSize(png(svg, s)), { w: s, h: s });
   }
   assert.ok(contrast(FOLDERS.castleton.mark, FOLDERS.castleton.front[0]) >= 3, "Pear reads on the Castleton front");
+});
+
+test("pngAsync matches png output and reclaims native resvg memory across large renders", async () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="#07120F"/></svg>';
+  assert.deepEqual(await pngAsync(svg, 64), png(svg, 64));
+
+  // Warm up allocator with one 3200×1800 render (~23 MB raw RGBA), then repeat 8× (~184 MB if leaked).
+  await pngAsync(svg, 3200);
+  const baseline = process.memoryUsage().rss;
+  for (let i = 0; i < 8; i++) await pngAsync(svg, 3200);
+  const growthMiB = (process.memoryUsage().rss - baseline) / (1024 * 1024);
+  assert.ok(growthMiB < 64, `expected bounded RSS after 8× 3200×1800 renders, grew by ${growthMiB.toFixed(1)} MiB`);
 });
