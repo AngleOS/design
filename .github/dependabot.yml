@@ -1,0 +1,35 @@
+version: 2
+# One grouped PR a week per ecosystem with every minor and patch bump; a major npm bump falls outside the group,
+# so each breaking change gets a PR of its own. Security updates come from the repository settings and need nothing here.
+updates:
+  # Keeps the SHA-pinned actions in .github/workflows current; one grouped PR a week.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  # The root npm workspace (packages/brand and packages/ui share one package-lock.json). Dependabot updates workspace
+  # members from `/`; pointing it at a workspace subdirectory fails.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # @types/node follows the Node major CI and engines.node target (Node 22); a types major ahead of the runtime
+      # would typecheck APIs that don't exist. Bump it together with the Node version.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # Storybook 11 reads props through TypeScript 6's compiler API (`typescript` is aliased to
+      # `@typescript/typescript6`, while `@typescript/native` provides TS 7 `tsc`; kb/memory/storybook-typescript-7.md).
+      # Hold `typescript` off TS 7 majors until Storybook supports TS 7's compiler API.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      # Internal workspace packages (`@angleos/brand`, `@angleos/ui`): resolved locally in this workspace and never
+      # published to public npmjs.org.
+      - dependency-name: '@angleos/*'
+    groups:
+      npm:
+        update-types: [minor, patch]
