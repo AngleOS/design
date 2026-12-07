@@ -5,9 +5,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
-
-## Todo
-
 - [Publish @angleos/brand and @angleos/ui to private Verdaccio in release workflow (D-007)](https://github.com/AngleOS/design/issues/15) `design#15` · High
 
 ## Backlog
