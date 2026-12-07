@@ -19,7 +19,7 @@ npm run build       # brand: packages/brand/dist/ · ui: packages/ui/dist/
 npm run storybook   # @angleos/ui's workshop, with a theme and light/dark switcher, on :6006
 ```
 
-Each package releases on its own version: bump `version` in its `package.json` and push to master, and CI releases
-`brand-v<version>` or `ui-v<version>` with the package's tarball, which a bot vendors into every consuming repo
-(`vendor/angle-<package>/`; `kb/02 - Decisions.md`, D-004, D-006). The consuming repos, and which packages each
-takes, are listed in [`consumers.json`](consumers.json).
+Each package releases on its own version: bump `version` in its `package.json` and push to master, and CI publishes
+it to the private Verdaccio registry (`https://npm.ca-server/`, LAN/tailnet only; `kb/02 - Decisions.md`, D-007) and
+creates a GitHub Release (`brand-v<version>` or `ui-v<version>`) with the package tarball attached for external/client
+repos (D-006). The consuming repos, and which packages each takes, are listed in [`consumers.json`](consumers.json).
