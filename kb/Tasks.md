@@ -5,10 +5,10 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
+- [Weekly dependency / CVE review (2026-W49)](https://github.com/AngleOS/design/issues/9) `design#9`
 
 ## Todo
 
-- [Weekly dependency / CVE review (2026-W49)](https://github.com/AngleOS/design/issues/9) `design#9`
 - [Monthly instruction-file lint (2026-12)](https://github.com/AngleOS/design/issues/10) `design#10`
 - [Weekly memory consolidation (2026-W49)](https://github.com/AngleOS/design/issues/11) `design#11`
 - [Weekly review-findings mining (2026-W49)](https://github.com/AngleOS/design/issues/12) `design#12`
