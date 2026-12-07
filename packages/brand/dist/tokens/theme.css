@@ -33,6 +33,7 @@
   --accent: #F1F4F0;
   --accent-foreground: #07120F;
   --destructive: #C5000A;
+  --caution: #8A4B00;
   --border: #E1E6DF;
   --input: #E1E6DF;
   --ring: #145237;
@@ -44,6 +45,12 @@
   --sidebar-accent-foreground: #07120F;
   --sidebar-border: #E1E6DF;
   --sidebar-ring: #145237;
+  --code-keyword: #9A0D22;
+  --code-string: #0A3069;
+  --code-title: #5A2FA8;
+  --code-number: #034090;
+  --code-attr: #7A2E00;
+  --code-green: #0B5A26;
   --angle-mark: #145237; --angle-word: #07120F; --angle-line: #E3EF26;
 }
 
@@ -64,6 +71,7 @@
   --accent: #12291F;
   --accent-foreground: #EEF3EC;
   --destructive: #FF6467;
+  --caution: #FFC35C;
   --border: #162E23;
   --input: #1F3F31;
   --ring: #E3EF26;
@@ -75,6 +83,12 @@
   --sidebar-accent-foreground: #EEF3EC;
   --sidebar-border: #142A20;
   --sidebar-ring: #E3EF26;
+  --code-keyword: #FFC9C2;
+  --code-string: #CFE6FF;
+  --code-title: #E6D0FF;
+  --code-number: #BCDCFF;
+  --code-attr: #FFD4A8;
+  --code-green: #C4F5CC;
   --angle-mark: #E3EF26; --angle-word: #FFFFFF; --angle-line: #E3EF26;
 }
 
@@ -96,6 +110,7 @@
   --accent: #12291F;
   --accent-foreground: #EEF3EC;
   --destructive: #FF6467;
+  --caution: #FFC35C;
   --border: #162E23;
   --input: #1F3F31;
   --ring: #E3EF26;
@@ -107,6 +122,12 @@
   --sidebar-accent-foreground: #EEF3EC;
   --sidebar-border: #142A20;
   --sidebar-ring: #E3EF26;
+  --code-keyword: #FFC9C2;
+  --code-string: #CFE6FF;
+  --code-title: #E6D0FF;
+  --code-number: #BCDCFF;
+  --code-attr: #FFD4A8;
+  --code-green: #C4F5CC;
   --angle-mark: #E3EF26; --angle-word: #FFFFFF; --angle-line: #E3EF26;
 }
 
@@ -127,6 +148,7 @@
   --accent: #3A3A3A;
   --accent-foreground: #F2F2F0;
   --destructive: #FF9792;
+  --caution: #FFC35C;
   --border: #444444;
   --input: #444444;
   --ring: #E3EF26;
@@ -138,6 +160,12 @@
   --sidebar-accent-foreground: #F2F2F0;
   --sidebar-border: #3A3A3A;
   --sidebar-ring: #E3EF26;
+  --code-keyword: #FFC9C2;
+  --code-string: #CFE6FF;
+  --code-title: #E6D0FF;
+  --code-number: #BCDCFF;
+  --code-attr: #FFD4A8;
+  --code-green: #C4F5CC;
   --angle-mark: #E3EF26; --angle-word: #E3EF26; --angle-line: #E3EF26;
 }
 
@@ -158,6 +186,7 @@
   --accent: #1D6646;
   --accent-foreground: #F4F8F3;
   --destructive: #FFD9D3;
+  --caution: #FFD27A;
   --border: #26714F;
   --input: #26714F;
   --ring: #E3EF26;
@@ -169,6 +198,12 @@
   --sidebar-accent-foreground: #F4F8F3;
   --sidebar-border: #1D5F41;
   --sidebar-ring: #E3EF26;
+  --code-keyword: #FFC9C2;
+  --code-string: #CFE6FF;
+  --code-title: #E6D0FF;
+  --code-number: #BCDCFF;
+  --code-attr: #FFD4A8;
+  --code-green: #C4F5CC;
   --angle-mark: #FFFFFF; --angle-word: #FFFFFF; --angle-line: #E3EF26;
 }
 
@@ -189,6 +224,7 @@
   --accent: #E1EA52;
   --accent-foreground: #07120F;
   --destructive: #A3120B;
+  --caution: #7A4300;
   --border: #C3CE1D;
   --input: #C3CE1D;
   --ring: #145237;
@@ -200,6 +236,12 @@
   --sidebar-accent-foreground: #07120F;
   --sidebar-border: #C3CE1D;
   --sidebar-ring: #145237;
+  --code-keyword: #9A0D22;
+  --code-string: #0A3069;
+  --code-title: #5A2FA8;
+  --code-number: #034090;
+  --code-attr: #7A2E00;
+  --code-green: #0B5A26;
   --angle-mark: #07120F; --angle-word: #07120F; --angle-line: #07120F;
 }
 
@@ -220,6 +262,7 @@
   --accent: #C4C4C4;
   --accent-foreground: #1A1A1A;
   --destructive: #9C0F08;
+  --caution: #6E3C00;
   --border: #B2B2B2;
   --input: #B2B2B2;
   --ring: #145237;
@@ -231,6 +274,12 @@
   --sidebar-accent-foreground: #1A1A1A;
   --sidebar-border: #B2B2B2;
   --sidebar-ring: #145237;
+  --code-keyword: #9A0D22;
+  --code-string: #0A3069;
+  --code-title: #5A2FA8;
+  --code-number: #034090;
+  --code-attr: #7A2E00;
+  --code-green: #0B5A26;
   --angle-mark: #2C2C2C; --angle-word: #2C2C2C; --angle-line: #E3EF26;
 }
 
@@ -251,6 +300,7 @@
   --accent: #F1F4F0;
   --accent-foreground: #07120F;
   --destructive: #C5000A;
+  --caution: #8A4B00;
   --border: #E1E6DF;
   --input: #E1E6DF;
   --ring: #145237;
@@ -262,5 +312,11 @@
   --sidebar-accent-foreground: #07120F;
   --sidebar-border: #E1E6DF;
   --sidebar-ring: #145237;
+  --code-keyword: #9A0D22;
+  --code-string: #0A3069;
+  --code-title: #5A2FA8;
+  --code-number: #034090;
+  --code-attr: #7A2E00;
+  --code-green: #0B5A26;
   --angle-mark: #145237; --angle-word: #07120F; --angle-line: #E3EF26;
 }
