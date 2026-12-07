@@ -1,0 +1,347 @@
+import { themeColors, themeTokens } from "../theme.js";
+import type { CheckViolation } from "./types.js";
+
+export type RgbaColor = {
+  /** sRGB red in [0, 1]. */
+  r: number;
+  /** sRGB green in [0, 1]. */
+  g: number;
+  /** sRGB blue in [0, 1]. */
+  b: number;
+  /** Alpha in [0, 1]. */
+  a: number;
+};
+
+export type ContrastPair = {
+  foreground: string;
+  background: string;
+  /** Minimum WCAG 2.1 contrast ratio (defaults to 4.5 for AA normal text). */
+  minRatio?: number;
+  /**
+   * When set, composites `foreground` at this alpha over `background` to form the effective background before
+   * measuring contrast (e.g. `destructive` text on a 10% `destructive` tint over `background`).
+   */
+  tintAlpha?: number;
+  label?: string;
+};
+
+export const DEFAULT_CONTRAST_PAIRS: readonly ContrastPair[] = [
+  { foreground: "foreground", background: "background", minRatio: 4.5 },
+  { foreground: "muted-foreground", background: "background", minRatio: 4.5 },
+  { foreground: "muted-foreground", background: "card", minRatio: 4.5 },
+  { foreground: "muted-foreground", background: "muted", minRatio: 4.5 },
+  { foreground: "card-foreground", background: "card", minRatio: 4.5 },
+  { foreground: "popover-foreground", background: "popover", minRatio: 4.5 },
+  { foreground: "primary-foreground", background: "primary", minRatio: 4.5 },
+  { foreground: "secondary-foreground", background: "secondary", minRatio: 4.5 },
+  { foreground: "accent-foreground", background: "accent", minRatio: 4.5 },
+  { foreground: "sidebar-foreground", background: "sidebar", minRatio: 4.5 },
+  { foreground: "sidebar-primary-foreground", background: "sidebar-primary", minRatio: 4.5 },
+  { foreground: "sidebar-accent-foreground", background: "sidebar-accent", minRatio: 4.5 },
+  { foreground: "destructive", background: "background", minRatio: 4.5 },
+  {
+    foreground: "destructive",
+    background: "background",
+    tintAlpha: 0.1,
+    minRatio: 4.5,
+    label: "--destructive on 10% --destructive tint over --background",
+  },
+];
+
+/**
+ * Parses a theme stylesheet into a map of selector → custom property name (without `--`) → value.
+ * Duplicate selector blocks (e.g. multiple `:root` blocks) are merged in declaration order.
+ */
+export function parseThemeBlocks(css: string): Record<string, Record<string, string>> {
+  const blocks: Record<string, Record<string, string>> = {};
+  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+  for (const [, rawSelector = "", body = ""] of stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const props: [string, string][] = [];
+    for (const [, name = "", value = ""] of body.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)) {
+      props.push([name.trim(), value.trim()]);
+    }
+    if (props.length === 0) continue;
+    for (const selector of rawSelector.split(",").map((s) => s.trim())) {
+      if (!selector) continue;
+      const target = (blocks[selector] ??= {});
+      for (const [name, value] of props) target[name] = value;
+    }
+  }
+  return blocks;
+}
+
+function clamp01(n: number): number {
+  return Math.min(1, Math.max(0, n));
+}
+
+function parseAlpha(raw: string | undefined): number {
+  if (!raw) return 1;
+  const trimmed = raw.trim();
+  if (trimmed.endsWith("%")) return clamp01(Number.parseFloat(trimmed) / 100);
+  return clamp01(Number.parseFloat(trimmed));
+}
+
+function linearToSrgb(c: number): number {
+  const clamped = clamp01(c);
+  return clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * clamped ** (1 / 2.4) - 0.055;
+}
+
+function srgbToLinear(c: number): number {
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+function oklchToRgba(L: number, C: number, hueDeg: number, a: number): RgbaColor {
+  const rad = (hueDeg * Math.PI) / 180;
+  const okA = C * Math.cos(rad);
+  const okB = C * Math.sin(rad);
+
+  const l_ = L + 0.3963377774 * okA + 0.2158037573 * okB;
+  const m_ = L - 0.1055613458 * okA - 0.0638541728 * okB;
+  const s_ = L - 0.0894841775 * okA - 1.291485548 * okB;
+
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+
+  const linR = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+  const linG = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+  const linB = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
+
+  return { r: linearToSrgb(linR), g: linearToSrgb(linG), b: linearToSrgb(linB), a };
+}
+
+function hslToRgba(hDeg: number, sPct: number, lPct: number, a: number): RgbaColor {
+  const h = ((hDeg % 360) + 360) % 360;
+  const s = clamp01(sPct / 100);
+  const l = clamp01(lPct / 100);
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  const [r1, g1, b1] =
+    h < 60
+      ? [c, x, 0]
+      : h < 120
+        ? [x, c, 0]
+        : h < 180
+          ? [0, c, x]
+          : h < 240
+            ? [0, x, c]
+            : h < 300
+              ? [x, 0, c]
+              : [c, 0, x];
+  return { r: r1 + m, g: g1 + m, b: b1 + m, a };
+}
+
+/**
+ * Parses a CSS colour literal (`#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`, `hsl()`, `hsla()`, `oklch()`)
+ * into normalized sRGB channels `[0, 1]`. Returns `undefined` if unsupported.
+ */
+export function parseCssColor(raw: string): RgbaColor | undefined {
+  const value = raw.trim();
+
+  const hex = value.match(/^#([0-9a-f]+)$/i);
+  if (hex) {
+    const digits = hex[1] ?? "";
+    if (digits.length === 3 || digits.length === 4) {
+      const [r, g, b, a = "f"] = digits.split("").map((d) => Number.parseInt(d + d, 16) / 255);
+      return { r: r ?? 0, g: g ?? 0, b: b ?? 0, a: typeof a === "number" ? a : 1 };
+    }
+    if (digits.length === 6 || digits.length === 8) {
+      const r = Number.parseInt(digits.slice(0, 2), 16) / 255;
+      const g = Number.parseInt(digits.slice(2, 4), 16) / 255;
+      const b = Number.parseInt(digits.slice(4, 6), 16) / 255;
+      const a = digits.length === 8 ? Number.parseInt(digits.slice(6, 8), 16) / 255 : 1;
+      return { r, g, b, a };
+    }
+    return undefined;
+  }
+
+  const oklch = value.match(/^oklch\(\s*([^\s/]+)\s+([^\s/]+)\s+([^\s/)]+)(?:\s*\/\s*([^)]+))?\s*\)$/i);
+  if (oklch) {
+    const rawL = oklch[1] ?? "";
+    const L = rawL.endsWith("%") ? Number.parseFloat(rawL) / 100 : Number.parseFloat(rawL);
+    const C = Number.parseFloat(oklch[2] ?? "");
+    const H = Number.parseFloat(oklch[3] ?? "");
+    const a = parseAlpha(oklch[4]);
+    if ([L, C, H, a].some(Number.isNaN)) return undefined;
+    return oklchToRgba(L, C, H, a);
+  }
+
+  const rgb = value.match(/^rgba?\(\s*([^)]+)\s*\)$/i);
+  if (rgb) {
+    const [channelsPart = "", alphaPart] = (rgb[1] ?? "").split("/");
+    const parts = channelsPart
+      .trim()
+      .split(/[\s,]+/)
+      .filter(Boolean);
+    if (parts.length < 3) return undefined;
+    const toChannel = (p: string) =>
+      p.endsWith("%") ? clamp01(Number.parseFloat(p) / 100) : clamp01(Number.parseFloat(p) / 255);
+    const r = toChannel(parts[0] ?? "0");
+    const g = toChannel(parts[1] ?? "0");
+    const b = toChannel(parts[2] ?? "0");
+    const a = parseAlpha(alphaPart ?? parts[3]);
+    if ([r, g, b, a].some(Number.isNaN)) return undefined;
+    return { r, g, b, a };
+  }
+
+  const hsl = value.match(/^hsla?\(\s*([^)]+)\s*\)$/i);
+  if (hsl) {
+    const [channelsPart = "", alphaPart] = (hsl[1] ?? "").split("/");
+    const parts = channelsPart
+      .trim()
+      .split(/[\s,]+/)
+      .filter(Boolean);
+    if (parts.length < 3) return undefined;
+    const h = Number.parseFloat(parts[0] ?? "0");
+    const s = Number.parseFloat(parts[1] ?? "0");
+    const l = Number.parseFloat(parts[2] ?? "0");
+    const a = parseAlpha(alphaPart ?? parts[3]);
+    if ([h, s, l, a].some(Number.isNaN)) return undefined;
+    return hslToRgba(h, s, l, a);
+  }
+
+  return undefined;
+}
+
+/** Alpha-composites `foreground` over an opaque `background` in sRGB. */
+export function blendOver(foreground: RgbaColor, background: RgbaColor, alphaOverride?: number): RgbaColor {
+  const alpha = alphaOverride !== undefined ? clamp01(alphaOverride) : foreground.a;
+  return {
+    r: foreground.r * alpha + background.r * (1 - alpha),
+    g: foreground.g * alpha + background.g * (1 - alpha),
+    b: foreground.b * alpha + background.b * (1 - alpha),
+    a: 1,
+  };
+}
+
+function relativeLuminance(color: RgbaColor): number {
+  return 0.2126 * srgbToLinear(color.r) + 0.7152 * srgbToLinear(color.g) + 0.0722 * srgbToLinear(color.b);
+}
+
+/** Computes the WCAG 2.1 contrast ratio between `foreground` and `background` (range 1–21). */
+export function contrastRatio(foreground: RgbaColor, background: RgbaColor): number {
+  const effectiveFg = foreground.a < 1 ? blendOver(foreground, background) : foreground;
+  const l1 = relativeLuminance(effectiveFg);
+  const l2 = relativeLuminance(background);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+export type ThemeTokenCheckOptions = {
+  /** Label used in violation reports (defaults to `"theme.css"`). */
+  file?: string;
+  /** Additional variant selectors (beyond `:root` and `.dark`) whose colour tokens should also be complete. */
+  extraSelectors?: readonly string[];
+};
+
+const DARK_REQUIRED_COLORS = themeColors.filter((t) => !t.startsWith("chart-"));
+
+/**
+ * Checks that a theme stylesheet defines every required `@angleos/ui` token in `:root`, every non-chart colour token
+ * in `.dark`, and every non-chart colour token in any `extraSelectors`.
+ */
+export function checkThemeTokens(css: string, options: ThemeTokenCheckOptions = {}): CheckViolation[] {
+  const file = options.file ?? "theme.css";
+  const blocks = parseThemeBlocks(css);
+  const violations: CheckViolation[] = [];
+
+  const root = blocks[":root"];
+  for (const token of themeTokens) {
+    if (!root || !(token in root)) {
+      violations.push({
+        rule: "theme-tokens",
+        file,
+        message: `Missing required token "--${token}" in :root.`,
+      });
+    }
+  }
+
+  for (const selector of [".dark", ...(options.extraSelectors ?? [])]) {
+    const block = blocks[selector];
+    for (const token of DARK_REQUIRED_COLORS) {
+      if (!block || !(token in block)) {
+        violations.push({
+          rule: "theme-tokens",
+          file,
+          message: `Missing required colour token "--${token}" in ${selector}.`,
+        });
+      }
+    }
+  }
+
+  return violations;
+}
+
+export type ThemeContrastCheckOptions = {
+  /** Label used in violation reports (defaults to `"theme.css"`). */
+  file?: string;
+  /** Selectors to check (defaults to `[":root", ".dark"]`). */
+  selectors?: readonly string[];
+  /** Custom foreground/background pairs to check (defaults to {@link DEFAULT_CONTRAST_PAIRS}). */
+  pairs?: readonly ContrastPair[];
+};
+
+function resolveTokenValue(
+  token: string,
+  block: Record<string, string>,
+  fallback: Record<string, string>,
+  depth = 0,
+): string | undefined {
+  if (depth > 8) return undefined;
+  const raw = block[token] ?? fallback[token];
+  if (!raw) return undefined;
+  const varRef = raw.match(/^var\(\s*--([\w-]+)\s*\)$/);
+  if (varRef?.[1]) return resolveTokenValue(varRef[1], block, fallback, depth + 1);
+  return raw;
+}
+
+/**
+ * Checks WCAG 2.1 contrast ratios for every semantic foreground/surface pair in a theme stylesheet.
+ */
+export function checkThemeContrast(css: string, options: ThemeContrastCheckOptions = {}): CheckViolation[] {
+  const file = options.file ?? "theme.css";
+  const blocks = parseThemeBlocks(css);
+  const root = blocks[":root"] ?? {};
+  const selectors = options.selectors ?? [":root", ".dark"];
+  const pairs = options.pairs ?? DEFAULT_CONTRAST_PAIRS;
+  const violations: CheckViolation[] = [];
+
+  for (const selector of selectors) {
+    const block = blocks[selector];
+    if (!block) {
+      violations.push({
+        rule: "theme-contrast",
+        file,
+        message: `Selector "${selector}" not found in stylesheet.`,
+      });
+      continue;
+    }
+
+    for (const pair of pairs) {
+      const fgRaw = resolveTokenValue(pair.foreground, block, root);
+      const bgRaw = resolveTokenValue(pair.background, block, root);
+      if (!fgRaw || !bgRaw) continue;
+
+      const fg = parseCssColor(fgRaw);
+      const bg = parseCssColor(bgRaw);
+      if (!fg || !bg) continue;
+
+      const effectiveBg = pair.tintAlpha !== undefined ? blendOver(fg, bg, pair.tintAlpha) : bg;
+      const ratio = contrastRatio(fg, effectiveBg);
+      const minRatio = pair.minRatio ?? 4.5;
+      if (ratio < minRatio) {
+        const pairLabel = pair.label ?? `--${pair.foreground} on --${pair.background}`;
+        violations.push({
+          rule: "theme-contrast",
+          file,
+          message: `${selector}: ${pairLabel} contrast is ${ratio.toFixed(2)}:1 (requires >= ${minRatio}:1).`,
+        });
+      }
+    }
+  }
+
+  return violations;
+}

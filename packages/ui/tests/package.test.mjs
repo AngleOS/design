@@ -93,6 +93,18 @@ test("every export resolves, and the tarball ships the build and the CSS, not th
     for (const f of typeof target === "string" ? [target] : Object.values(target)) assert.ok(existsSync(join(root, f)), `${key} → ${f}`);
   const [{ files: packed }] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: root, encoding: "utf8" }));
   const paths = packed.map((f) => f.path);
-  for (const f of ["dist/index.js", "dist/index.d.ts", "dist/components/button.js", "styles.css", "themes/neutral.css"]) assert.ok(paths.includes(f), f);
+  for (const f of [
+    "dist/index.js",
+    "dist/index.d.ts",
+    "dist/components/button.js",
+    "dist/components/visible-viewport.js",
+    "dist/lib/user-error.js",
+    "dist/lib/visible-layout.js",
+    "dist/checks/index.js",
+    "dist/checks/index.d.ts",
+    "styles.css",
+    "themes/neutral.css",
+  ])
+    assert.ok(paths.includes(f), f);
   assert.deepEqual(paths.filter((p) => /^(src|\.storybook|tests)\/|\.stories\./.test(p)), []);
 });
