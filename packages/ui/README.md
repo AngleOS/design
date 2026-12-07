@@ -58,6 +58,40 @@ together. The CSS isn't compiled: `styles.css` points the app's Tailwind at `dis
 one stylesheet with only the classes it uses and its own Tailwind version. Why this over shipping TSX source:
 `kb/memory/ui-workspace-shipping-hosting.md`.
 
+## UX guidelines and consumer checks
+
+The library's brand-neutral UX guidelines live as Storybook docs pages under **Foundations** (`src/foundations/*.stories.tsx`):
+**Colour**, **Type**, **Spacing**, **Motion**, **Voice and Copy**, **Errors and Empty States**, **Accessibility**,
+and **Layout**. Each page adapts live to the active toolbar theme and scheme and is tested in headless Chromium with
+axe-core under every theme. Brand-specific voice and identity rules stay with each brand's own package (e.g.
+`@angleos/brand`).
+
+Where a guideline can be checked automatically, `@angleos/ui/checks` ships zero-dependency Node test helpers for
+consumers:
+
+```ts
+import { readFileSync } from "node:fs";
+import {
+  assertNoViolations,
+  checkThemeContrast,
+  checkThemeTokens,
+  runUiChecks,
+} from "@angleos/ui/checks";
+
+// Scans src/ for hard-coded colours, raw error toasts, arbitrary px scale values, and control size overrides.
+assertNoViolations(runUiChecks("src", { allow: ["components/brand/", "lib/theme.ts"] }));
+
+// Verifies a theme stylesheet defines every required token and meets WCAG AA contrast (>= 4.5:1).
+const css = readFileSync("src/app/theme.css", "utf8");
+assertNoViolations([...checkThemeTokens(css), ...checkThemeContrast(css)]);
+```
+
+Runtime UX helpers exported from `@angleos/ui`:
+- `<VisibleViewport />` and `visibleLayout()` publish `--visible-height`, `--keyboard-inset`, and `--sheet-safe-bottom`
+  so mobile composers and bottom sheets stay above the iOS Safari software keyboard.
+- `formatUserError()` and `isNetworkError()` convert raw browser fetch rejections (`"Failed to fetch"`, `"Load failed"`)
+  into plain user-facing recovery copy.
+
 ## Work on it
 
 ```sh
