@@ -64,8 +64,9 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 
 | Entry | What |
 |---|---|
-| `@angleos/brand` | palette, scales, colourways, type, mark paths, lockups, `logoSvg`, `logoDataUri`, `motifSvg`, `contrast` |
+| `@angleos/brand` | palette, scales, colourways, type, mark paths, lockups, `logoSvg`, `logoDataUri`, `motifSvg`, `motifDataUri`, `contrast` |
 | `@angleos/brand/react` | `Logo`, `Mark`, `Wordmark`, `Motif`: no hooks, so Server Components work |
+| `@angleos/brand/og` | `ogPreset`, `ogTheme`, `ogLogo`, `ogMotif`, `ogFonts`: Angle presets for `@angleos/ui/og` and `next/og` |
 | `@angleos/brand/css` · `/tailwind.css` · `/scss` · `/tokens.json` | the tokens |
 | `@angleos/brand/theme.css` | the Angle theme for `@angleos/ui`; as data: `themes` in `@angleos/brand` |
 | `@angleos/brand/fonts.css` · `/fonts/*` | the fonts |

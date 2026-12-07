@@ -63,6 +63,7 @@ export interface MotifOptions {
 export function motifId(o: object): string;
 export function motifParts(o?: MotifOptions): { viewBox: string; body: string };
 export function motifSvg(o?: MotifOptions & { title?: string }): string;
+export function motifDataUri(o?: MotifOptions & { title?: string }): string;
 
 /** The Angle theme for @angleos/ui (lib/theme.js): each UI colourway's semantic colour tokens. */
 export type ThemeColor =
