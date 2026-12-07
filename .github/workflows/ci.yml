@@ -43,10 +43,11 @@ jobs:
           [ -z "$stale" ] || { echo "::error::packages/brand/dist/ is stale: run npm run build there and commit"; echo "$stale"; exit 1; }
 
   # Type-checks, builds and tests the package, runs every story as a test in headless Chromium under each theme, light
-  # and dark (vitest.config.ts), and builds Storybook to prove it builds. The build isn't uploaded: the free plan's
-  # artifact quota (kb/memory/ui-workspace-shipping-hosting.md, AngleOS/infra#395).
+  # and dark (vitest.config.ts), and builds Storybook to prove it builds. Runs on the full `ci` pool (not `ci-light`'s
+  # 1 GiB limit, where Chromium + Vite + Storybook OOM-killed with exit 137 on master). The build isn't uploaded: the
+  # free plan's artifact quota (kb/memory/ui-workspace-shipping-hosting.md, AngleOS/infra#395).
   ui:
-    runs-on: [self-hosted, ci-light, Linux]
+    runs-on: [self-hosted, ci, Linux]
     timeout-minutes: 15
     defaults:
       run:
