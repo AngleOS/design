@@ -139,9 +139,16 @@ test("hard-coded colour scanner catches palette classes, hex values and colour f
 });
 
 test("no source file in packages/ui/src hard-codes colours", () => {
+  // Exclude src/checks/ (colour parser & scanner docstrings) and the Colour guideline story's "Don't" prose examples.
   const scanned = files(join(root, "src"))
     .map((f) => relative(root, f))
-    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
+    .filter(
+      (f) =>
+        /\.tsx?$/.test(f) &&
+        !/\.test\.tsx?$/.test(f) &&
+        !f.startsWith("src/checks/") &&
+        f !== "src/foundations/colour.stories.tsx",
+    );
   assert.ok(scanned.length >= 20, `expected components in src/, found ${scanned.length}`);
   const offenders = scanned.flatMap((f) =>
     hardCodedColours(readFileSync(join(root, f), "utf8")).map((hit) => `${f}:${hit}`),
@@ -159,6 +166,11 @@ test("every export resolves, and the tarball ships the build and the CSS, not th
     "dist/index.js",
     "dist/index.d.ts",
     "dist/components/button.js",
+    "dist/components/visible-viewport.js",
+    "dist/lib/user-error.js",
+    "dist/lib/visible-layout.js",
+    "dist/checks/index.js",
+    "dist/checks/index.d.ts",
     "dist/marketing/index.js",
     "dist/marketing/index.d.ts",
     "dist/docs/index.js",

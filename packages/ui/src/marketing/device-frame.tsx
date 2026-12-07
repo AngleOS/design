@@ -89,7 +89,7 @@ export function DeviceFrame({
             {kind === "browser" && (
               <>
                 <WindowDots />
-                <span className="mx-auto flex max-w-sm flex-1 items-center justify-center truncate rounded-md border border-border bg-background/80 px-3 py-0.5 font-mono text-[11px] text-muted-foreground">
+                <span className="mx-auto flex max-w-sm flex-1 items-center justify-center truncate rounded-md border border-border bg-background/80 px-3 py-0.5 font-mono text-xs text-muted-foreground">
                   {title ?? "https://example.com"}
                 </span>
                 <span className="w-10" aria-hidden="true" />

@@ -6,7 +6,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [@angleos/ui primitives from angle-ai's components/ui](https://github.com/AngleOS/design/issues/4) `design#4` · High
 - [@angleos/ui marketing and docs blocks](https://github.com/AngleOS/design/issues/5) `design#5` · Medium
-- [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 
 ## In Progress
 
@@ -19,6 +18,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## Done
 
 - [@angleos/ui: workspace, theming contract, scaffold, Storybook, releases](https://github.com/AngleOS/design/issues/3) `design#3` · High
+- [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [Weekly dependency / CVE review (2026-W49)](https://github.com/AngleOS/design/issues/9) `design#9`
 - [Monthly instruction-file lint (2026-12)](https://github.com/AngleOS/design/issues/10) `design#10`
 - [Weekly memory consolidation (2026-W49)](https://github.com/AngleOS/design/issues/11) `design#11`
