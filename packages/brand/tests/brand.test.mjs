@@ -87,12 +87,24 @@ test("the Angle UI theme: each one a colourway, its text pairs readable (WCAG AA
   for (const [k, t] of Object.entries(themes)) {
     assert.ok(colourways[k], k);
     for (const [bg, fg] of [["background", "foreground"], ["card", "card-foreground"], ["primary", "primary-foreground"],
-      ["muted", "muted-foreground"], ["sidebar", "sidebar-foreground"]]) {
+      ["muted", "muted-foreground"], ["sidebar", "sidebar-foreground"], ["background", "caution"], ["card", "caution"],
+      ["muted", "code-keyword"], ["muted", "code-string"], ["muted", "code-title"], ["muted", "code-number"],
+      ["muted", "code-attr"], ["muted", "code-green"]]) {
       assert.ok(contrast(t.colors[bg], t.colors[fg]) >= 4.5, `${k}: ${fg} on ${bg}`);
     }
     assert.match(css, new RegExp(`\\.angle-${k} \\{\\n  color-scheme: ${t.scheme};\\n  --background: ${t.colors.background};`));
   }
   assert.match(css, /^\.dark \{\n  color-scheme: dark;\n  --background: #07120F;/m);
+});
+
+test("index.d.ts ThemeColor matches the keys of themes[colourway].colors", () => {
+  const dts = readFileSync(new URL("../lib/index.d.ts", import.meta.url), "utf8");
+  const match = dts.match(/export type ThemeColor =([\s\S]*?);/);
+  assert.ok(match, "ThemeColor declaration found in lib/index.d.ts");
+  const declared = [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
+  for (const [k, t] of Object.entries(themes)) {
+    assert.deepEqual(Object.keys(t.colors).sort(), declared, `${k}: ThemeColor in lib/index.d.ts matches themes.${k}.colors`);
+  }
 });
 
 test("each Finder folder renders at every icns size with the mark on its front", async () => {

@@ -1,31 +1,59 @@
-// The stories as tests (npm test): each story renders in headless Chromium under every theme, light and dark, its
-// play function runs, and the a11y addon checks it (contrast included, so a theme's colours are tested too).
-// One project with six browser instances shares a single Vite server and module graph, and maxWorkers: 1 runs one
-// Chromium at a time to keep memory bounded in CI (the `ui` job runs on the full `ci` runner pool, not `ci-light`).
+// Unit tests (jsdom) and stories as browser tests (headless Chromium under every theme, light and dark, plus Angle's
+// colourways — play functions and axe a11y checks including contrast). maxWorkers: 1 keeps memory bounded in CI.
 import path from "node:path";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
-const themes = ["neutral", "angle", "demo"];
-const schemes = ["light", "dark"];
+const baseThemes = ["neutral", "angle", "demo"] as const;
+const schemes = ["light", "dark"] as const;
+const extraColourways = [
+  { name: "angle jet", colourway: "jet", scheme: "dark" },
+  { name: "angle castleton", colourway: "castleton", scheme: "dark" },
+  { name: "angle pear", colourway: "pear", scheme: "light" },
+  { name: "angle silver", colourway: "silver", scheme: "light" },
+] as const;
 
 export default defineConfig({
-  plugins: [storybookTest({ configDir: path.join(import.meta.dirname, ".storybook") })],
   test: {
     maxWorkers: 1,
     fileParallelism: false,
-    browser: {
-      enabled: true,
-      headless: true,
-      provider: playwright(),
-      instances: themes.flatMap((theme) =>
-        schemes.map((scheme) => ({
-          browser: "chromium" as const,
-          name: `${theme} ${scheme}`,
-          provide: { "storybook/test-initial-globals": { theme, scheme } },
-        })),
-      ),
-    },
+    projects: [
+      {
+        plugins: [react()],
+        test: {
+          name: "unit",
+          environment: "jsdom",
+          include: ["src/**/*.test.{ts,tsx}"],
+          setupFiles: ["./src/test-setup.ts"],
+        },
+      },
+      {
+        plugins: [storybookTest({ configDir: path.join(import.meta.dirname, ".storybook") })],
+        test: {
+          name: "storybook",
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [
+              ...baseThemes.flatMap((theme) =>
+                schemes.map((scheme) => ({
+                  browser: "chromium" as const,
+                  name: `${theme} ${scheme}`,
+                  provide: { "storybook/test-initial-globals": { theme, scheme, colourway: "default" } },
+                })),
+              ),
+              ...extraColourways.map(({ name, colourway, scheme }) => ({
+                browser: "chromium" as const,
+                name,
+                provide: { "storybook/test-initial-globals": { theme: "angle", scheme, colourway } },
+              })),
+            ],
+          },
+        },
+      },
+    ],
   },
 });
