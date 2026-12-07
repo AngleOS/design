@@ -55,7 +55,7 @@ tarball carries (git doesn't). Next 16 (React Server Components, Turbopack) and 
 `transpilePackages` or plugin, and a client component keeps its own `"use client"` because files aren't bundled
 together. The CSS isn't compiled: `styles.css` points the app's Tailwind at `dist/` (`@source`), so the app builds
 one stylesheet with only the classes it uses and its own Tailwind version. Why this over shipping TSX source:
-`kb/02 - Decisions.md`, D-008.
+`kb/memory/ui-workspace-shipping-hosting.md`.
 
 ## Work on it
 

@@ -94,3 +94,14 @@ test("the Angle UI theme: each one a colourway, its text pairs readable (WCAG AA
   }
   assert.match(css, /^\.dark \{\n  color-scheme: dark;\n  --background: #07120F;/m);
 });
+
+test("each Finder folder renders at every icns size with the mark on its front", async () => {
+  const { FOLDERS, folder } = await import("../src/compose.mjs");
+  assert.deepEqual(Object.keys(FOLDERS), ["blue", "castleton", "night"]);
+  for (const v of Object.keys(FOLDERS)) {
+    const svg = folder(v);
+    assert.ok(svg.includes(FOLDERS[v].mark), `${v}: the mark is drawn in its colour`);
+    for (const s of [16, 1024]) assert.deepEqual(pngSize(png(svg, s)), { w: s, h: s });
+  }
+  assert.ok(contrast(FOLDERS.castleton.mark, FOLDERS.castleton.front[0]) >= 3, "Pear reads on the Castleton front");
+});

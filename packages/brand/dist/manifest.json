@@ -467,10 +467,94 @@
    "h": 112
   },
   {
+   "path": "folder/angle-folder-blue-1024.png",
+   "group": "folder",
+   "note": "blue: a folder's PNG",
+   "bytes": 717128,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "folder/angle-folder-blue-512.png",
+   "group": "folder",
+   "note": "blue: a folder's PNG",
+   "bytes": 178724,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "folder/angle-folder-blue.icns",
+   "group": "folder",
+   "note": "blue: Finder folder icon (Get Info → paste)",
+   "bytes": 1198667
+  },
+  {
+   "path": "folder/angle-folder-blue.svg",
+   "group": "folder",
+   "note": "blue: a folder's PNG",
+   "bytes": 4618
+  },
+  {
+   "path": "folder/angle-folder-castleton-1024.png",
+   "group": "folder",
+   "note": "castleton: a folder's PNG",
+   "bytes": 739158,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "folder/angle-folder-castleton-512.png",
+   "group": "folder",
+   "note": "castleton: a folder's PNG",
+   "bytes": 182934,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "folder/angle-folder-castleton.icns",
+   "group": "folder",
+   "note": "castleton: Finder folder icon (Get Info → paste)",
+   "bytes": 1232170
+  },
+  {
+   "path": "folder/angle-folder-castleton.svg",
+   "group": "folder",
+   "note": "castleton: a folder's PNG",
+   "bytes": 4698
+  },
+  {
+   "path": "folder/angle-folder-night-1024.png",
+   "group": "folder",
+   "note": "night: a folder's PNG",
+   "bytes": 738489,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "folder/angle-folder-night-512.png",
+   "group": "folder",
+   "note": "night: a folder's PNG",
+   "bytes": 183648,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "folder/angle-folder-night.icns",
+   "group": "folder",
+   "note": "night: Finder folder icon (Get Info → paste)",
+   "bytes": 1232013
+  },
+  {
+   "path": "folder/angle-folder-night.svg",
+   "group": "folder",
+   "note": "night: a folder's PNG",
+   "bytes": 4634
+  },
+  {
    "path": "index.html",
    "group": "book",
    "note": "the brand book: open in a browser",
-   "bytes": 85173
+   "bytes": 87848
   },
   {
    "path": "infra/angle-infra-1024.png",

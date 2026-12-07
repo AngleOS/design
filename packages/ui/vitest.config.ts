@@ -1,5 +1,7 @@
 // The stories as tests (npm test): each story renders in headless Chromium under every theme, light and dark, its
 // play function runs, and the a11y addon checks it (contrast included, so a theme's colours are tested too).
+// One project with six browser instances shares a single Vite server and module graph, and maxWorkers: 1 runs one
+// Chromium at a time so the suite stays comfortably inside ci-light's 1 GiB RAM limit.
 import path from "node:path";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
@@ -9,23 +11,21 @@ const themes = ["neutral", "angle", "demo"];
 const schemes = ["light", "dark"];
 
 export default defineConfig({
+  plugins: [storybookTest({ configDir: path.join(import.meta.dirname, ".storybook") })],
   test: {
-    projects: themes.flatMap((theme) =>
-      schemes.map((scheme) => ({
-        extends: true,
-        plugins: [storybookTest({ configDir: path.join(import.meta.dirname, ".storybook") })],
-        // preview.tsx starts in this theme and scheme.
-        define: { __STORYBOOK_GLOBALS__: JSON.stringify({ theme, scheme }) },
-        test: {
+    maxWorkers: 1,
+    fileParallelism: false,
+    browser: {
+      enabled: true,
+      headless: true,
+      provider: playwright(),
+      instances: themes.flatMap((theme) =>
+        schemes.map((scheme) => ({
+          browser: "chromium" as const,
           name: `${theme} ${scheme}`,
-          browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright(),
-            instances: [{ browser: "chromium" }],
-          },
-        },
-      })),
-    ),
+          provide: { "storybook/test-initial-globals": { theme, scheme } },
+        })),
+      ),
+    },
   },
 });

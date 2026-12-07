@@ -9,8 +9,6 @@ import demo from "./demo-theme.css?inline";
 import "./storybook.css";
 
 const themes: Record<string, string> = { neutral, angle, demo };
-// Set by vitest.config.ts, which runs the stories under every theme and scheme.
-declare const __STORYBOOK_GLOBALS__: { theme: string; scheme: string } | undefined;
 
 const withTheme: Decorator = (Story, { globals }) => {
   const style =
@@ -49,7 +47,7 @@ const preview: Preview = {
       },
     },
   },
-  initialGlobals: typeof __STORYBOOK_GLOBALS__ === "undefined" ? { theme: "neutral", scheme: "light" } : __STORYBOOK_GLOBALS__,
+  initialGlobals: { theme: "neutral", scheme: "light" },
   parameters: {
     layout: "centered",
     // An accessibility violation fails the story's test, in Storybook and in CI.

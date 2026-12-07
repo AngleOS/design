@@ -152,6 +152,68 @@ export function macos(v = "night") {
     `<rect x="${o + 1}" y="${o + 1}" width="${B - 2}" height="${B - 2}" rx="${r - 1}" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2"/>`, "Angle");
 }
 
+// ---------------------------------------------------------------- Finder folders
+
+// A macOS Finder folder (Big Sur and later) with the Angle icon pressed into its front, the way Apple's own folders
+// carry a symbol. Drawn from scratch on Apple's 1024 folder geometry (measured from the system icon), so it stays
+// sharp at every size and is ours to ship. `blue` matches the system folder; the others are the brand's colours.
+export const FOLDERS = {
+  blue: {
+    back: ["#47A5DA", "#2194D2"], shade: "#006BA8", front: ["#7CD4FB", "#72CFF9"], edge: "#5FC2F0",
+    lip: ["#66C6F3", "#56BAEA"], lipHi: "#8AD7FA", lipLo: "#58BCEB",
+    mark: "#4AACE4", dark: ["#2B8FCB", 0.55], light: ["#FFFFFF", 0.5],
+  },
+  castleton: {
+    back: ["#145A3D", "#0E432D"], shade: "#03140D", front: ["#22794F", "#1C6A45"], edge: "#2E8A5F",
+    lip: ["#1A6340", "#155535"], lipHi: "#319066", lipLo: "#124B30",
+    mark: P("pear"), dark: ["#062014", 0.55], light: ["#FFFFFF", 0.1],
+  },
+  night: {
+    back: ["#132B23", "#0C1D17"], shade: "#000000", front: ["#1B372D", "#163027"], edge: "#2A4B40",
+    lip: ["#132A22", "#10231C"], lipHi: "#2D5145", lipLo: "#0C1B16",
+    mark: P("pear"), dark: ["#000000", 0.5], light: ["#FFFFFF", 0.08],
+  },
+};
+
+/** A 1024-unit Finder folder icon in one of FOLDERS' colours. */
+export function folder(v = "blue") {
+  const f = FOLDERS[v];
+  const id = (k) => `${v}${k}`;
+  const L = 42, R = 981, T = 124, F = 258, B = 913, r = 62;
+  const back = `M${L} 190C${L} 152 72 ${T} 110 ${T}H300C335 ${T} 352 135 375 152C405 175 420 197 465 197H926` +
+    `C956 197 ${R} 222 ${R} 252V700H${L}Z`;
+  const front = `<rect x="${L}" y="${F}" width="${R - L}" height="${B - F}" rx="${r}"`;
+  const lipY = 828;
+  const mark = (dx, dy, fill, op = 1) =>
+    `<g transform="translate(${dx} ${dy})" opacity="${op}">${place("icon", { cx: 511.5, cy: 548, width: 360, mark: fill })}</g>`;
+  return doc(1024, 1024,
+    `<defs>` +
+    `<linearGradient id="${id("b")}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f.back[0]}"/><stop offset="1" stop-color="${f.back[1]}"/></linearGradient>` +
+    `<linearGradient id="${id("f")}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f.front[0]}"/><stop offset="1" stop-color="${f.front[1]}"/></linearGradient>` +
+    `<linearGradient id="${id("l")}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f.lip[0]}"/><stop offset="1" stop-color="${f.lip[1]}"/></linearGradient>` +
+    `<filter id="${id("s")}" x="-10%" y="-10%" width="120%" height="130%"><feGaussianBlur in="SourceAlpha" stdDeviation="7"/><feOffset dy="6"/>` +
+    `<feComponentTransfer><feFuncA type="linear" slope="0.28"/></feComponentTransfer></filter>` +
+    `<filter id="${id("c")}" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="9"/></filter>` +
+    `<clipPath id="${id("k")}">${front}/></clipPath><clipPath id="${id("p")}"><path d="${back}"/></clipPath></defs>` +
+    // the whole folder's soft shadow, then the back panel and the shade the front casts on it
+    `<g filter="url(#${id("s")})"><path d="${back}"/>${front}/></g>` +
+    `<path d="${back}" fill="url(#${id("b")})"/>` +
+    `<g clip-path="url(#${id("p")})"><rect x="${L + 10}" y="${F - 16}" width="${R - L - 20}" height="40" rx="20" fill="${f.shade}" opacity="0.35" filter="url(#${id("c")})"/></g>` +
+    // the front panel, its lip at the bottom, a lit top edge and a slightly darker rim
+    `${front} fill="url(#${id("f")})"/>` +
+    `<g clip-path="url(#${id("k")})">` +
+    `<rect x="${L}" y="${lipY}" width="${R - L}" height="${B - lipY}" fill="url(#${id("l")})"/>` +
+    `<rect x="${L}" y="${lipY - 10}" width="${R - L}" height="6" fill="${f.lipHi}" opacity="0.8"/>` +
+    `<rect x="${L}" y="${lipY}" width="${R - L}" height="3" fill="${f.lipLo}" opacity="0.9"/>` +
+    `<rect x="${L}" y="${lipY + 24}" width="${R - L}" height="3" fill="${f.lipHi}" opacity="0.55"/>` +
+    `<rect x="${L}" y="${F}" width="${R - L}" height="5" fill="${f.lipHi}" opacity="0.9"/>` +
+    grain(id("n"), L, T, R - L, B - T, 0.06) + `</g>` +
+    `${front} fill="none" stroke="${f.edge}" stroke-opacity="0.55" stroke-width="4"/>` +
+    // the mark, pressed in: a dark lip above, a light one below, the mark itself on top
+    mark(0, -2.5, f.dark[0], f.dark[1]) + mark(0, 3, f.light[0], f.light[1]) + mark(0, 0, f.mark),
+    "Angle folder");
+}
+
 // ---------------------------------------------------------------- social and wallpapers
 
 const GROUNDS = {
