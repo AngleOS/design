@@ -1,7 +1,9 @@
 {
   "name": "@angleos/brand",
   "version": "1.2.0",
-  "private": true,
+  "publishConfig": {
+    "registry": "https://npm.ca-server/"
+  },
   "description": "Angle's brand: marks, palette, type, motif, and every asset rendered from them.",
   "license": "SEE LICENSE IN TRADEMARKS.md",
   "type": "module",

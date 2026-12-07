@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces",
-    "test": "npm test --workspaces",
+    "test": "node --test tests/*.test.mjs && npm test --workspaces",
     "storybook": "npm run storybook -w @angleos/ui"
   },
   "engines": {
