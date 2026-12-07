@@ -288,7 +288,17 @@ test("neutral, demo, and Angle themes pass checkThemeTokens and checkThemeContra
 test("@angleos/ui's own source passes all static UX guideline checks", () => {
   // shadcn radix-nova TabsList uses an intentional 3 px pill inset (`p-[3px]`).
   const tabsPillInsetAllow = ["components/tabs.tsx"];
-  assert.deepEqual(runUiChecks(join(root, "src"), { ruleAllow: { "arbitrary-scale-values": tabsPillInsetAllow } }), []);
+  // BottomSheetRow is a full-width thumb-sized phone action row (44 px), not a --control toolbar button.
+  const bottomSheetRowAllow = ["components/bottom-sheet.tsx"];
+  assert.deepEqual(
+    runUiChecks(join(root, "src"), {
+      ruleAllow: {
+        "arbitrary-scale-values": tabsPillInsetAllow,
+        "control-size-overrides": bottomSheetRowAllow,
+      },
+    }),
+    [],
+  );
   assert.deepEqual(checkArbitraryScaleValues(join(root, "src"), { allow: tabsPillInsetAllow }), []);
-  assert.deepEqual(checkControlSizeOverrides(join(root, "src")), []);
+  assert.deepEqual(checkControlSizeOverrides(join(root, "src"), { allow: bottomSheetRowAllow }), []);
 });

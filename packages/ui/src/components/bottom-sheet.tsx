@@ -1,0 +1,187 @@
+"use client";
+
+import { ChevronLeft } from "lucide-react";
+import {
+  type ComponentProps,
+  type PointerEvent,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+} from "react";
+import { cn } from "../lib/utils.js";
+import { Button } from "./button.js";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "./sheet.js";
+
+// A drag down the handle at least this far — or a quick downward flick — closes the sheet; a shorter one springs back.
+export const swipeCloseDistancePx = 80;
+const swipeFlickDistancePx = 24;
+const swipeFlickVelocityPxPerMs = 0.5;
+
+export function SheetDragHandle() {
+  return (
+    <div
+      aria-hidden
+      data-sheet-handle=""
+      className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-muted-foreground/30"
+    />
+  );
+}
+
+// BottomSheet is what a phone shows instead of a popover or menu: it rises from the bottom edge, so nothing clips at
+// 375 px, keeps focus inside while open and hands it back to its trigger, and closes with a swipe down its handle, a
+// tap outside, its close button or Escape. trigger is the button that opens it, which gets focus back as it closes.
+// A sheet a gesture opens has none: focus stays where its action put it (an edit box, a dialog) rather than going
+// back to what had it before, which on a phone may be a composer, raising the keyboard. onOpenAutoFocus, as Radix's,
+// lets a sheet whose first control is a text field focus something else, keeping the keyboard down.
+export function BottomSheet({
+  trigger,
+  open,
+  onOpenChange,
+  title,
+  description,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
+  bodyClassName,
+  children,
+}: {
+  trigger?: ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: string;
+  onOpenAutoFocus?: (event: Event) => void;
+  onCloseAutoFocus?: (event: Event) => void;
+  bodyClassName?: string;
+  children: ReactNode;
+}) {
+  const swipe = useSwipeDown(() => onOpenChange(false));
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
+      <SheetContent
+        ref={swipe.ref}
+        side="bottom"
+        onOpenAutoFocus={onOpenAutoFocus}
+        onCloseAutoFocus={
+          onCloseAutoFocus ?? (trigger ? undefined : (event) => event.preventDefault())
+        }
+        // Radix warns about a dialog without a description unless it is told there is none.
+        {...(description ? {} : { "aria-describedby": undefined })}
+        // Focus rests on the sheet itself when no control inside takes it; the sheet is no control, so it has no ring.
+        className="gap-0 rounded-t-2xl outline-none"
+      >
+        <SheetHeader
+          className="shrink-0 cursor-grab touch-none pt-2 select-none"
+          {...swipe.handlers}
+        >
+          <SheetDragHandle />
+          {/* A long name or address with no break, an email say, wraps rather than running under the close button. */}
+          <SheetTitle className="pr-10 wrap-anywhere">{title}</SheetTitle>
+          {description && (
+            <SheetDescription className="wrap-anywhere">{description}</SheetDescription>
+          )}
+        </SheetHeader>
+        <div
+          className={cn(
+            "min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4",
+            bodyClassName,
+          )}
+        >
+          {children}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+// A row of a bottom sheet: an icon and a label, tall enough for a thumb.
+export function BottomSheetRow({ className, ...props }: ComponentProps<typeof Button>) {
+  return (
+    <Button
+      variant="ghost"
+      className={cn(
+        "h-11 justify-start gap-3 px-3 font-normal [&_svg]:text-muted-foreground",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+// The row that goes back from a sheet's sub-view, as a submenu, to the rows that opened it.
+export function BottomSheetBackRow({ onClick }: { onClick: () => void }) {
+  return (
+    <BottomSheetRow data-row="back" onClick={onClick}>
+      <ChevronLeft aria-hidden />
+      Back
+    </BottomSheetRow>
+  );
+}
+
+// A sheet whose rows change in place, opening a sub-view or going back from one, takes the focused row away with them,
+// and focus would drop to the sheet itself. focusRow names the row, by its data-row, that takes it once the new rows
+// render: a sub-view's Back, or going back, the row that opened it.
+export function useRowFocus() {
+  const rows = useRef<HTMLDivElement>(null);
+  const next = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const key = next.current;
+    if (key === null) return;
+    next.current = null;
+    const all = rows.current?.querySelectorAll<HTMLElement>("[data-row]") ?? [];
+    [...all].find((row) => row.dataset.row === key)?.focus();
+  });
+  return {
+    rows,
+    focusRow: (key: string) => {
+      next.current = key;
+    },
+  };
+}
+
+// The sheet follows the finger directly via DOM transform (zero React re-renders per frame) without the open
+// animation's transition lagging behind it.
+export function useSwipeDown(close: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ startY: number; startAt: number } | null>(null);
+  const reset = () => {
+    drag.current = null;
+    const el = ref.current;
+    if (!el) return;
+    el.style.translate = "";
+    el.style.transition = "";
+  };
+  const handlers = {
+    onPointerDown(event: PointerEvent<HTMLElement>) {
+      drag.current = { startY: event.clientY, startAt: event.timeStamp };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    },
+    onPointerMove(event: PointerEvent<HTMLElement>) {
+      if (!drag.current || !ref.current) return;
+      const dy = Math.max(0, event.clientY - drag.current.startY);
+      ref.current.style.transition = "none";
+      ref.current.style.translate = dy > 0 ? `0 ${dy}px` : "";
+    },
+    onPointerUp(event: PointerEvent<HTMLElement>) {
+      if (!drag.current) return;
+      const dy = event.clientY - drag.current.startY;
+      const dt = event.timeStamp - drag.current.startAt;
+      // Require at least one animation frame (16ms) so a synthetic zero-duration drag doesn't report infinite velocity.
+      const flicked =
+        dt >= 16 && dy >= swipeFlickDistancePx && dy / dt >= swipeFlickVelocityPxPerMs;
+      reset();
+      if (dy >= swipeCloseDistancePx || flicked) close();
+    },
+    onPointerCancel() {
+      reset();
+    },
+  };
+  return { ref, handlers };
+}
