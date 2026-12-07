@@ -97,6 +97,16 @@ test("the Angle UI theme: each one a colourway, its text pairs readable (WCAG AA
   assert.match(css, /^\.dark \{\n  color-scheme: dark;\n  --background: #07120F;/m);
 });
 
+test("index.d.ts ThemeColor matches the keys of themes[colourway].colors", () => {
+  const dts = readFileSync(new URL("../lib/index.d.ts", import.meta.url), "utf8");
+  const match = dts.match(/export type ThemeColor =([\s\S]*?);/);
+  assert.ok(match, "ThemeColor declaration found in lib/index.d.ts");
+  const declared = [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
+  for (const [k, t] of Object.entries(themes)) {
+    assert.deepEqual(Object.keys(t.colors).sort(), declared, `${k}: ThemeColor in lib/index.d.ts matches themes.${k}.colors`);
+  }
+});
+
 test("each Finder folder renders at every icns size with the mark on its front", async () => {
   const { FOLDERS, folder } = await import("../src/compose.mjs");
   assert.deepEqual(Object.keys(FOLDERS), ["blue", "castleton", "night"]);
