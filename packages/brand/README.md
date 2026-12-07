@@ -1,0 +1,115 @@
+# @angleos/brand
+
+![Angle brand board](dist/angle-brand-board.png)
+
+Angle's marks, colour, type and line motif, and every asset rendered from them. Open the brand book,
+[`dist/index.html`](dist/index.html), from a checkout for the full guide and every file.
+
+## I need…
+
+| For | Use |
+|---|---|
+| 1Password vault: **Angle** | [`dist/avatar/angle-avatar-silver-512.png`](dist/avatar/angle-avatar-silver-512.png): Jet on Silver, the AngleOS GitHub picture |
+| 1Password **Automation** vaults | [`dist/infra/angle-infra-512.png`](dist/infra/angle-infra-512.png), or the host's own `dist/infra/angle-infra-<host>-512.png` |
+| Account picture (GitHub, Slack, Mattermost, X) | [`dist/avatar/`](dist/avatar): one per colourway, 512 and 1024 |
+| App icon | [`dist/app-icon/`](dist/app-icon): favicon, Apple touch icon, PWA (any + maskable), badge, `site.webmanifest`, `angle.icns`; [`options/`](dist/app-icon/options) in every colourway |
+| Finder folder (macOS) | [`dist/folder/`](dist/folder): `angle-folder-<colour>.icns` (blue, castleton, night). Get Info on a folder, click its icon, paste the `.icns` (or drag it on) |
+| Logo for slides, docs, press | [`dist/logo/png/`](dist/logo/png) (transparent) and [`dist/logo/plate/`](dist/logo/plate) (on its ground, 16:9) |
+| Logo for the web | [`dist/logo/svg/angle-horizontal.svg`](dist/logo/svg/angle-horizontal.svg): `currentColor`, so CSS `color` sets it |
+| Link previews and social headers | [`dist/social/`](dist/social): Open Graph, GitHub social preview, X header, LinkedIn banner |
+| Email header | [`dist/email/`](dist/email) |
+| Wallpaper | [`dist/wallpaper/`](dist/wallpaper) (the line motif) or [`dist/photography/wallpaper/`](dist/photography/wallpaper) (Angle HQ): 5K, 4K, MacBook Pro 14/16, iPhone |
+| Photography | [`dist/photography/full/`](dist/photography/full): Angle HQ at 7600–1280 px in PNG, WebP (lossless and lossy), JPEG and HEIC |
+| Colours and fonts in code | [`dist/tokens/`](dist/tokens): CSS variables, Tailwind v4 theme, Sass, W3C design tokens JSON |
+| Colours in a design app | [`dist/tokens/angle.ase`](dist/tokens/angle.ase) (Adobe, Affinity), [`angle.gpl`](dist/tokens/angle.gpl) (GIMP, Inkscape, Krita) |
+| Fonts | [`fonts/`](fonts): Geist, Geist Mono, Michroma; woff2 for the web, ttf to install |
+| The original guidelines | [`guidelines/Branding Guidelines_Angle.pdf`](guidelines/Branding%20Guidelines_Angle.pdf) |
+
+## Use it in a project
+
+Every Angle project takes the brand from here, never from its own copies: `@angleos/brand` is this repo as a
+package (4 MB: code, fonts, logos, web icons, tokens; no photography or wallpapers). Each release is vendored into
+the consuming repo at `vendor/angle-brand/` by a bot PR, so a brand change reaches every project without anyone
+editing them (see `kb/02 - Decisions.md`, D-004). Depend on it with `"@angleos/brand": "file:<path>/vendor/angle-brand"`.
+The consuming repos are listed in [`consumers.json`](../../consumers.json) (`repo`, `package`, `path`): add a project
+there and the bot (AngleOS/projects `bin/design-sync`) opens its first PR within minutes.
+
+```js
+import { palette, colourways, logoSvg, logoDataUri, motifSvg } from "@angleos/brand";
+import { Logo, Mark, Wordmark, Motif } from "@angleos/brand/react";
+
+<Logo className="h-6 w-auto" />                      // follows the theme: --angle-mark / --angle-word
+<Logo lockup="vertical" colourway="paper" />          // or a fixed colourway
+<Mark mark="pear" className="size-8" />               // the icon alone, decorative
+<Motif className="absolute inset-0 -z-10 opacity-60" width={1600} height={900} />
+<img src={logoDataUri({ colourway: "night", ground: true })} />   // next/og, emails, CSS url()
+```
+
+```css
+@import "tailwindcss";
+@import "@angleos/brand/tailwind.css";   /* bg-night, text-pear, font-display, pear-50 … 950 */
+@import "@angleos/brand/fonts.css";      /* Michroma, Geist, Geist Mono, self-hosted */
+@import "@angleos/brand/css";            /* --angle-* variables and the .angle-<colourway> classes */
+```
+
+With [`@angleos/ui`](../ui/README.md), Angle's apps take the Angle theme: Paper when light, Night under `.dark`, and
+each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The values are angle-ai's, in `lib/theme.js`.
+
+```css
+@import "tailwindcss";
+@import "@angleos/ui/styles.css";
+@import "@angleos/brand/theme.css";
+@import "@angleos/brand/fonts.css";
+```
+
+| Entry | What |
+|---|---|
+| `@angleos/brand` | palette, scales, colourways, type, mark paths, lockups, `logoSvg`, `logoDataUri`, `motifSvg`, `contrast` |
+| `@angleos/brand/react` | `Logo`, `Mark`, `Wordmark`, `Motif`: no hooks, so Server Components work |
+| `@angleos/brand/css` · `/tailwind.css` · `/scss` · `/tokens.json` | the tokens |
+| `@angleos/brand/theme.css` | the Angle theme for `@angleos/ui`; as data: `themes` in `@angleos/brand` |
+| `@angleos/brand/fonts.css` · `/fonts/*` | the fonts |
+| `@angleos/brand/assets/*` | `dist/` files: `assets/logo/svg/angle-icon.svg`, `assets/app-icon/favicon.ico`, … |
+| `angle-brand <web\|logos\|app-icons\|email\|fonts> <dir>` | copies files where a tool needs real files (a web app's `public/`, Electron, Expo); run it in a build script and gitignore the output |
+
+Changing the brand: edit `lib/`, `npm run build`, bump `version` in `package.json`, push. CI releases it as
+`brand-v<version>` and every consumer gets a PR.
+
+## The brand in brief
+
+- **Colour:** Pear `#E3EF26` (the mark, accents, the lines) · Castleton Green `#145237` · Night `#07120F` (the
+  default ground) · Jet `#2C2C2C` · Silver `#C8C8C8`. Pear is never text on white (1.3:1).
+- **Logo:** horizontal by default; vertical, icon or wordmark alone where the space calls for it. Only the
+  colourways in `lib/brand.js`; one cap height of clear space all round; never redrawn, re-spaced or given effects.
+- **Type:** Michroma for display (standing in for the guide's Mugen Grotesk), Geist for UI and text, Geist Mono
+  for code and labels.
+- **Motif:** 45° lines rising from a corner into horizontal lines, fading out. For brand surfaces, not working UI.
+
+## Layout
+
+```
+lib/                the package: brand.js (palette, colourways, type, geometry, motif), marks.js (the vector
+                    marks), svg.js, react.js, theme.js (the Angle theme for @angleos/ui), fonts.css, cli.js, and
+                    their types
+src/compose.mjs     the build: every composition: avatars, infra badge, app icons, social, wallpapers, board
+src/tokens.mjs      design tokens in each format
+src/book.mjs        the brand book (dist/index.html)
+src/formats.mjs     PNG (resvg), ICO, ICNS, ASE, GPL writers
+photography/        photo masters and the script that crops and encodes them
+guidelines/         the owner's guidelines PDF, page renders, original exports
+fonts/              Geist, Geist Mono, Michroma (OFL)
+dist/               everything generated: never edit by hand
+```
+
+## Build
+
+In `packages/brand/` (after `npm ci` at the root):
+
+```sh
+npm test
+npm run build     # dist/ from src/ (about 3 s)
+npm run photos    # dist/photography/ from photography/ (needs ImageMagick; HEIC needs macOS)
+```
+
+CI fails when `dist/` doesn't match `src/`. The Angle name and marks are trademarks: see
+[`TRADEMARKS.md`](TRADEMARKS.md).

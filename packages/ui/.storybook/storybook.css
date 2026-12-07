@@ -1,0 +1,5 @@
+/* Storybook's Tailwind: the library's layer, with the component sources in place of dist/. The theme comes from the
+   toolbar (preview.tsx). */
+@import "tailwindcss";
+@import "../styles.css";
+@source "../src";

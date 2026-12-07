@@ -1,8 +1,8 @@
 name: ci
 
-# Tests, then a rebuild that must leave dist/ as committed: an asset changed in src/ without `npm run build`, or a
-# file hand-edited in dist/, fails here. Rendered images may differ in bytes across platforms, so for PNG, ICO and
-# ICNS only the set of files is compared; SVG, CSS, JSON and HTML must match exactly.
+# Each package's tests. @angleos/brand then rebuilds dist/, which must come out as committed: an asset changed in
+# src/ without `npm run build`, or a file hand-edited in dist/, fails here. Rendered images may differ in bytes across
+# platforms, so for PNG, ICO and ICNS only the set of files is compared; SVG, CSS, JSON and HTML must match exactly.
 on:
   pull_request:
   push:
@@ -17,9 +17,12 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  brand:
     runs-on: [self-hosted, ci-light, Linux]
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/brand
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -34,18 +37,46 @@ jobs:
           # the manifest and the brand book list for them.
           sizes() { sed -E 's/"bytes": [0-9]+/"bytes": 0/; s#<td>[0-9.]+ [KM]B</td>#<td></td>#g' "$@"; }
           for f in dist/manifest.json dist/index.html; do
-            if cmp -s <(git show "HEAD:$f" | sizes) <(sizes "$f"); then git checkout -- "$f"; else diff <(git show "HEAD:$f" | sizes | tr '>' '\n') <(sizes "$f" | tr '>' '\n') | head -40 || true; fi
+            if cmp -s <(git show "HEAD:packages/brand/$f" | sizes) <(sizes "$f"); then git checkout -- "$f"; else diff <(git show "HEAD:packages/brand/$f" | sizes | tr '>' '\n') <(sizes "$f" | tr '>' '\n') | head -40 || true; fi
           done
           stale=$(git status --porcelain --untracked-files=all -- dist | grep -Ev '^ M .*\.(png|ico|icns)$' || true)
-          [ -z "$stale" ] || { echo "::error::dist/ is stale: run npm run build and commit"; echo "$stale"; exit 1; }
+          [ -z "$stale" ] || { echo "::error::packages/brand/dist/ is stale: run npm run build there and commit"; echo "$stale"; exit 1; }
 
-  # A new `version` in package.json on master becomes release v<version>, with the package tarball attached: what
-  # the sync bot vendors into every consuming project.
+  # Type-checks, builds and tests the package, runs every story as a test in headless Chromium under each theme, light
+  # and dark (vitest.config.ts), and builds Storybook to prove it builds. The build isn't uploaded: the free plan's
+  # artifact quota (kb/memory/ui-workspace-shipping-hosting.md, AngleOS/infra#395).
+  ui:
+    runs-on: [self-hosted, ci-light, Linux]
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/ui
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Chromium for the story tests
+        run: |
+          # The runner image's shared browser cache (PLAYWRIGHT_BROWSERS_PATH) keeps a directory per distro: Playwright
+          # names a browser's directory by revision alone, so two distros' builds would collide (angle-ai#5981).
+          if [ -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ] && [ "$PLAYWRIGHT_BROWSERS_PATH" != 0 ]; then
+            export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH%/}/$(. /etc/os-release && echo "${ID:-linux}${VERSION_ID:-}")"
+            echo "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
+          fi
+          npx playwright install --only-shell chromium
+      - run: npm test
+      - run: npm run build-storybook -- --quiet
+
+  # A new `version` in a package's package.json on master becomes release <package>-v<version> (brand-v1.2.0,
+  # ui-v0.1.0) with the package's tarball attached: what the sync bot vendors into every consuming project
+  # (vendor/angle-<package>/). Brand releases before the workspace were tagged v<version>; the bot reads those as brand.
   release:
-    needs: build
+    needs: [brand, ui]
     if: github.event_name == 'push'
     runs-on: [self-hosted, ci-light, Linux]
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -53,17 +84,25 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - name: Release the package if its version is new
-        # The ci-light image has no gh CLI: the REST API through curl.
+      - run: npm ci --no-audit --no-fund
+      - name: Release each package whose version is new
+        # The ci-light image has no gh CLI: the REST API through curl. `npm pack` runs a package's prepack (ui: build).
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          v=$(node -p 'require("./package.json").version')
           api() { curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$@"; }
-          if api "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/v$v" >/dev/null 2>&1; then echo "v$v is already released"; exit 0; fi
-          npm pack --silent >/dev/null
-          body=$(node -e 'const v=process.argv[1]; console.log(JSON.stringify({tag_name:"v"+v, target_commitish:process.env.GITHUB_SHA,
-            name:"@angleos/brand "+v, body:"Package `@angleos/brand` "+v+". Consuming projects get it at `vendor/angle-brand/` by a bot PR."}))' "$v")
-          upload=$(api -X POST "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases" -d "$body" | node -p 'JSON.parse(require("fs").readFileSync(0)).upload_url.replace(/\{.*/, "")')
-          api -X POST -H "Content-Type: application/gzip" --data-binary "@angleos-brand-$v.tgz" "$upload?name=angleos-brand-$v.tgz" >/dev/null
-          echo "released v$v"
+          released() { api "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/$1" >/dev/null 2>&1; }
+          for dir in packages/*/; do
+            pkg=$(basename "$dir")
+            name=$(node -p "require('./${dir}package.json').name")
+            v=$(node -p "require('./${dir}package.json').version")
+            tag="$pkg-v$v"
+            if released "$tag" || { [ "$pkg" = brand ] && released "v$v"; }; then echo "$tag is already released"; continue; fi
+            tgz=$(npm pack -w "$name" --silent | tail -1)
+            body=$(node -e 'const [tag, name, v, pkg] = process.argv.slice(1); console.log(JSON.stringify({ tag_name: tag,
+              target_commitish: process.env.GITHUB_SHA, name: `${name} ${v}`,
+              body: `Package \`${name}\` ${v}. Consuming projects get it at \`vendor/angle-${pkg}/\` by a bot PR.` }))' "$tag" "$name" "$v" "$pkg")
+            upload=$(api -X POST "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases" -d "$body" | node -p 'JSON.parse(require("fs").readFileSync(0)).upload_url.replace(/\{.*/, "")')
+            api -X POST -H "Content-Type: application/gzip" --data-binary "@$tgz" "$upload?name=$tgz" >/dev/null
+            echo "released $tag"
+          done

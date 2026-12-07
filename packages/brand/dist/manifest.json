@@ -554,7 +554,7 @@
    "path": "index.html",
    "group": "book",
    "note": "the brand book: open in a browser",
-   "bytes": 87743
+   "bytes": 87848
   },
   {
    "path": "infra/angle-infra-1024.png",
@@ -1715,6 +1715,12 @@
    "group": "tokens",
    "note": "",
    "bytes": 1295
+  },
+  {
+   "path": "tokens/theme.css",
+   "group": "tokens",
+   "note": "",
+   "bytes": 7648
   },
   {
    "path": "wallpaper/angle-castleton-4k.png",

@@ -1,9 +1,11 @@
 // The brand's invariants: approved colourways stay legible, the marks keep the source geometry, and the container
 // formats are well formed.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { colourways, contrast, lockups, palette, place, scales, ICON, WORD } from "../lib/brand.js";
 import { ase, icns, ico, jpegSize, png, pngSize } from "../src/formats.mjs";
+import { themes } from "../lib/theme.js";
 import { tokens } from "../src/tokens.mjs";
 
 const P = (k) => palette[k].hex;
@@ -78,6 +80,19 @@ test("jpegSize reads a JPEG's frame size", () => {
   // SOI, then a baseline SOF0 for 7×5.
   const j = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x05, 0x00, 0x07, 0x03]);
   assert.deepEqual(jpegSize(j), { w: 7, h: 5 });
+});
+
+test("the Angle UI theme: each one a colourway, its text pairs readable (WCAG AA), in theme.css", () => {
+  const css = readFileSync(new URL("../dist/tokens/theme.css", import.meta.url), "utf8");
+  for (const [k, t] of Object.entries(themes)) {
+    assert.ok(colourways[k], k);
+    for (const [bg, fg] of [["background", "foreground"], ["card", "card-foreground"], ["primary", "primary-foreground"],
+      ["muted", "muted-foreground"], ["sidebar", "sidebar-foreground"]]) {
+      assert.ok(contrast(t.colors[bg], t.colors[fg]) >= 4.5, `${k}: ${fg} on ${bg}`);
+    }
+    assert.match(css, new RegExp(`\\.angle-${k} \\{\\n  color-scheme: ${t.scheme};\\n  --background: ${t.colors.background};`));
+  }
+  assert.match(css, /^\.dark \{\n  color-scheme: dark;\n  --background: #07120F;/m);
 });
 
 test("each Finder folder renders at every icns size with the mark on its front", async () => {

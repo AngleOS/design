@@ -63,3 +63,14 @@ export interface MotifOptions {
 export function motifId(o: object): string;
 export function motifParts(o?: MotifOptions): { viewBox: string; body: string };
 export function motifSvg(o?: MotifOptions & { title?: string }): string;
+
+/** The Angle theme for @angleos/ui (lib/theme.js): each UI colourway's semantic colour tokens. */
+export type ThemeColor =
+  | "background" | "foreground" | "card" | "card-foreground" | "popover" | "popover-foreground"
+  | "primary" | "primary-foreground" | "secondary" | "secondary-foreground" | "muted" | "muted-foreground"
+  | "accent" | "accent-foreground" | "destructive" | "border" | "input" | "ring"
+  | "sidebar" | "sidebar-foreground" | "sidebar-primary" | "sidebar-primary-foreground"
+  | "sidebar-accent" | "sidebar-accent-foreground" | "sidebar-border" | "sidebar-ring";
+export const themes: Record<"night" | "jet" | "castleton" | "pear" | "silver" | "paper", { scheme: "light" | "dark"; colors: Record<ThemeColor, string> }>;
+export const chartColors: string[];
+export const radius: string;
