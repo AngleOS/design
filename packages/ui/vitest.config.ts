@@ -1,7 +1,7 @@
 // The stories as tests (npm test): each story renders in headless Chromium under every theme, light and dark, its
 // play function runs, and the a11y addon checks it (contrast included, so a theme's colours are tested too).
 // One project with six browser instances shares a single Vite server and module graph, and maxWorkers: 1 runs one
-// Chromium at a time so the suite stays comfortably inside ci-light's 1 GiB RAM limit.
+// Chromium at a time to keep memory bounded in CI (the `ui` job runs on the full `ci` runner pool, not `ci-light`).
 import path from "node:path";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import { playwright } from "@vitest/browser-playwright";
