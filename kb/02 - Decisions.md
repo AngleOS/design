@@ -3,7 +3,7 @@ type: project
 status: active
 tags: [brand]
 updated: 2026-12-05
-issues: [AngleOS/design#1, AngleOS/design#2, AngleOS/projects#620, AngleOS/angle-ai#6100, AngleOS/filmkit#169]
+issues: [AngleOS/design#1, AngleOS/design#2, AngleOS/projects#620, AngleOS/angle-ai#6100, AngleOS/filmkit#169, AngleOS/infra#401, AngleOS/design#15, AngleOS/projects#648]
 ---
 # Decisions
 
@@ -119,4 +119,5 @@ package?", then "is there really not a wya to have a private npm registry?" and 
 
 ## Related
 - Rollout: [AngleOS/design#1](https://github.com/AngleOS/design/issues/1) (Epic): the sync bot [projects#620](https://github.com/AngleOS/projects/issues/620), [angle-ai#6100](https://github.com/AngleOS/angle-ai/issues/6100), [filmkit#169](https://github.com/AngleOS/filmkit/issues/169)
+- Verdaccio (D-007): [infra#401](https://github.com/AngleOS/infra/issues/401) → [design#15](https://github.com/AngleOS/design/issues/15) → [projects#648](https://github.com/AngleOS/projects/issues/648)
 - [[projects/design/00 - Home]] · [[projects/design/04 - Open Questions]]
