@@ -30,7 +30,7 @@ Angle's marks, colour, type and line motif, and every asset rendered from them. 
 Every Angle project takes the brand from here, never from its own copies: `@angleos/brand` is this repo as a
 package (4 MB: code, fonts, logos, web icons, tokens; no photography or wallpapers). Each release is published to
 the private Verdaccio registry (`https://npm.ca-server/`, LAN/tailnet only; `kb/02 - Decisions.md`, D-007) — set
-`@angleos:registry=https://npm.ca-server/` in `.npmrc` and depend on `"@angleos/brand": "^1.2.0"` — and attached as a
+`@angleos:registry=https://npm.ca-server/` in `.npmrc` and depend on `"@angleos/brand": "^1.2.1"` — and attached as a
 GitHub Release tarball for external/client repos. The consuming repos are listed in
 [`consumers.json`](../../consumers.json) (`repo`, `package`, `path`).
 
