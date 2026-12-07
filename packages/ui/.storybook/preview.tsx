@@ -6,16 +6,23 @@ import "@angleos/brand/fonts.css";
 import angle from "@angleos/brand/theme.css?inline";
 import neutral from "../themes/neutral.css?inline";
 import demo from "./demo-theme.css?inline";
+import { StoryThemeProvider, type StoryScheme, type StoryThemeName } from "./brand-slots.js";
 import "./storybook.css";
 
 const themes: Record<string, string> = { neutral, angle, demo };
 
 const withTheme: Decorator = (Story, { globals }) => {
+  const themeName: StoryThemeName = globals.theme in themes ? globals.theme : "neutral";
+  const scheme: StoryScheme = globals.scheme === "dark" ? "dark" : "light";
   const style =
     document.getElementById("theme") ?? document.head.appendChild(Object.assign(document.createElement("style"), { id: "theme" }));
-  style.textContent = themes[globals.theme] ?? neutral;
-  document.documentElement.classList.toggle("dark", globals.scheme === "dark");
-  return <Story />;
+  style.textContent = themes[themeName] ?? neutral;
+  document.documentElement.classList.toggle("dark", scheme === "dark");
+  return (
+    <StoryThemeProvider theme={themeName} scheme={scheme}>
+      <Story />
+    </StoryThemeProvider>
+  );
 };
 
 const preview: Preview = {
