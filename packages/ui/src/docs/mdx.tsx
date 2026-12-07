@@ -89,9 +89,9 @@ export const mdxComponents = {
 } satisfies MdxComponentMap;
 
 /** Merge the library's default MDX typography components with app-specific components or overrides. */
-export function createMdxComponents<T extends MdxComponentMap = Record<string, never>>(
+export function createMdxComponents<T extends MdxComponentMap = Record<never, never>>(
   overrides?: T,
-): typeof mdxComponents & T {
+): Omit<typeof mdxComponents, keyof T> & T {
   return {
     ...mdxComponents,
     ...(overrides as T),

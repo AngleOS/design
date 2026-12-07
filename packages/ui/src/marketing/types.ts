@@ -9,7 +9,9 @@ export interface NavLink {
 }
 
 /** Optional framework link component (e.g. Next's `Link`), defaulting to native `<a>`. */
-export type LinkComponent = React.ElementType<React.ComponentPropsWithoutRef<"a">>;
+export type LinkComponent = React.ElementType<
+  Omit<React.ComponentPropsWithoutRef<"a">, "href"> & { href: string }
+>;
 
 /** Shared container width presets matching marketing and editorial layouts. */
 export type ContainerWidth = "3xl" | "5xl" | "6xl" | "7xl" | "full";
