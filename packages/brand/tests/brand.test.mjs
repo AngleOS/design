@@ -87,7 +87,9 @@ test("the Angle UI theme: each one a colourway, its text pairs readable (WCAG AA
   for (const [k, t] of Object.entries(themes)) {
     assert.ok(colourways[k], k);
     for (const [bg, fg] of [["background", "foreground"], ["card", "card-foreground"], ["primary", "primary-foreground"],
-      ["muted", "muted-foreground"], ["sidebar", "sidebar-foreground"]]) {
+      ["muted", "muted-foreground"], ["sidebar", "sidebar-foreground"], ["background", "caution"], ["card", "caution"],
+      ["muted", "code-keyword"], ["muted", "code-string"], ["muted", "code-title"], ["muted", "code-number"],
+      ["muted", "code-attr"], ["muted", "code-green"]]) {
       assert.ok(contrast(t.colors[bg], t.colors[fg]) >= 4.5, `${k}: ${fg} on ${bg}`);
     }
     assert.match(css, new RegExp(`\\.angle-${k} \\{\\n  color-scheme: ${t.scheme};\\n  --background: ${t.colors.background};`));

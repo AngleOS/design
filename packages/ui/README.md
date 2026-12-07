@@ -38,9 +38,11 @@ when a theme here, or Angle's, misses one.
 | `--primary` · `--primary-foreground` | the main action and the brand's colour |
 | `--secondary` · `--muted` · `--accent` (each with `-foreground`) | a quieter action; subdued surfaces and secondary text; hover and selected rows |
 | `--destructive` | danger: delete, errors (text on its 10% tint, so dark enough for 4.5:1) |
+| `--caution` | warnings and needs-attention states (alerts, status badges; 4.5:1 on its tint and ground) |
 | `--border` · `--input` · `--ring` | dividers; form control edges; the focus ring |
 | `--chart-1` … `--chart-5` | data series |
 | `--sidebar`, `--sidebar-foreground`, `-primary`, `-accent` (with `-foreground`), `-border`, `-ring` | the app sidebar's own set |
+| `--code-keyword`, `--code-string`, `--code-title`, `--code-number`, `--code-attr`, `--code-green` | syntax-highlighting and diff tokens (4.5:1 on `--muted`) |
 | `--radius` | the base corner; `rounded-sm` … `rounded-4xl` scale from it |
 | `--font-sans` · `--font-mono` · `--font-display` | text and UI; code; headlines |
 
@@ -65,11 +67,12 @@ npm test                 # typecheck, build, the package tests, then every story
 npm run build-storybook  # a static Storybook in storybook-static/
 ```
 
-Storybook shows every story under three themes: neutral, Angle (`@angleos/brand/theme.css`), and Saltmarsh, a
-fictional client brand (`.storybook/demo-theme.css`) that proves nothing here is Angle's. `npm test` runs each story
-under all three, light and dark: its `play` function and the a11y addon's checks (contrast included), so a theme's
-colours are tested as well as the component. Nothing in this package may name Angle's colours, fonts or marks
-(`tests/package.test.mjs`); only the Storybook wiring loads Angle's theme.
+Storybook shows every story under three themes: neutral, Angle (`@angleos/brand/theme.css`, plus its colourways:
+Paper, Night, Jet, Castleton, Pear and Silver), and Saltmarsh, a fictional client brand (`.storybook/demo-theme.css`)
+that proves nothing here is Angle's. `npm test` runs each story under all three themes (light, dark and Angle's
+colourways): its `play` function and the a11y addon's checks (contrast included), so a theme's colours are tested as
+well as the component. Nothing in this package may name Angle's colours, fonts or marks, or hard-code colours outside
+theme files (`tests/package.test.mjs`); only the Storybook wiring loads Angle's theme.
 
 A new component: its source in `src/components/`, its export in `src/index.ts`, and a `*.stories.tsx` beside it with
 a `play` test. Bump `version` in `package.json` to release it as `ui-v<version>`.
