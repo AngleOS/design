@@ -4,12 +4,12 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 ## In Review
 
-- [@angleos/ui primitives from angle-ai's components/ui](https://github.com/AngleOS/design/issues/4) `design#4` · High
 - [@angleos/ui marketing and docs blocks](https://github.com/AngleOS/design/issues/5) `design#5` · Medium
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
+- [@angleos/ui primitives from angle-ai's components/ui](https://github.com/AngleOS/design/issues/4) `design#4` · High
 
 ## Backlog
 
