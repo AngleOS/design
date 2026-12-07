@@ -19,10 +19,20 @@ tarball (`ui-v*`) for external/client repos. Set `@angleos:registry=https://npm.
 
 ```tsx
 import { Button } from "@angleos/ui";
+import { Hero, SiteHeader, SiteFooter, Section, FeatureGrid, FaqList, PostIndex, PricingGrid, ComparisonTable, Cta, Screenshot, DeviceFrame, JsonLd } from "@angleos/ui/marketing";
+import { mdxComponents, createMdxComponents, Callout, Steps, Step, DocsCard, DocsCardGrid, StaticAwareLink } from "@angleos/ui/docs";
+import { OgCard, createOgCard, OgFramedShot, drawableTitle, OG_SIZE } from "@angleos/ui/og";
 
 <Button variant="outline" size="sm">Cancel</Button>
 <Button asChild><a href="/start">Start</a></Button>
 ```
+
+Subpaths:
+
+- `@angleos/ui` — core UI primitives, `cn`, and the theming contract (`themeTokens`, `Theme`).
+- `@angleos/ui/marketing` — brand-agnostic marketing blocks (`SiteHeader`, `SiteFooter`, `Hero`, `Section`, `FeatureGrid`, `FaqList`, `PostList`/`PostCard`/`PostIndex`/`PostArticle`, `Screenshot`, `DeviceFrame`, `Cta`, `PricingGrid`/`PricingCard`/`ComparisonTable`, `JsonLd` & schema.org builders, plus `mdxComponents`). Logos and motifs pass in through slots (`brand`, `motif`).
+- `@angleos/ui/docs` — documentation & MDX blocks (`mdxComponents`, `createMdxComponents`, `Callout`, `Steps`/`Step`, `DocsCard`/`DocsCardGrid`, `StaticAwareLink`, `isStaticFileHref`).
+- `@angleos/ui/og` — Satori / `next/og`-compatible Open Graph card and framed-screenshot layouts (`OgCard`, `OgFramedShot`, `drawableTitle`, `svgDataUri`, `OG_SIZE`, `SOCIAL_SIZES`). Pair with `@angleos/brand/og` for Angle presets or pass any client brand's theme, logo and art.
 
 Dark mode is the `.dark` class on `<html>` (or any ancestor): the theme's dark tokens and Tailwind's `dark:` variants.
 

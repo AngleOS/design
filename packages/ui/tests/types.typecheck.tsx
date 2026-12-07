@@ -1,0 +1,154 @@
+import * as React from "react";
+import {
+  FaqList,
+  FeatureGrid,
+  PostArticle,
+  PostCard,
+  PostIndex,
+  PostList,
+  SiteFooter,
+  SiteHeader,
+  type LinkComponent,
+} from "../src/marketing/index.js";
+import { createMdxComponents, DocsCard, StaticAwareLink } from "../src/docs/index.js";
+
+// Compile-time type assertions checked by `npm run typecheck` (`tsc --noEmit`).
+type Assert<T extends true> = T;
+type Equal<A, B> =
+  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+
+// --- LinkComponent assignability ---
+
+interface UrlObject {
+  pathname?: string | null;
+  query?: Record<string, string>;
+}
+
+type NextLikeLinkProps = Omit<React.ComponentPropsWithoutRef<"a">, "href"> & {
+  href: string | UrlObject;
+  prefetch?: boolean | null;
+  replace?: boolean;
+  scroll?: boolean;
+};
+
+// Mirrors `next/link` (ForwardRefExoticComponent with required `href: string | UrlObject`).
+declare const NextLikeLink: React.ForwardRefExoticComponent<
+  NextLikeLinkProps & React.RefAttributes<HTMLAnchorElement>
+>;
+
+// Plain function component with required `href: string`.
+function StrictHrefLink({
+  href,
+  children,
+  ...props
+}: Omit<React.ComponentPropsWithoutRef<"a">, "href"> & { href: string }) {
+  return (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  );
+}
+
+// Component requiring an extra non-anchor prop must NOT be assignable to LinkComponent.
+declare function IncompatibleLink(props: { to: string; children?: React.ReactNode }): React.ReactNode;
+
+const nativeAnchor: LinkComponent = "a";
+const nextLink: LinkComponent = NextLikeLink;
+const strictHrefLink: LinkComponent = StrictHrefLink;
+// @ts-expect-error incompatible required prop `to`
+const badLink: LinkComponent = IncompatibleLink;
+
+void nativeAnchor;
+void nextLink;
+void strictHrefLink;
+void badLink;
+
+// Verify every marketing & docs component accepts NextLikeLink directly as `linkComponent`.
+export function LinkComponentConsumerCheck() {
+  return (
+    <>
+      <SiteHeader brand="Acme" links={[{ label: "Docs", href: "/docs" }]} linkComponent={NextLikeLink} />
+      <SiteFooter
+        columns={[{ title: "Company", links: [{ label: "About", href: "/about" }] }]}
+        linkComponent={NextLikeLink}
+      />
+      <FeatureGrid
+        items={[{ title: "Fast", description: "Instant", link: { label: "More", href: "/more" } }]}
+        linkComponent={NextLikeLink}
+      />
+      <FaqList
+        items={[{ question: "Q?", answer: "A.", more: { label: "Docs", href: "/docs" } }]}
+        linkComponent={NextLikeLink}
+      />
+      <PostCard
+        post={{ slug: "a", title: "A", summary: "B", date: "2026-12-07", href: "/blog/a" }}
+        linkComponent={NextLikeLink}
+      />
+      <PostList
+        posts={[{ slug: "a", title: "A", summary: "B", date: "2026-12-07", href: "/blog/a" }]}
+        linkComponent={NextLikeLink}
+      />
+      <PostIndex
+        title="Blog"
+        posts={[{ slug: "a", title: "A", summary: "B", date: "2026-12-07", href: "/blog/a" }]}
+        linkComponent={NextLikeLink}
+      />
+      <PostArticle
+        title="A"
+        date="2026-12-07"
+        back={{ label: "Blog", href: "/blog" }}
+        linkComponent={NextLikeLink}
+      >
+        Body
+      </PostArticle>
+      <DocsCard title="Quickstart" href="/docs/quickstart" linkComponent={NextLikeLink} />
+      <StaticAwareLink href="/docs/quickstart" linkComponent={NextLikeLink}>
+        Quickstart
+      </StaticAwareLink>
+    </>
+  );
+}
+
+// --- createMdxComponents return type ---
+
+function CustomAnchor({
+  href,
+  prefetch,
+  children,
+}: {
+  href: string;
+  prefetch?: boolean;
+  children?: React.ReactNode;
+}) {
+  return (
+    <a href={href} data-prefetch={prefetch ? "1" : undefined}>
+      {children}
+    </a>
+  );
+}
+
+const defaultMdx = createMdxComponents();
+const overriddenMdx = createMdxComponents({
+  a: CustomAnchor,
+  Badge: ({ label }: { label: string }) => <span>{label}</span>,
+});
+
+// Overriding `a` replaces its type instead of intersecting with default `mdxComponents.a`.
+type _DefaultHasH2 = Assert<Equal<typeof defaultMdx.h2, typeof overriddenMdx.h2>>;
+type _OverrideReplacesA = Assert<Equal<typeof overriddenMdx.a, typeof CustomAnchor>>;
+type _OverrideAddsBadge = Assert<Equal<Parameters<typeof overriddenMdx.Badge>[0], { label: string }>>;
+
+export function MdxComponentsConsumerCheck() {
+  const { h2: H2, a: A, Badge } = overriddenMdx;
+  const { a: DefaultA } = defaultMdx;
+  return (
+    <>
+      <H2>Heading</H2>
+      <A href="/docs" prefetch>
+        Docs
+      </A>
+      <DefaultA href="/docs">Default</DefaultA>
+      <Badge label="New" />
+    </>
+  );
+}

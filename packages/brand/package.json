@@ -1,6 +1,6 @@
 {
   "name": "@angleos/brand",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "publishConfig": {
     "registry": "https://npm.ca-server/"
   },
@@ -18,6 +18,10 @@
     "./react": {
       "types": "./lib/react.d.ts",
       "default": "./lib/react.js"
+    },
+    "./og": {
+      "types": "./lib/og.d.ts",
+      "default": "./lib/og.js"
     },
     "./css": "./dist/tokens/angle.css",
     "./theme.css": "./dist/tokens/theme.css",

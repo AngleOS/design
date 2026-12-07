@@ -10,6 +10,32 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ICON_PATHS, WORD_PATHS, palette, scales, type } from "@angleos/brand";
 import { Button, cn, themeColors, themeTokens } from "@angleos/ui";
+import {
+  blogPostingJsonLd,
+  ComparisonTable,
+  Cta,
+  DeviceFrame,
+  FaqList,
+  faqPageJsonLd,
+  FeatureGrid,
+  formatPostDate,
+  Hero,
+  JsonLd,
+  organizationJsonLd,
+  PostArticle,
+  PostIndex,
+  PricingGrid,
+  Screenshot,
+  screenSources,
+  Section,
+  serializeJsonLd,
+  SiteFooter,
+  SiteHeader,
+  softwareApplicationJsonLd,
+  webPageJsonLd,
+} from "@angleos/ui/marketing";
+import { Callout, createMdxComponents, DocsCard, DocsCardGrid, isStaticFileHref, mdxComponents, StaticAwareLink, Step, Steps } from "@angleos/ui/docs";
+import { createOgCard, createOgFramedShot, deviceBorder, drawableTitle, OG_SIZE, SOCIAL_SIZES, svgDataUri, windowBarHeight } from "@angleos/ui/og";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const SKIP = new Set(["node_modules", "dist", "storybook-static", "tests", "README.md"]);
@@ -145,9 +171,157 @@ test("every export resolves, and the tarball ships the build and the CSS, not th
     "dist/lib/visible-layout.js",
     "dist/checks/index.js",
     "dist/checks/index.d.ts",
+    "dist/marketing/index.js",
+    "dist/marketing/index.d.ts",
+    "dist/docs/index.js",
+    "dist/docs/index.d.ts",
+    "dist/og/index.js",
+    "dist/og/index.d.ts",
     "styles.css",
     "themes/neutral.css",
-  ])
+  ]) {
     assert.ok(paths.includes(f), f);
+  }
   assert.deepEqual(paths.filter((p) => /^(src|\.storybook|tests)\/|\.stories\.|\.test\.|test-setup\./.test(p)), []);
+});
+
+test("marketing blocks render cleanly from the built subpath with semantic tokens", () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      "div",
+      null,
+      createElement(SiteHeader, {
+        brand: createElement("span", null, "Brand"),
+        links: [{ label: "Docs", href: "/docs/", current: true }],
+      }),
+      createElement(Hero, {
+        eyebrow: "Beta",
+        title: "Build faster",
+        description: "Composable marketing blocks.",
+        motif: createElement("svg", { viewBox: "0 0 10 10" }),
+        actions: createElement(Button, null, "Start"),
+      }),
+      createElement(
+        Section,
+        { id: "features", title: "Features" },
+        createElement(FeatureGrid, {
+          items: [{ title: "Fast", description: "Zero runtime overhead." }],
+        }),
+      ),
+      createElement(FaqList, {
+        items: [{ question: "Does it SSR?", answer: "Yes.", more: { label: "More", href: "/more" } }],
+      }),
+      createElement(PostIndex, {
+        title: "Blog",
+        feeds: { rss: "/blog/rss.xml", atom: "/blog/atom.xml" },
+        posts: [{ slug: "hello", title: "Hello", summary: "First post.", date: "2026-12-07", href: "/blog/hello/" }],
+      }),
+      createElement(PostArticle, {
+        title: "Hello",
+        date: "2026-12-07",
+        back: { label: "Blog", href: "/blog/" },
+        draft: true,
+      }, createElement("p", null, "Body")),
+      createElement(Screenshot, { ...screenSources("/screens", "home"), alt: "Home screen", caption: "Home" }),
+      createElement(DeviceFrame, { kind: "browser", title: "https://example.com" }, createElement("div", null, "App")),
+      createElement(PricingGrid, {
+        plans: [{ id: "pro", name: "Pro", price: "$20", period: "/ month", highlight: true, features: ["Sync"] }],
+      }),
+      createElement(ComparisonTable, {
+        caption: "Plan comparison",
+        columns: [{ id: "pro", label: "Pro" }],
+        rows: [{ label: "Sync", cells: [true] }],
+      }),
+      createElement(Cta, { title: "Ready?", actions: createElement(Button, null, "Go") }),
+      createElement(SiteFooter, { columns: [{ title: "Company", links: [{ label: "About", href: "/about" }] }] }),
+      createElement(JsonLd, { data: organizationJsonLd({ name: "Example", url: "https://example.com/" }) }),
+    ),
+  );
+  assert.match(html, /data-slot="site-header"/);
+  assert.match(html, /data-slot="hero-motif"/);
+  assert.match(html, /data-slot="faq-list"/);
+  assert.match(html, /December 7, 2026/);
+  assert.match(html, /\/screens\/home\.desktop\.avif/);
+  assert.match(html, /data-slot="device-frame"/);
+  assert.match(html, /data-slot="pricing-grid"/);
+  assert.match(html, /data-slot="comparison-table"/);
+  assert.match(html, /type="application\/ld\+json"/);
+  assert.equal(formatPostDate("2026-12-07"), "December 7, 2026");
+  assert.equal(formatPostDate("not-a-date"), "not-a-date");
+  assert.ok(!serializeJsonLd({ x: "</script><img src=x>" }).includes("</script>"));
+  assert.equal(webPageJsonLd({ name: "Docs", description: "Help", url: "https://example.com/docs" })["@type"], "WebPage");
+  assert.equal(faqPageJsonLd([{ question: "Q", answer: "A" }]).mainEntity.length, 1);
+  assert.equal(
+    softwareApplicationJsonLd({
+      name: "App",
+      url: "https://example.com",
+      description: "Desc",
+      offers: [{ name: "Pro", price: "$20", unitCode: "MON" }],
+    }).offers?.[0]?.price,
+    "20",
+  );
+  assert.equal(
+    blogPostingJsonLd({
+      headline: "Post",
+      description: "Sum",
+      datePublished: "2026-12-07",
+      url: "https://example.com/post",
+    })["@type"],
+    "BlogPosting",
+  );
+});
+
+test("docs & MDX blocks render cleanly from @angleos/ui/docs", () => {
+  const custom = createMdxComponents({ Custom: () => createElement("span", null, "ok") });
+  assert.ok(custom.h2 && custom.p && custom.pre && custom.Custom && mdxComponents.table);
+  assert.equal(isStaticFileHref("/openapi.json"), true);
+  assert.equal(isStaticFileHref("/docs/quickstart/"), false);
+  const RouterLink = ({ href, children, ...rest }) => createElement("a", { href, "data-router": "1", ...rest }, children);
+  const html = renderToStaticMarkup(
+    createElement(
+      "div",
+      null,
+      createElement(Callout, { variant: "tip", title: "Tip" }, "Use semantic tokens."),
+      createElement(Steps, null, createElement(Step, { title: "Install" }, "npm install")),
+      createElement(DocsCardGrid, null, createElement(DocsCard, { title: "API", href: "/api", external: true })),
+      createElement(StaticAwareLink, { href: "/openapi.json", linkComponent: RouterLink }, "Spec"),
+      createElement(StaticAwareLink, { href: "/quickstart", linkComponent: RouterLink }, "Start"),
+    ),
+  );
+  assert.match(html, /data-slot="callout"/);
+  assert.match(html, /data-slot="steps"/);
+  assert.match(html, /data-slot="docs-card"/);
+  assert.doesNotMatch(html, /href="\/openapi\.json"[^>]*data-router="1"/);
+  assert.match(html, /href="\/quickstart"[^>]*data-router="1"/);
+});
+
+test("OG image helpers sanitize titles, encode SVGs, and build Satori-compatible trees", () => {
+  assert.equal(OG_SIZE.width, 1200);
+  assert.equal(SOCIAL_SIZES["1600x900"].height, 900);
+  assert.equal(drawableTitle("Lisbon — 日本語", "FALLBACK"), "LISBON");
+  assert.equal(drawableTitle("日本語", "FALLBACK"), "FALLBACK");
+  assert.equal(drawableTitle("a".repeat(80), "FALLBACK").length, 60);
+  assert.match(svgDataUri("<svg/>"), /^data:image\/svg\+xml;base64,/);
+
+  const frame = {
+    size: { width: 1200, height: 750 },
+    kind: "macos",
+    capture: { width: 800, height: 500 },
+    padding: 40,
+    logoHeight: 32,
+    headlineSize: 44,
+  };
+  assert.equal(windowBarHeight(frame), 23);
+  assert.equal(windowBarHeight({ ...frame, kind: "iphone" }), 0);
+  assert.equal(deviceBorder(frame), 2);
+  assert.ok(deviceBorder({ ...frame, kind: "iphone" }) > 2);
+
+  const theme = { background: "#111111", foreground: "#ffffff", fontFamily: "sans-serif" };
+  const cardHtml = renderToStaticMarkup(createOgCard({ theme, title: "Hello world" }));
+  assert.match(cardHtml, /Hello world/);
+  const shotHtml = renderToStaticMarkup(
+    createOgFramedShot({ theme, headline: "Ready", captureSrc: "data:image/png;base64,AA==", frame }),
+  );
+  assert.match(shotHtml, /Ready/);
+  assert.match(shotHtml, /data:image\/png;base64,AA==/);
 });

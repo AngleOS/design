@@ -8,8 +8,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { logoSvg, logoDataUri, fills, motifSvg, palette, ICON_PATHS } from "@angleos/brand";
+import { logoSvg, logoDataUri, fills, motifSvg, motifDataUri, palette, contrast, themes, ICON_PATHS } from "@angleos/brand";
 import { Logo, Mark, Motif } from "@angleos/brand/react";
+import { ogFonts, ogLogo, ogMotif, ogPreset, ogTheme } from "@angleos/brand/og";
 
 const root = new URL("..", import.meta.url).pathname;
 
@@ -44,8 +45,24 @@ test("ground: true draws the colourway's ground with clear space", () => {
   assert.equal(fills({ colourway: "mono-white" }).ground, undefined);
 });
 
-test("logoDataUri is an SVG data URI", () => {
+test("logoDataUri and motifDataUri are SVG data URIs", () => {
   assert.match(logoDataUri({ colourway: "paper" }), /^data:image\/svg\+xml,%3Csvg/);
+  assert.match(motifDataUri({ width: 400, height: 400 }), /^data:image\/svg\+xml,%3Csvg/);
+});
+
+test("@angleos/brand/og presets cover every UI colourway with legible contrast and real font files", () => {
+  for (const name of Object.keys(themes)) {
+    const preset = ogPreset({ colourway: name });
+    assert.ok(contrast(preset.theme.foreground, preset.theme.background) >= 4.5, `${name} contrast`);
+    assert.match(preset.logo.src, /^data:image\/svg\+xml,/);
+    assert.match(preset.backgroundArt.src, /^data:image\/svg\+xml,/);
+    assert.ok(preset.logo.width > preset.logo.height);
+  }
+  assert.equal(ogTheme("night").background, palette.night.hex);
+  assert.equal(ogLogo({ height: 80 }).height, 80);
+  assert.equal(ogMotif({ size: 500 }).width, 500);
+  for (const font of Object.values(ogFonts)) assert.ok(existsSync(font.url), font.name);
+  assert.throws(() => ogTheme("neon"), /no UI colourway "neon"/);
 });
 
 test("titles are escaped", () => {
