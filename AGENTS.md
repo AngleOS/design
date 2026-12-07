@@ -11,7 +11,7 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
 
 - `packages/brand/dist/` is generated and committed; never edit it by hand. Change `src/`, run `npm run build`,
   commit both. CI fails when `dist/` is stale. Photography is the exception: `npm run photos` (ImageMagick, sips)
-  writes `dist/photography/` from the masters in `photography/`. `packages/ui/dist/` is built, never committed.
+  writes `dist/photography/` from the masters in `photography/`. `packages/ui`'s `dist/` is built, never committed.
 - This repo is the single source of the brand (D-001, D-004): other projects import `@angleos/brand` and
   `@angleos/ui`, vendored by a bot. Brand's `lib/` is the package and must run anywhere (no Node APIs outside
   `cli.js`); `src/` is the build. A change to a package bumps `version` in its `package.json` (semver: a removed or
