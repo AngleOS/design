@@ -1,0 +1,38 @@
+name: deploy
+
+# Publishes Storybook (@angleos/ui at /) and the Angle brand book (/brand/) to https://design.ca-server
+# (AngleOS/infra#395, D-009) after master CI passes. Runs on ca-server's dedicated deploy-design runner.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-design
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: [self-hosted, ca-server, deploy-design]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build-storybook -w @angleos/ui -- --quiet
+      - name: Publish to design.ca-server
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          ~/deploy/infra/design/scripts/publish.sh "$GITHUB_WORKSPACE" "${SHA:0:12}"
+          ~/deploy/infra/design/scripts/smoke-test.sh --published
