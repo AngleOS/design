@@ -66,6 +66,12 @@
     @slot;
   }
 }
+@custom-variant data-inset {
+  &:where([data-inset="true"]),
+  &:where([data-inset]:not([data-inset="false"])) {
+    @slot;
+  }
+}
 
 @utility no-scrollbar {
   -ms-overflow-style: none;
