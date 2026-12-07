@@ -11,7 +11,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
-- [fix master: brand](https://github.com/AngleOS/design/issues/26) `design#26`
 
 ## Backlog
 
@@ -26,3 +25,4 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Weekly review-findings mining (2026-W49)](https://github.com/AngleOS/design/issues/12) `design#12`
 - [kb: sync from ca-macbook-pro (conflicts with master)](https://github.com/AngleOS/design/pull/7) `design#7`
 - [Publish @angleos/brand and @angleos/ui to private Verdaccio in release workflow (D-007)](https://github.com/AngleOS/design/issues/15) `design#15` · High
+- [fix master: brand](https://github.com/AngleOS/design/issues/26) `design#26`
