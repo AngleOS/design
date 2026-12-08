@@ -1,5 +1,7 @@
 {
   "consumers": [
-    {"repo": "angle-ai", "package": "brand", "tarballs": ["apps/mobile/vendor"]}
+    {"repo": "angle-ai", "package": "brand", "tarballs": ["apps/mobile/vendor"]},
+    {"repo": "website", "package": "brand"},
+    {"repo": "website", "package": "ui"}
   ]
 }
