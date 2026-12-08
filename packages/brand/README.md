@@ -17,7 +17,8 @@ Angle's marks, colour, type and line motif, and every asset rendered from them. 
 | Logo for slides, docs, press | [`dist/logo/png/`](dist/logo/png) (transparent) and [`dist/logo/plate/`](dist/logo/plate) (on its ground, 16:9) |
 | Logo for the web | [`dist/logo/svg/angle-horizontal.svg`](dist/logo/svg/angle-horizontal.svg): `currentColor`, so CSS `color` sets it |
 | Link previews and social headers | [`dist/social/`](dist/social): Open Graph, GitHub social preview, X header, LinkedIn banner |
-| Email header | [`dist/email/`](dist/email) |
+| Email header | [`dist/email/`](dist/email), also at `https://cdn.anglehq.net/brand/email/<file>` for emails to link to |
+| Email signature | [`dist/signature/index.html`](dist/signature/index.html), served at https://cdn.anglehq.net/brand/signature/index.html: make it, copy it for iPhone, Gmail or Outlook, or install it into Apple Mail with one Terminal command (`kb/Email signature.md`) |
 | Wallpaper | [`dist/wallpaper/`](dist/wallpaper) (the line motif) or [`dist/photography/wallpaper/`](dist/photography/wallpaper) (Angle HQ): 5K, 4K, MacBook Pro 14/16, iPhone |
 | Photography | [`dist/photography/full/`](dist/photography/full): Angle HQ at 7600–1280 px in PNG, WebP (lossless and lossy), JPEG and HEIC |
 | Rules for an agent writing UI | [`dist/DESIGN.md`](dist/DESIGN.md) (`@angleos/brand/DESIGN.md`): palette, type, semantic tokens, spacing, logo and motif do's and don'ts |
@@ -121,3 +122,12 @@ npm run photos    # dist/photography/ from photography/ (needs ImageMagick; HEIC
 
 CI fails when `dist/` doesn't match `src/`. The Angle name and marks are trademarks: see
 [`TRADEMARKS.md`](TRADEMARKS.md).
+
+## On the CDN
+
+On every master push that changes this package, `.github/workflows/cdn.yml` copies `dist/email/`, `dist/logo/` and
+`dist/signature/` (the allow-list `PUBLIC` in `src/cdn.mjs`; nothing else in `dist/`) to
+`https://cdn.anglehq.net/brand/` (Cloudflare R2 bucket `angle-cdn`), with the headers `src/cdn.mjs` gives each file.
+It never deletes: sent emails link to `brand/email/` forever, so keep those names. The email signature renderer is
+`@angleos/brand/signature` (`renderSignature`, `clipboardPayload`, `macInstallCommand`) and `angle-brand signature`;
+see `kb/Email signature.md` in this repo.

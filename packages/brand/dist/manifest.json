@@ -457,6 +457,14 @@
    "bytes": 22299
   },
   {
+   "path": "email/angle-email-logo-chip.png",
+   "group": "email",
+   "note": "email signature logo on a rounded Night tile, shown 192×46 (2×): reads on light and dark",
+   "bytes": 3054,
+   "w": 384,
+   "h": 92
+  },
+  {
    "path": "email/angle-email-logo-light.png",
    "group": "email",
    "note": "email header, shown 400 px wide (2×)",
@@ -560,7 +568,7 @@
    "path": "index.html",
    "group": "book",
    "note": "the brand book: open in a browser",
-   "bytes": 88002
+   "bytes": 88826
   },
   {
    "path": "infra/angle-infra-1024.png",
@@ -1601,6 +1609,18 @@
    "bytes": 3691846,
    "w": 2048,
    "h": 2048
+  },
+  {
+   "path": "signature/index.html",
+   "group": "signature",
+   "note": "the signature page: fill in, preview, copy or install",
+   "bytes": 27563
+  },
+  {
+   "path": "signature/install-mac.sh",
+   "group": "signature",
+   "note": "the Apple Mail installer the page's Mac command runs",
+   "bytes": 34283
   },
   {
    "path": "social/github-social-preview.png",

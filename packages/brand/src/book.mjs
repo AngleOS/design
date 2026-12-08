@@ -277,6 +277,7 @@ ${group("App icon options", "app-option")}
 ${group("Finder folders", "folder", "macOS folder icons with the Angle icon pressed in: <code>blue</code> matches the system folder. Get Info, click the icon, paste the <code>.icns</code>.")}
 ${group("Social", "social")}
 ${group("Email", "email")}
+${group("Email signature", "signature", "Open <code>signature/index.html</code> to make a signature: everything stays in the browser. Served at https://cdn.anglehq.net/brand/signature/index.html.")}
 ${group("Wallpapers", "wallpaper")}
 ${group("Photography", "photo", "Angle HQ. <code>-lossless.webp</code> and <code>.png</code> are lossless; <code>.jpg</code>, <code>.webp</code> and <code>.heic</code> lossy.")}
 ${group("Tokens and swatches", "tokens")}

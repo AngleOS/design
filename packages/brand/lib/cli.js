@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // angle-brand: copies brand files into a project, for the places that need real files rather than imports (a web
 // app's public/ directory, an Electron or Expo build). Run it from a build script; gitignore what it writes.
+// `angle-brand signature` renders the email signature (lib/signature.js) from flags, for scripts and the Mac installer.
 import { cpSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { parseArgs } from "node:util";
+import { encodeSignatureConfig, macInstallCommand, renderSignature, signatureProblems, SIGNATURE } from "./signature.js";
 
 const root = new URL("..", import.meta.url).pathname;
 const SETS = {
@@ -17,9 +20,48 @@ const SETS = {
     ...readdirSync(join(root, "fonts/geist")).map((f) => `geist/${f}`)].map((f) => `fonts/${f}`),
 };
 
+const SIGNATURE_USAGE = `usage: angle-brand signature --name <name> --email <address> [--title <title>]
+         [--phone "Work: (555) 555-0100"]... [--logo ${Object.keys(SIGNATURE.logos).join("|")}] [--html|--text|--json|--config|--command]
+
+Renders the Angle email signature: HTML (the default), plain text, both as JSON, the Mac installer's config, or the
+whole Terminal command that installs it into Apple Mail. Nothing is written or sent anywhere.`;
+
+function signature(args) {
+  let values;
+  try {
+    ({ values } = parseArgs({ args, options: {
+      name: { type: "string" }, title: { type: "string" }, email: { type: "string" }, phone: { type: "string", multiple: true },
+      logo: { type: "string" }, html: { type: "boolean" }, text: { type: "boolean" }, json: { type: "boolean" },
+      config: { type: "boolean" }, command: { type: "boolean" }, help: { type: "boolean", short: "h" },
+    } }));
+  } catch (e) {
+    console.error(`${e.message}\n\n${SIGNATURE_USAGE}`);
+    return 2;
+  }
+  if (values.help) return console.log(SIGNATURE_USAGE), 0;
+  if (values.logo && !Object.hasOwn(SIGNATURE.logos, values.logo)) {
+    console.error(`no logo "${values.logo}": ${Object.keys(SIGNATURE.logos).join(", ")}`);
+    return 2;
+  }
+  const fields = { name: values.name, title: values.title, email: values.email, phones: values.phone ?? [], logo: values.logo };
+  const problems = signatureProblems(fields);
+  if (problems.length) {
+    console.error(`${problems.join(" ")}\n\n${SIGNATURE_USAGE}`);
+    return 2;
+  }
+  const { html, text } = renderSignature(fields);
+  if (values.text) process.stdout.write(text);
+  else if (values.json) console.log(JSON.stringify({ html, text }, null, 2));
+  else if (values.config) console.log(encodeSignatureConfig(fields));
+  else if (values.command) console.log(macInstallCommand(fields));
+  else console.log(html);
+  return 0;
+}
+
 const [set, dest] = process.argv.slice(2);
+if (set === "signature") process.exit(signature(process.argv.slice(3)));
 if (!SETS[set] || !dest) {
-  console.error(`usage: angle-brand <${Object.keys(SETS).join("|")}> <dir>\n\nCopies that set of brand files into <dir>.`);
+  console.error(`usage: angle-brand <${Object.keys(SETS).join("|")}> <dir>\n       angle-brand signature --help\n\nCopies that set of brand files into <dir>.`);
   process.exit(2);
 }
 mkdirSync(dest, { recursive: true });

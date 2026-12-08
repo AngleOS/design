@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<array>
+	<dict>
+		<key>SignatureIsRich</key>
+		<false/>
+		<key>SignatureName</key>
+		<string>Signature #1</string>
+		<key>SignatureUniqueId</key>
+		<string>44444444-4444-4444-8444-444444444444</string>
+	</dict>
+	<dict>
+		<key>SignatureIsRich</key>
+		<true/>
+		<key>SignatureName</key>
+		<string>Angle (decoy@example.com)</string>
+		<key>SignatureUniqueId</key>
+		<string>55555555-5555-4555-8555-555555555555</string>
+	</dict>
+</array>
+</plist>

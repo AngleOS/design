@@ -43,6 +43,18 @@ export function emailLogo(cw) {
     place("horizontal", { cx: 200, cy: 28, width: 336, mark: P(c.mark), word: P(c.word) }));
 }
 
+/**
+ * The email signature's logo (lib/signature.js SIGNATURE.logos.chip): the default colourway, Pear and white, on a
+ * rounded Night tile with transparent corners, `w` × `h` at display size, the logo `width` wide with at least one cap
+ * height of clear space round it. Apple Mail and iOS don't recolour images in dark mode, and Gmail's apps and
+ * Outlook invert the message round them, so the tile brings its own ground and reads the same on white and on dark.
+ */
+export function emailChip({ w = 192, h = 46, width = 160, radius = 8 } = {}) {
+  const c = colourways.night;
+  return doc(w, h, `<rect width="${w}" height="${h}" rx="${radius}" fill="${P(c.ground)}"/>` +
+    place("horizontal", { cx: w / 2, cy: h / 2, width, mark: P(c.mark), word: P(c.word) }));
+}
+
 // ---------------------------------------------------------------- avatars
 
 /** Square account picture: the icon 70% wide, centred on a flat ground. Fits a circle crop. */
