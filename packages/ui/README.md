@@ -74,7 +74,7 @@ one stylesheet with only the classes it uses and its own Tailwind version. Why t
 
 The library's brand-neutral UX guidelines live as Storybook docs pages under **Foundations** (`src/foundations/*.stories.tsx`):
 **Colour**, **Type**, **Spacing**, **Motion**, **Voice and Copy**, **Errors and Empty States**, **Accessibility**,
-and **Layout**. Each page adapts live to the active toolbar theme and scheme and is tested in headless Chromium with
+and **Layout**. Each page adapts live to the active toolbar theme and the 🌙 scheme and is tested in headless Chromium with
 axe-core under every theme. Brand-specific voice and identity rules stay with each brand's own package (e.g.
 `@angleos/brand`).
 
@@ -128,7 +128,7 @@ The site's own `button`, `card` and `tabs` (apps/site) are older copies of these
 ## Work on it
 
 ```sh
-npm run storybook        # http://localhost:6006: a theme switcher (neutral, Angle, Saltmarsh) and light/dark
+npm run storybook        # http://localhost:6006: "Angle Design", with a theme switcher and the 🌙 light/dark toggle
 npm test                 # typecheck, build, the package tests, then every story in headless Chromium
 npm run build-storybook  # a static Storybook in storybook-static/
 ```
@@ -139,6 +139,23 @@ that proves nothing here is Angle's. `npm test` runs each story under all three 
 colourways): its `play` function and the a11y addon's checks (contrast included), so a theme's colours are tested as
 well as the component. Nothing in this package may name Angle's colours, fonts or marks, or hard-code colours outside
 theme files (`tests/package.test.mjs`); only the Storybook wiring loads Angle's theme.
+
+### Storybook: "Angle Design"
+
+Storybook's own chrome (sidebar, toolbar, addon panels, docs pages) is "Angle Design": Angle's logo (linking to the
+brand book at `/brand/`), app icon, fonts and palette, set in `.storybook/chrome.ts` from `@angleos/brand` (no hex
+in the config; `tests/storybook-chrome.test.mjs` checks it). The 🌙 toggle in the toolbar
+([`@storybook-community/storybook-dark-mode`](https://github.com/storybook-community/storybook-dark-mode)) switches
+the chrome and the canvas between dark (Night, the default) and light (Paper); a visitor's choice is remembered in
+their browser. An Angle colourway (Night, Jet, …) still forces its own scheme on the canvas.
+
+- **Welcome** (`.storybook/Welcome.mdx`) is the landing page: a card per section with a live render of each.
+- The sidebar runs Welcome, Foundations, Components, then the blocks (Marketing, Docs, OG), set in `main.ts`
+  (`storySorts`).
+- Every component is `stable`. One still settling says so in its stories' meta,
+  `tags: ["!stable", "experimental"]` (or `"deprecated"`), and the sidebar badges it; the package tests check each
+  component has exactly one status.
+- The toolbar's backgrounds tool has an 8 px grid, and measure and outline are on.
 
 A new component: its source in `src/components/`, its export in `src/index.ts`, and a `*.stories.tsx` beside it with
 a `play` test. Bump `version` in `package.json` to release it as `ui-v<version>`.
