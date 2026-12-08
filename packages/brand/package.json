@@ -1,6 +1,6 @@
 {
   "name": "@angleos/brand",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "publishConfig": {
     "registry": "https://npm.ca-server/"
   },
