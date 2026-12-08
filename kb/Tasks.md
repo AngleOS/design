@@ -9,6 +9,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## Todo
 
 - [Storybook as "Angle Design": dark app UI via the dark-mode addon, in brand colours](https://github.com/AngleOS/design/issues/36) `design#36` · Medium
+- [ci: the ui job's 15-minute timeout cancels master CI under load, which skips the Storybook deploy](https://github.com/AngleOS/design/issues/37) `design#37` · High
 
 ## Backlog
 
