@@ -104,6 +104,27 @@ Runtime UX helpers exported from `@angleos/ui`:
 - `formatUserError()` and `isNetworkError()` convert raw browser fetch rejections (`"Failed to fetch"`, `"Load failed"`)
   into plain user-facing recovery copy.
 
+## App shell: sidebar, toasts, lists, copy and code
+
+- `SidebarProvider` / `Sidebar` (shadcn's, with parts) dock on a wide screen and are a sheet below 768 px, swiped open
+  from the left edge. Collapsed, the sidebar peeks back on the pointer at the window's edge or focus inside it;
+  `SidebarRail` resizes it by drag or arrow keys. Its open state is the `sidebar_state` cookie (`SIDEBAR_COOKIE_NAME`;
+  read it on the server with `sidebarDefaultFromCookie` into `defaultOpen`, or pass `"from-lg"` to dock it only from
+  1024 px), and its width is `localStorage[SIDEBAR_WIDTH_STORAGE_KEY]`. To show a stored width from the first paint,
+  put `sidebarWidthScript` in an inline `<script>` in `<head>`.
+- `<Toaster />` once in the root layout and `toast()` anywhere (Sonner, re-exported). It follows the `.dark` class and
+  shows at the top on a phone, below a 4rem top bar (pass `offset`/`mobileOffset` for another height).
+- `ItemGroup` / `Item` (shadcn's) for any list of things: an `Item` with `href` is a link from edge to edge, named by its
+  `ItemTitle`, and its `ItemActions` stay buttons. The link is an `<a>`; pass `linkComponent={Link}` for Next's.
+- `CopyButton` (an icon named in a tooltip, or `variant="labelled"`), over `useCopy` and `writeText`, which fall back to
+  the copy command where `navigator.clipboard` is missing or refuses.
+- `CodeBlock` shows code with a copy button, a wrap toggle, line numbers from 10 lines, an optional fold, and diff
+  `signs`. It's plain text at once and coloured from the `--code-*` tokens once Shiki (imported on first use) has
+  tokenised it.
+
+The site's own `button`, `card` and `tabs` (apps/site) are older copies of these: `card` is the same, and `Button` and
+`Tabs` here keep every variant and size it uses (`variant="outline"`, `size="lg"`), so it can import them as they are.
+
 ## Work on it
 
 ```sh

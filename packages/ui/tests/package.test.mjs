@@ -156,6 +156,20 @@ test("no source file in packages/ui/src hard-codes colours", () => {
   assert.deepEqual(offenders, []);
 });
 
+test("every module that calls a React client hook says \"use client\"", () => {
+  // The package ships one module per file, and the root barrel mixes server-safe exports (sidebarDefaultFromCookie,
+  // Button) with hooks: a hook module without the directive lands in Next's react-server graph, which has no useState.
+  const hook = /\b(?:React\.)?use(?:State|Effect|LayoutEffect|Ref|Callback|Memo|Reducer|Context|SyncExternalStore|Id|Transition)\s*[<(]/;
+  const missing = files(join(root, "src"))
+    .map((f) => relative(root, f))
+    .filter((f) => /\.tsx?$/.test(f) && !/\.(test|stories)\.tsx?$/.test(f) && f !== "src/test-setup.ts")
+    .filter((f) => {
+      const source = readFileSync(join(root, f), "utf8");
+      return hook.test(source) && !/^"use client";/.test(source);
+    });
+  assert.deepEqual(missing, []);
+});
+
 test("every export resolves, and the tarball ships the build and the CSS, not the sources", () => {
   const { exports } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   for (const [key, target] of Object.entries(exports))

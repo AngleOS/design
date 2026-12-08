@@ -45,6 +45,7 @@ export {
 } from "./components/card.js";
 export { Checkbox } from "./components/checkbox.js";
 export { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./components/collapsible.js";
+export { CodeBlock, type DiffSign } from "./components/code-block.js";
 export {
   Command,
   CommandDialog,
@@ -56,6 +57,7 @@ export {
   CommandSeparator,
   CommandShortcut,
 } from "./components/command.js";
+export { CopyButton, CopyButtonView } from "./components/copy-button.js";
 export { ConfirmDialog } from "./components/confirm-dialog.js";
 export {
   Dialog,
@@ -110,6 +112,16 @@ export {
   InputGroupText,
   InputGroupTextarea,
 } from "./components/input-group.js";
+export {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "./components/item.js";
+export type { LinkComponent } from "./marketing/types.js";
 export { Label } from "./components/label.js";
 export {
   NativeSelect,
@@ -141,7 +153,36 @@ export {
   SheetTitle,
   SheetTrigger,
 } from "./components/sheet.js";
+export {
+  Sidebar,
+  SidebarCollapseButton,
+  SidebarContent,
+  SidebarContext,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupAction,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarInput,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSkeleton,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
+  SidebarProvider,
+  SidebarRail,
+  SidebarSeparator,
+  SidebarTrigger,
+  useSidebar,
+} from "./components/sidebar.js";
 export { Skeleton } from "./components/skeleton.js";
+export { Toaster, toast } from "./components/sonner.js";
 export { Spinner } from "./components/spinner.js";
 export { PlanBadge, type Status, StatusBadge } from "./components/status-badge.js";
 export { Switch } from "./components/switch.js";
@@ -150,6 +191,7 @@ export { Textarea } from "./components/textarea.js";
 export { Toggle, toggleVariants } from "./components/toggle.js";
 export { ToggleGroup, ToggleGroupItem } from "./components/toggle-group.js";
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./components/tooltip.js";
+export { useCopy, writeText } from "./components/use-copy.js";
 export { VisibleViewport } from "./components/visible-viewport.js";
 export {
   useIsMobile,
@@ -161,8 +203,25 @@ export {
 } from "./hooks/use-mobile.js";
 export { useReturnFocus } from "./hooks/use-return-focus.js";
 export { useScrollEdges } from "./hooks/use-scroll-edges.js";
+export { useSidebarPeek } from "./hooks/use-sidebar-peek.js";
+export { useSidebarResize } from "./hooks/use-sidebar-resize.js";
+export { useSidebarSwipe } from "./hooks/use-sidebar-swipe.js";
 export { useVisibleHeight } from "./hooks/use-visible-height.js";
 export { focusAfterRow, useFocusAfterRow } from "./lib/row-focus.js";
+export {
+  clampSidebarWidth,
+  maxSidebarWidth,
+  SIDEBAR_COOKIE_NAME,
+  SIDEBAR_WIDTH_REM,
+  SIDEBAR_WIDTH_STORAGE_KEY,
+  type SidebarDefault,
+  saveSidebarWidth,
+  showSidebarWidth,
+  sidebarDefaultFromCookie,
+  sidebarWidthCss,
+  sidebarWidthScript,
+  storedSidebarWidth,
+} from "./lib/sidebar.js";
 export {
   DEFAULT_ERROR_MESSAGE,
   type FormatUserErrorOptions,

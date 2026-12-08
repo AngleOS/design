@@ -150,6 +150,24 @@
     --safe-right: env(safe-area-inset-right);
     --safe-bottom: env(safe-area-inset-bottom);
     --safe-left: env(safe-area-inset-left);
+    /* iOS 26+ standalone web apps blur ~12-16px below the status bar whatever the status bar style; zero elsewhere. */
+    --standalone-top: 0px;
+    /* The sidebar's default width: sidebarWidthScript sets a stored one over it before first paint. */
+    --sidebar-width: clamp(12rem, 16rem, min(28rem, 40vw));
+  }
+  @supports (-webkit-touch-callout: none) {
+    @media (display-mode: standalone) {
+      :root {
+        --standalone-top: 1rem;
+      }
+    }
+  }
+  /* While the sidebar's edge is dragged, nothing selects and a frame beside it can't take the pointer. */
+  html[data-sidebar-resizing] {
+    user-select: none;
+    & iframe {
+      pointer-events: none;
+    }
   }
   @media (pointer: coarse) {
     :root {
