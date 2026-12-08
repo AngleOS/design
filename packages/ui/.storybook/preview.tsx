@@ -90,7 +90,8 @@ const preview: Preview = {
     darkMode,
     // The canvas ground is the theme's (body in styles.css); the toolbar's grid is the 8 px spacing grid.
     backgrounds: { grid: { cellSize: 8, cellAmount: 4, opacity: 0.5 } },
-    // An accessibility violation fails the story's test, in Storybook and in CI.
+    // An accessibility violation fails the story's test, in Storybook and in CI (every axe rule, in neutral light). The
+    // other themes are checked for colour contrast alone, by colour-contrast.test.tsx.
     a11y: { test: "error" },
   },
 };

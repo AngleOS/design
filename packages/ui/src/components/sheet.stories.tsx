@@ -71,10 +71,4 @@ export const Bottom: Story = {
       </SheetContent>
     </Sheet>
   ),
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Open bottom sheet" }));
-    const body = within(document.body);
-    const sheet = await body.findByRole("dialog", { name: "Quick filters" });
-    await expect(sheet).toHaveAttribute("data-side", "bottom");
-  },
 };

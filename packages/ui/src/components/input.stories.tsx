@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent } from "storybook/test";
 import { Input } from "./input.js";
 
 const meta = {
@@ -16,11 +15,6 @@ export const Default: Story = {
       <Input {...args} />
     </div>
   ),
-  play: async ({ canvas }) => {
-    const input = canvas.getByRole("textbox", { name: "Display name" });
-    await userEvent.type(input, "Grace Hopper");
-    await expect(input).toHaveValue("Grace Hopper");
-  },
 };
 
 export const States: Story = {

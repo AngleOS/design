@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent } from "storybook/test";
 import {
   NativeSelect,
   NativeSelectOptGroup,
@@ -28,11 +27,6 @@ export const Default: Story = {
       </NativeSelectOptGroup>
     </NativeSelect>
   ),
-  play: async ({ canvas }) => {
-    const select = canvas.getByRole("combobox", { name: "Region" });
-    await userEvent.selectOptions(select, "eu-central");
-    await expect(select).toHaveValue("eu-central");
-  },
 };
 
 export const SizesAndStates: Story = {

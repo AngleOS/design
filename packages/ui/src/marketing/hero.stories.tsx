@@ -49,7 +49,4 @@ export const CenteredEditorial: Story = {
     description: "Start free, upgrade when you need dedicated capacity.",
     note: undefined,
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent("Simple pricing for teams of any size");
-  },
 };

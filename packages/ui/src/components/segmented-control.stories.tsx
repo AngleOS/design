@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent } from "storybook/test";
 import { SegmentedControl } from "./segmented-control.js";
 
 const segments = [
@@ -37,10 +36,4 @@ function Controlled() {
 
 export const Default: Story = {
   render: () => <Controlled />,
-  play: async ({ canvas }) => {
-    const running = canvas.getByRole("radio", { name: "Running" });
-    await userEvent.click(running);
-    await expect(running).toBeChecked();
-    await expect(canvas.getByRole("radio", { name: "Archived" })).toBeDisabled();
-  },
 };

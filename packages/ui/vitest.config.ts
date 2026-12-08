@@ -1,19 +1,21 @@
-// Unit tests (jsdom) and stories as browser tests (headless Chromium under every theme, light and dark, plus Angle's
-// colourways — play functions and axe a11y checks including contrast). maxWorkers: 1 keeps memory bounded in CI.
+// Unit tests (jsdom), then every story in headless Chromium: in the neutral light theme with its play function and
+// every axe rule (`storybook`), and in each other theme, scheme and Angle colourway with only axe's colour rules and no
+// play function (`themes`, .storybook/colour-contrast.test.tsx): behaviour doesn't change with the theme, its colours
+// do. maxWorkers: 1 keeps memory bounded in CI.
 import path from "node:path";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
-const baseThemes = ["neutral", "angle", "demo"] as const;
-const schemes = ["light", "dark"] as const;
-const extraColourways = [
-  { name: "angle jet", colourway: "jet", scheme: "dark" },
-  { name: "angle castleton", colourway: "castleton", scheme: "dark" },
-  { name: "angle pear", colourway: "pear", scheme: "light" },
-  { name: "angle silver", colourway: "silver", scheme: "light" },
-] as const;
+const configDir = path.join(import.meta.dirname, ".storybook");
+const browser = { enabled: true, headless: true, provider: playwright() };
+const instance = (theme: string, scheme: string, colourway = "default") => ({
+  browser: "chromium" as const,
+  name: colourway === "default" ? `${theme} ${scheme}` : `${theme} ${colourway}`,
+  provide: { "storybook/test-initial-globals": { theme, scheme, colourway } },
+});
 
 export default defineConfig({
   test: {
@@ -32,26 +34,26 @@ export default defineConfig({
         },
       },
       {
-        plugins: [storybookTest({ configDir: path.join(import.meta.dirname, ".storybook") })],
+        plugins: [storybookTest({ configDir })],
+        test: { name: "storybook", browser: { ...browser, instances: [instance("neutral", "light")] } },
+      },
+      {
+        plugins: [react(), tailwindcss()],
         test: {
-          name: "storybook",
+          name: "themes",
+          include: [".storybook/colour-contrast.test.tsx"],
           browser: {
-            enabled: true,
-            headless: true,
-            provider: playwright(),
+            ...browser,
             instances: [
-              ...baseThemes.flatMap((theme) =>
-                schemes.map((scheme) => ({
-                  browser: "chromium" as const,
-                  name: `${theme} ${scheme}`,
-                  provide: { "storybook/test-initial-globals": { theme, scheme, colourway: "default" } },
-                })),
-              ),
-              ...extraColourways.map(({ name, colourway, scheme }) => ({
-                browser: "chromium" as const,
-                name,
-                provide: { "storybook/test-initial-globals": { theme: "angle", scheme, colourway } },
-              })),
+              instance("neutral", "dark"),
+              instance("angle", "light"),
+              instance("angle", "dark"),
+              instance("demo", "light"),
+              instance("demo", "dark"),
+              instance("angle", "dark", "jet"),
+              instance("angle", "dark", "castleton"),
+              instance("angle", "light", "pear"),
+              instance("angle", "light", "silver"),
             ],
           },
         },

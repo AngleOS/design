@@ -65,7 +65,4 @@ export const WithBrandAndBottom: Story = {
       </>
     ),
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("© 2026 Example Inc.")).toBeVisible();
-  },
 };

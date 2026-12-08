@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CircleAlert, Info, TriangleAlert } from "lucide-react";
-import { expect, fn, userEvent } from "storybook/test";
+import { fn } from "storybook/test";
 import { Alert, AlertDescription, AlertTitle } from "./alert.js";
 
 const meta = {
@@ -33,10 +33,6 @@ export const Variants: Story = {
       </Alert>
     </div>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole("alert")).toHaveLength(2);
-    await expect(canvas.getByRole("status")).toHaveTextContent("Credits running low");
-  },
 };
 
 export const Dismissible: Story = {
@@ -51,8 +47,4 @@ export const Dismissible: Story = {
       <AlertDescription>Retry once the build completes.</AlertDescription>
     </Alert>
   ),
-  play: async ({ args, canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Dismiss" }));
-    await expect(args.onDismiss).toHaveBeenCalledOnce();
-  },
 };

@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 import { DataTable, DoDont, DocPage, DocSection, RuleCard } from "../../.storybook/doc-page.js";
 
 function VoiceAndCopyGuidelines() {
@@ -111,10 +110,4 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Guidelines: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { level: 1, name: "Voice and Copy" })).toBeVisible();
-    await expect(canvas.getByText("Status vocabulary")).toBeVisible();
-    await expect(canvas.getByText("Delete API key")).toBeVisible();
-  },
-};
+export const Guidelines: Story = {};

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import { WelcomeSections } from "./welcome.js";
 
-// Embedded in Welcome.mdx, so not in the sidebar (`!dev`); still tested under every theme.
+// Embedded in Welcome.mdx, so not in the sidebar (`!dev`); still tested, its colour contrast under every theme.
 const meta = {
   title: "Welcome sections",
   component: WelcomeSections,

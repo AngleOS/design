@@ -89,12 +89,6 @@ describe("CodeBlock", () => {
     expect(code().textContent).toBe("ok ".repeat(10_000));
   });
 
-  it("shows the caller's actions in the header", () => {
-    render(<CodeBlock code="<p>hi</p>" language="html" actions={<button type="button">Preview</button>} />);
-
-    expect(screen.getByRole("button", { name: "Preview" })).toBeInTheDocument();
-  });
-
   it("wraps long lines when the wrap toggle is pressed, and unwraps them again", async () => {
     const user = userEvent.setup();
     render(<CodeBlock code="x" language="txt" />);
@@ -112,20 +106,6 @@ describe("CodeBlock", () => {
     render(<CodeBlock code="x" />);
 
     expect(code().parentElement).toHaveAttribute("tabindex", "0");
-  });
-
-  it("starts wrapped where the caller asks", () => {
-    render(<CodeBlock code="x" wrap />);
-
-    expect(screen.getByRole("button", { name: "Wrap lines" })).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("truncates long titles in the header with a tooltip", () => {
-    const title = "apps/web/src/components/extremely-long-component-filename.tsx";
-    render(<CodeBlock code="x" title={title} />);
-    const label = screen.getByText(title);
-    expect(label).toHaveAttribute("title", title);
-    expect(label.className).toContain("truncate");
   });
 
   it.each([

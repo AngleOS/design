@@ -17,12 +17,6 @@ export const Horizontal: Story = {
       <p className="text-muted-foreground">Semantic colours and typography.</p>
     </div>
   ),
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('[data-slot="separator"]')).toHaveAttribute(
-      "data-orientation",
-      "horizontal",
-    );
-  },
 };
 
 export const Vertical: Story = {

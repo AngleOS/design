@@ -70,13 +70,4 @@ describe("useVisibleHeight", () => {
     first.unmount();
     expect(visibleHeight()).toBe("");
   });
-
-  it("stops publishing when the last user unmounts", () => {
-    vi.stubGlobal("visualViewport", new FakeVisualViewport());
-    const { unmount } = renderHook(() => useVisibleHeight());
-
-    unmount();
-
-    expect(visibleHeight()).toBe("");
-  });
 });

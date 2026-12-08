@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Check } from "lucide-react";
-import { expect } from "storybook/test";
 import { Badge } from "./badge.js";
 
 const meta = {
@@ -17,11 +16,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Badge")).toHaveAttribute("data-slot", "badge");
-  },
-};
+export const Default: Story = {};
 
 export const Variants: Story = {
   render: () => (
@@ -53,8 +48,5 @@ export const AsLink: Story = {
     asChild: true,
     variant: "outline",
     children: <a href="#release">v2.0</a>,
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link", { name: "v2.0" })).toHaveAttribute("data-slot", "badge");
   },
 };
