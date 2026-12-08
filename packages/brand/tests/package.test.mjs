@@ -95,6 +95,21 @@ test("the CLI copies a set of files", () => {
   assert.ok(existsSync(join(dir, "fonts/michroma/OFL.txt")) && existsSync(join(dir, "fonts/geist/OFL.txt")));
 });
 
+test("fonts.css pairs each Geist face with a Latin subset that comes after it, so an English page loads only subsets", () => {
+  const faces = [...readFileSync(join(root, "lib/fonts.css"), "utf8").matchAll(/@font-face \{([^}]*)\}/g)].map(([, f]) => f);
+  const full = faces.filter((f) => /geist\/Geist[\w-]*(?<!-latin)\.woff2/.test(f));
+  assert.ok(full.length >= 6);
+  for (const face of full) {
+    const file = face.match(/geist\/(Geist[\w-]+)\.woff2/)[1];
+    const at = faces.indexOf(face);
+    const subset = faces.findIndex((f) => f.includes(`geist/${file}-latin.woff2`));
+    assert.ok(subset > at, `${file}: no Latin subset declared after the full face`);
+    assert.match(faces[subset], /unicode-range: U\+0000-00FF,/, file);
+    assert.doesNotMatch(face, /unicode-range/, `${file}: the full face is the fallback for every other character`);
+    assert.ok(existsSync(join(root, `fonts/geist/${file}-latin.woff2`)), file);
+  }
+});
+
 test("the package leaves out photography, guidelines and wallpapers, and stays small", () => {
   const [pack] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json"], { cwd: root, encoding: "utf8" }));
   const paths = pack.files.map((f) => f.path);
