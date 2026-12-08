@@ -48,7 +48,9 @@ jobs:
   # free plan's artifact quota (kb/memory/ui-workspace-shipping-hosting.md, AngleOS/infra#395).
   ui:
     runs-on: [self-hosted, ci, Linux]
-    timeout-minutes: 15
+    # `npm test` alone takes 10-14 min on a loaded `ci` runner, so 15 cancelled master CI, which skips `deploy`
+    # (design#37). 30 still ends a hung Chromium.
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: packages/ui
