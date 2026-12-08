@@ -17,6 +17,7 @@ import {
   DeviceFrame,
   FaqList,
   faqPageJsonLd,
+  FactList,
   FeatureGrid,
   formatPostDate,
   Hero,
@@ -206,6 +207,7 @@ test("marketing blocks render cleanly from the built subpath with semantic token
           items: [{ title: "Fast", description: "Zero runtime overhead." }],
         }),
       ),
+      createElement(FactList, { items: [{ term: "ID", value: "X7Q2", mono: true, note: "Registry" }] }),
       createElement(FaqList, {
         items: [{ question: "Does it SSR?", answer: "Yes.", more: { label: "More", href: "/more" } }],
       }),
@@ -238,6 +240,7 @@ test("marketing blocks render cleanly from the built subpath with semantic token
   assert.match(html, /data-slot="site-header"/);
   assert.match(html, /data-slot="hero-motif"/);
   assert.match(html, /data-slot="faq-list"/);
+  assert.match(html, /<dl data-slot="fact-list"[^>]*><div data-slot="fact"[^>]*><dt[^>]*>ID<\/dt><dd class="[^"]*font-mono[^"]*">X7Q2<\/dd><dd[^>]*>Registry<\/dd>/);
   assert.match(html, /December 7, 2026/);
   assert.match(html, /\/screens\/home\.desktop\.avif/);
   assert.match(html, /data-slot="device-frame"/);
