@@ -10,6 +10,10 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 
+## Todo
+
+- [Storybook as "Angle Design": dark app UI via the dark-mode addon, in brand colours](https://github.com/AngleOS/design/issues/36) `design#36` · Medium
+
 ## Backlog
 
 - [UI/UX library: brand-agnostic @angleos/ui for Angle and client apps](https://github.com/AngleOS/design/issues/2) `design#2` · High
