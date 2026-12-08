@@ -1,5 +1,5 @@
 {
   "consumers": [
-    {"repo": "angle-ai", "package": "brand", "path": "vendor/angle-brand"}
+    {"repo": "angle-ai", "package": "brand"}
   ]
 }
