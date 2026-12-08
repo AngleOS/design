@@ -158,3 +158,18 @@ test("angleos-design-md writes the same file, to stdout or -o, and fails on a ba
   assert.equal(run("--theme", join(dir, "missing.css")).status, 1);
   assert.match(run("-h").stdout, /Usage: angleos-design-md/);
 });
+
+test("it sets the motion, prose-measure and rendered-check rules (adapted from gemini-frontend-design, projects#927)", () => {
+  const section = (title) => md.split(/^## \d+\. /m).find((s) => s.startsWith(title));
+  const motion = section("States and accessibility");
+  assert.match(motion, /never\n?\s*`transition-all` or `transition: all`/);
+  assert.match(motion, /`duration-150` to `duration-250` with `ease-out`/);
+  assert.match(motion, /`transform`, `opacity` and `clip-path`/);
+  assert.match(motion, /Nothing loops while idle/);
+  assert.match(motion, /`prefers-reduced-motion`/);
+  assert.match(section("Typography"), /no wider than 65ch \(`max-w-prose`\)[\s\S]*one size/);
+  assert.match(
+    section("Agent prompt guide"),
+    /- Before finishing: .*screenshots at 375 px and at a desktop width \(the first screen and scrolled\)/,
+  );
+});
