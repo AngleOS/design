@@ -167,7 +167,10 @@ test("the page is built, self-contained, and its CSP allows only its own script 
   assert.match(csp, /img-src https:\/\/cdn\.anglehq\.net data:;/);
   assert.match(csp, /form-action 'none'/);
   assert.doesNotMatch(csp, /connect-src|unsafe-eval/);
-  const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  // cdn.anglehq.net's zone runs Cloudflare Rocket Loader, which retypes inline scripts and loads them through its own
+  // /cdn-cgi/ script: one this CSP blocks, so the page would run nothing. data-cfasync="false" opts the script out.
+  assert.equal([...page.matchAll(/<script\b/g)].length, 1);
+  const scripts = [...page.matchAll(/<script data-cfasync="false">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   assert.equal(scripts.length, 1);
   assert.match(csp, new RegExp(`script-src 'sha256-${createHash("sha256").update(scripts[0]).digest("base64").replace(/[+/]/g, "\\$&")}'`));
   assert.doesNotMatch(page, /<script [^>]*src=|<link [^>]*stylesheet|@import|fetch\(|XMLHttpRequest|sendBeacon|analytics|gtag/i);

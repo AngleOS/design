@@ -1614,7 +1614,7 @@
    "path": "signature/index.html",
    "group": "signature",
    "note": "the signature page: fill in, preview, copy or install",
-   "bytes": 27486
+   "bytes": 27507
   },
   {
    "path": "signature/install-mac.sh",

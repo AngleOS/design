@@ -286,7 +286,7 @@ ${logo}
 </main>
 <footer>Angle brand &middot; built from AngleOS/design (packages/brand). The logo loads from cdn.anglehq.net; nothing else does.</footer>
 <div id="copy-source" class="offscreen" aria-hidden="true"></div>
-<script>${script}</script>
+<script data-cfasync="false">${script}</script>
 </body>
 </html>
 `;
