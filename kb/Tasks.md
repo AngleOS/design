@@ -5,6 +5,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
+- [DESIGN.md from any theme: brand-agnostic generator in @angleos/ui, Angle as one input](https://github.com/AngleOS/design/issues/48) `design#48` · High
 
 ## Backlog
 
