@@ -5,13 +5,16 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [filmkit: vendor @angleos/brand at vendor/angle-brand and build the Angle theme from it, so a vendor-only PR is self-consistent](https://github.com/AngleOS/design/issues/50) `design#50` · High
+- [fix master: publish](https://github.com/AngleOS/design/issues/60) `design#60`
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
-- [angle-ai mobile: keep @angleos/brand current through design-sync instead of the pinned 1.2.1 tarball](https://github.com/AngleOS/design/issues/52) `design#52` · High
 - [fix master: ui](https://github.com/AngleOS/design/issues/61) `design#61`
-- [fix master: publish](https://github.com/AngleOS/design/issues/60) `design#60`
+
+## Todo
+
+- [angle-ai mobile: keep @angleos/brand current through design-sync instead of the pinned 1.2.1 tarball](https://github.com/AngleOS/design/issues/52) `design#52` · High
 
 ## Backlog
 
