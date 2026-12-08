@@ -1614,13 +1614,13 @@
    "path": "signature/index.html",
    "group": "signature",
    "note": "the signature page: fill in, preview, copy or install",
-   "bytes": 27507
+   "bytes": 27563
   },
   {
    "path": "signature/install-mac.sh",
    "group": "signature",
    "note": "the Apple Mail installer the page's Mac command runs",
-   "bytes": 34234
+   "bytes": 34283
   },
   {
    "path": "social/github-social-preview.png",

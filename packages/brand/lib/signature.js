@@ -30,11 +30,12 @@ export const SIGNATURE = {
   page: "https://cdn.anglehq.net/brand/signature/index.html",
 };
 
-// Colours (tests/signature.test.mjs checks them): Night, the brand's ink, for the name, which Apple Mail, Gmail and
-// Outlook turn light in dark mode; a mid-tone grey-green for everything else, which reads on white (5.5:1) and stays
-// legible on a dark message when a client leaves it as it is; Silver for the rule and the separators. No background
-// colour anywhere: the clients' dark modes handle text on none best, and the logo chip carries its own ground.
-export const SIGNATURE_INK = { name: "#07120F", text: "#5F6B66", rule: "#C8C8C8" };
+// Colours (tests/signature.test.mjs checks them): none for the name, so it takes the client's own text colour, black in
+// light mode and white in dark (a set dark ink stays black on black in iOS Mail, which keeps pasted colours as they
+// are); a mid-tone grey-green for everything else, which reads on white (5.5:1) and stays legible on a dark message
+// when a client leaves it as it is; Silver for the rule and the separators. No background colour anywhere: the
+// clients' dark modes handle text on none best, and the logo chip carries its own ground.
+export const SIGNATURE_INK = { text: "#5F6B66", rule: "#C8C8C8" };
 
 const FONT = "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif";
 const DOT = "&#8226;";
@@ -97,7 +98,7 @@ export function signatureHtml(input) {
   const rows = [
     row("padding:0 0 14px 0;", `<a href="${SIGNATURE.site.url}" style="text-decoration:none;"><img src="${SIGNATURE.cdn}${L.file}" width="${L.width}" height="${L.height}" alt="Angle" style="display:block;border:0;outline:none;width:${L.width}px;height:${L.height}px;"></a>`),
   ];
-  if (f.name) rows.push(row(`padding:0;font-family:${FONT};font-size:15px;line-height:20px;font-weight:700;color:${SIGNATURE_INK.name};`, escapeHtml(f.name)));
+  if (f.name) rows.push(row(`padding:0;font-family:${FONT};font-size:15px;line-height:20px;font-weight:700;`, escapeHtml(f.name)));
   if (f.title) rows.push(row(`padding:0;font-family:${FONT};font-size:13px;line-height:18px;color:${SIGNATURE_INK.text};`, escapeHtml(f.title)));
   const details = [];
   if (f.phones.length) {

@@ -201,9 +201,8 @@ button.remove { padding: 0; font-size: 20px; line-height: 1; color: var(--muted)
 @media (prefers-color-scheme: dark) { #problems { color: #FF8A80; } }
 .frame { background: #FFFFFF; color: #07120F; border-radius: 10px; border: 1px solid var(--line); padding: 22px 20px; overflow-x: auto; }
 .frame .compose { font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #56665E; margin: 0 0 18px; }
-.frame.dark { background: #1C1C1E; }
+.frame.dark { background: #1C1C1E; color: #FFFFFF; }
 .frame.dark .compose { color: #A3B1A9; }
-.frame.dark td[style*="#07120F"] { color: #F1F4F0 !important; }
 .toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 400; margin: 0; }
 .toggle input { width: auto; }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -245,7 +244,7 @@ ${logo}
 <section>
 <div class="head"><h2>Preview</h2><label class="toggle"><input type="checkbox" id="dark"> Dark mode</label></div>
 <div class="frame" id="preview-frame"><p class="compose">Hi Sam, thanks for the call today.</p><div id="preview"></div></div>
-<p class="note">The chip carries its own Night ground, so the logo reads the same in light and dark mode. In dark mode mail apps turn the name light; the grey lines read either way. HTML: <span id="size"></span>.</p>
+<p class="note">The chip carries its own Night ground, so the logo reads the same in light and dark mode. The name takes your mail app&rsquo;s own text colour, so it turns white in dark mode on every app; the grey lines read either way. HTML: <span id="size"></span>.</p>
 </section>
 <section class="wide">
 <h2>Install it</h2>

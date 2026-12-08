@@ -84,8 +84,11 @@ test("the chip: the night lockup on a rounded Night tile with clear space, trans
   assert.equal(raw[1 + 3], 0, "top-left corner is transparent");
 });
 
-test("colours: Night for the name, a mid-tone that reads on white for the rest, Silver for the rule", () => {
-  assert.equal(SIGNATURE_INK.name, palette.night.hex);
+test("colours: the client's own ink for the name, a mid-tone that reads on white and dark for the rest, Silver for the rule", () => {
+  // iOS Mail keeps a pasted colour as it is in dark mode (macOS Mail re-tints it), so a dark name went black on black:
+  // the name carries no colour and takes the client's text colour, black in light mode and white in dark.
+  assert.equal(SIGNATURE_INK.name, undefined);
+  assert.match(signatureHtml(FAKE), /font-size:15px;line-height:20px;font-weight:700;">/, "the name's style sets no colour");
   assert.equal(SIGNATURE_INK.rule, palette.silver.hex);
   assert.ok(contrast(SIGNATURE_INK.text, "#FFFFFF") >= 4.5, "mid-tone on white (WCAG AA)");
   // Left as sent on a dark message (Gmail's #121212, Apple's #1C1C1E), the mid-tone stays readable.

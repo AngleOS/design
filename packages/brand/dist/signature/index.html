@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://cdn.anglehq.net data:; style-src 'unsafe-inline'; script-src 'sha256-RlkP7nw7/jrnNOL/lTL+h5Xwt3ddvljHcoCZiG4YOx0='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://cdn.anglehq.net data:; style-src 'unsafe-inline'; script-src 'sha256-vfIDc6/uBgFeXk+deKR5rHBfuziMjqYPGIE9e47ux3I='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Angle Email Signature</title>
 <meta name="description" content="Make your Angle email signature for Apple Mail, iPhone, iPad, Gmail and Outlook. Everything stays in your browser.">
@@ -49,9 +49,8 @@ button.remove { padding: 0; font-size: 20px; line-height: 1; color: var(--muted)
 @media (prefers-color-scheme: dark) { #problems { color: #FF8A80; } }
 .frame { background: #FFFFFF; color: #07120F; border-radius: 10px; border: 1px solid var(--line); padding: 22px 20px; overflow-x: auto; }
 .frame .compose { font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #56665E; margin: 0 0 18px; }
-.frame.dark { background: #1C1C1E; }
+.frame.dark { background: #1C1C1E; color: #FFFFFF; }
 .frame.dark .compose { color: #A3B1A9; }
-.frame.dark td[style*="#07120F"] { color: #F1F4F0 !important; }
 .toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 400; margin: 0; }
 .toggle input { width: auto; }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -93,7 +92,7 @@ footer { max-width: 1080px; margin: 0 auto; padding: 0 16px 40px; font-size: 13p
 <section>
 <div class="head"><h2>Preview</h2><label class="toggle"><input type="checkbox" id="dark"> Dark mode</label></div>
 <div class="frame" id="preview-frame"><p class="compose">Hi Sam, thanks for the call today.</p><div id="preview"></div></div>
-<p class="note">The chip carries its own Night ground, so the logo reads the same in light and dark mode. In dark mode mail apps turn the name light; the grey lines read either way. HTML: <span id="size"></span>.</p>
+<p class="note">The chip carries its own Night ground, so the logo reads the same in light and dark mode. The name takes your mail app&rsquo;s own text colour, so it turns white in dark mode on every app; the grey lines read either way. HTML: <span id="size"></span>.</p>
 </section>
 <section class="wide">
 <h2>Install it</h2>
@@ -166,11 +165,12 @@ const SIGNATURE = {
   page: "https://cdn.anglehq.net/brand/signature/index.html",
 };
 
-// Colours (tests/signature.test.mjs checks them): Night, the brand's ink, for the name, which Apple Mail, Gmail and
-// Outlook turn light in dark mode; a mid-tone grey-green for everything else, which reads on white (5.5:1) and stays
-// legible on a dark message when a client leaves it as it is; Silver for the rule and the separators. No background
-// colour anywhere: the clients' dark modes handle text on none best, and the logo chip carries its own ground.
-const SIGNATURE_INK = { name: "#07120F", text: "#5F6B66", rule: "#C8C8C8" };
+// Colours (tests/signature.test.mjs checks them): none for the name, so it takes the client's own text colour, black in
+// light mode and white in dark (a set dark ink stays black on black in iOS Mail, which keeps pasted colours as they
+// are); a mid-tone grey-green for everything else, which reads on white (5.5:1) and stays legible on a dark message
+// when a client leaves it as it is; Silver for the rule and the separators. No background colour anywhere: the
+// clients' dark modes handle text on none best, and the logo chip carries its own ground.
+const SIGNATURE_INK = { text: "#5F6B66", rule: "#C8C8C8" };
 
 const FONT = "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif";
 const DOT = "&#8226;";
@@ -233,7 +233,7 @@ function signatureHtml(input) {
   const rows = [
     row("padding:0 0 14px 0;", `<a href="${SIGNATURE.site.url}" style="text-decoration:none;"><img src="${SIGNATURE.cdn}${L.file}" width="${L.width}" height="${L.height}" alt="Angle" style="display:block;border:0;outline:none;width:${L.width}px;height:${L.height}px;"></a>`),
   ];
-  if (f.name) rows.push(row(`padding:0;font-family:${FONT};font-size:15px;line-height:20px;font-weight:700;color:${SIGNATURE_INK.name};`, escapeHtml(f.name)));
+  if (f.name) rows.push(row(`padding:0;font-family:${FONT};font-size:15px;line-height:20px;font-weight:700;`, escapeHtml(f.name)));
   if (f.title) rows.push(row(`padding:0;font-family:${FONT};font-size:13px;line-height:18px;color:${SIGNATURE_INK.text};`, escapeHtml(f.title)));
   const details = [];
   if (f.phones.length) {
