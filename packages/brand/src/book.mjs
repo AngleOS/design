@@ -1,6 +1,6 @@
 // The brand book: dist/index.html, generated with everything else so it never drifts from the assets. Open it from
 // a checkout (it loads ../fonts and the files next to it); no build step or server needed.
-import { CLEAR, MIN_WIDTH, colourways, contrast, lockups, motif, n, palette, place, rgb, scales, type } from "../lib/brand.js";
+import { CLEAR, MIN_WIDTH, colourways, contrast, logoRules, lockups, motif, n, palette, place, rgb, scales, type } from "../lib/brand.js";
 import { APP_ICONS } from "./compose.mjs";
 
 const P = (k) => palette[k].hex;
@@ -20,13 +20,7 @@ const QUICK = [
   ["Web tokens", "tokens/angle.css", "CSS variables; also Tailwind v4, Sass, JSON, ASE, GPL"],
 ];
 
-const DONTS = [
-  "Recolour outside the colourways, or use gradients, shadows, glows or outlines on the logo.",
-  "Stretch, skew, rotate or re-space the icon and wordmark, or set ANGLE in another font.",
-  "Put the logo on a busy photo without a mono colourway, or on a ground that fails 3:1 against it.",
-  "Crowd it: keep one cap height of clear space on every side.",
-  "Use Pear for text on white (1.3:1); use Castleton or Night.",
-];
+const DONTS = logoRules.dont.map((r) => r.text);
 
 export function book(manifest) {
   const files = (group) => manifest.filter((e) => e.group === group);

@@ -27,6 +27,8 @@ export const lockups: Record<LockupName, { w: number; h: number; draw(mark: stri
 export const CLEAR: number;
 /** Smallest on-screen width per lockup, in CSS pixels. */
 export const MIN_WIDTH: Record<LockupName, number>;
+/** How the marks may and may not be used; `page` is the guidelines PDF's page a rule comes from. */
+export const logoRules: Record<"do" | "dont", { text: string; page?: number }[]>;
 export function place(name: LockupName, o: { cx: number; cy: number; width: number; mark: string; word?: string }): string;
 export function heightAt(name: LockupName, width: number): number;
 export function motif(o: { W: number; H: number; size?: number; x0?: number; color: string; peak?: number; id?: string; diagonals?: number; horizontals?: number; weight?: number }): string;

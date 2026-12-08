@@ -10,6 +10,10 @@ copies.
 
 ![Angle brand board](packages/brand/dist/angle-brand-board.png)
 
+Coding agents writing UI for Angle read [`DESIGN.md`](packages/brand/dist/DESIGN.md) first: the design system in one
+file (palette and roles, type, semantic tokens, spacing, the logo and motif rules), generated from `@angleos/brand`'s
+source and shipped in the package as `@angleos/brand/DESIGN.md`.
+
 ## Work on it
 
 ```sh

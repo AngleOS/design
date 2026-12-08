@@ -20,6 +20,7 @@ Angle's marks, colour, type and line motif, and every asset rendered from them. 
 | Email header | [`dist/email/`](dist/email) |
 | Wallpaper | [`dist/wallpaper/`](dist/wallpaper) (the line motif) or [`dist/photography/wallpaper/`](dist/photography/wallpaper) (Angle HQ): 5K, 4K, MacBook Pro 14/16, iPhone |
 | Photography | [`dist/photography/full/`](dist/photography/full): Angle HQ at 7600–1280 px in PNG, WebP (lossless and lossy), JPEG and HEIC |
+| Rules for an agent writing UI | [`dist/DESIGN.md`](dist/DESIGN.md) (`@angleos/brand/DESIGN.md`): palette, type, semantic tokens, spacing, logo and motif do's and don'ts |
 | Colours and fonts in code | [`dist/tokens/`](dist/tokens): CSS variables, Tailwind v4 theme, Sass, W3C design tokens JSON |
 | Colours in a design app | [`dist/tokens/angle.ase`](dist/tokens/angle.ase) (Adobe, Affinity), [`angle.gpl`](dist/tokens/angle.gpl) (GIMP, Inkscape, Krita) |
 | Fonts | [`fonts/`](fonts): Geist, Geist Mono, Michroma; woff2 for the web, ttf to install |
@@ -64,12 +65,13 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 
 | Entry | What |
 |---|---|
-| `@angleos/brand` | palette, scales, colourways, type, mark paths, lockups, `logoSvg`, `logoDataUri`, `motifSvg`, `motifDataUri`, `contrast` |
+| `@angleos/brand` | palette, scales, colourways, type, mark paths, lockups, `logoRules`, `logoSvg`, `logoDataUri`, `motifSvg`, `motifDataUri`, `contrast` |
 | `@angleos/brand/react` | `Logo`, `Mark`, `Wordmark`, `Motif`: no hooks, so Server Components work |
 | `@angleos/brand/og` | `ogPreset`, `ogTheme`, `ogLogo`, `ogMotif`, `ogFonts`: Angle presets for `@angleos/ui/og` and `next/og` |
 | `@angleos/brand/css` · `/tailwind.css` · `/scss` · `/tokens.json` | the tokens |
 | `@angleos/brand/theme.css` | the Angle theme for `@angleos/ui`; as data: `themes` in `@angleos/brand` |
 | `@angleos/brand/fonts.css` · `/fonts/*` | the fonts |
+| `@angleos/brand/DESIGN.md` | the design system for coding agents (`dist/DESIGN.md`): point the app's AGENTS.md at it |
 | `@angleos/brand/assets/*` | `dist/` files: `assets/logo/svg/angle-icon.svg`, `assets/app-icon/favicon.ico`, … |
 | `angle-brand <web\|logos\|app-icons\|email\|fonts> <dir>` | copies files where a tool needs real files (a web app's `public/`, Electron, Expo); run it in a build script and gitignore the output |
 
@@ -89,12 +91,13 @@ Changing the brand: edit `lib/`, `npm run build`, bump `version` in `package.jso
 ## Layout
 
 ```
-lib/                the package: brand.js (palette, colourways, type, geometry, motif), marks.js (the vector
+lib/                the package: brand.js (palette, colourways, type, geometry, logo rules, motif), marks.js (the vector
                     marks), svg.js, react.js, theme.js (the Angle theme for @angleos/ui), fonts.css, cli.js, and
                     their types
 src/compose.mjs     the build: every composition: avatars, infra badge, app icons, social, wallpapers, board
 src/tokens.mjs      design tokens in each format
 src/book.mjs        the brand book (dist/index.html)
+src/design.mjs      DESIGN.md for coding agents (dist/DESIGN.md)
 src/formats.mjs     PNG (resvg), ICO, ICNS, ASE, GPL writers
 photography/        photo masters and the script that crops and encodes them
 guidelines/         the owner's guidelines PDF, page renders, original exports

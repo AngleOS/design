@@ -7,6 +7,7 @@ import * as C from "./compose.mjs";
 import { ase, gpl, icns, ico, jpegSize, pngAsync as png, pngSize } from "./formats.mjs";
 import { tokens } from "./tokens.mjs";
 import { book } from "./book.mjs";
+import { designMd } from "./design.mjs";
 
 const DIST = new URL("../dist/", import.meta.url).pathname;
 const manifest = [];
@@ -138,6 +139,7 @@ const swatches = [
 ];
 out("tokens/angle.ase", ase(swatches), "tokens", "Adobe Swatch Exchange: Illustrator, Photoshop, InDesign, Affinity");
 out("tokens/angle.gpl", gpl("Angle", swatches), "tokens", "GIMP, Inkscape, Krita");
+out("DESIGN.md", designMd(), "tokens", "the design system for coding agents: read it before writing UI");
 
 // The board, the brand book, and the manifest (last, so it lists everything else).
 await art("angle-brand-board", C.board(), "board", [2400], "one-glance overview");
