@@ -2,6 +2,8 @@
 // atmosphere, colour roles, type, components, layout, states, do's and don'ts, a prompt guide). The library's own
 // rules are written here once; the colours, fonts and radius come from the theme a client passes, and a brand file
 // adds identity (palette names, fonts, logo, motifs). `angleos-design-md` (cli.ts) runs it from the command line.
+// The motion, prose-measure and rendered-check rules are adapted from google-gemini/demolab's gemini-frontend-design
+// skill (Apache-2.0), in our words (AngleOS/projects#927).
 import {
   type ContrastPair,
   DEFAULT_CONTRAST_PAIRS,
@@ -320,6 +322,8 @@ export function designMd({ theme, brand = {}, themeImport = "./theme.css" }: Des
             "  body) · `text-base` 16 px (reading copy; the minimum for inputs on touch) · `text-lg` 18 px (dialog and card titles)",
             "  · `text-xl` 20 px · `text-2xl` 24 px (the page's h1) · `text-3xl` … `text-6xl` 30–60 px (docs, editorial, heroes).",
             "  No arbitrary sizes (`text-[13px]`).",
+            "- Reading prose (docs, help, articles) is no wider than 65ch (`max-w-prose`), and its paragraphs and lists share",
+            "  one size: no larger lead paragraph, no list shrunk to caption size.",
             "- `font-display` only at 18 px and up, for brand moments; never for dense UI, table cells or controls.",
           ].join("\n"),
         ].join("\n\n"),
@@ -419,7 +423,12 @@ export function designMd({ theme, brand = {}, themeImport = "./theme.css" }: Des
           "  action is an `IconAction`. Focus is always visible, as `--ring`; never remove an outline without it.",
           "- Text holds 4.5:1 under every theme (section " + num("tokens") + "), and a state never rests on colour alone:",
           "  `StatusBadge` gives each an icon, an error says what went wrong in words.",
-          "- Touch targets are 44 px on a coarse pointer. Motion honours `prefers-reduced-motion`.",
+          "- Touch targets are 44 px on a coarse pointer.",
+          "- Motion shows a change of state or where something went, never decoration. In app code a transition names its",
+          "  properties (`transition-colors`, `transition-opacity`, `transition-[opacity,transform]`; never",
+          "  `transition-all` or `transition: all`), runs `duration-150` to `duration-250` with `ease-out`, and prefers",
+          "  `transform`, `opacity` and `clip-path`, which don't lay the page out again. Nothing loops while idle but a",
+          "  `Spinner` or `Skeleton` for work in progress. Motion honours `prefers-reduced-motion`.",
           "- Loading: a `Skeleton` in the shape of the content, a `Spinner` inside the control that started it, `Progress`",
           "  when the end is known. Keep the layout still as it fills in.",
           "- Empty: short copy that says why it's empty and one concrete next action, as a `Button`.",
@@ -459,6 +468,7 @@ export function designMd({ theme, brand = {}, themeImport = "./theme.css" }: Des
       const finish = [
         "no hex values or palette classes in app code",
         "contrast AA under every theme",
+        "the changed screens looked at in screenshots at 375 px and at a desktop width (the first screen and scrolled), with no horizontal overflow, clipped words or overlapping elements",
         ...(brand.beforeFinishing ?? []),
       ];
       return wrap(

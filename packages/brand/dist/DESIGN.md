@@ -62,6 +62,8 @@ As tokens: `@angleos/brand/css` (`--angle-<name>`, `--angle-pear-500`), `@angleo
   body) · `text-base` 16 px (reading copy; the minimum for inputs on touch) · `text-lg` 18 px (dialog and card titles)
   · `text-xl` 20 px · `text-2xl` 24 px (the page's h1) · `text-3xl` … `text-6xl` 30–60 px (docs, editorial, heroes).
   No arbitrary sizes (`text-[13px]`).
+- Reading prose (docs, help, articles) is no wider than 65ch (`max-w-prose`), and its paragraphs and lists share
+  one size: no larger lead paragraph, no list shrunk to caption size.
 - `font-display` only at 18 px and up, for brand moments; never for dense UI, table cells or controls.
 
 - The guide's body face is Roboto (pp. 17–18); the apps keep Geist, tuned for dense UI. Switching is an owner call.
@@ -252,7 +254,12 @@ One component per job: reach for the one below before building another, and keep
   action is an `IconAction`. Focus is always visible, as `--ring`; never remove an outline without it.
 - Text holds 4.5:1 under every theme (section 4), and a state never rests on colour alone:
   `StatusBadge` gives each an icon, an error says what went wrong in words.
-- Touch targets are 44 px on a coarse pointer. Motion honours `prefers-reduced-motion`.
+- Touch targets are 44 px on a coarse pointer.
+- Motion shows a change of state or where something went, never decoration. In app code a transition names its
+  properties (`transition-colors`, `transition-opacity`, `transition-[opacity,transform]`; never
+  `transition-all` or `transition: all`), runs `duration-150` to `duration-250` with `ease-out`, and prefers
+  `transform`, `opacity` and `clip-path`, which don't lay the page out again. Nothing loops while idle but a
+  `Spinner` or `Skeleton` for work in progress. Motion honours `prefers-reduced-motion`.
 - Loading: a `Skeleton` in the shape of the content, a `Spinner` inside the control that started it, `Progress`
   when the end is known. Keep the layout still as it fills in.
 - Empty: short copy that says why it's empty and one concrete next action, as a `Button`.
@@ -329,4 +336,4 @@ Don't:
 - "A sign-in or landing hero": Night ground (`.dark`), `<Logo>` horizontal, an uppercase `font-display` headline at
   `text-4xl` or more, `<Motif>` behind the content, one `bg-primary` action.
 - "A light page": Paper is the default (no class); its primary is Castleton (`#145237`), never Pear text.
-- Before finishing: no hex values or palette classes in app code, contrast AA under every theme, the logo untouched.
+- Before finishing: no hex values or palette classes in app code, contrast AA under every theme, the changed screens looked at in screenshots at 375 px and at a desktop width (the first screen and scrolled), with no horizontal overflow, clipped words or overlapping elements, the logo untouched.
