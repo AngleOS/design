@@ -5,7 +5,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Storybook as "Angle Design": dark app UI via the dark-mode addon, in brand colours](https://github.com/AngleOS/design/issues/36) `design#36` · Medium
-- [Test diet: story tests run play functions once, and only the contrast check under every theme](https://github.com/AngleOS/design/issues/38) `design#38` · High
 
 ## In Progress
 
