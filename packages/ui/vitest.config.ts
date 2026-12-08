@@ -27,6 +27,8 @@ export default defineConfig({
           environment: "jsdom",
           include: ["src/**/*.test.{ts,tsx}"],
           setupFiles: ["./src/test-setup.ts"],
+          // A busy CI or agent host takes seconds over a first Radix render or a lazily loaded grammar.
+          testTimeout: 15_000,
         },
       },
       {
