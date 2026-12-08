@@ -73,7 +73,9 @@ jobs:
       - run: npm test
       - run: npm run build-storybook -- --quiet
 
-  release-test:
+  # The repo's own scripts (tests/*.test.mjs), and the workflow lint: every job sets `timeout-minutes` (size it to the
+  # job's recent p90 runtime ×2) and every action is pinned to a commit SHA with a `# <version>` comment (design#40).
+  repo:
     runs-on: [self-hosted, ci-light, Linux]
     timeout-minutes: 5
     steps:
@@ -81,14 +83,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: node --test tests/release.test.mjs
+      - run: node --test tests/*.test.mjs
+      - run: node scripts/lint-workflows.mjs
 
   # A new `version` in a package's package.json on master becomes release <package>-v<version> (brand-v1.2.0,
   # ui-v0.1.0) with its tarball attached (for external/client repos) AND is published to the private Verdaccio
   # registry on ca-server (D-007). Both targets are checked independently and idempotently. Brand releases before
   # the workspace were tagged v<version>; the script treats those as already released on GitHub.
   release:
-    needs: [brand, ui, release-test]
+    needs: [brand, ui, repo]
     if: github.event_name == 'push'
     # Pin to X64 so the job always lands on ca-server's ci-light pool (LAN access to https://npm.ca-server;
     # the MacBook's ARM64 ci-light runner may be off-LAN).
