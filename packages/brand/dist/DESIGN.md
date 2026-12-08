@@ -232,7 +232,7 @@ One component per job: reach for the one below before building another, and keep
 | `SidebarProvider`, `Sidebar` | The app's navigation: collapsed below `lg`, a sheet on a phone. |
 | `VisibleViewport` | Once at the root of an app with a fixed composer or bottom sheet: it keeps them above a phone's keyboard. |
 
-- `@angleos/ui/marketing`, for a product's site, built from its blocks rather than from scratch: `SiteHeader`, `Hero`, `Section`, `FeatureGrid`, `Screenshot`, `DeviceFrame`, `PricingGrid`, `ComparisonTable`, `FaqList`, `Cta`, `PostIndex`, `PostArticle`, `SiteFooter`, `JsonLd`.
+- `@angleos/ui/marketing`, for a product's site, built from its blocks rather than from scratch: `SiteHeader`, `Hero`, `Section`, `FeatureGrid`, `Screenshot`, `DeviceFrame`, `PricingGrid`, `ComparisonTable`, `FactList`, `FaqList`, `Cta`, `PostIndex`, `PostArticle`, `SiteFooter`, `JsonLd`.
 - `@angleos/ui/docs`, for documentation pages and MDX: `Callout`, `Steps`, `DocsCardGrid`, `mdxComponents`.
 
 ## 6. Layout: spacing, radius, depth

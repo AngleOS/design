@@ -149,7 +149,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
 ];
 
 const blocksList: { path: string; names: string[]; use: string }[] = [
-  { path: "marketing", names: ["SiteHeader", "Hero", "Section", "FeatureGrid", "Screenshot", "DeviceFrame", "PricingGrid", "ComparisonTable", "FaqList", "Cta", "PostIndex", "PostArticle", "SiteFooter", "JsonLd"], use: "a product's site, built from its blocks rather than from scratch" },
+  { path: "marketing", names: ["SiteHeader", "Hero", "Section", "FeatureGrid", "Screenshot", "DeviceFrame", "PricingGrid", "ComparisonTable", "FactList", "FaqList", "Cta", "PostIndex", "PostArticle", "SiteFooter", "JsonLd"], use: "a product's site, built from its blocks rather than from scratch" },
   { path: "docs", names: ["Callout", "Steps", "DocsCardGrid", "mdxComponents"], use: "documentation pages and MDX" },
 ];
 

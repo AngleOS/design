@@ -2,6 +2,7 @@
 export { createMdxComponents, mdxComponents, type MdxComponentMap } from "../docs/mdx.js";
 export { Cta, type CtaProps } from "./cta.js";
 export { DeviceFrame, type DeviceFrameProps, type DeviceKind } from "./device-frame.js";
+export { type Fact, FactList, type FactListProps } from "./fact-list.js";
 export { FaqList, type FaqItem, type FaqListProps } from "./faq-list.js";
 export { FeatureGrid, type FeatureGridProps, type FeatureItem } from "./feature-grid.js";
 export { Hero, type HeroProps } from "./hero.js";
