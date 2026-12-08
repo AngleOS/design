@@ -5,6 +5,7 @@ import { CopyButton, CopyButtonView } from "./copy-button.js";
 const meta = {
   title: "Components/CopyButton",
   component: CopyButton,
+  tags: ["!stable", "experimental"],
   args: {
     text: "npm install @angleos/ui",
     label: "Copy command",

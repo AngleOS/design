@@ -23,6 +23,7 @@ import {
 const meta = {
   title: "Components/Sidebar",
   component: Sidebar,
+  tags: ["!stable", "experimental"],
   parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof Sidebar>;
 export default meta;

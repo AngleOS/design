@@ -15,6 +15,7 @@ import {
 const meta = {
   title: "Components/Item",
   component: Item,
+  tags: ["!stable", "experimental"],
 } satisfies Meta<typeof Item>;
 export default meta;
 type Story = StoryObj<typeof meta>;
