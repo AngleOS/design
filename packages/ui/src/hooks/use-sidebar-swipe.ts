@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 
 // A swipe that starts this close to the left edge opens the sidebar. iOS Safari's own back swipe starts at the very

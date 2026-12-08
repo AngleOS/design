@@ -121,6 +121,7 @@ export {
   ItemMedia,
   ItemTitle,
 } from "./components/item.js";
+export type { LinkComponent } from "./marketing/types.js";
 export { Label } from "./components/label.js";
 export {
   NativeSelect,

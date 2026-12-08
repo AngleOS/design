@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 
 // Fumadocs' DocsLayout (@fumadocs/base-ui components/sidebar/base.tsx): the collapsed sidebar shows at once when the

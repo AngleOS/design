@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
+import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { Button } from "./button.js";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "./item.js";
@@ -47,6 +48,26 @@ describe("Item", () => {
     expect(link).toHaveAttribute("href", "/projects/trip");
     expect(link).toHaveClass("after:absolute", "after:inset-0");
     expect(screen.getByRole("listitem")).toHaveClass("relative");
+  });
+
+  it("renders its link through linkComponent, given the href, the title and the stretched link", () => {
+    const AppLink = vi.fn(({ href, className, children }: ComponentProps<"a">) => (
+      <a href={href} className={className} data-app-link="">
+        {children}
+      </a>
+    ));
+    render(
+      <Item href="/projects/trip" linkComponent={AppLink}>
+        <ItemContent>
+          <ItemTitle>Trip to Rome</ItemTitle>
+        </ItemContent>
+      </Item>,
+    );
+    const link = screen.getByRole("link", { name: "Trip to Rome" });
+    expect(link).toHaveAttribute("data-app-link");
+    expect(link).toHaveAttribute("href", "/projects/trip");
+    expect(link).toHaveClass("after:absolute", "after:inset-0");
+    expect(AppLink).toHaveBeenCalled();
   });
 
   it("keeps its actions apart from the link, above it", async () => {

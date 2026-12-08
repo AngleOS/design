@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useRef, useState } from "react";
 
 // navigator.clipboard exists only in secure contexts (not a self-hosted install on plain HTTP) and can refuse

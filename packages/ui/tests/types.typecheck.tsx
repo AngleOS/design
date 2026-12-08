@@ -11,6 +11,7 @@ import {
   type LinkComponent,
 } from "../src/marketing/index.js";
 import { createMdxComponents, DocsCard, StaticAwareLink } from "../src/docs/index.js";
+import { Item, ItemTitle, type LinkComponent as CoreLinkComponent } from "../src/index.js";
 
 // Compile-time type assertions checked by `npm run typecheck` (`tsc --noEmit`).
 type Assert<T extends true> = T;
@@ -63,6 +64,9 @@ void nextLink;
 void strictHrefLink;
 void badLink;
 
+// The root entry exports the same LinkComponent type, for an app that wraps Item.
+type _CoreLinkComponent = Assert<Equal<CoreLinkComponent, LinkComponent>>;
+
 // Verify every marketing & docs component accepts NextLikeLink directly as `linkComponent`.
 export function LinkComponentConsumerCheck() {
   return (
@@ -105,6 +109,9 @@ export function LinkComponentConsumerCheck() {
       <StaticAwareLink href="/docs/quickstart" linkComponent={NextLikeLink}>
         Quickstart
       </StaticAwareLink>
+      <Item href="/docs" linkComponent={NextLikeLink}>
+        <ItemTitle>Docs</ItemTitle>
+      </Item>
     </>
   );
 }
