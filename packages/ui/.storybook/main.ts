@@ -4,11 +4,14 @@ import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import type { StorybookConfig } from "@storybook/react-vite";
 import { palette } from "@angleos/brand";
-import { brandStatic, managerCss, title } from "./chrome.js";
+import { brandStatic, lockupStatic, managerCss, title } from "./chrome.js";
+import { writeLockups } from "./lockup.js";
 
-// "Angle Design" (chrome.ts): the brand's favicon, logo and fonts served beside Storybook, the fonts loaded into the
-// manager, and its <title> and theme-color.
+// "Angle Design" (chrome.ts): the brand's favicon and fonts and the sidebar's lockup (lockup.ts, written here into a
+// git-ignored cache) served beside Storybook, the fonts loaded into the manager, and its <title> and theme-color.
 const brandDir = dirname(fileURLToPath(import.meta.resolve("@angleos/brand/package.json")));
+const lockupDir = fileURLToPath(new URL("../node_modules/.cache/angle-design/", import.meta.url));
+writeLockups(lockupDir, title);
 const fontFaces = readFileSync(join(brandDir, "lib/fonts.css"), "utf8").replaceAll('url("../fonts/', 'url("./angle/fonts/');
 
 const config: StorybookConfig = {
@@ -22,7 +25,7 @@ const config: StorybookConfig = {
     "@storybook/addon-vitest",
     "@storybook-community/storybook-dark-mode",
   ],
-  staticDirs: brandStatic.map(({ from, to }) => ({ from: join(brandDir, from), to })),
+  staticDirs: [...brandStatic.map(({ from, to }) => ({ from: join(brandDir, from), to })), { from: lockupDir, to: lockupStatic }],
   managerHead: (head) => `${head ?? ""}
 <title>${title}</title>
 <meta name="theme-color" content="${palette.night.hex}">

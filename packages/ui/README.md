@@ -142,9 +142,11 @@ theme files (`tests/package.test.mjs`); only the Storybook wiring loads Angle's 
 
 ### Storybook: "Angle Design"
 
-Storybook's own chrome (sidebar, toolbar, addon panels, docs pages) is "Angle Design": Angle's logo (linking to the
-brand book at `/brand/`), app icon, fonts and palette, set in `.storybook/chrome.ts` from `@angleos/brand` (no hex
-in the config; `tests/storybook-chrome.test.mjs` checks it). The 🌙 toggle in the toolbar
+Storybook's own chrome (sidebar, toolbar, addon panels, docs pages) is "Angle Design": the "Angle Design" lockup
+(linking to the brand book at `/brand/`), app icon, fonts and palette, set in `.storybook/chrome.ts` from
+`@angleos/brand` (no hex in the config; `tests/storybook-chrome.test.mjs` checks it). The lockup (D-008) is Angle's
+logo with DESIGN beside it in Geist Mono, as filmkit's is; `.storybook/lockup.ts` outlines DESIGN from the brand's
+font file, since Storybook draws the logo as an `<img>`, and `main.ts` writes both schemes' SVGs when Storybook starts. The 🌙 toggle in the toolbar
 ([`@storybook-community/storybook-dark-mode`](https://github.com/storybook-community/storybook-dark-mode)) switches
 the chrome and the canvas between dark (Night, the default) and light (Paper); a visitor's choice is remembered in
 their browser. An Angle colourway (Night, Jet, …) still forces its own scheme on the canvas.

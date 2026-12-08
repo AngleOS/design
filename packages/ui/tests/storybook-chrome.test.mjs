@@ -1,13 +1,15 @@
 // "Angle Design", Storybook's chrome (.storybook/chrome.ts): the dark-mode addon is registered with dark as the
-// default, both themes take every colour and font from @angleos/brand (no hex copies) at WCAG AA, the sidebar logo is a
-// file the brand package ships, the sidebar opens on Welcome, and every component has one status tag.
+// default, both themes take every colour and font from @angleos/brand (no hex copies) at WCAG AA, the sidebar shows the
+// "Angle Design" lockup (.storybook/lockup.ts), the sidebar opens on Welcome, and every component has one status tag.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { contrast, palette, scale, type } from "@angleos/brand";
-import { brandStatic, dark, darkMode, light, title } from "../.storybook/chrome.ts";
+import opentype from "opentype.js";
+import { contrast, ICON_PATHS, logoParts, palette, scale, type, WORD_PATHS } from "@angleos/brand";
+import { brandStatic, dark, darkMode, light, lockupStatic, managerCss, title } from "../.storybook/chrome.ts";
+import { EM, fontFile, lockupParts, lockupSvg, schemes, WORD } from "../.storybook/lockup.ts";
 
 const storybook = fileURLToPath(new URL("../.storybook/", import.meta.url));
 const read = (file) => readFileSync(join(storybook, file), "utf8");
@@ -74,23 +76,45 @@ test("text and controls meet WCAG AA on their grounds in both themes", () => {
   }
 });
 
-test("the sidebar logo, favicon and fonts are files @angleos/brand ships", () => {
-  const served = (url) => {
-    const path = url.replace(/^\.\//, "/");
-    const dir = brandStatic.find(({ to }) => to !== "/" && path.startsWith(`${to}/`));
-    assert.ok(dir, `${url} is not under a brand static dir`);
-    return join(brandDir, dir.from, path.slice(dir.to.length));
-  };
-  for (const theme of [dark, light]) {
-    const file = served(theme.brandImage);
-    assert.ok(file.startsWith(join(brandDir, "dist", "logo")), file);
-    assert.ok(existsSync(file), file);
-  }
-  assert.match(dark.brandImage, /-night\.svg$/);
+test("the favicon and fonts are files @angleos/brand ships", () => {
   for (const { from } of brandStatic) assert.ok(existsSync(join(brandDir, from)), from);
   assert.ok(existsSync(join(brandDir, "dist/app-icon/favicon.svg")));
   for (const font of readFileSync(join(brandDir, "lib/fonts.css"), "utf8").matchAll(/url\("\.\.\/(fonts\/[^"]+)"\)/g)) {
     assert.ok(existsSync(join(brandDir, font[1])), font[1]);
+  }
+});
+
+test("the sidebar shows the “Angle Design” lockup: Angle's logo as is, then DESIGN outlined from the brand's mono face", () => {
+  // main.ts writes both lockups and serves them where each theme's brandImage points.
+  assert.match(read("main.ts"), /writeLockups\(lockupDir, title\)/);
+  assert.match(read("main.ts"), /\{ from: lockupDir, to: lockupStatic \}/);
+  assert.doesNotMatch(read("lockup.ts"), /#[0-9a-f]{3,8}\b/i);
+  assert.match(managerCss, /\.sidebar-header img\[alt="Angle Design"\] \{ max-width: 100% !important; \}/);
+  const font = opentype.parse(readFileSync(fontFile).buffer);
+  assert.ok(fontFile.startsWith(join(brandDir, "fonts")) && fontFile.endsWith("-Regular.ttf"), fontFile);
+  assert.equal(WORD, "DESIGN");
+  for (const [scheme, theme] of [["dark", dark], ["light", light]]) {
+    assert.equal(theme.brandImage, `.${lockupStatic}/angle-design-${scheme}.svg`);
+    const svg = lockupSvg(scheme, title);
+    assert.match(svg, /role="img" aria-label="Angle Design"><title>Angle Design<\/title>/);
+    // The logo is the brand's own, in its colourway: every path exact, nothing redrawn or recoloured.
+    const { colourway } = schemes[scheme];
+    assert.ok(svg.includes(logoParts({ colourway }).body), scheme);
+    for (const d of [...ICON_PATHS, ...WORD_PATHS]) assert.ok(svg.includes(`<path d="${d}"/>`), `${scheme}: ${d.slice(0, 20)}`);
+    // DESIGN is paths, not text (an <img> can't load the font): one glyph per letter, with the font's outlines.
+    assert.doesNotMatch(svg, /<text|font-family/);
+    const p = lockupParts(scheme);
+    assert.equal(p.glyphs.length, WORD.length);
+    [...WORD].forEach((c, i) => assert.equal(p.glyphs[i].match(/[MLQCZ]/g).length, font.charToGlyph(c).path.commands.filter(({ type }) => type !== "Z").length, c));
+    // filmkit's proportions: DESIGN 0.62em beside a 0.9em logo, its caps centred on the logo.
+    assert.ok(Math.abs(p.size / p.height - EM.size / EM.logo) < 1e-9);
+    assert.ok(Math.abs(p.baseline - p.cap / 2 - p.height / 2) < 1e-9);
+    assert.ok(p.width > p.logo.width + EM.gap * (p.height / EM.logo));
+    // In a brand colour, readable on the sidebar: Pear on Night, Castleton on white.
+    for (const [, fill] of svg.matchAll(/fill="([^"]+)"/g)) assert.ok(brandColours.has(fill.toUpperCase()), `${scheme}: ${fill}`);
+    assert.equal(p.fill, palette[scheme === "dark" ? "pear" : "castleton"].hex);
+    const ratio = contrast(p.fill, theme.appBg);
+    assert.ok(ratio >= 4.5, `${scheme}: DESIGN on the sidebar is ${ratio.toFixed(2)}:1`);
   }
 });
 
