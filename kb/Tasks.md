@@ -8,6 +8,10 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Storybook as "Angle Design": dark app UI via the dark-mode addon, in brand colours](https://github.com/AngleOS/design/issues/36) `design#36` · Medium
 - [Test diet: story tests run play functions once, and only the contrast check under every theme](https://github.com/AngleOS/design/issues/38) `design#38` · High
 
+## Todo
+
+- [CI hygiene: timeout-minutes on every job, SHA-pinned actions, and a workflow lint](https://github.com/AngleOS/design/issues/40) `design#40` · Low
+
 ## Backlog
 
 - [UI/UX library: brand-agnostic @angleos/ui for Angle and client apps](https://github.com/AngleOS/design/issues/2) `design#2` · High
