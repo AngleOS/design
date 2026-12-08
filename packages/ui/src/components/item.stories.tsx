@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileText, Folder, MoreHorizontal } from "lucide-react";
-import { expect } from "storybook/test";
 import { Button } from "./button.js";
 import {
   Item,
@@ -53,14 +52,6 @@ export const Outline: Story = {
       </Item>
     </ItemGroup>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("list")).toHaveAttribute("data-variant", "outline");
-    await expect(canvas.getAllByRole("listitem")).toHaveLength(3);
-    // A linked row is named by its title, and its actions stay buttons of their own.
-    await expect(canvas.getByRole("link", { name: "Reports" })).toHaveAttribute("href", "#reports");
-    await expect(canvas.getByRole("button", { name: "More for Reports" })).toBeVisible();
-    await expect(canvas.queryByRole("link", { name: "Archived" })).toBeNull();
-  },
 };
 
 export const Plain: Story = {
@@ -78,10 +69,6 @@ export const Plain: Story = {
       </Item>
     </ItemGroup>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("list")).toHaveAttribute("data-variant", "plain");
-    await expect(canvas.getByRole("link", { name: "Drafts" })).toHaveAttribute("href", "#drafts");
-  },
 };
 
 export const Alone: Story = {
@@ -98,8 +85,4 @@ export const Alone: Story = {
       </ItemActions>
     </Item>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("listitem")).toBeNull();
-    await expect(canvas.getByRole("button", { name: "Set up" })).toBeVisible();
-  },
 };

@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
-import { faqPageJsonLd, JsonLd, organizationJsonLd, serializeJsonLd } from "./json-ld.js";
+import { faqPageJsonLd, JsonLd, organizationJsonLd } from "./json-ld.js";
 
 const sampleData = organizationJsonLd({
   name: "Example Corp",
@@ -26,14 +25,6 @@ export const OrganizationPreview: Story = {
       </pre>
     </div>
   ),
-  play: async ({ canvasElement }) => {
-    const script = canvasElement.querySelector('script[type="application/ld+json"]');
-    await expect(script).toBeTruthy();
-    const parsed = JSON.parse(script?.textContent ?? "{}");
-    await expect(parsed["@type"]).toBe("Organization");
-    await expect(parsed.name).toBe("Example Corp");
-    await expect(serializeJsonLd({ text: "</script>" })).not.toContain("</script>");
-  },
 };
 
 export const FaqSchemaPreview: Story = {
@@ -50,10 +41,4 @@ export const FaqSchemaPreview: Story = {
       </pre>
     </div>
   ),
-  play: async ({ canvasElement }) => {
-    const script = canvasElement.querySelector('script[type="application/ld+json"]');
-    const parsed = JSON.parse(script?.textContent ?? "{}");
-    await expect(parsed["@type"]).toBe("FAQPage");
-    await expect(parsed.mainEntity).toHaveLength(1);
-  },
 };

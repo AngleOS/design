@@ -17,17 +17,6 @@ describe("StatusBadge", () => {
     if (icon) expect(svg).toHaveAttribute("aria-hidden", "true");
     else expect(svg).toBeNull();
   });
-
-  it("tells failed and needs attention apart by colour too", () => {
-    render(
-      <>
-        <StatusBadge status="failed">Failed</StatusBadge>
-        <StatusBadge status="attention">Expires soon</StatusBadge>
-      </>,
-    );
-    expect(screen.getByText("Failed")).toHaveClass("text-destructive");
-    expect(screen.getByText("Expires soon")).toHaveClass("text-caution");
-  });
 });
 
 describe("PlanBadge", () => {

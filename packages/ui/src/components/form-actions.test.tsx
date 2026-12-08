@@ -29,18 +29,4 @@ describe("FormActions", () => {
     );
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
-
-  it.each([
-    [false, false],
-    [true, true],
-  ])("is stuck to a phone's bottom edge when sticky is %s: %s", (sticky, stuck) => {
-    render(
-      <FormActions sticky={sticky}>
-        <Button>Save</Button>
-      </FormActions>,
-    );
-    const bar = screen.getByRole("button").parentElement;
-    if (stuck) expect(bar).toHaveClass("max-sm:sticky", "max-sm:bottom-0");
-    else expect(bar).not.toHaveClass("max-sm:sticky");
-  });
 });

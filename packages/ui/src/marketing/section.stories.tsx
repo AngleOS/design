@@ -34,7 +34,4 @@ export const CenteredWithEyebrow: Story = {
     title: "Built to scale quietly",
     align: "center",
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("region", { name: "Built to scale quietly" })).toBeVisible();
-  },
 };

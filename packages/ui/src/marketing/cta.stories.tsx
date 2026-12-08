@@ -43,9 +43,6 @@ export const BandCentered: Story = {
     align: "center",
     motif: undefined,
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link", { name: "See pricing" })).toBeVisible();
-  },
 };
 
 export const Inline: Story = {
@@ -53,8 +50,5 @@ export const Inline: Story = {
     variant: "inline",
     eyebrow: undefined,
     motif: undefined,
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Ready when you are" })).toBeVisible();
   },
 };

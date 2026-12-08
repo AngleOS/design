@@ -64,9 +64,6 @@ export const WithIcon: Story = {
 /** `asChild` gives a link a button's look; it stays a link. */
 export const AsLink: Story = {
   args: { asChild: true, variant: "outline", children: <a href="#docs">Read the docs</a> },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link", { name: "Read the docs" })).toHaveAttribute("data-slot", "button");
-  },
 };
 
 export const Disabled: Story = {

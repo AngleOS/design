@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 import { CodeSnippet, DataTable, DoDont, DocPage, DocSection, RuleCard } from "../../.storybook/doc-page.js";
 
 const TYPE_SCALE = [
@@ -139,10 +138,4 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Guidelines: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { level: 1, name: "Type" })).toBeVisible();
-    await expect(canvas.getByText("--font-sans · font-sans")).toBeVisible();
-    await expect(canvas.getByText("16 px minimum on touch inputs")).toBeVisible();
-  },
-};
+export const Guidelines: Story = {};

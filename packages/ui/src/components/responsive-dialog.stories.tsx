@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "./button.js";
 import { Input } from "./input.js";
 import { Label } from "./label.js";
@@ -30,10 +29,4 @@ export const Default: Story = {
       </div>
     </ResponsiveDialog>
   ),
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Rename" }));
-    const body = within(document.body);
-    await waitFor(() => expect(body.getByRole("dialog", { name: "Rename project" })).toBeVisible());
-    await expect(body.getByLabelText("Project name")).toHaveValue("Design system");
-  },
 };

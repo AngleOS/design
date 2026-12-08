@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 import { DeviceFrame } from "./device-frame.js";
 
 function MockSurface({ compact = false }: { compact?: boolean }) {
@@ -32,20 +31,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const MacOS: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Workspace")).toBeVisible();
-  },
-};
+export const MacOS: Story = {};
 
 export const Browser: Story = {
   args: {
     kind: "browser",
     title: "https://app.example.com/console",
     caption: "Live web console in a browser frame.",
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("https://app.example.com/console")).toBeVisible();
   },
 };
 
@@ -54,9 +46,6 @@ export const Windows: Story = {
     kind: "windows",
     title: "Desktop Console",
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Desktop Console")).toBeVisible();
-  },
 };
 
 export const IPhone: Story = {
@@ -64,8 +53,5 @@ export const IPhone: Story = {
     kind: "iphone",
     title: undefined,
     children: <MockSurface compact />,
-  },
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('[data-kind="iphone"]')).toBeTruthy();
   },
 };

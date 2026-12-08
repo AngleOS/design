@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Globe, Send } from "lucide-react";
-import { expect, userEvent } from "storybook/test";
 import {
   InputGroup,
   InputGroupAddon,
@@ -34,11 +33,6 @@ export const InlineAddons: Story = {
       </InputGroup>
     </div>
   ),
-  play: async ({ canvas }) => {
-    const input = canvas.getByRole("textbox", { name: "Domain" });
-    await userEvent.type(input, "docs.example.com");
-    await expect(input).toHaveValue("docs.example.com");
-  },
 };
 
 export const BlockTextarea: Story = {

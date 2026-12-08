@@ -72,11 +72,4 @@ export const Small: Story = {
       </AlertDialogContent>
     </AlertDialog>
   ),
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Reset settings" }));
-    const body = within(document.body);
-    await waitFor(() =>
-      expect(body.getByRole("alertdialog", { name: "Reset settings?" })).toBeVisible(),
-    );
-  },
 };

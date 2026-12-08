@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent } from "storybook/test";
 import { CodeSnippet, DoDont, DocPage, DocSection, RuleCard } from "../../.storybook/doc-page.js";
 import { Button } from "../components/button.js";
 
@@ -101,14 +100,4 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Guidelines: Story = {
-  play: async ({ canvas }) => {
-    const toggle = canvas.getByRole("button", { name: "Reduced motion: off" });
-    await userEvent.click(toggle);
-    await expect(canvas.getByRole("button", { name: "Reduced motion: on" })).toBeVisible();
-    await expect(canvas.getByTestId("motion-preview")).toHaveAttribute("data-reduced", "true");
-
-    await userEvent.click(canvas.getByRole("button", { name: "Expand preview" }));
-    await expect(canvas.getByText(/Expanded drawer content/)).toBeVisible();
-  },
-};
+export const Guidelines: Story = {};

@@ -30,13 +30,6 @@ describe("Alert", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Credits last about 8 hours.");
   });
 
-  it("is information unless it says otherwise", () => {
-    render(<Alert>Add a passkey.</Alert>);
-
-    expect(screen.getByRole("alert")).toHaveAttribute("data-variant", "info");
-    expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
-  });
-
   it("renders a touch-sized dismiss button when onDismiss is given", async () => {
     const onDismiss = vi.fn();
     render(

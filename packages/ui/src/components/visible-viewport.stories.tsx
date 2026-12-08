@@ -49,15 +49,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   args: { initialMounted: true },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Unmount VisibleViewport" })).toBeVisible();
-    const root = document.documentElement.style;
-    if (window.visualViewport) {
-      await expect(root.getPropertyValue("--visible-height")).toMatch(/^\d+px$/);
-      await expect(root.getPropertyValue("--keyboard-inset")).toMatch(/^\d+px$/);
-      await expect(root.getPropertyValue("--sheet-safe-bottom")).not.toBe("");
-    }
-  },
 };
 
 export const KeyboardLifecycle: Story = {

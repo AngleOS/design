@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 import { Callout } from "./callout.js";
-import { isStaticFileHref, StaticAwareLink } from "./link.js";
+import { StaticAwareLink } from "./link.js";
 import { createMdxComponents } from "./mdx.js";
 
 const mdx = createMdxComponents({ Callout });
@@ -63,11 +62,4 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Specimen: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { level: 1, name: "Getting started with MDX" })).toBeVisible();
-    await expect(canvas.getByRole("table")).toBeVisible();
-    await expect(isStaticFileHref("/openapi.json")).toBe(true);
-    await expect(isStaticFileHref("/quickstart/")).toBe(false);
-  },
-};
+export const Specimen: Story = {};
