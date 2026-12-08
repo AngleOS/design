@@ -33,7 +33,8 @@ package (4 MB: code, fonts, logos, web icons, tokens; no photography or wallpape
 the private Verdaccio registry (`https://npm.ca-server/`, LAN/tailnet only; `kb/02 - Decisions.md`, D-007) — set
 `@angleos:registry=https://npm.ca-server/` in `.npmrc` and depend on `"@angleos/brand": "^1.2.1"` — and attached as a
 GitHub Release tarball for external/client repos. The consuming repos are listed in
-[`consumers.json`](../../consumers.json) (`repo`, `package`, `path`).
+[`consumers.json`](../../consumers.json) (`repo`, `package`; `"mode": "vendor"` and `path` for a repo that
+vendors the release tarball instead).
 
 ```js
 import { palette, colourways, logoSvg, logoDataUri, motifSvg } from "@angleos/brand";
