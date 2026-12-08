@@ -26,10 +26,15 @@ function problem(e) {
   if (!/^[a-z][a-z0-9-]*$/.test(pkg)) return "package";
   if (!existsSync(new URL(`packages/${pkg}/package.json`, root))) return `no packages/${pkg}`;
   if (!MODES.includes(mode)) return `mode is not one of ${MODES.join(", ")}`;
-  if (mode === "vendor") return e.path === undefined || safePath(e.path) ? "" : "path";
+  if (mode === "vendor") {
+    if (e.tarballs !== undefined) return "tarballs is for registry mode only";
+    return e.path === undefined || safePath(e.path) ? "" : "path";
+  }
   // design-sync ignores `path` in registry mode (D-007): one left here only misleads.
   if (e.path !== undefined) return `path is for "mode": "vendor" only`;
   if (e.registry !== undefined && !/^https?:\/\/[^\s'"<>]+$/.test(e.registry)) return "registry";
+  // Directories whose file:<dir>/angleos-<package>-<version>.tgz pins design-sync keeps current (design#52).
+  if (e.tarballs !== undefined && !(Array.isArray(e.tarballs) && e.tarballs.every(safePath))) return "tarballs";
   return "";
 }
 
@@ -50,6 +55,7 @@ test("the rules take design-sync's good entries and catch its skipped ones", () 
     { repo: "AngleOS/angle-ai", package: "ui", registry: "https://npm.ca-server/" },
     { repo: "client", package: "brand", mode: "vendor", path: "vendor/angle-brand" },
     { repo: "client", package: "brand", mode: "vendor" },
+    { repo: "angle-ai", tarballs: ["apps/mobile/vendor"] },
   ]) assert.equal(problem(ok), "", JSON.stringify(ok));
   for (const [bad, why] of [
     [{ repo: "angle-ai", path: "vendor/angle-brand" }, "path is for"],
@@ -59,5 +65,8 @@ test("the rules take design-sync's good entries and catch its skipped ones", () 
     [{ repo: "angle-ai", package: "icons" }, "no packages/icons"],
     [{ repo: "a b" }, "repo"],
     [{ repo: "angle-ai", registry: "ftp://x" }, "registry"],
+    [{ repo: "angle-ai", tarballs: ["../vendor"] }, "tarballs"],
+    [{ repo: "angle-ai", tarballs: "apps/mobile/vendor" }, "tarballs"],
+    [{ repo: "client", mode: "vendor", tarballs: ["vendor"] }, "tarballs is for registry"],
   ]) assert.match(problem(bad), new RegExp(`^${why}`), JSON.stringify(bad));
 });
