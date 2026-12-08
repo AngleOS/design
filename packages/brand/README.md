@@ -125,7 +125,8 @@ CI fails when `dist/` doesn't match `src/`. The Angle name and marks are tradema
 
 ## On the CDN
 
-On every master push that changes this package, `.github/workflows/cdn.yml` copies `dist/` to
+On every master push that changes this package, `.github/workflows/cdn.yml` copies `dist/email/`, `dist/logo/` and
+`dist/signature/` (the allow-list `PUBLIC` in `src/cdn.mjs`; nothing else in `dist/`) to
 `https://cdn.anglehq.net/brand/` (Cloudflare R2 bucket `angle-cdn`), with the headers `src/cdn.mjs` gives each file.
 It never deletes: sent emails link to `brand/email/` forever, so keep those names. The email signature renderer is
 `@angleos/brand/signature` (`renderSignature`, `clipboardPayload`, `macInstallCommand`) and `angle-brand signature`;

@@ -16,7 +16,7 @@ import {
 } from "@angleos/brand/signature";
 import { emailChip } from "../src/compose.mjs";
 import { pngSize } from "../src/formats.mjs";
-import { CACHE, cacheControl, cdnPlan, contentType, distFiles } from "../src/cdn.mjs";
+import { CACHE, PUBLIC, cacheControl, cdnPlan, contentType, distFiles, isPublic } from "../src/cdn.mjs";
 import { installerScript, rendererSource, signaturePage } from "../src/signature.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -201,7 +201,21 @@ test("CDN plan: short cache for the page and installer, immutable for versioned 
   const files = distFiles(join(root, "dist"));
   assert.ok(!files.some((f) => f.split("/").some((p) => p.startsWith("."))), "no dotfiles");
   const plan = cdnPlan(files);
-  assert.equal(plan.flatMap((g) => g.files).length, files.length, "every dist file is in one group");
+  const published = plan.flatMap((g) => g.files);
+  assert.deepEqual(published.slice().sort(), files.filter(isPublic), "every public file is in exactly one group");
   assert.deepEqual(plan.find((g) => g.files.includes("signature/install-mac.sh")),
     { cacheControl: CACHE.short, contentType: "text/plain; charset=utf-8", files: ["signature/install-mac.sh"] });
+});
+
+test("CDN allow-list: only email/, logo/ and signature/ are published; the rest of dist/ stays off the CDN", () => {
+  // Changing this list publishes (or withdraws) files on https://cdn.anglehq.net/brand/: decide it, then update here.
+  assert.deepEqual(PUBLIC, ["email/", "logo/", "signature/"]);
+  const published = cdnPlan(distFiles(join(root, "dist"))).flatMap((g) => g.files);
+  assert.deepEqual([...new Set(published.map((f) => f.split("/")[0] + "/"))].sort(), PUBLIC);
+  for (const f of ["email/angle-email-logo-chip.png", "email/angle-email-logo-night.png", "email/angle-email-logo-light.png",
+    "signature/index.html", "signature/install-mac.sh"]) assert.ok(published.includes(f), f);
+  for (const kept of ["DESIGN.md", "manifest.json", "index.html", "photography/", "tokens/", "app-icon/", "wallpaper/", "social/"]) {
+    assert.ok(!published.some((f) => f === kept || f.startsWith(kept)), `${kept} must not be published`);
+  }
+  assert.ok(!isPublic("email/../DESIGN.md") && !isPublic("email/.DS_Store") && !isPublic("emails/x.png"));
 });

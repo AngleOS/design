@@ -1,9 +1,9 @@
 name: cdn
 
-# Publishes packages/brand/dist/ to https://cdn.anglehq.net/brand/ (Cloudflare R2 bucket angle-cdn, prefix brand/):
-# the email logos signatures and emails link to, and the email signature tool (brand/signature/index.html and its
-# Mac installer, brand/signature/install-mac.sh). Each file goes up with the Content-Type and Cache-Control
-# packages/brand/src/cdn.mjs gives it. It only adds and overwrites, never deletes: sent emails keep linking to old
+# Publishes an allow-list of packages/brand/dist/ to https://cdn.anglehq.net/brand/ (Cloudflare R2 bucket angle-cdn,
+# prefix brand/): email/ (the logos signatures and emails link to), logo/, and signature/ (the email signature tool and
+# its Mac installer). The allow-list is PUBLIC in packages/brand/src/cdn.mjs; nothing else in dist/ goes up. Each file
+# goes up with the Content-Type and Cache-Control that file gives it. It only adds and overwrites, never deletes: sent emails keep linking to old
 # files. Credentials are the `cdn` environment's secrets (master only); without them the job skips with a notice.
 on:
   push:

@@ -61,14 +61,16 @@ the same everywhere. The page also offers the Night and light header plates (`an
 
 ## CDN
 
-`cdn.anglehq.net` is the Cloudflare R2 bucket `angle-cdn` on a custom domain. `brand/` mirrors
-`packages/brand/dist/`:
+`cdn.anglehq.net` is the Cloudflare R2 bucket `angle-cdn` on a custom domain. `brand/` holds an allow-list of
+`packages/brand/dist/` (`PUBLIC` in `src/cdn.mjs`, pinned by a test):
 
 - `brand/email/angle-email-logo-{chip,night,light}.png`: the logos signatures and emails link to. Sent mail keeps
   these URLs forever: never delete or rename them; a new design overwrites in place, or goes up under a new versioned
   name.
 - `brand/signature/index.html`, `brand/signature/install-mac.sh`: the tool.
-- Everything else in `dist/` (logos, icons, tokens, photography) under the same paths.
+- `brand/logo/`: the logos (SVG and PNG).
+- Nothing else: photography, `DESIGN.md`, `manifest.json`, the brand book, tokens and icons stay off the CDN until
+  someone decides to make them public and adds the directory to `PUBLIC`.
 
 `.github/workflows/cdn.yml` uploads on every push to master that touches `packages/brand/` (or by hand, with
 "upload every file again" after a header change). It runs in the `cdn` environment (master only) with

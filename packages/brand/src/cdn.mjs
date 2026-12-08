@@ -1,6 +1,10 @@
 // What .github/workflows/cdn.yml uploads to https://cdn.anglehq.net/brand/ (the R2 bucket angle-cdn, prefix brand/):
-// every file in dist/, each with an explicit Content-Type and Cache-Control, grouped so rclone uploads each group with
-// one set of headers. Uploads only add and overwrite, never delete: sent emails keep pointing at old files.
+// the dist/ directories in PUBLIC only, each file with an explicit Content-Type and Cache-Control, grouped so rclone
+// uploads each group with one set of headers. Uploads only add and overwrite, never delete: sent emails keep pointing
+// at old files.
+//
+// PUBLIC is an allow-list: the rest of dist/ (photography, DESIGN.md, manifest.json, the brand book, tokens, icons)
+// stays off the CDN until someone decides to make it public and adds it here (tests/signature.test.mjs pins the list).
 //
 //   node src/cdn.mjs <list dir>   writes one <n>.files list per group and prints "<list>\t<cache-control>\t<type>"
 //
@@ -11,6 +15,9 @@
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+/** The dist/ directories published to the CDN. */
+export const PUBLIC = ["email/", "logo/", "signature/"];
 
 export const CACHE = {
   short: "public, max-age=300",
@@ -54,6 +61,9 @@ export function contentType(path) {
   return TYPES[ext];
 }
 
+/** Whether a path relative to dist/ is in a PUBLIC directory. */
+export const isPublic = (path) => PUBLIC.some((d) => path.startsWith(d)) && !path.split("/").some((p) => p.startsWith(".") || p === "..");
+
 /** Every file under dir (no dotfiles), relative, sorted. */
 export function distFiles(dir) {
   const out = [];
@@ -69,10 +79,10 @@ export function distFiles(dir) {
   return out.sort();
 }
 
-/** [{ cacheControl, contentType, files }], one per pair of headers, in a stable order. */
+/** [{ cacheControl, contentType, files }] for the PUBLIC files among `files`, one per pair of headers, in a stable order. */
 export function cdnPlan(files) {
   const groups = new Map();
-  for (const f of files) {
+  for (const f of files.filter(isPublic)) {
     const key = `${cacheControl(f)}\t${contentType(f)}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(f);
