@@ -131,7 +131,9 @@ Runtime UX helpers exported from `@angleos/ui`:
   `SidebarRail` resizes it by drag or arrow keys. Its open state is the `sidebar_state` cookie (`SIDEBAR_COOKIE_NAME`;
   read it on the server with `sidebarDefaultFromCookie` into `defaultOpen`, or pass `"from-lg"` to dock it only from
   1024 px), and its width is `localStorage[SIDEBAR_WIDTH_STORAGE_KEY]`. To show a stored width from the first paint,
-  put `sidebarWidthScript` in an inline `<script>` in `<head>`.
+  put `sidebarWidthScript` in an inline `<script>` in `<head>`. `collapsible="icon"` collapses it to a 3rem rail of
+  icons that clips whatever is wider: put a header's name in a `SidebarMenuButton` (`size="lg"`, after a mark) so it
+  hides behind the mark, as the menu's labels do; plain text there is cut at the rail's edge.
 - `<Toaster />` once in the root layout and `toast()` anywhere (Sonner, re-exported). It follows the `.dark` class and
   shows at the top on a phone, below a 4rem top bar (pass `offset`/`mobileOffset` for another height).
 - `ItemGroup` / `Item` (shadcn's) for any list of things: an `Item` with `href` is a link from edge to edge, named by its
