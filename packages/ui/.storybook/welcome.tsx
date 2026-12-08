@@ -52,7 +52,7 @@ const sections = [
 export function WelcomeSections() {
   const { scheme } = useStoryTheme();
   return (
-    <div className="relative isolate overflow-hidden rounded-xl border border-border bg-background p-6 text-foreground">
+    <div className="relative isolate my-10 overflow-hidden rounded-xl border border-border bg-background p-6 text-foreground">
       <Motif
         color={scheme === "dark" ? "pear" : "castleton"}
         peak={0.35}
