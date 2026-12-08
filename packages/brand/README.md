@@ -97,7 +97,7 @@ lib/                the package: brand.js (palette, colourways, type, geometry, 
 src/compose.mjs     the build: every composition: avatars, infra badge, app icons, social, wallpapers, board
 src/tokens.mjs      design tokens in each format
 src/book.mjs        the brand book (dist/index.html)
-src/design.mjs      DESIGN.md for coding agents (dist/DESIGN.md)
+src/design.mjs      DESIGN.md for coding agents (dist/DESIGN.md): Angle's brand file for @angleos/ui/design-md
 src/formats.mjs     PNG (resvg), ICO, ICNS, ASE, GPL writers
 photography/        photo masters and the script that crops and encodes them
 guidelines/         the owner's guidelines PDF, page renders, original exports
@@ -114,6 +114,8 @@ npm test
 npm run build     # dist/ from src/ (about 3 s)
 npm run photos    # dist/photography/ from photography/ (needs ImageMagick; HEIC needs macOS)
 ```
+
+`npm test` and `npm run build` build `@angleos/ui` first (`../ui`), whose `designMd()` writes `dist/DESIGN.md`.
 
 CI fails when `dist/` doesn't match `src/`. The Angle name and marks are trademarks: see
 [`TRADEMARKS.md`](TRADEMARKS.md).

@@ -11,8 +11,9 @@ copies.
 ![Angle brand board](packages/brand/dist/angle-brand-board.png)
 
 Coding agents writing UI for Angle read [`DESIGN.md`](packages/brand/dist/DESIGN.md) first: the design system in one
-file (palette and roles, type, semantic tokens, spacing, the logo and motif rules), generated from `@angleos/brand`'s
-source and shipped in the package as `@angleos/brand/DESIGN.md`.
+file (palette and roles, type, semantic tokens, components, spacing, the logo and motif rules), shipped as
+`@angleos/brand/DESIGN.md`. `@angleos/ui` generates it from the Angle theme and `@angleos/brand`'s identity; a client
+with its own theme generates its own with `npx angleos-design-md` ([Theming](packages/ui/README.md#your-own-designmd)).
 
 ## Work on it
 

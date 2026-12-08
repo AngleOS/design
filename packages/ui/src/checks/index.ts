@@ -20,15 +20,18 @@ export {
   runUiChecks,
 } from "./rules.js";
 export {
+  type ContrastMeasurement,
   type ContrastPair,
   DEFAULT_CONTRAST_PAIRS,
   type RgbaColor,
   type ThemeContrastCheckOptions,
+  type ThemeContrastMeasureOptions,
   type ThemeTokenCheckOptions,
   blendOver,
   checkThemeContrast,
   checkThemeTokens,
   contrastRatio,
+  measureThemeContrast,
   parseCssColor,
   parseThemeBlocks,
 } from "./theme.js";

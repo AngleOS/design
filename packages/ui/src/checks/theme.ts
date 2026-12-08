@@ -380,30 +380,37 @@ function resolveTokenValue(
   return raw;
 }
 
+export type ContrastMeasurement = {
+  selector: string;
+  pair: ContrastPair;
+  /** The WCAG 2.1 ratio, or `undefined` when a token is missing or its colour can't be parsed. */
+  ratio: number | undefined;
+};
+
+export type ThemeContrastMeasureOptions = {
+  /** Selectors to measure (defaults to `[":root", ".dark"]`). */
+  selectors?: readonly string[];
+  /** Foreground/background pairs (defaults to {@link DEFAULT_CONTRAST_PAIRS}). */
+  pairs?: readonly ContrastPair[];
+  /** Called once per selector and token whose value isn't a colour {@link parseCssColor} reads. */
+  onUnparseable?: (selector: string, token: string, raw: string) => void;
+};
+
 /**
- * Checks WCAG 2.1 contrast ratios for every semantic foreground/surface pair in a theme stylesheet.
- *
- * Emits a violation when a referenced colour token cannot be parsed, and composites translucent surface tokens
- * (e.g. `oklch(1 0 0 / 10%)` or `rgba(0, 0, 0, 0.05)`) over the selector's `--background` before measuring contrast.
+ * Measures the WCAG 2.1 contrast of every foreground/surface pair under each selector of a theme stylesheet, the
+ * numbers {@link checkThemeContrast} holds to their minimum. A selector's missing tokens come from `:root`, and a
+ * translucent surface (e.g. `oklch(1 0 0 / 10%)`) is composited over the selector's `--background` first.
  */
-export function checkThemeContrast(css: string, options: ThemeContrastCheckOptions = {}): CheckViolation[] {
-  const file = options.file ?? "theme.css";
+export function measureThemeContrast(css: string, options: ThemeContrastMeasureOptions = {}): ContrastMeasurement[] {
   const blocks = parseThemeBlocks(css);
   const root = blocks[":root"] ?? {};
   const selectors = options.selectors ?? [":root", ".dark"];
   const pairs = options.pairs ?? DEFAULT_CONTRAST_PAIRS;
-  const violations: CheckViolation[] = [];
+  const measurements: ContrastMeasurement[] = [];
 
   for (const selector of selectors) {
     const block = blocks[selector];
-    if (!block) {
-      violations.push({
-        rule: "theme-contrast",
-        file,
-        message: `Selector "${selector}" not found in stylesheet.`,
-      });
-      continue;
-    }
+    if (!block) continue;
 
     const reportedUnparseable = new Set<string>();
     const resolveColor = (token: string): RgbaColor | undefined => {
@@ -412,11 +419,7 @@ export function checkThemeContrast(css: string, options: ThemeContrastCheckOptio
       const parsed = parseCssColor(raw);
       if (!parsed && !reportedUnparseable.has(token)) {
         reportedUnparseable.add(token);
-        violations.push({
-          rule: "theme-contrast",
-          file,
-          message: `${selector}: unable to parse --${token} colour value "${raw}".`,
-        });
+        options.onUnparseable?.(selector, token, raw);
       }
       return parsed;
     };
@@ -426,17 +429,53 @@ export function checkThemeContrast(css: string, options: ThemeContrastCheckOptio
     for (const pair of pairs) {
       const fg = resolveColor(pair.foreground);
       let bg = resolveColor(pair.background);
-      if (!fg || !bg) continue;
-
-      if (bg.a < 1 && pair.background !== "background") {
-        if (!pageBg) continue;
-        bg = blendOver(bg, pageBg);
+      if (fg && bg && bg.a < 1 && pair.background !== "background") bg = pageBg ? blendOver(bg, pageBg) : undefined;
+      if (!fg || !bg) {
+        measurements.push({ selector, pair, ratio: undefined });
+        continue;
       }
-
       const effectiveBg = pair.tintAlpha !== undefined ? blendOver(fg, bg, pair.tintAlpha) : bg;
-      const ratio = contrastRatio(fg, effectiveBg);
+      measurements.push({ selector, pair, ratio: contrastRatio(fg, effectiveBg) });
+    }
+  }
+
+  return measurements;
+}
+
+/**
+ * Checks WCAG 2.1 contrast ratios for every semantic foreground/surface pair in a theme stylesheet.
+ *
+ * Emits a violation when a referenced colour token cannot be parsed, and composites translucent surface tokens
+ * (e.g. `oklch(1 0 0 / 10%)` or `rgba(0, 0, 0, 0.05)`) over the selector's `--background` before measuring contrast.
+ */
+export function checkThemeContrast(css: string, options: ThemeContrastCheckOptions = {}): CheckViolation[] {
+  const file = options.file ?? "theme.css";
+  const blocks = parseThemeBlocks(css);
+  const selectors = options.selectors ?? [":root", ".dark"];
+  const violations: CheckViolation[] = [];
+
+  for (const selector of selectors) {
+    if (!blocks[selector]) {
+      violations.push({
+        rule: "theme-contrast",
+        file,
+        message: `Selector "${selector}" not found in stylesheet.`,
+      });
+      continue;
+    }
+    const measured = measureThemeContrast(css, {
+      selectors: [selector],
+      ...(options.pairs ? { pairs: options.pairs } : {}),
+      onUnparseable: (_, token, raw) =>
+        violations.push({
+          rule: "theme-contrast",
+          file,
+          message: `${selector}: unable to parse --${token} colour value "${raw}".`,
+        }),
+    });
+    for (const { pair, ratio } of measured) {
       const minRatio = pair.minRatio ?? 4.5;
-      if (ratio < minRatio) {
+      if (ratio !== undefined && ratio < minRatio) {
         const pairLabel = pair.label ?? `--${pair.foreground} on --${pair.background}`;
         violations.push({
           rule: "theme-contrast",
