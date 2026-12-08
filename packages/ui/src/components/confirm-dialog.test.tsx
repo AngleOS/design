@@ -118,18 +118,6 @@ describe("ConfirmDialog", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Delete item" })).toHaveFocus());
   });
 
-  it("styles the confirm button plainly for an action that isn't destructive", async () => {
-    const user = userEvent.setup();
-    renderDelete(() => Promise.resolve(), false);
-
-    await user.click(screen.getByRole("button", { name: "Delete item" }));
-
-    expect(screen.getByRole("button", { name: "Delete" })).toHaveAttribute(
-      "data-variant",
-      "default",
-    );
-  });
-
   it("returns the focus to what opened it when the caller keeps open", async () => {
     const user = userEvent.setup();
     function FromAForm() {

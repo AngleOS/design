@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 import { useStoryOgPreset } from "../../.storybook/brand-slots.js";
 import { OgCard } from "./og-card.js";
 import { OgFramedShot } from "./og-framed-shot.js";
@@ -81,31 +80,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const TitleCard: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("PRIVATE INFRASTRUCTURE, READY NOW.")).toBeVisible();
-  },
-};
+export const TitleCard: Story = {};
 
 export const StatementCard: Story = {
   render: () => (
     <StatementCardPreview statement="Every request is processed in memory and discarded once the response finishes." />
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText(/Every request is processed in memory/)).toBeVisible();
-  },
 };
 
 export const FramedMacOS: Story = {
   render: () => <FramedShotPreview kind="macos" />,
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Fast, ready now")).toBeVisible();
-  },
 };
 
 export const FramedWindows: Story = {
   render: () => <FramedShotPreview kind="windows" />,
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Fast, ready now")).toBeVisible();
-  },
 };

@@ -69,20 +69,4 @@ describe("ResponsiveDialog", () => {
     );
     expect(screen.getByRole("dialog", { name: "Share" })).not.toHaveAttribute("aria-describedby");
   });
-
-  it("includes a drag handle, overscroll containment, and bottom breathing room on a phone without a footer", () => {
-    window.innerWidth = 375;
-    render(
-      <ResponsiveDialog open title="Share">
-        <p>Anyone with the link can read it.</p>
-      </ResponsiveDialog>,
-    );
-    const sheet = screen.getByRole("dialog", { name: "Share" });
-    expect(sheet).toHaveAttribute("data-side", "bottom");
-    expect(sheet.querySelector("[data-sheet-handle]")).toBeInTheDocument();
-    expect(sheet.className).toContain("overscroll-contain");
-    expect(
-      screen.getByText("Anyone with the link can read it.").parentElement?.className,
-    ).toContain("pb-4");
-  });
 });

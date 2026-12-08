@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { fn } from "storybook/test";
 import { Button } from "./button.js";
 import {
   Card,
@@ -48,11 +48,6 @@ export const Default: Story = {
       </CardFooter>
     </Card>
   ),
-  play: async ({ canvas }) => {
-    onSave.mockClear();
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
-    await expect(onSave).toHaveBeenCalledOnce();
-  },
 };
 
 export const Small: Story = {

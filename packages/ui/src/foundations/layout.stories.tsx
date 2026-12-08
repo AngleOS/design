@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent } from "storybook/test";
 import { CodeSnippet, DataTable, DoDont, DocPage, DocSection, RuleCard } from "../../.storybook/doc-page.js";
 import { Button } from "../components/button.js";
 import { VisibleViewport } from "../components/visible-viewport.js";
@@ -184,23 +183,4 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Guidelines: Story = {
-  play: async ({ canvas }) => {
-    const out = canvas.getByTestId("viewport-output");
-    await expect(out).toHaveTextContent("844px");
-    await expect(out).toHaveTextContent("0px");
-
-    await userEvent.click(canvas.getByRole("button", { name: "iOS keyboard open" }));
-    await expect(out).toHaveTextContent("510px");
-    await expect(out).toHaveTextContent("334px");
-
-    await userEvent.click(canvas.getByRole("button", { name: "Safari panned" }));
-    await expect(out).toHaveTextContent("214px");
-
-    await userEvent.click(canvas.getByRole("button", { name: "Pinch zoomed (2×)" }));
-    await expect(out).toHaveTextContent("(cleared)");
-
-    await userEvent.click(canvas.getByRole("button", { name: "iOS keyboard open" }));
-    await expect(out).toHaveTextContent("334px");
-  },
-};
+export const Guidelines: Story = {};

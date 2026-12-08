@@ -91,7 +91,8 @@ const preview: Preview = {
   initialGlobals: { theme: "neutral", scheme: "light", colourway: "default" },
   parameters: {
     layout: "centered",
-    // An accessibility violation fails the story's test, in Storybook and in CI.
+    // An accessibility violation fails the story's test, in Storybook and in CI (every axe rule, in neutral light). The
+    // other themes are checked for colour contrast alone, by colour-contrast.test.tsx.
     a11y: { test: "error" },
   },
 };

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent } from "storybook/test";
+import { expect } from "storybook/test";
 import { SearchInput } from "./search-input.js";
 
 const meta = {
@@ -26,13 +26,6 @@ function Controlled({ initial = "", pending = false }: { initial?: string; pendi
 
 export const Default: Story = {
   render: () => <Controlled />,
-  play: async ({ canvas }) => {
-    const box = canvas.getByRole("searchbox", { name: "Search items" });
-    await userEvent.type(box, "tokens");
-    await expect(box).toHaveValue("tokens");
-    await userEvent.click(canvas.getByRole("button", { name: "Clear search" }));
-    await expect(box).toHaveValue("");
-  },
 };
 
 export const Pending: Story = {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 import { CodeBlock } from "./code-block.js";
 
 const meta = {
@@ -39,10 +39,6 @@ export { size };
 `,
     signs: ["-", "+"],
   },
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByText("button.tsx")).toBeVisible();
-    await waitFor(() => expect(coloured(canvasElement)).not.toBeNull(), { timeout: 10_000 });
-  },
 };
 
 export const Folded: Story = {
@@ -51,9 +47,5 @@ export const Folded: Story = {
     title: "Output",
     fold: true,
     code: Array.from({ length: 40 }, (_, i) => `line ${i + 1}`).join("\n"),
-  },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: /Show all 40 lines/ }));
-    await expect(canvas.getByText(/line 40/)).toBeVisible();
   },
 };

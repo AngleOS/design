@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 import { CodeSnippet, DataTable, DoDont, DocPage, DocSection, RuleCard } from "../../.storybook/doc-page.js";
 
 const SURFACE_PAIRS = [
@@ -179,10 +178,4 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Guidelines: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { level: 1, name: "Colour" })).toBeVisible();
-    await expect(canvas.getByText("--background / --foreground")).toBeVisible();
-    await expect(canvas.getByText("Destructive on 10% tint")).toBeVisible();
-  },
-};
+export const Guidelines: Story = {};

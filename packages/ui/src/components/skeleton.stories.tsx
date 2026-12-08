@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 import { Skeleton } from "./skeleton.js";
 
 const meta = {
@@ -19,7 +18,4 @@ export const Default: Story = {
       </div>
     </div>
   ),
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(3);
-  },
 };

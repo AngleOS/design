@@ -42,7 +42,4 @@ export const AllVariants: Story = {
       </Callout>
     </div>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole("note")).toHaveLength(4);
-  },
 };

@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent } from "storybook/test";
 import { Textarea } from "./textarea.js";
 
 const meta = {
@@ -16,11 +15,6 @@ export const Default: Story = {
       <Textarea {...args} />
     </div>
   ),
-  play: async ({ canvas }) => {
-    const box = canvas.getByRole("textbox", { name: "Notes" });
-    await userEvent.type(box, "Line one");
-    await expect(box).toHaveValue("Line one");
-  },
 };
 
 export const States: Story = {

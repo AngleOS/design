@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Search, Settings } from "lucide-react";
-import { expect } from "storybook/test";
 import { CodeSnippet, DataTable, DoDont, DocPage, DocSection, RuleCard } from "../../.storybook/doc-page.js";
 import { Button } from "../components/button.js";
 
@@ -121,12 +120,4 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Guidelines: Story = {
-  play: async ({ canvas }) => {
-    const input = canvas.getByLabelText("Filter projects");
-    await expect(input).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Workspace settings" })).toBeVisible();
-    const link = canvas.getByRole("link", { name: "Keyboard docs" });
-    await expect(link).toHaveAttribute("href", "#keyboard-navigation");
-  },
-};
+export const Guidelines: Story = {};

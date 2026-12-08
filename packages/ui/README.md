@@ -75,8 +75,8 @@ one stylesheet with only the classes it uses and its own Tailwind version. Why t
 The library's brand-neutral UX guidelines live as Storybook docs pages under **Foundations** (`src/foundations/*.stories.tsx`):
 **Colour**, **Type**, **Spacing**, **Motion**, **Voice and Copy**, **Errors and Empty States**, **Accessibility**,
 and **Layout**. Each page adapts live to the active toolbar theme and scheme and is tested in headless Chromium with
-axe-core under every theme. Brand-specific voice and identity rules stay with each brand's own package (e.g.
-`@angleos/brand`).
+axe-core, its colour contrast under every theme. Brand-specific voice and identity rules stay with each brand's own
+package (e.g. `@angleos/brand`).
 
 Where a guideline can be checked automatically, `@angleos/ui/checks` ships zero-dependency Node test helpers for
 consumers:
@@ -135,9 +135,12 @@ npm run build-storybook  # a static Storybook in storybook-static/
 
 Storybook shows every story under three themes: neutral, Angle (`@angleos/brand/theme.css`, plus its colourways:
 Paper, Night, Jet, Castleton, Pear and Silver), and Saltmarsh, a fictional client brand (`.storybook/demo-theme.css`)
-that proves nothing here is Angle's. `npm test` runs each story under all three themes (light, dark and Angle's
-colourways): its `play` function and the a11y addon's checks (contrast included), so a theme's colours are tested as
-well as the component. Nothing in this package may name Angle's colours, fonts or marks, or hard-code colours outside
+that proves nothing here is Angle's. `npm test` runs each story's `play` function and every check of the a11y addon
+once, in the neutral light theme (project `storybook` in `vitest.config.ts`). Behaviour doesn't change with the theme;
+colours do, so `.storybook/colour-contrast.test.tsx` renders every story again, without its `play` function, in each
+other theme, scheme and Angle colourway (project `themes`, nine instances) and checks it with axe's colour rules alone
+(`color-contrast`, `link-in-text-block`). A menu or dialog that only a `play` function opens has its colours checked in
+neutral light only. Nothing in this package may name Angle's colours, fonts or marks, or hard-code colours outside
 theme files (`tests/package.test.mjs`); only the Storybook wiring loads Angle's theme.
 
 A new component: its source in `src/components/`, its export in `src/index.ts`, and a `*.stories.tsx` beside it with

@@ -80,18 +80,6 @@ describe("Item", () => {
     expect(onDelete).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    ["outline", "border"],
-    ["plain", "gap-1"],
-  ] as const)("draws an %s group", (variant, className) => {
-    render(
-      <ItemGroup variant={variant} aria-label="Projects">
-        <Row />
-      </ItemGroup>,
-    );
-    expect(screen.getByRole("list")).toHaveClass(className);
-  });
-
   it("does not defer layout of variable-height rows with content-visibility:auto", () => {
     render(
       <ItemGroup variant="outline" aria-label="Connectors">

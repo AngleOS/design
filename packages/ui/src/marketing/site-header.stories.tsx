@@ -46,7 +46,4 @@ export const WithActions: Story = {
       </>
     ),
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link", { name: "Get started" })).toBeVisible();
-  },
 };

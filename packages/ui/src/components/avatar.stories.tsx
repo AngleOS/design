@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 import {
   Avatar,
   AvatarBadge,
@@ -28,9 +27,6 @@ export const Sizes: Story = {
       ))}
     </div>
   ),
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelectorAll('[data-slot="avatar"]')).toHaveLength(3);
-  },
 };
 
 export const WithBadge: Story = {

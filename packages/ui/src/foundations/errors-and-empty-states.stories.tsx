@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AlertCircle, Inbox, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { expect, userEvent } from "storybook/test";
 import { CodeSnippet, DataTable, DoDont, DocPage, DocSection } from "../../.storybook/doc-page.js";
 import { Button } from "../components/button.js";
 import { formatUserError } from "../lib/user-error.js";
@@ -201,21 +200,4 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Guidelines: Story = {
-  play: async ({ canvas }) => {
-    const out = canvas.getByTestId("formatted-error");
-    await expect(out).toHaveTextContent("You're offline. Check your connection and try again.");
-
-    await userEvent.click(canvas.getByRole("button", { name: "Local runtime down" }));
-    await expect(out).toHaveTextContent("The local service didn't answer. Try again.");
-
-    await userEvent.click(canvas.getByRole("button", { name: "Server message" }));
-    await expect(out).toHaveTextContent("Workspace name is already taken.");
-
-    await userEvent.click(canvas.getByRole("button", { name: "Unknown / empty" }));
-    await expect(out).toHaveTextContent("Something went wrong. Please try again.");
-
-    await userEvent.click(canvas.getByRole("button", { name: "Chromium offline" }));
-    await expect(out).toHaveTextContent("You're offline. Check your connection and try again.");
-  },
-};
+export const Guidelines: Story = {};

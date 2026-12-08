@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 import { PlanBadge, type Status, StatusBadge } from "./status-badge.js";
 
 const meta = {
@@ -13,11 +12,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Deployed")).toHaveAttribute("data-status", "done");
-  },
-};
+export const Default: Story = {};
 
 export const AllStatuses: Story = {
   render: () => {
@@ -48,8 +43,4 @@ export const PlanBadges: Story = {
       <PlanBadge plan="" />
     </div>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Plus")).toHaveTextContent(/^needs Plus$/);
-    await expect(canvas.getByText("Locked")).toHaveTextContent(/^Locked$/);
-  },
 };

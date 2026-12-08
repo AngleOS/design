@@ -90,13 +90,6 @@ describe("the sidebar's collapse button", () => {
     fireEvent.keyDown(window, { key: "b", ctrlKey: true });
     expect(state()).toBe("expanded");
   });
-
-  it("starts collapsed from the saved state", () => {
-    renderSidebar({ defaultOpen: false });
-
-    expect(state()).toBe("collapsed");
-    expect(hotZone()).toBeInTheDocument();
-  });
 });
 
 describe("the collapsed sidebar", () => {

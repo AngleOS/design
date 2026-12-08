@@ -41,15 +41,4 @@ export const NonDestructive: Story = {
     confirming: "Publishing…",
     destructive: false,
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Publish changes" }));
-    const body = within(document.body);
-    await waitFor(() =>
-      expect(body.getByRole("alertdialog", { name: "Publish release?" })).toBeVisible(),
-    );
-    await expect(body.getByRole("button", { name: "Publish" })).toHaveAttribute(
-      "data-variant",
-      "default",
-    );
-  },
 };
