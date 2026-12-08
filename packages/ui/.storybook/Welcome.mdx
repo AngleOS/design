@@ -1,0 +1,48 @@
+import { Meta, Story } from "@storybook/addon-docs/blocks";
+import * as Welcome from "./welcome.stories";
+
+<Meta title="Welcome" />
+
+# Angle Design
+
+Angle's design system: the foundations every screen follows, the components an app is built from, and the blocks
+that make up sites and docs. Everything here is `@angleos/ui`, a themeable React library; Angle's look comes from
+the theme in `@angleos/brand`. The brand itself (logo, palette, type, motif) is in the [brand book](/brand/).
+
+<Story of={Welcome.Sections} />
+
+## Look around
+
+- **Theme** (toolbar): every story under the library's neutral default, Angle's theme, or Saltmarsh, a fictional
+  client brand that proves nothing is hard-wired to Angle.
+- **Colourway** (toolbar, with the Angle theme): Paper, Night, Jet, Castleton, Pear or Silver. Each sets its own
+  light or dark.
+- **🌙** (toolbar): this site and every story in dark (the default) or light.
+- **Backgrounds** (toolbar): the 8 px spacing grid behind a story. **Measure** and **Outline** show its boxes.
+- Each component's panel has its **Controls**, its **Accessibility** checks (WCAG AA; every story's colour contrast
+  passes under every theme) and its **Interactions** test.
+
+## Use a component in an app
+
+Install `@angleos/ui` and `@angleos/brand`, import the library's styles and a theme once, then import components:
+
+```css
+/* app.css */
+@import "tailwindcss";
+@import "@angleos/ui/styles.css";
+@import "@angleos/brand/theme.css";
+```
+
+```tsx
+import { Button } from "@angleos/ui";
+
+export function Save() {
+  return <Button>Save</Button>;
+}
+```
+
+The package README has the details: theming, the tokens a theme sets, and the shipping checks.
+
+---
+
+<small>[Built with Storybook](https://storybook.js.org)</small>

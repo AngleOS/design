@@ -5,6 +5,7 @@ import { CodeBlock } from "./code-block.js";
 const meta = {
   title: "Components/CodeBlock",
   component: CodeBlock,
+  tags: ["!stable", "experimental"],
   args: {
     language: "ts",
     code: `import { Button } from "@angleos/ui";

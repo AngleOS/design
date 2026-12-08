@@ -6,6 +6,7 @@ import { Toaster, toast } from "./sonner.js";
 const meta = {
   title: "Components/Toaster",
   component: Toaster,
+  tags: ["!stable", "experimental"],
 } satisfies Meta<typeof Toaster>;
 export default meta;
 type Story = StoryObj<typeof meta>;

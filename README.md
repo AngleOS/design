@@ -16,7 +16,7 @@ copies.
 npm ci              # Node 22; installs both packages
 npm test            # both packages' tests (@angleos/ui's run its stories in headless Chromium)
 npm run build       # brand: packages/brand/dist/ · ui: packages/ui/dist/
-npm run storybook   # @angleos/ui's workshop, with a theme and light/dark switcher, on :6006
+npm run storybook   # @angleos/ui's workshop, "Angle Design", with a theme switcher and 🌙 light/dark, on :6006
 ```
 
 Each package releases on its own version: bump `version` in its `package.json` and push to master, and CI publishes

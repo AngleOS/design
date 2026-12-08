@@ -2,8 +2,8 @@
 type: project
 status: active
 tags: [brand]
-updated: 2026-12-05
-issues: [AngleOS/design#1, AngleOS/design#2, AngleOS/projects#620, AngleOS/angle-ai#6100, AngleOS/filmkit#169, AngleOS/infra#401, AngleOS/design#15, AngleOS/projects#648]
+updated: 2026-12-07
+issues: [AngleOS/design#1, AngleOS/design#2, AngleOS/projects#620, AngleOS/angle-ai#6100, AngleOS/filmkit#169, AngleOS/infra#401, AngleOS/design#15, AngleOS/projects#648, AngleOS/design#36]
 ---
 # Decisions
 
@@ -116,6 +116,20 @@ package?", then "is there really not a wya to have a private npm registry?" and 
   house, keep the release tarballs from the GitHub release. filmkit stays public and keeps copying its theme at
   build time.
 - Supersedes D-004's vendoring and D-006's distribution line; the rest of both stands.
+
+## D-008 · 2026-12-07 · "Angle Design": the logo with DESIGN beside it, as in filmkit
+
+Owner, reviewing [design#42](https://github.com/AngleOS/design/pull/42) ([design#36](https://github.com/AngleOS/design/issues/36)): "just like filmkit make the angle logo say
+"design" next to it".
+
+- Decision: the design system's Storybook shows an "Angle Design" lockup, filmkit's `Lockup` with DESIGN for
+  Filmkit: Angle's horizontal logo unchanged, then DESIGN in Geist Mono caps, 0.62em beside a 0.9em logo, tracked
+  0.32 of its size, 0.75em after the logo, its caps centred on the logo's height.
+- Colours: the logo is its colourway (Night on dark, Paper on light); DESIGN is Pear on dark and Castleton on light,
+  since Pear on white is 1.3:1.
+- An "Angle × Storybook" lockup is out.
+- Where: `packages/ui/.storybook/lockup.ts`, which outlines DESIGN from the Geist Mono `@angleos/brand` ships (an
+  `<img>` can't load web fonts). It is not a brand lockup: `@angleos/brand` has no "Angle Design" export.
 
 ## Related
 - Rollout: [AngleOS/design#1](https://github.com/AngleOS/design/issues/1) (Epic): the sync bot [projects#620](https://github.com/AngleOS/projects/issues/620), [angle-ai#6100](https://github.com/AngleOS/angle-ai/issues/6100), [filmkit#169](https://github.com/AngleOS/filmkit/issues/169)

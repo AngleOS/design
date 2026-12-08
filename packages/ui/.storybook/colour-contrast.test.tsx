@@ -21,7 +21,8 @@ const colourRules = ["color-contrast", "link-in-text-block"];
 
 setProjectAnnotations(preview);
 const initialGlobals = inject("storybook/test-initial-globals");
-const files = import.meta.glob<StoriesFile>("../src/**/*.stories.tsx", { eager: true });
+// The stories main.ts serves: the library's and Storybook's own (the Welcome sections).
+const files = import.meta.glob<StoriesFile>(["../src/**/*.stories.tsx", "./*.stories.tsx"], { eager: true });
 afterEach(cleanup);
 
 for (const file of Object.values(files)) {
