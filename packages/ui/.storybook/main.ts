@@ -1,11 +1,36 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import type { StorybookConfig } from "@storybook/react-vite";
+import { palette } from "@angleos/brand";
+import { brandStatic, managerCss, title } from "./chrome.js";
+
+// "Angle Design" (chrome.ts): the brand's favicon, logo and fonts served beside Storybook, the fonts loaded into the
+// manager, and its <title> and theme-color.
+const brandDir = dirname(fileURLToPath(import.meta.resolve("@angleos/brand/package.json")));
+const fontFaces = readFileSync(join(brandDir, "lib/fonts.css"), "utf8").replaceAll('url("../fonts/', 'url("./angle/fonts/');
 
 const config: StorybookConfig = {
   framework: "@storybook/react-vite",
-  stories: ["../src/**/*.stories.tsx"],
-  addons: ["@storybook/addon-a11y", "@storybook/addon-vitest"],
-  core: { disableTelemetry: true },
+  stories: ["./Welcome.mdx", "./*.stories.tsx", "../src/**/*.stories.tsx"],
+  // The sidebar: Welcome, then Foundations, Components and the blocks (Marketing, Docs).
+  storySorts: [{ order: ["Welcome", "Foundations", "Components", "Marketing", "Docs", "*"] }],
+  addons: [
+    "@storybook/addon-docs",
+    "@storybook/addon-a11y",
+    "@storybook/addon-vitest",
+    "@storybook-community/storybook-dark-mode",
+  ],
+  staticDirs: brandStatic.map(({ from, to }) => ({ from: join(brandDir, from), to })),
+  managerHead: (head) => `${head ?? ""}
+<title>${title}</title>
+<meta name="theme-color" content="${palette.night.hex}">
+<style>${fontFaces}${managerCss}</style>`,
+  // The toolbar's measure and outline tools (on by default; stated so they stay on), and none of Storybook's own
+  // onboarding checklist or what's-new toasts in the chrome.
+  features: { measure: true, outline: true, sidebarOnboardingChecklist: false, menuOnboardingChecklist: false },
+  core: { disableTelemetry: true, disableWhatsNewNotifications: true },
   viteFinal: (vite) => ({ ...vite, plugins: [...(vite.plugins ?? []), tailwindcss()] }),
 };
 export default config;

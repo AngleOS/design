@@ -1,6 +1,6 @@
 {
   "name": "@angleos/ui",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "publishConfig": {
     "registry": "https://npm.ca-server/"
   },
@@ -45,7 +45,7 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "prepack": "npm run build",
     "typecheck": "tsc --noEmit",
-    "test": "npm run typecheck && npm run build && node --test tests/*.test.mjs && vitest run",
+    "test": "npm run typecheck && npm run build && node --experimental-strip-types --test tests/*.test.mjs && vitest run",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
   },
@@ -59,7 +59,9 @@
   },
   "devDependencies": {
     "@angleos/brand": "^1.4.0",
+    "@storybook-community/storybook-dark-mode": "^8.0.0",
     "@storybook/addon-a11y": "11.0.2",
+    "@storybook/addon-docs": "^11.0.2",
     "@storybook/addon-vitest": "11.0.2",
     "@storybook/react-vite": "11.0.2",
     "@tailwindcss/vite": "4.3.5",
