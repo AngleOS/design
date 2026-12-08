@@ -4,15 +4,12 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 ## In Review
 
+- [CI hygiene: timeout-minutes on every job, SHA-pinned actions, and a workflow lint](https://github.com/AngleOS/design/issues/40) `design#40` · Low
 - [secrets: run the hub's secret-scan (gitleaks) on every PR, gated by ci-ok](https://github.com/AngleOS/design/issues/43) `design#43` · Medium
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
-
-## Todo
-
-- [CI hygiene: timeout-minutes on every job, SHA-pinned actions, and a workflow lint](https://github.com/AngleOS/design/issues/40) `design#40` · Low
 
 ## Backlog
 
