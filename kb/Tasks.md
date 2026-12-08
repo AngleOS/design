@@ -5,7 +5,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [filmkit: vendor @angleos/brand at vendor/angle-brand and build the Angle theme from it, so a vendor-only PR is self-consistent](https://github.com/AngleOS/design/issues/50) `design#50` · High
-- [fix master: publish](https://github.com/AngleOS/design/issues/60) `design#60`
 
 ## In Progress
 
