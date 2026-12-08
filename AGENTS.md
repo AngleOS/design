@@ -26,3 +26,6 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
 - New behaviour ships with a test in the package's `tests/` (`npm test`); a UI component with a story and its `play`
   test, which runs once (neutral light) while the story's colour contrast is checked under every theme. Look at every
   new or changed artwork and component before committing.
+- CI workflows (`.github/workflows/`): every job sets `timeout-minutes` (its recent p90 runtime ×2) and every action is
+  pinned to a full commit SHA with its tag in a trailing comment (`actions/checkout@<sha> # v7.0.1`); CI's `repo` job
+  runs `node scripts/lint-workflows.mjs`, which fails on either.
