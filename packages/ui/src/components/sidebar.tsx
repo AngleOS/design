@@ -291,6 +291,10 @@ function Sidebar({
         className={cn(
           "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width,top,bottom] duration-250 ease-in-out in-data-sidebar-resizing:transition-none motion-reduce:transition-none data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=left]:group-data-[from-lg]:max-lg:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
           "group-data-[collapsible=offcanvas]:inset-y-2 group-data-[collapsible=offcanvas]:h-auto group-data-[collapsible=offcanvas]:overflow-hidden group-data-[collapsible=offcanvas]:rounded-xl group-data-[collapsible=offcanvas]:border",
+          // Collapsed to icons, the rail clips what's in it: a name or anything else wider than an icon (a header's
+          // plain text, say) is cut at its edge rather than drawn over the page, where it covered the page's
+          // SidebarTrigger and took its clicks.
+          "group-data-[collapsible=icon]:overflow-hidden",
           "group-data-[peeking=true]:z-30 group-data-[peeking=true]:shadow-lg data-[side=left]:group-data-[peeking=true]:left-2 data-[side=right]:group-data-[peeking=true]:right-2",
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"

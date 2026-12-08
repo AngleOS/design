@@ -1,7 +1,9 @@
 // Unit tests (jsdom), then every story in headless Chromium: in the neutral light theme with its play function and
 // every axe rule (`storybook`), and in each other theme, scheme and Angle colourway with only axe's colour rules and no
 // play function (`themes`, .storybook/colour-contrast.test.tsx): behaviour doesn't change with the theme, its colours
-// do. maxWorkers: 1 keeps memory bounded in CI.
+// do. maxWorkers: 1 keeps memory bounded in CI. @storybook/addon-vitest sizes the page to 1200×900 for each story (a
+// story's `viewport` global can change it), so a play plays the desktop layout. Nothing compares screenshots: a story
+// whose layout can break (the sidebar's collapsed rail) measures it in its play. A failed play fails `vitest run`.
 import path from "node:path";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import tailwindcss from "@tailwindcss/vite";
