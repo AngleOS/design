@@ -4,13 +4,13 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 ## In Review
 
-- [design: add filmkit to consumers.json (vendor mode) and confirm a brand bump lands in filmkit with no person involved](https://github.com/AngleOS/design/issues/51) `design#51` · High
 - [angle-ai mobile: keep @angleos/brand current through design-sync instead of the pinned 1.2.1 tarball](https://github.com/AngleOS/design/issues/52) `design#52` · High
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 - [filmkit: vendor @angleos/brand at vendor/angle-brand and build the Angle theme from it, so a vendor-only PR is self-consistent](https://github.com/AngleOS/design/issues/50) `design#50` · High
+- [design: add filmkit to consumers.json (vendor mode) and confirm a brand bump lands in filmkit with no person involved](https://github.com/AngleOS/design/issues/51) `design#51` · High
 - [angle-ai: repo-wide guard that no brand hex, mark path or brand font lives outside @angleos/brand](https://github.com/AngleOS/design/issues/53) `design#53` · High
 
 ## Backlog
