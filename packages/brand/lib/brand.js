@@ -122,6 +122,23 @@ export const lockups = {
 export const CLEAR = WORD.h;
 export const MIN_WIDTH = { horizontal: 96, vertical: 56, icon: 16, wordmark: 64 };
 
+// How the marks may and may not be used: the brand book's "Don't" list and DESIGN.md's do's and don'ts. `page` is the
+// guide's page a rule comes from; a rule without one is this repo's (contrast, clear space).
+export const logoRules = {
+  do: [
+    { text: "Use the horizontal logo by default; the vertical one for square and compact spaces, the icon alone where space is small or the brand is already established, the wordmark alone where the icon already appears.", page: 8 },
+    { text: "Colour the logo only with a colourway: flat palette colours on an approved ground.", page: 9 },
+    { text: "On photos, gradients or non-brand colours, use a mono colourway (Night, white or Silver).", page: 10 },
+  ],
+  dont: [
+    { text: "Recolour outside the colourways, or use gradients, shadows, glows or outlines on the logo.", page: 10 },
+    { text: "Stretch, skew, rotate or re-space the icon and wordmark, or set ANGLE in another font.", page: 5 },
+    { text: "Put the logo on a busy photo without a mono colourway, or on a ground that fails 3:1 against it.", page: 10 },
+    { text: "Crowd it: keep one cap height of clear space on every side." },
+    { text: "Use Pear for text on white (1.3:1); use Castleton or Night." },
+  ],
+};
+
 /** Places a lockup with its centre at (cx, cy), `width` wide. */
 export function place(name, { cx, cy, width, mark, word = mark }) {
   const l = lockups[name];

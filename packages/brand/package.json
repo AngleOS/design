@@ -1,6 +1,6 @@
 {
   "name": "@angleos/brand",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "publishConfig": {
     "registry": "https://npm.ca-server/"
   },
@@ -28,6 +28,7 @@
     "./tailwind.css": "./dist/tokens/tailwind.css",
     "./scss": "./dist/tokens/angle.scss",
     "./tokens.json": "./dist/tokens/angle.tokens.json",
+    "./DESIGN.md": "./dist/DESIGN.md",
     "./fonts.css": "./lib/fonts.css",
     "./fonts/*": "./fonts/*",
     "./assets/*": "./dist/*",
@@ -46,6 +47,7 @@
     "dist/email/",
     "dist/social/",
     "dist/tokens/",
+    "dist/DESIGN.md",
     "TRADEMARKS.md",
     "README.md"
   ],
