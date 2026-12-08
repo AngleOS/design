@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "./button.js";
 import { ConfirmDialog } from "./confirm-dialog.js";
 
@@ -18,7 +18,19 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Destructive: Story = {};
+export const Destructive: Story = {
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Delete key" }));
+    const body = within(document.body);
+    await waitFor(() =>
+      expect(body.getByRole("alertdialog", { name: "Delete API key?" })).toBeVisible(),
+    );
+    await expect(body.getByRole("button", { name: "Delete key" })).toHaveAttribute(
+      "data-variant",
+      "destructive",
+    );
+  },
+};
 
 export const NonDestructive: Story = {
   args: {

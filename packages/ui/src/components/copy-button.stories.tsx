@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn, spyOn } from "storybook/test";
+import { fn } from "storybook/test";
 import { CopyButton, CopyButtonView } from "./copy-button.js";
 
 const meta = {
@@ -9,9 +9,6 @@ const meta = {
     text: "npm install @angleos/ui",
     label: "Copy command",
     onCopied: fn(),
-  },
-  beforeEach: () => {
-    spyOn(navigator.clipboard, "writeText").mockResolvedValue();
   },
 } satisfies Meta<typeof CopyButton>;
 export default meta;

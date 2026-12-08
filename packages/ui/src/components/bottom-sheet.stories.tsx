@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FolderInput, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { expect, userEvent, within } from "storybook/test";
 import {
   BottomSheet,
   BottomSheetBackRow,
@@ -78,4 +79,11 @@ function Demo() {
 
 export const Default: Story = {
   render: () => <Demo />,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "More actions" }));
+    const body = within(document.body);
+    await expect(await body.findByRole("dialog", { name: "Item actions" })).toBeVisible();
+    await userEvent.click(body.getByRole("button", { name: "Move to…" }));
+    await expect(body.getByRole("button", { name: "Back" })).toHaveFocus();
+  },
 };

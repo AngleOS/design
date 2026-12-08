@@ -49,8 +49,8 @@ jobs:
   # AngleOS/infra#395).
   ui:
     runs-on: [self-hosted, ci, Linux]
-    # `npm test` alone takes 10-14 min on a loaded `ci` runner, so 15 cancelled master CI, which skips `deploy`
-    # (design#37). 30 still ends a hung Chromium.
+    # `npm test` took 10-14 min on a loaded `ci` runner before design#38 (~80 s since), and 15 cancelled master CI,
+    # which skips `deploy` (design#37). 30 still ends a hung Chromium.
     timeout-minutes: 30
     defaults:
       run:
