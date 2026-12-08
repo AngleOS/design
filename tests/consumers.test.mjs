@@ -33,10 +33,14 @@ test("every consumer is one design-sync accepts", () => {
     assert.ok(MODES.includes(mode), `${at}: mode is one of ${MODES.join(", ")}`);
     if (mode === "vendor") {
       assert.ok(e.path === undefined || safePath(e.path), `${at}: path is a plain relative path`);
+      assert.equal(e.tarballs, undefined, `${at}: tarballs is for registry mode only`);
     } else {
       // design-sync ignores `path` in registry mode (D-007): one left here only misleads.
       assert.equal(e.path, undefined, `${at}: path is for "mode": "vendor" only`);
       assert.ok(e.registry === undefined || /^https?:\/\/[^\s'"<>]+$/.test(e.registry), `${at}: registry`);
+      // file:<dir>/angleos-<package>-<version>.tgz pins design-sync keeps current in these dirs (design#52)
+      assert.ok(e.tarballs === undefined || (Array.isArray(e.tarballs) && e.tarballs.every(safePath)),
+        `${at}: tarballs is a list of plain relative paths`);
     }
     assert.ok(!seen.has(`${repo} ${pkg}`), `${at}: listed twice`);
     seen.add(`${repo} ${pkg}`);
