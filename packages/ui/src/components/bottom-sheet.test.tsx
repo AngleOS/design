@@ -21,16 +21,12 @@ describe("BottomSheet", () => {
     );
 
     const header = screen.getByRole("heading", { name: "Actions" }).parentElement as HTMLElement;
-    // jsdom stamps events with Date.now(): pin it, or a slow runner turns the short drag into a flick (16-60ms).
-    const now = vi.spyOn(Date, "now").mockReturnValue(1_000);
 
-    // Short, slow drag springs back without closing.
+    // Short drag springs back without closing.
     fireEvent.pointerDown(header, { clientY: 100, pointerId: 1 });
     fireEvent.pointerMove(header, { clientY: 130, pointerId: 1 });
-    now.mockReturnValue(1_500);
     fireEvent.pointerUp(header, { clientY: 130, pointerId: 1 });
     expect(onOpenChange).not.toHaveBeenCalled();
-    now.mockRestore();
 
     // Drag past threshold closes.
     fireEvent.pointerDown(header, { clientY: 100, pointerId: 1 });
