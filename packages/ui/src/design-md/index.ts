@@ -1,0 +1,495 @@
+// DESIGN.md for any theme: the design system as one Markdown file for coding agents (the awesome-design-md format:
+// atmosphere, colour roles, type, components, layout, states, do's and don'ts, a prompt guide). The library's own
+// rules are written here once; the colours, fonts and radius come from the theme a client passes, and a brand file
+// adds identity (palette names, fonts, logo, motifs). `angleos-design-md` (cli.ts) runs it from the command line.
+import {
+  type ContrastPair,
+  DEFAULT_CONTRAST_PAIRS,
+  checkThemeTokens,
+  contrastRatio,
+  measureThemeContrast,
+  parseCssColor,
+  parseThemeBlocks,
+} from "../checks/theme.js";
+import { formatViolations } from "../checks/types.js";
+import { themeColors } from "../theme.js";
+
+/** A section of the generated file, for a brand's `lead` (before the library's text) and `more` (after it). */
+export type DesignSectionId =
+  | "atmosphere"
+  | "palette"
+  | "typography"
+  | "tokens"
+  | "components"
+  | "layout"
+  | "states"
+  | "dos"
+  | "prompts";
+
+/** A brand's identity, which the theme can't hold. Every field is optional, and each is Markdown where it is prose. */
+export type DesignBrand = {
+  /** The product or brand: the file's title. */
+  name?: string;
+  /** The comment at the top, saying where the file comes from (defaults to this generator and the theme's file). */
+  header?: string;
+  /** The opening paragraph, under the title. */
+  intro?: string;
+  /** Section 1: the look and feel, in a sentence or a paragraph. */
+  atmosphere?: string;
+  /** What the brand calls its light (`:root`) and dark (`.dark`) themes, e.g. "Paper" and "Night". */
+  themeNames?: { light?: string; dark?: string };
+  /** The named colours. The palette section and its contrast columns appear only with one. */
+  palette?: { name: string; hex: string; role: string; token?: string }[];
+  /** The font families, by `--font-<role>` (sans, mono, display). */
+  fonts?: { role: string; family: string; use: string }[];
+  /** The CSS an app imports, replacing the default (Tailwind, the library's styles, the theme). */
+  setup?: string;
+  /** Brand sections after the library's, e.g. the logo and a motif. */
+  sections?: { title: string; body: string }[];
+  /** Rules first in the do's and don'ts. */
+  do?: string[];
+  dont?: string[];
+  /** Prompts for the guide; one whose ask matches a default replaces it. */
+  prompts?: { ask: string; answer: string }[];
+  /** More checks for the guide's "Before finishing" line. */
+  beforeFinishing?: string[];
+  /** Markdown at the start of a section. */
+  lead?: Partial<Record<DesignSectionId, string>>;
+  /** Markdown at the end of a section. */
+  more?: Partial<Record<DesignSectionId, string>>;
+};
+
+export type DesignMdOptions = {
+  /** The theme stylesheet: `:root` and `.dark`, and any variant classes, setting every `themeTokens` token. */
+  theme: string;
+  brand?: DesignBrand;
+  /** The theme's file, for the header and the CSS import (defaults to "./theme.css"). */
+  themeImport?: string;
+};
+
+type Component = { module: string; names: string[]; use: string };
+
+/** Which component does which job, by module of `src/components`. A test fails when a component module has none. */
+export const componentCatalogue: { group: string; components: Component[] }[] = [
+  {
+    group: "Actions",
+    components: [
+      { module: "button", names: ["Button"], use: "Any action. `default` (`bg-primary`) for the one main action of a view; `secondary` or `outline` for the others; `ghost` in toolbars and rows; `destructive` for delete; `link` inline. Every variant keeps the `--control` height." },
+      { module: "icon-action", names: ["IconAction"], use: "An action shown as an icon alone. It names itself in a tooltip and to screen readers; never a bare icon `Button`." },
+      { module: "copy-button", names: ["CopyButton"], use: "The one copy affordance: shows a check for a second and says \"Copied\" to screen readers." },
+      { module: "toggle", names: ["Toggle"], use: "One on/off button in a toolbar (bold, pin)." },
+      { module: "toggle-group", names: ["ToggleGroup"], use: "A row of on/off buttons, or one pick of a few that can be cleared." },
+      { module: "segmented-control", names: ["SegmentedControl"], use: "One choice of a few, all in view, always one picked: a list's filter (All · Running · Failed) or a view (Grid · List)." },
+      { module: "dropdown-menu", names: ["DropdownMenu"], use: "A thing's secondary actions behind a \"More\" button. On a phone, a `BottomSheet`." },
+      { module: "command", names: ["Command", "CommandDialog"], use: "A searchable list of commands or things (⌘K, a picker with many options)." },
+    ],
+  },
+  {
+    group: "Forms",
+    components: [
+      { module: "field", names: ["Field", "FieldLabel", "FieldDescription", "FieldError", "FieldSet"], use: "Every form control's label, help text and error, laid out one way. `FieldSet` and `FieldLegend` group related fields." },
+      { module: "label", names: ["Label"], use: "A control's name where a `Field` doesn't fit." },
+      { module: "input", names: ["Input"], use: "One line of text." },
+      { module: "textarea", names: ["Textarea"], use: "Several lines of text." },
+      { module: "input-group", names: ["InputGroup"], use: "An input with an icon, a prefix or a button inside its edge." },
+      { module: "search-input", names: ["SearchInput"], use: "A list's search field: an icon, the query and a clear button; Escape clears it." },
+      { module: "native-select", names: ["NativeSelect"], use: "One of a list, in a form: the platform's own picker, best on a phone." },
+      { module: "checkbox", names: ["Checkbox"], use: "An independent yes or no in a form, or a row's selection." },
+      { module: "switch", names: ["Switch"], use: "A setting that takes effect at once, with no Save." },
+      { module: "radio-group", names: ["RadioGroup"], use: "One of a few options in a form, each with room for a description." },
+      { module: "form-actions", names: ["FormActions"], use: "A form's buttons: the primary first, then the others, then a status line (\"Saved\"). `sticky` keeps them on a phone's screen under a long form." },
+    ],
+  },
+  {
+    group: "Overlays",
+    components: [
+      { module: "responsive-dialog", names: ["ResponsiveDialog"], use: "An edit, rename or share of a few fields: a dialog from `md` up, a sheet from the bottom on a phone. Prefer it to `Dialog` for a form." },
+      { module: "dialog", names: ["Dialog"], use: "A focused task over the page that isn't a phone form." },
+      { module: "alert-dialog", names: ["AlertDialog"], use: "A question that must be answered before going on." },
+      { module: "confirm-dialog", names: ["ConfirmDialog"], use: "Confirming a destructive or irreversible action; a failure shows inside it, which stays open for another try." },
+      { module: "sheet", names: ["Sheet"], use: "A panel from an edge: filters, a thing's details, navigation on a phone." },
+      { module: "bottom-sheet", names: ["BottomSheet"], use: "What a phone shows instead of a popover or menu: it rises from the bottom edge and closes with a swipe down." },
+      { module: "popover", names: ["Popover"], use: "Rich content anchored to its trigger: a picker, a small form." },
+      { module: "tooltip", names: ["Tooltip"], use: "A control's name or a short hint on hover and focus; never content a touch user needs." },
+    ],
+  },
+  {
+    group: "Lists and content",
+    components: [
+      { module: "item", names: ["Item", "ItemGroup"], use: "Every list of things: rows with a title, a description and actions. `href` makes the whole row a link." },
+      { module: "card", names: ["Card"], use: "A bounded group of related content and actions. Not for every row of a list." },
+      { module: "tabs", names: ["Tabs"], use: "Views of one thing, one at a time." },
+      { module: "collapsible", names: ["Collapsible"], use: "A secondary section shown or hidden in place." },
+      { module: "separator", names: ["Separator"], use: "A divider between groups." },
+      { module: "avatar", names: ["Avatar", "AvatarGroup"], use: "A person or an organisation, with a fallback of initials." },
+      { module: "code-block", names: ["CodeBlock"], use: "Code, commands, logs and diffs: highlighted, numbered and foldable when long." },
+    ],
+  },
+  {
+    group: "Feedback and status",
+    components: [
+      { module: "alert", names: ["Alert"], use: "A message in the page: `info`, `caution` or `destructive`. A banner shown above every page of an area passes `role=\"status\"`." },
+      { module: "sonner", names: ["Toaster", "toast"], use: "A short confirmation or error after an action, clear of the top bar and the composer; an error's words come from `formatUserError()`." },
+      { module: "status-badge", names: ["StatusBadge", "PlanBadge"], use: "What a thing is doing, said one way in every list: `failed`, `attention`, `running`, `done` or `neutral`, each with its own icon so it doesn't rest on colour." },
+      { module: "badge", names: ["Badge"], use: "A label or a count." },
+      { module: "progress", names: ["Progress"], use: "Progress whose end is known." },
+      { module: "spinner", names: ["Spinner"], use: "A wait of unknown length inside a control or a small area." },
+      { module: "skeleton", names: ["Skeleton"], use: "The shape of content that is loading." },
+    ],
+  },
+  {
+    group: "App shell",
+    components: [
+      { module: "sidebar", names: ["SidebarProvider", "Sidebar"], use: "The app's navigation: collapsed below `lg`, a sheet on a phone." },
+      { module: "visible-viewport", names: ["VisibleViewport"], use: "Once at the root of an app with a fixed composer or bottom sheet: it keeps them above a phone's keyboard." },
+    ],
+  },
+];
+
+const blocksList: { path: string; names: string[]; use: string }[] = [
+  { path: "marketing", names: ["SiteHeader", "Hero", "Section", "FeatureGrid", "Screenshot", "DeviceFrame", "PricingGrid", "ComparisonTable", "FaqList", "Cta", "PostIndex", "PostArticle", "SiteFooter", "JsonLd"], use: "a product's site, built from its blocks rather than from scratch" },
+  { path: "docs", names: ["Callout", "Steps", "DocsCardGrid", "mdxComponents"], use: "documentation pages and MDX" },
+];
+
+// What each semantic token is (README.md, "Theming"). A token missing here still gets its row.
+const IS: Record<string, string> = {
+  background: "the page",
+  foreground: "text on the page",
+  card: "cards",
+  popover: "menus, popovers, tooltips",
+  primary: "the main action and the brand's colour",
+  secondary: "a quieter action",
+  muted: "subdued surfaces; `muted-foreground` is secondary text",
+  accent: "hover and selected rows",
+  destructive: "danger: delete, errors (text on its 10% tint)",
+  caution: "warnings, needs-attention states",
+  border: "dividers",
+  input: "form control edges",
+  ring: "the focus ring",
+  sidebar: "the app sidebar's own set",
+  "code-keyword": "syntax highlighting and diffs (4.5:1 on `muted`)",
+};
+const isOf = (t: string): string =>
+  IS[t] ??
+  (t.endsWith("-foreground")
+    ? `text on \`${t.replace(/-foreground$/, "")}\``
+    : t.startsWith("sidebar-")
+      ? `the sidebar's \`${t.slice(8)}\``
+      : t.startsWith("code-")
+        ? "syntax highlighting"
+        : "");
+
+const DEFAULT_FONT_USE: Record<string, string> = {
+  sans: "UI and body text",
+  mono: "code, labels, technical surfaces",
+  display: "brand moments, 18 px and up; falls back to `--font-sans`",
+};
+
+const DEFAULT_PROMPTS: { ask: string; answer: string }[] = [
+  { ask: "A settings page", answer: "`@angleos/ui` components on `bg-background`, `text-sm`, `gap-2` rows at `--control` height, one `text-2xl` h1, `bg-primary` for the one main action. No display face." },
+  { ask: "A list of things", answer: "an `ItemGroup` of `Item`s, a `SearchInput` and a `SegmentedControl` filter above it, a `StatusBadge` on each row that has a state, `Skeleton` rows while it loads, and an empty state that says why it's empty and offers one next action." },
+  { ask: "An edit form", answer: "`Field`s (label, help, error) in a `ResponsiveDialog` for a few fields or a page for many, then `FormActions`, the primary first; errors in `FieldError`, a failed save in its status line." },
+  { ask: "A sign-in or landing hero", answer: "the dark theme (`.dark`), a `font-display` headline at `text-4xl` or more, one `bg-primary` action; `Hero` from `@angleos/ui/marketing` on a site." },
+];
+
+const row = (cells: string[]): string => `| ${cells.join(" | ")} |`;
+const table = (head: string[], rows: string[][]): string =>
+  [row(head), row(head.map(() => "---")), ...rows.map(row)].join("\n");
+const code = (s: string): string => `\`${s}\``;
+// Rounded down, so a pair just under its minimum never reads as passing.
+const ratioText = (r: number | undefined, min = 4.5): string =>
+  r === undefined ? "n/a" : `${(Math.floor(r * 10) / 10).toFixed(1)}:1${r < min ? ` (under ${min}:1)` : ""}`;
+
+const isDark = (value: string | undefined): boolean => {
+  const c = value === undefined ? undefined : parseCssColor(value);
+  if (!c) return false;
+  const white = { r: 1, g: 1, b: 1, a: 1 };
+  const black = { r: 0, g: 0, b: 0, a: 1 };
+  return contrastRatio(white, c) > contrastRatio(black, c);
+};
+
+/**
+ * Writes a DESIGN.md for a theme that passes `checkThemeTokens`, with a brand's identity when given. Throws, listing
+ * the violations, when the theme misses a token. Classes other than `:root` and `.dark` that set `--background` are
+ * the theme's variants, and are held to the same tokens.
+ */
+export function designMd({ theme, brand = {}, themeImport = "./theme.css" }: DesignMdOptions): string {
+  const blocks = parseThemeBlocks(theme);
+  const root = blocks[":root"] ?? {};
+  const dark = blocks[".dark"] ?? {};
+  const variants = Object.keys(blocks).filter((s) => s !== ":root" && s !== ".dark" && "background" in blocks[s]!);
+  const violations = checkThemeTokens(theme, { file: themeImport, extraSelectors: variants });
+  if (violations.length > 0) throw new Error(`The theme misses tokens:\n${formatViolations(violations)}`);
+
+  const lightName = brand.themeNames?.light;
+  const darkName = brand.themeNames?.dark;
+  const rootIsDark = isDark(root.background);
+  const valueOf = (block: Record<string, string>, t: string): string | undefined => block[t] ?? root[t];
+  const contrastOf = (selector: string, pairs: readonly ContrastPair[]) =>
+    measureThemeContrast(theme, { selectors: [selector], pairs }).map((m) => m.ratio);
+  const sectionIds: (DesignSectionId | { title: string; body: string })[] = [
+    "atmosphere",
+    ...(brand.palette?.length ? (["palette"] as const) : []),
+    "typography",
+    "tokens",
+    "components",
+    "layout",
+    "states",
+    ...(brand.sections ?? []),
+    "dos",
+    "prompts",
+  ];
+  const num = (id: DesignSectionId): number => sectionIds.indexOf(id) + 1;
+  const wrap = (id: DesignSectionId, body: string): string =>
+    [brand.lead?.[id], body, brand.more?.[id]].filter(Boolean).join("\n\n");
+
+  const name = brand.name;
+  const header =
+    brand.header ??
+    `Generated by angleos-design-md (@angleos/ui) from ${themeImport}${brand.name ? " and a brand file" : ""}. Don't edit:
+     change the theme and run it again.`;
+
+  const lightLabel = lightName ? `${lightName} (light)` : "Light (`:root`)";
+  const darkLabel = darkName ? `${darkName} (dark)` : "Dark (`.dark`)";
+  const colours = themeColors.filter((t) => !t.startsWith("chart-"));
+  const charts = themeColors.filter((t) => t.startsWith("chart-"));
+  const radius = root.radius ?? "";
+
+  const sections: Record<DesignSectionId, () => string> = {
+    atmosphere: () =>
+      wrap(
+        "atmosphere",
+        [
+          brand.atmosphere ??
+            `${name ?? "The product"}'s look is its theme: \`${themeImport}\` sets the semantic tokens of section ${num("tokens")} on \`:root\`, a ${rootIsDark ? "dark" : "light"} ground by default, and again on \`.dark\`${variants.length ? `, with ${variants.length} more grounds as classes` : ""}. Its primary colour marks the main action; its fonts and corner radius carry the rest of its character.`,
+          "Working UI stays familiar and dense: a theme reskins the same layout, components and density rather than redesigning them. Brand moments (sign-in, welcome, the site, social cards) carry the display face; chat, settings and consoles don't.",
+        ].join("\n\n"),
+      ),
+
+    palette: () => {
+      const darkSel = rootIsDark ? ":root" : ".dark";
+      const lightSel = rootIsDark ? ".dark" : ":root";
+      const on = (sel: string, hex: string): string => {
+        const bg = parseCssColor(valueOf(blocks[sel] ?? {}, "background") ?? "");
+        const fg = parseCssColor(hex);
+        return bg && fg ? ratioText(contrastRatio(fg, bg), 0) : "n/a";
+      };
+      const darkCol = `On ${darkName ?? "the dark ground"}`;
+      const lightCol = `On ${lightName ?? "the light ground"}`;
+      return wrap(
+        "palette",
+        [
+          `Hard-code none of these in an app: use the semantic tokens (section ${num("tokens")}).`,
+          table(
+            ["Name", "Hex", "RGB", "Role", darkCol, lightCol],
+            (brand.palette ?? []).map((c) => {
+              const rgb = parseCssColor(c.hex);
+              return [
+                `**${c.name}**${c.token ? ` (${code(c.token)})` : ""}`,
+                code(c.hex),
+                rgb ? [rgb.r, rgb.g, rgb.b].map((v) => Math.round(v * 255)).join(", ") : "",
+                c.role,
+                on(darkSel, c.hex),
+                on(lightSel, c.hex),
+              ];
+            }),
+          ),
+        ].join("\n\n"),
+      );
+    },
+
+    typography: () => {
+      const roles = ["sans", "mono", "display"];
+      const fonts = brand.fonts ?? [];
+      const byRole = (r: string) => fonts.find((f) => f.role === r);
+      const rows = [...roles, ...fonts.map((f) => f.role).filter((r) => !roles.includes(r))].map((r) => {
+        const f = byRole(r);
+        const stack = root[`font-${r}`];
+        return fonts.length
+          ? [r, f ? `**${f.family}**` : "", f?.use ?? DEFAULT_FONT_USE[r] ?? "", stack ? code(stack) : ""]
+          : [r, f?.use ?? DEFAULT_FONT_USE[r] ?? "", stack ? code(stack) : ""];
+      });
+      return wrap(
+        "typography",
+        [
+          table(fonts.length ? ["Role", "Family", "Use", "CSS stack"] : ["Role", "Use", "CSS stack"], rows),
+          [
+            "- The theme names the families as `--font-sans`, `--font-mono` and `--font-display` (`font-sans`, `font-mono`,",
+            "  `font-display`) and loads them itself (`@font-face` or `next/font`); components never name a family.",
+            "- Type scale: Tailwind's, in rem: `text-xs` 12 px (captions, labels) · `text-sm` 14 px (controls, dense lists, desktop",
+            "  body) · `text-base` 16 px (reading copy; the minimum for inputs on touch) · `text-lg` 18 px (dialog and card titles)",
+            "  · `text-xl` 20 px · `text-2xl` 24 px (the page's h1) · `text-3xl` … `text-6xl` 30–60 px (docs, editorial, heroes).",
+            "  No arbitrary sizes (`text-[13px]`).",
+            "- `font-display` only at 18 px and up, for brand moments; never for dense UI, table cells or controls.",
+          ].join("\n"),
+        ].join("\n\n"),
+      );
+    },
+
+    tokens: () => {
+      const setup =
+        brand.setup ??
+        `@import "tailwindcss";\n@import "@angleos/ui/styles.css";\n@import "${themeImport}";   /* light: :root; .dark for dark */`;
+      const pairs = DEFAULT_CONTRAST_PAIRS;
+      const light = contrastOf(":root", pairs);
+      const darkRatios = contrastOf(".dark", pairs);
+      const parts = [
+        `Build UI from \`@angleos/ui\` (Radix, Tailwind v4). Its components name no colour, font or mark: they read only the semantic tokens below, and the theme sets them:`,
+        "```css\n" + setup + "\n```",
+        "Write `bg-background`, `text-muted-foreground`, `bg-primary text-primary-foreground`, `border-border`,\n`ring-ring`, `rounded-lg`: never a palette class (Tailwind's own colours), a hex value or a colour function in app code, so every\ntheme works. App code that needs a new colour role adds a token to the theme, not a literal.",
+        table(
+          ["Token", lightLabel, darkLabel, "Is"],
+          colours.map((t) => [code(`--${t}`), code(root[t] ?? ""), dark[t] ? code(dark[t]) : "as light", isOf(t)]),
+        ),
+        `Also: \`--${charts[0]}\` … \`--${charts.at(-1)}\` (data series${charts.some((t) => dark[t]) ? "" : ", the same in every theme"}), \`--radius\` and the fonts.`,
+        `\`:root\` is the ${rootIsDark ? "dark" : "light"} default${lightName && !rootIsDark ? `, ${lightName}` : ""}, and \`.dark\` on \`<html>\`${darkName ? ` (${darkName})` : ""} the ${rootIsDark ? "other" : "dark"} one.${variants.length ? " A class below sets its own ground on a page or a surface; give the dark ones `.dark` as well, for the `dark:` variants." : ""}`,
+      ];
+      if (variants.length) {
+        parts.push(
+          table(
+            ["Class", "Scheme", "Ground", "Primary", "Text"],
+            variants.map((sel) => {
+              const b = blocks[sel] ?? {};
+              const [text] = contrastOf(sel, [{ foreground: "foreground", background: "background" }]);
+              return [
+                code(sel),
+                isDark(valueOf(b, "background")) ? "dark" : "light",
+                code(valueOf(b, "background") ?? ""),
+                code(valueOf(b, "primary") ?? ""),
+                `${code(valueOf(b, "foreground") ?? "")} (${ratioText(text)})`,
+              ];
+            }),
+          ),
+        );
+      }
+      parts.push(
+        "Text pairs hold WCAG AA (4.5:1), checked by `checkThemeContrast` from `@angleos/ui/checks`:",
+        table(
+          ["Pair", lightLabel, darkLabel],
+          pairs.map((p, i) => [
+            p.label?.replace(/--([\w-]+)/g, "`--$1`") ?? `\`--${p.foreground}\` on \`--${p.background}\``,
+            ratioText(light[i], p.minRatio),
+            ratioText(darkRatios[i], p.minRatio),
+          ]),
+        ),
+      );
+      return wrap("tokens", parts.join("\n\n"));
+    },
+
+    components: () =>
+      wrap(
+        "components",
+        [
+          "One component per job: reach for the one below before building another, and keep its variants rather than restyling it. Each has a story in the library's Storybook.",
+          ...componentCatalogue.map(
+            (g) =>
+              `**${g.group}**\n\n${table(
+                ["Component", "Use it for"],
+                g.components.map((c) => [c.names.map(code).join(", "), c.use]),
+              )}`,
+          ),
+          blocksList
+            .map((b) => `- \`@angleos/ui/${b.path}\`, for ${b.use}: ${b.names.map(code).join(", ")}.`)
+            .join("\n"),
+        ].join("\n\n"),
+      ),
+
+    layout: () =>
+      wrap(
+        "layout",
+        [
+          "- Mobile first: lay a page out at 375 px, then widen it. One shell frames every page (`SidebarProvider`, `Sidebar`,",
+          "  the content), and each page has one `text-2xl` h1.",
+          "- Spacing: Tailwind's 4 px scale (`gap-2` 8 px between controls in a row, `p-4` 16 px card padding and phone",
+          "  gutters, `p-6` 24 px desktop gutters, `gap-8`/`gap-12` between groups and sections). No arbitrary values (`p-[13px]`).",
+          "- Controls in a row share one height, `--control`: 32 px, 44 px on touch (`@angleos/ui/styles.css`); `--control-lg`",
+          "  for a large one. A variant never changes a control's height, and an app never overrides it (`h-9` on a `Button`).",
+          `- Radius: \`--radius\` is \`${radius}\` (\`rounded-lg\`); \`rounded-sm\` ×0.6, \`rounded-md\` ×0.8, \`rounded-xl\` ×1.4,`,
+          "  `rounded-2xl` ×1.8, `rounded-3xl` ×2.2, `rounded-4xl` ×2.6.",
+          "- Depth comes from surface tokens, not shadows: `card` and `popover` sit a step off `background`, divided by",
+          "  `border`. Focus shows `ring`.",
+        ].join("\n"),
+      ),
+
+    states: () =>
+      wrap(
+        "states",
+        [
+          "- Every control has a role and a name: native elements first (`<button>`, `<a href>`, `<label>`), and an icon-only",
+          "  action is an `IconAction`. Focus is always visible, as `--ring`; never remove an outline without it.",
+          "- Text holds 4.5:1 under every theme (section " + num("tokens") + "), and a state never rests on colour alone:",
+          "  `StatusBadge` gives each an icon, an error says what went wrong in words.",
+          "- Touch targets are 44 px on a coarse pointer. Motion honours `prefers-reduced-motion`.",
+          "- Loading: a `Skeleton` in the shape of the content, a `Spinner` inside the control that started it, `Progress`",
+          "  when the end is known. Keep the layout still as it fills in.",
+          "- Empty: short copy that says why it's empty and one concrete next action, as a `Button`.",
+          "- Errors: the lightest surface that fits the scope: a field's `FieldError`, an `Alert` over a section, a toast for",
+          "  a background action. The words come from `formatUserError()`, never a raw error or stack.",
+          "- Destructive actions confirm in a `ConfirmDialog` naming what goes; `destructive` text passes AA on `--background`",
+          "  and on its 10% tint.",
+          "- Copy: a label says what happens next (\"Save changes\", not \"OK\"). Status words are the five of `StatusBadge`.",
+        ].join("\n"),
+      ),
+
+    dos: () => {
+      const list = (rules: string[]): string => rules.map((r) => `- ${r}`).join("\n");
+      return wrap(
+        "dos",
+        `Do:\n${list([
+          ...(brand.do ?? []),
+          "Style components with the semantic tokens and Tailwind's scales; let the theme pick the colours.",
+          "Keep the UI familiar: the theme is a reskin, not a new layout.",
+          `Use the component for the job (section ${num("components")}) before building one.`,
+          "Run the library's checks in the app's tests: `runUiChecks`, `checkThemeTokens` and `checkThemeContrast` from\n  `@angleos/ui/checks`.",
+        ])}\n\nDon't:\n${list([
+          ...(brand.dont ?? []),
+          "Hard-code a palette colour, hex value or font in app code, or restyle `@angleos/ui` components with literals.",
+          "Use arbitrary sizes or spacing (`text-[13px]`, `p-[13px]`), or change a control's height.",
+          "Use the display face in dense, working UI.",
+        ])}`,
+      );
+    },
+
+    prompts: () => {
+      const own = brand.prompts ?? [];
+      const prompts = [
+        ...DEFAULT_PROMPTS.map((p) => own.find((o) => o.ask === p.ask) ?? p),
+        ...own.filter((o) => !DEFAULT_PROMPTS.some((p) => p.ask === o.ask)),
+      ];
+      const finish = [
+        "no hex values or palette classes in app code",
+        "contrast AA under every theme",
+        ...(brand.beforeFinishing ?? []),
+      ];
+      return wrap(
+        "prompts",
+        [
+          ...prompts.map((p) => `- "${p.ask}": ${p.answer}`),
+          `- Before finishing: ${finish.slice(0, -1).join(", ")}${finish.length > 1 ? ", " : ""}${finish.at(-1)}.`,
+        ].join("\n"),
+      );
+    },
+  };
+
+  const titles: Record<DesignSectionId, string> = {
+    atmosphere: "Visual theme and atmosphere",
+    palette: "Colour palette and roles",
+    typography: "Typography",
+    tokens: "Semantic tokens and themes",
+    components: "Components: which to use",
+    layout: "Layout: spacing, radius, depth",
+    states: "States and accessibility",
+    dos: "Do's and don'ts",
+    prompts: "Agent prompt guide",
+  };
+
+  const body = sectionIds.map((s, i) =>
+    typeof s === "string" ? `## ${i + 1}. ${titles[s]}\n\n${sections[s]()}` : `## ${i + 1}. ${s.title}\n\n${s.body}`,
+  );
+
+  const intro =
+    brand.intro ??
+    `${name ? `${name}'s` : "This product's"} design system, for coding agents and people writing UI for it. Read it before writing UI.\nComponents come from \`@angleos/ui\`, styled by the theme in \`${themeImport}\`.`;
+
+  return `<!-- ${header} -->\n# DESIGN.md${name ? `: ${name}` : ""}\n\n${intro}\n\n${body.join("\n\n")}\n`;
+}

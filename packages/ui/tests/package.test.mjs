@@ -8,7 +8,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ICON_PATHS, WORD_PATHS, palette, scales, type } from "@angleos/brand";
+import { ICON_PATHS } from "@angleos/brand";
 import { Button, cn, themeColors, themeTokens } from "@angleos/ui";
 import {
   blogPostingJsonLd,
@@ -36,6 +36,7 @@ import {
 } from "@angleos/ui/marketing";
 import { Callout, createMdxComponents, DocsCard, DocsCardGrid, isStaticFileHref, mdxComponents, StaticAwareLink, Step, Steps } from "@angleos/ui/docs";
 import { createOgCard, createOgFramedShot, deviceBorder, drawableTitle, OG_SIZE, SOCIAL_SIZES, svgDataUri, windowBarHeight } from "@angleos/ui/og";
+import { angleNames as violations } from "./angle-names.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const SKIP = new Set(["node_modules", "dist", "storybook-static", "tests", "README.md"]);
@@ -43,23 +44,6 @@ const files = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     SKIP.has(e.name) ? [] : e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)],
   );
-
-// Storybook may load Angle's theme (it's one of three in the toolbar), so only its wiring names Angle.
-const WIRING = [".storybook/", "vitest.config.ts", "package.json"];
-const colours = new Map(Object.values(scales).flatMap((s) => Object.values(s)).map((hex) => [hex.toUpperCase(), `scale ${hex}`]));
-for (const c of Object.values(palette)) if (c.hex !== "#FFFFFF") colours.set(c.hex.toUpperCase(), c.name);
-const banned = [
-  ...[...colours].map(([hex, what]) => ({ what, re: new RegExp(hex, "i") })),
-  ...[...new Set(Object.values(type).map((t) => t.family)), "Mugen"].map((f) => ({ what: `font ${f}`, re: new RegExp(f, "i") })),
-  ...[...ICON_PATHS, ...WORD_PATHS].map((d) => ({ what: "a mark's path", re: new RegExp(d.slice(0, 24).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) })),
-];
-const names = [/@angleos\/brand/, /\bAngle\b/, /--angle-|\.angle-/];
-
-function violations(text, path = "x") {
-  const found = banned.filter((b) => b.re.test(text)).map((b) => b.what);
-  if (!WIRING.some((w) => path.startsWith(w))) found.push(...names.filter((re) => re.test(text)).map(String));
-  return found;
-}
 
 test("the scanner finds Angle's colours, fonts, marks and name", () => {
   assert.deepEqual(violations("color: #e3ef26"), ["Pear"]);

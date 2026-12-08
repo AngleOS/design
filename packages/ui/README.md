@@ -61,6 +61,26 @@ when a theme here, or Angle's, misses one.
 layout grid's `--control` height (32 px, 44 px on touch), which an app may set and a theme doesn't. A theme loads its
 own fonts. The neutral theme (`themes/neutral.css`) is shadcn's neutral with system fonts.
 
+### Your own DESIGN.md
+
+A client app with its own theme writes its own `DESIGN.md`, the file its coding agents read before writing UI: the
+library's rules (which component for which job, layout, states and accessibility, do's and don'ts, a prompt guide)
+with the theme's tokens, light and dark values and contrast ratios filled in. It names no brand but the one it's given.
+
+```sh
+npx angleos-design-md --theme ./src/theme.css -o DESIGN.md                      # the theme alone
+npx angleos-design-md --theme ./src/theme.css --brand ./brand.json -o DESIGN.md  # with the brand's identity
+```
+
+`brand.json` is a `DesignBrand` (all optional): `name`, `atmosphere`, `themeNames` (`{ "light": "Cream", "dark":
+"Roast" }`), a `palette` of `{ name, hex, role }` (adds a palette section with contrast on each ground), `fonts`,
+`setup` (the CSS imports), extra `sections` (a logo, a motif), `do`/`dont` rules, `prompts` (one with a default's
+`ask` replaces it), and `lead`/`more` Markdown for the start or end of a section. `--import` sets how the setup block
+imports the theme (`--import @acme/brand/theme.css`). The theme must pass `checkThemeTokens`, or the command exits 1
+listing what's missing. In code, `designMd({ theme, brand, themeImport })` from `@angleos/ui/design-md` returns the
+same string; run it in the app's build or a test so the file can't go stale. Angle's own `@angleos/brand/DESIGN.md`
+is this generator with Angle's brand file (`packages/brand/src/design.mjs`).
+
 ## Shipping
 
 The package is compiled: `tsc` writes one ES module and one `.d.ts` per source file into `dist/`, which the release
