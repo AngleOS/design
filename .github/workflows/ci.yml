@@ -42,10 +42,11 @@ jobs:
           stale=$(git status --porcelain --untracked-files=all -- dist | grep -Ev '^ M .*\.(png|ico|icns)$' || true)
           [ -z "$stale" ] || { echo "::error::packages/brand/dist/ is stale: run npm run build there and commit"; echo "$stale"; exit 1; }
 
-  # Type-checks, builds and tests the package, runs every story as a test in headless Chromium under each theme, light
-  # and dark (vitest.config.ts), and builds Storybook to prove it builds. Runs on the full `ci` pool (not `ci-light`'s
-  # 1 GiB limit, where Chromium + Vite + Storybook OOM-killed with exit 137 on master). The build isn't uploaded: the
-  # free plan's artifact quota (kb/memory/ui-workspace-shipping-hosting.md, AngleOS/infra#395).
+  # Type-checks, builds and tests the package, runs every story as a test in headless Chromium (play and every axe rule
+  # in neutral light, colour contrast under each other theme: vitest.config.ts), and builds Storybook to prove it builds.
+  # Runs on the full `ci` pool (not `ci-light`'s 1 GiB limit, where Chromium + Vite + Storybook OOM-killed with exit 137
+  # on master). The build isn't uploaded: the free plan's artifact quota (kb/memory/ui-workspace-shipping-hosting.md,
+  # AngleOS/infra#395).
   ui:
     runs-on: [self-hosted, ci, Linux]
     # `npm test` alone takes 10-14 min on a loaded `ci` runner, so 15 cancelled master CI, which skips `deploy`

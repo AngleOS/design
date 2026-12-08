@@ -20,4 +20,5 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
   A new colourway, lockup or palette colour is an owner decision (`kb/02 - Decisions.md`).
 - Source: the owner's `guidelines/Branding Guidelines_Angle.pdf`; cite its page ("p. n") for any rule taken from it.
 - New behaviour ships with a test in the package's `tests/` (`npm test`); a UI component with a story and its `play`
-  test, which run under every theme. Look at every new or changed artwork and component before committing.
+  test, which runs once (neutral light) while the story's colour contrast is checked under every theme. Look at every
+  new or changed artwork and component before committing.
