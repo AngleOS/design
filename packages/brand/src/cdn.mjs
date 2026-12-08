@@ -1,0 +1,99 @@
+// What .github/workflows/cdn.yml uploads to https://cdn.anglehq.net/brand/ (the R2 bucket angle-cdn, prefix brand/):
+// every file in dist/, each with an explicit Content-Type and Cache-Control, grouped so rclone uploads each group with
+// one set of headers. Uploads only add and overwrite, never delete: sent emails keep pointing at old files.
+//
+//   node src/cdn.mjs <list dir>   writes one <n>.files list per group and prints "<list>\t<cache-control>\t<type>"
+//
+// Cache-Control: the signature page and installer change with each release under the same URL, so 5 minutes;
+// versioned or content-hashed files (name-v2.png, name.3f9a1c2e.css) never change, so a year and immutable; the rest
+// (logos, the email images emails link to) a day, which is what the bucket's first uploads used, so a release
+// overwrites them in place.
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const CACHE = {
+  short: "public, max-age=300",
+  immutable: "public, max-age=31536000, immutable",
+  day: "public, max-age=86400",
+};
+const SHORT = new Set(["signature/index.html", "signature/install-mac.sh"]);
+const VERSIONED = /(?:[-_.]v\d+(?:\.\d+)*|\.[0-9a-f]{8,})\.[a-z0-9]+$/;
+
+const TYPES = {
+  ase: "application/octet-stream",
+  css: "text/css; charset=utf-8",
+  gpl: "text/plain; charset=utf-8",
+  heic: "image/heic",
+  html: "text/html; charset=utf-8",
+  icns: "image/icns",
+  ico: "image/x-icon",
+  jpg: "image/jpeg",
+  json: "application/json; charset=utf-8",
+  md: "text/markdown; charset=utf-8",
+  png: "image/png",
+  scss: "text/plain; charset=utf-8",
+  // text/plain, not a shell type: browsers show the installer instead of downloading it; curl doesn't care.
+  sh: "text/plain; charset=utf-8",
+  svg: "image/svg+xml",
+  webmanifest: "application/manifest+json",
+  webp: "image/webp",
+};
+
+/** The Cache-Control header for a path relative to dist/. */
+export function cacheControl(path) {
+  if (SHORT.has(path)) return CACHE.short;
+  if (VERSIONED.test(path.split("/").pop())) return CACHE.immutable;
+  return CACHE.day;
+}
+
+/** The Content-Type for a path; throws for an extension it doesn't know, so nothing goes up mislabelled. */
+export function contentType(path) {
+  const ext = /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase();
+  if (!ext || !TYPES[ext]) throw new Error(`cdn: no Content-Type for ${path}: add its extension to src/cdn.mjs`);
+  return TYPES[ext];
+}
+
+/** Every file under dir (no dotfiles), relative, sorted. */
+export function distFiles(dir) {
+  const out = [];
+  const walk = (d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      if (e.name.startsWith(".")) continue;
+      const p = join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.isFile()) out.push(relative(dir, p).split("\\").join("/"));
+    }
+  };
+  walk(dir);
+  return out.sort();
+}
+
+/** [{ cacheControl, contentType, files }], one per pair of headers, in a stable order. */
+export function cdnPlan(files) {
+  const groups = new Map();
+  for (const f of files) {
+    const key = `${cacheControl(f)}\t${contentType(f)}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(f);
+  }
+  return [...groups].sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, list]) => {
+    const [cc, ct] = key.split("\t");
+    return { cacheControl: cc, contentType: ct, files: list.sort() };
+  });
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  const out = process.argv[2];
+  if (!out) {
+    console.error("usage: node src/cdn.mjs <list dir>");
+    process.exit(2);
+  }
+  mkdirSync(out, { recursive: true });
+  const plan = cdnPlan(distFiles(fileURLToPath(new URL("../dist", import.meta.url))));
+  plan.forEach((g, i) => {
+    const list = join(out, `${i}.files`);
+    writeFileSync(list, g.files.join("\n") + "\n");
+    console.log(`${list}\t${g.cacheControl}\t${g.contentType}`);
+  });
+}

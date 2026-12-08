@@ -8,6 +8,7 @@ import { ase, gpl, icns, ico, jpegSize, pngAsync as png, pngSize } from "./forma
 import { tokens } from "./tokens.mjs";
 import { book } from "./book.mjs";
 import { designMd } from "./design.mjs";
+import { installerScript, signaturePage } from "./signature.mjs";
 
 const DIST = new URL("../dist/", import.meta.url).pathname;
 const manifest = [];
@@ -119,6 +120,13 @@ await art("social/github-social-preview", C.card(1280, 640, "night"), "social", 
 await art("social/x-header", C.card(1500, 500, "night", { logo: { cx: 0.42, cy: 0.46, w: 0.3 } }), "social", [1500], "X / Twitter header, 1500×500");
 await art("social/linkedin-banner", C.card(1584, 396, "night", { logo: { cx: 0.47, cy: 0.5, w: 0.26 } }), "social", [1584], "LinkedIn banner, 1584×396");
 for (const cw of ["light", "night"]) out(`email/angle-email-logo-${cw}.png`, await png(C.emailLogo(cw), 800), "email", "email header, shown 400 px wide (2×)");
+out("email/angle-email-logo-chip.png", await png(C.emailChip(), 384), "email", "email signature logo on a rounded Night tile, shown 192×46 (2×): reads on light and dark");
+
+// The email signature (lib/signature.js; its logo is email/angle-email-logo-chip.png): the page that makes it and
+// the Apple Mail installer. CI publishes dist/ to https://cdn.anglehq.net/brand/ (.github/workflows/cdn.yml), where
+// emails load the logo from.
+out("signature/index.html", signaturePage(), "signature", "the signature page: fill in, preview, copy or install");
+out("signature/install-mac.sh", installerScript(), "signature", "the Apple Mail installer the page's Mac command runs");
 
 // Wallpapers.
 for (const g of ["night", "castleton"]) {

@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://cdn.anglehq.net data:; style-src 'unsafe-inline'; script-src 'sha256-RlkP7nw7/jrnNOL/lTL+h5Xwt3ddvljHcoCZiG4YOx0='; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Angle Email Signature</title>
+<meta name="description" content="Make your Angle email signature for Apple Mail, iPhone, iPad, Gmail and Outlook. Everything stays in your browser.">
+<meta name="theme-color" content="#07120F">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2046.4024%2026.4649%22%20aria-hidden%3D%22true%22%3E%3Crect%20width%3D%2246.4024%22%20height%3D%2226.4649%22%20fill%3D%22%2307120F%22%2F%3E%3Cg%20transform%3D%22translate(7.5508%207.5508)%22%3E%3Cg%20fill%3D%22%23E3EF26%22%20transform%3D%22translate(0%200)%20scale(1)%20translate(-33.1758%20-48.3203)%22%3E%3Cpath%20d%3D%22M%2043.703125%2049.117188%20L%2033.175781%2059.648438%20C%2035.648438%2059.65625%2038.121094%2059.667969%2040.597656%2059.679688%20C%2041.320312%2059.683594%2042.019531%2059.398438%2042.53125%2058.882812%20C%2046.050781%2055.363281%2049.574219%2051.839844%2053.09375%2048.320312%20L%2045.628906%2048.320312%20C%2044.90625%2048.320312%2044.214844%2048.605469%2043.703125%2049.117188%20M%2064.476562%2059.648438%20L%2054.164062%2059.648438%20C%2053.605469%2059.648438%2053.152344%2059.191406%2053.152344%2058.628906%20L%2053.152344%2048.320312%20Z%20M%2064.476562%2059.648438%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<style>
+:root {
+  color-scheme: light dark;
+  --night: #07120F; --pear: #E3EF26; --castleton: #145237;
+  --bg: #F6F8F5; --card: #FFFFFF; --ink: #07120F; --muted: #56665E; --line: #E1E6DF; --field: #FFFFFF;
+  --accent: #145237; --accent-ink: #FFFFFF; --code: #F1F4F0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #07120F; --card: #0E1B17; --ink: #F1F4F0; --muted: #A3B1A9; --line: #22322C; --field: #0A1613;
+    --accent: #E3EF26; --accent-ink: #07120F; --code: #07120F; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+header { background: var(--night); color: #fff; padding: 28px 16px 30px; }
+header .in, main { max-width: 1080px; margin: 0 auto; }
+header svg { height: 22px; width: auto; display: block; }
+header h1 { font-size: 28px; line-height: 1.2; margin: 18px 0 6px; font-weight: 700; letter-spacing: -0.01em; }
+header p { margin: 0; color: #C8D0CB; max-width: 60ch; }
+main { padding: 24px 16px 56px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { main { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; } .wide { grid-column: 1 / -1; } }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; min-width: 0; }
+h2 { font-size: 17px; margin: 0 0 14px; }
+h3 { font-size: 15px; margin: 0 0 8px; }
+label { display: block; font-size: 13px; font-weight: 600; margin: 0 0 4px; }
+label small { font-weight: 400; color: var(--muted); }
+input, select { width: 100%; font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field { margin-bottom: 14px; }
+.phone { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 2.4em; gap: 8px; margin-bottom: 8px; }
+button { font: inherit; font-size: 14px; font-weight: 600; border-radius: 8px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--line); background: transparent; color: var(--ink); }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.remove { padding: 0; font-size: 20px; line-height: 1; color: var(--muted); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.note { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
+#problems { font-size: 13px; color: #C5000A; min-height: 1.2em; margin: 8px 0 0; }
+@media (prefers-color-scheme: dark) { #problems { color: #FF8A80; } }
+.frame { background: #FFFFFF; color: #07120F; border-radius: 10px; border: 1px solid var(--line); padding: 22px 20px; overflow-x: auto; }
+.frame .compose { font: 14px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #56665E; margin: 0 0 18px; }
+.frame.dark { background: #1C1C1E; }
+.frame.dark .compose { color: #A3B1A9; }
+.frame.dark td[style*="#07120F"] { color: #F1F4F0 !important; }
+.toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 400; margin: 0; }
+.toggle input { width: auto; }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.head h2 { margin: 0; }
+.installs { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.installs > div { min-width: 0; }
+ol { padding-left: 1.3em; margin: 10px 0 0; }
+li { margin: 4px 0; }
+pre { background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font: 12px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; margin: 10px 0; max-height: 9em; overflow: auto; }
+kbd { font: 12px ui-monospace, Menlo, monospace; background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.offscreen { position: fixed; left: -10000px; top: 0; }
+#copy-source { background: #FFFFFF; color: #07120F; }
+footer { max-width: 1080px; margin: 0 auto; padding: 0 16px 40px; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header><div class="in">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 93.6484 11.3633" role="img" aria-label="Angle"><title>Angle</title><g fill="#E3EF26" transform="translate(0 0) scale(1) translate(-33.1758 -48.3203)"><path d="M 43.703125 49.117188 L 33.175781 59.648438 C 35.648438 59.65625 38.121094 59.667969 40.597656 59.679688 C 41.320312 59.683594 42.019531 59.398438 42.53125 58.882812 C 46.050781 55.363281 49.574219 51.839844 53.09375 48.320312 L 45.628906 48.320312 C 44.90625 48.320312 44.214844 48.605469 43.703125 49.117188 M 64.476562 59.648438 L 54.164062 59.648438 C 53.605469 59.648438 53.152344 59.191406 53.152344 58.628906 L 53.152344 48.320312 Z M 64.476562 59.648438"/></g><g fill="#FFFFFF" transform="translate(36.2031 3.8086) scale(1) translate(-69.3789 -52.1289)"><path d="M 74.773438 53.476562 L 73.070312 56.398438 L 76.46875 56.398438 Z M 73.847656 52.128906 L 75.703125 52.128906 L 80.167969 59.679688 L 78.257812 59.679688 L 77.125 57.761719 L 72.414062 57.761719 L 71.277344 59.679688 L 69.378906 59.679688 Z M 73.847656 52.128906"/><path d="M 82.621094 52.128906 L 84.539062 52.128906 L 90.503906 57.964844 L 90.503906 52.128906 L 91.992188 52.128906 L 91.992188 59.679688 L 90.171875 59.679688 L 84.117188 53.746094 L 84.117188 59.679688 L 82.621094 59.679688 Z M 82.621094 52.128906"/><path d="M 104.054688 59.679688 L 96.75 59.679688 C 95.457031 59.679688 94.734375 58.945312 94.734375 57.652344 L 94.734375 54.101562 C 94.734375 52.839844 95.433594 52.128906 96.695312 52.128906 L 104.054688 52.128906 L 104.054688 53.648438 L 97.160156 53.648438 C 96.546875 53.648438 96.234375 53.875 96.234375 54.492188 L 96.234375 57.328125 C 96.234375 57.941406 96.511719 58.167969 97.085938 58.167969 L 102.554688 58.167969 L 102.554688 56.703125 L 99.535156 56.703125 L 99.535156 55.191406 L 104.054688 55.191406 Z M 104.054688 59.679688"/><path d="M 108.28125 58.160156 L 115.832031 58.160156 L 115.832031 59.679688 L 106.792969 59.679688 L 106.792969 52.128906 L 108.28125 52.128906 Z M 108.28125 58.160156"/><path d="M 119.621094 58.160156 L 126.824219 58.160156 L 126.824219 59.679688 L 118.121094 59.679688 L 118.121094 52.128906 L 126.824219 52.128906 L 126.824219 53.648438 L 119.621094 53.648438 L 119.621094 55.140625 L 126.535156 55.140625 L 126.535156 56.660156 L 119.621094 56.660156 Z M 119.621094 58.160156"/></g></svg>
+<h1>Email signature</h1>
+<p>Your Angle signature for Apple Mail, iPhone, iPad, Gmail and Outlook. Everything you type stays in this browser: this page sends nothing anywhere.</p>
+</div></header>
+<main>
+<section>
+<h2>Your details</h2>
+<form id="form" autocomplete="on">
+<div class="field"><label for="name">Name</label><input id="name" autocomplete="name" placeholder="Alex Example"></div>
+<div class="field"><label for="title">Title <small>(optional)</small></label><input id="title" autocomplete="organization-title" placeholder="Founder"></div>
+<div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="alex@example.com"></div>
+<div class="field"><label for="logo">Logo</label><select id="logo">
+<option value="chip">Chip: a rounded Night tile, reads on light and dark (recommended)</option>
+<option value="night">Night band: the email header logo</option>
+<option value="light">White band: the light header logo, a white strip in dark mode</option>
+</select></div>
+<div class="field"><label>Phone lines <small>(label and number; leave a number empty to drop the line)</small></label><div id="phones"></div>
+<div class="row"><button type="button" id="add-phone">Add a phone line</button><button type="button" id="clear">Clear</button></div></div>
+</form>
+<p id="problems" role="status"></p>
+</section>
+<section>
+<div class="head"><h2>Preview</h2><label class="toggle"><input type="checkbox" id="dark"> Dark mode</label></div>
+<div class="frame" id="preview-frame"><p class="compose">Hi Sam, thanks for the call today.</p><div id="preview"></div></div>
+<p class="note">The chip carries its own Night ground, so the logo reads the same in light and dark mode. In dark mode mail apps turn the name light; the grey lines read either way. HTML: <span id="size"></span>.</p>
+</section>
+<section class="wide">
+<h2>Install it</h2>
+<div class="installs">
+<div>
+<h3>iPhone and iPad</h3>
+<button type="button" class="primary" data-copy-signature data-needs-ready>Copy signature</button>
+<ol>
+<li>Open this page on the iPhone or iPad and tap <b>Copy signature</b>.</li>
+<li>Open <b>Settings &rsaquo; Apps &rsaquo; Mail &rsaquo; Signature</b> (iOS 17 and earlier: <b>Settings &rsaquo; Mail &rsaquo; Signature</b>).</li>
+<li>Choose <b>All Accounts</b> or your account, clear the old signature, then touch and hold and tap <b>Paste</b>.</li>
+<li>If the signature turns into plain text, shake the device and tap <b>Undo</b> (&ldquo;Undo Change Attributes&rdquo;). No undo prompt? Turn on <b>Settings &rsaquo; Accessibility &rsaquo; Touch &rsaquo; Shake to Undo</b> and paste again.</li>
+</ol>
+</div>
+<div>
+<h3>Mac (Apple Mail)</h3>
+<button type="button" class="primary" id="copy-command" data-needs-ready>Copy command</button>
+<pre id="command"></pre>
+<ol>
+<li>Open <b>Terminal</b> (Applications &rsaquo; Utilities), paste the command and press <kbd>Return</kbd>.</li>
+<li>It quits Mail, backs up your signatures, installs this one on the account with your email address, and reopens Mail. Run a new command to change it.</li>
+<li>Terminal needs <b>Full Disk Access</b> to reach Mail's settings: System Settings &rsaquo; Privacy &amp; Security &rsaquo; Full Disk Access (macOS 12: System Preferences &rsaquo; Security &amp; Privacy &rsaquo; Privacy). The command tells you if it's missing.</li>
+</ol>
+<p class="note">To remove it: <button type="button" id="copy-uninstall">Copy uninstall command</button></p>
+<pre id="uninstall">curl -fsSL https://cdn.anglehq.net/brand/signature/install-mac.sh | bash -s -- --uninstall</pre>
+</div>
+<div>
+<h3>Gmail and Outlook</h3>
+<button type="button" class="primary" data-copy-signature data-needs-ready>Copy signature</button>
+<ol>
+<li><b>Gmail</b> (web): Settings &rsaquo; See all settings &rsaquo; General &rsaquo; Signature &rsaquo; Create new, paste, then Save Changes at the bottom.</li>
+<li><b>Outlook</b>: Settings &rsaquo; Mail (or Accounts) &rsaquo; Signatures, New signature, paste and save; set it as the default for new messages.</li>
+<li>Any other app: paste into its signature setting. Apps that take only text get the plain-text version.</li>
+</ol>
+</div>
+</div>
+</section>
+</main>
+<footer>Angle brand &middot; built from AngleOS/design (packages/brand). The logo loads from cdn.anglehq.net; nothing else does.</footer>
+<div id="copy-source" class="offscreen" aria-hidden="true"></div>
+<script>// Angle's email signature: one pure renderer for the signature page (dist/signature/index.html), the CLI
+// (`angle-brand signature`), the macOS installer (dist/signature/install-mac.sh runs this file under JavaScript for
+// Automation) and the tests. It imports nothing and uses no Node or browser API outside encode/decodeSignatureConfig,
+// so the build can inline it into the page and the installer as it is.
+//
+// The fields people enter (name, title, phone lines, email) are personal: they live only in the browser or on the
+// command line that renders them, never in git or on the CDN.
+//
+// Email-client rules the HTML keeps: tables for layout, inline styles only (Gmail drops <style> and classes in
+// signatures), no web fonts, no script, a remote logo with explicit width and height, and links coloured on the <a>
+// itself so Outlook, Gmail and iOS don't turn them blue and underlined.
+
+/** Brand constants of the signature: the same for everyone at Angle. */
+const SIGNATURE = {
+  site: { label: "anglehq.net", url: "https://anglehq.net" },
+  tagline: ["Software Engineering", "Systems Integration", "Advanced Technologies"],
+  // The logo styles, each dist/<file> served from the CDN at 2x or more of its display size. `chip`, the default
+  // (src/compose.mjs emailChip, 384x92 shown 192x46): Pear and white on a rounded Night tile with transparent
+  // corners. Apple Mail and iOS don't recolour images in dark mode, and Gmail's apps and Outlook invert the message
+  // round them, so a logo that brings its own ground reads the same on white and on dark. `night` and `light` are the
+  // email header plates (emailLogo, 800x112 shown 200x28); `light` (Pear and Night on white, p. 6) is a white band
+  // in dark mode.
+  logos: {
+    chip: { file: "email/angle-email-logo-chip.png", width: 192, height: 46 },
+    night: { file: "email/angle-email-logo-night.png", width: 200, height: 28 },
+    light: { file: "email/angle-email-logo-light.png", width: 200, height: 28 },
+  },
+  cdn: "https://cdn.anglehq.net/brand/",
+  installer: "https://cdn.anglehq.net/brand/signature/install-mac.sh",
+  page: "https://cdn.anglehq.net/brand/signature/index.html",
+};
+
+// Colours (tests/signature.test.mjs checks them): Night, the brand's ink, for the name, which Apple Mail, Gmail and
+// Outlook turn light in dark mode; a mid-tone grey-green for everything else, which reads on white (5.5:1) and stays
+// legible on a dark message when a client leaves it as it is; Silver for the rule and the separators. No background
+// colour anywhere: the clients' dark modes handle text on none best, and the logo chip carries its own ground.
+const SIGNATURE_INK = { name: "#07120F", text: "#5F6B66", rule: "#C8C8C8" };
+
+const FONT = "-apple-system,'Segoe UI',Helvetica,Arial,sans-serif";
+const DOT = "&#8226;";
+
+/** HTML-escapes text and attribute values; non-ASCII becomes numeric entities so the markup is plain ASCII. */
+function escapeHtml(v) {
+  return String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
+    .replace(/[^\x00-\x7F]/gu, (c) => `&#${c.codePointAt(0)};`);
+}
+
+const clean = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
+
+/**
+ * The fields, trimmed, with empty phone lines dropped: { name, title, email, phones: [{ label, number }], logo }.
+ * Accepts `phones` as objects or as "Label: number" strings; `logo` is a SIGNATURE.logos style ("chip" by default).
+ */
+function normalizeSignature(input = {}) {
+  const phones = (Array.isArray(input.phones) ? input.phones : []).map((p) => {
+    if (typeof p === "string") {
+      const m = /^([^:]*):(.*)$/.exec(p);
+      return m ? { label: clean(m[1]), number: clean(m[2]) } : { label: "", number: clean(p) };
+    }
+    return { label: clean(p?.label), number: clean(p?.number) };
+  }).filter((p) => p.number);
+  const logo = Object.prototype.hasOwnProperty.call(SIGNATURE.logos, input.logo) ? input.logo : "chip";
+  return { name: clean(input.name), title: clean(input.title), email: clean(input.email).toLowerCase(), phones, logo };
+}
+
+/** What's missing or wrong, as sentences; [] when the signature is ready. */
+function signatureProblems(input) {
+  const f = normalizeSignature(input);
+  const out = [];
+  if (!f.name) out.push("Enter a name.");
+  if (!f.email) out.push("Enter an email address.");
+  else if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(f.email)) out.push("Enter a valid email address.");
+  for (const p of f.phones) if (!/\d/.test(p.number)) out.push(`"${p.number}" isn't a phone number.`);
+  return out;
+}
+
+/** A tel: URI: digits with a leading +; ten digits are taken as a North American number (+1). */
+function telHref(number) {
+  const plus = String(number).trim().startsWith("+");
+  const digits = String(number).replace(/\D/g, "");
+  if (plus) return `tel:+${digits}`;
+  if (digits.length === 10) return `tel:+1${digits}`;
+  if (digits.length === 11 && digits[0] === "1") return `tel:+${digits}`;
+  return `tel:${digits}`;
+}
+
+const link = (href, text, extra = "") =>
+  `<a href="${escapeHtml(href)}" style="color:${SIGNATURE_INK.text};text-decoration:none;${extra}">${escapeHtml(text)}</a>`;
+const row = (style, body) => `<tr><td style="${style}">${body}</td></tr>`;
+const sep = `<span style="color:${SIGNATURE_INK.rule};">&nbsp;&nbsp;${DOT}&nbsp;&nbsp;</span>`;
+const line = `font-family:${FONT};font-size:13px;line-height:20px;color:${SIGNATURE_INK.text};`;
+
+/** The signature as email-safe HTML: one table, inline styles, ASCII only. */
+function signatureHtml(input) {
+  const f = normalizeSignature(input);
+  const L = SIGNATURE.logos[f.logo];
+  const rows = [
+    row("padding:0 0 14px 0;", `<a href="${SIGNATURE.site.url}" style="text-decoration:none;"><img src="${SIGNATURE.cdn}${L.file}" width="${L.width}" height="${L.height}" alt="Angle" style="display:block;border:0;outline:none;width:${L.width}px;height:${L.height}px;"></a>`),
+  ];
+  if (f.name) rows.push(row(`padding:0;font-family:${FONT};font-size:15px;line-height:20px;font-weight:700;color:${SIGNATURE_INK.name};`, escapeHtml(f.name)));
+  if (f.title) rows.push(row(`padding:0;font-family:${FONT};font-size:13px;line-height:18px;color:${SIGNATURE_INK.text};`, escapeHtml(f.title)));
+  const details = [];
+  if (f.phones.length) {
+    details.push(f.phones.map((p) => (p.label ? `<span style="color:${SIGNATURE_INK.text};font-weight:600;">${escapeHtml(p.label)}</span>&nbsp;` : "") +
+      link(telHref(p.number), p.number, "white-space:nowrap;")).join(sep));
+  }
+  if (f.email) details.push(link(`mailto:${f.email}`, f.email));
+  details.push(link(SIGNATURE.site.url, SIGNATURE.site.label));
+  details.forEach((d, i) => rows.push(row(`padding:${i === 0 && (f.name || f.title) ? "6px" : "0"} 0 0 0;${line}`, d)));
+  rows.push(row("padding:12px 0 0 0;", `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;"><tr><td style="border-top:1px solid ${SIGNATURE_INK.rule};font-size:0;line-height:0;height:1px;">&nbsp;</td></tr></table>`));
+  rows.push(row(`padding:8px 0 0 0;font-family:${FONT};font-size:12px;line-height:17px;font-style:italic;color:${SIGNATURE_INK.text};`,
+    SIGNATURE.tagline.map(escapeHtml).join(` ${DOT} `)));
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${rows.join("")}</table>`;
+}
+
+/** The signature as plain text, for clients and paste targets that take no HTML. */
+function signatureText(input) {
+  const f = normalizeSignature(input);
+  const out = [];
+  if (f.name) out.push(f.name);
+  if (f.title) out.push(f.title);
+  if (f.phones.length) out.push(f.phones.map((p) => (p.label ? `${p.label}: ${p.number}` : p.number)).join(" \u2022 "));
+  if (f.email) out.push(f.email);
+  out.push(SIGNATURE.site.label, "", SIGNATURE.tagline.join(" \u2022 "));
+  return out.join("\n") + "\n";
+}
+
+/** Both forms: { html, text }. */
+function renderSignature(input) {
+  return { html: signatureHtml(input), text: signatureText(input) };
+}
+
+/** What the page's copy button writes to the clipboard, by MIME type (one ClipboardItem). */
+function clipboardPayload(input) {
+  const { html, text } = renderSignature(input);
+  return { "text/html": `<meta charset="utf-8">${html}`, "text/plain": text };
+}
+
+/** The fields as a base64url JSON string: the installer's argument. Only the fields, never pre-rendered HTML. */
+function encodeSignatureConfig(input) {
+  const f = normalizeSignature(input);
+  const json = JSON.stringify({ v: 1, name: f.name, title: f.title || undefined, email: f.email, phones: f.phones,
+    logo: f.logo === "chip" ? undefined : f.logo });
+  let bin = "";
+  for (const b of new TextEncoder().encode(json)) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** The inverse of encodeSignatureConfig. */
+function decodeSignatureConfig(s) {
+  const b64 = String(s).replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+}
+
+/** The one-line Terminal command that installs this signature into Apple Mail on a Mac. */
+function macInstallCommand(input) {
+  return `curl -fsSL ${SIGNATURE.installer} | bash -s -- ${encodeSignatureConfig(input)}`;
+}
+
+(function () {
+  "use strict";
+  var KEY = "angle-signature-fields";
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $("form"), phones = $("phones");
+  var DEFAULT_PHONES = [{ label: "Work", number: "" }, { label: "Cell", number: "" }];
+
+  function phoneRow(p) {
+    var row = document.createElement("div");
+    row.className = "phone";
+    row.innerHTML = '<input class="label" aria-label="Label" placeholder="Label" autocomplete="off">' +
+      '<input class="number" aria-label="Phone number" placeholder="(555) 555-0100" inputmode="tel" autocomplete="tel">' +
+      '<button type="button" class="remove" aria-label="Remove this phone line" title="Remove">&times;</button>';
+    row.querySelector(".label").value = p.label || "";
+    row.querySelector(".number").value = p.number || "";
+    row.querySelector(".remove").addEventListener("click", function () { row.remove(); update(); });
+    phones.appendChild(row);
+  }
+
+  function fields() {
+    return {
+      name: $("name").value, title: $("title").value, email: $("email").value, logo: $("logo").value,
+      phones: Array.prototype.map.call(phones.querySelectorAll(".phone"), function (r) {
+        return { label: r.querySelector(".label").value, number: r.querySelector(".number").value };
+      }),
+    };
+  }
+
+  function load(f) {
+    $("name").value = f.name || ""; $("title").value = f.title || ""; $("email").value = f.email || "";
+    $("logo").value = f.logo === "night" || f.logo === "light" ? f.logo : "chip";
+    phones.textContent = "";
+    (f.phones && f.phones.length ? f.phones : DEFAULT_PHONES).forEach(phoneRow);
+  }
+
+  function update() {
+    var f = fields();
+    var sig = renderSignature(f);
+    $("preview").innerHTML = sig.html;
+    $("copy-source").innerHTML = sig.html;
+    var problems = signatureProblems(f);
+    var ready = problems.length === 0;
+    $("problems").textContent = ready ? "" : problems.join(" ");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-needs-ready]"), function (b) { b.disabled = !ready; });
+    $("command").textContent = ready ? macInstallCommand(f) : "Fill in your name and email above to get your command.";
+    $("size").textContent = (sig.html.length / 1024).toFixed(1) + " KB";
+    try { localStorage.setItem(KEY, JSON.stringify(f)); } catch (e) { /* private mode: nothing to remember */ }
+  }
+
+  function flash(button, text) {
+    var was = button.getAttribute("data-label") || button.textContent;
+    button.setAttribute("data-label", was);
+    button.textContent = text;
+    setTimeout(function () { button.textContent = was; }, 2000);
+  }
+
+  // Rich copy: one ClipboardItem with text/html and text/plain; older Safari: select the rendered signature, copy.
+  function copySignature(button) {
+    var p = clipboardPayload(fields());
+    function viaSelection() {
+      var node = $("copy-source"), range = document.createRange(), sel = window.getSelection();
+      range.selectNodeContents(node);
+      sel.removeAllRanges(); sel.addRange(range);
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      sel.removeAllRanges();
+      flash(button, ok ? "Copied" : "Select and copy the preview");
+    }
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      var item = new ClipboardItem({
+        "text/html": new Blob([p["text/html"]], { type: "text/html" }),
+        "text/plain": new Blob([p["text/plain"]], { type: "text/plain" }),
+      });
+      navigator.clipboard.write([item]).then(function () { flash(button, "Copied"); }, viaSelection);
+    } else viaSelection();
+  }
+
+  function copyText(text, button) {
+    function viaSelection() {
+      var t = document.createElement("textarea");
+      t.value = text; t.setAttribute("readonly", ""); t.className = "offscreen";
+      document.body.appendChild(t); t.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      t.remove();
+      flash(button, ok ? "Copied" : "Select and copy it");
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { flash(button, "Copied"); }, viaSelection);
+    else viaSelection();
+  }
+
+  form.addEventListener("input", update);
+  form.addEventListener("submit", function (e) { e.preventDefault(); });
+  $("add-phone").addEventListener("click", function () { phoneRow({ label: "", number: "" }); update(); phones.lastChild.querySelector(".label").focus(); });
+  $("clear").addEventListener("click", function () { load({}); try { localStorage.removeItem(KEY); } catch (e) {} update(); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-copy-signature]"), function (b) {
+    b.addEventListener("click", function () { copySignature(b); });
+  });
+  $("copy-command").addEventListener("click", function (e) { copyText(macInstallCommand(fields()), e.currentTarget); });
+  $("copy-uninstall").addEventListener("click", function (e) { copyText($("uninstall").textContent, e.currentTarget); });
+  $("dark").addEventListener("change", function (e) { $("preview-frame").classList.toggle("dark", e.target.checked); });
+
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { saved = null; }
+  load(saved || {});
+  update();
+})();
+</script>
+</body>
+</html>

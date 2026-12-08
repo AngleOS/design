@@ -1,6 +1,6 @@
 {
   "name": "@angleos/brand",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "publishConfig": {
     "registry": "https://npm.ca-server/"
   },
@@ -22,6 +22,10 @@
     "./og": {
       "types": "./lib/og.d.ts",
       "default": "./lib/og.js"
+    },
+    "./signature": {
+      "types": "./lib/signature.d.ts",
+      "default": "./lib/signature.js"
     },
     "./css": "./dist/tokens/angle.css",
     "./theme.css": "./dist/tokens/theme.css",
