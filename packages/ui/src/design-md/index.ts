@@ -87,6 +87,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
     components: [
       { module: "button", names: ["Button"], use: "Any action. `default` (`bg-primary`) for the one main action of a view; `secondary` or `outline` for the others; `ghost` in toolbars and rows; `destructive` for delete; `link` inline. Every variant keeps the `--control` height." },
       { module: "icon-action", names: ["IconAction"], use: "An action shown as an icon alone. It names itself in a tooltip and to screen readers; never a bare icon `Button`." },
+      { module: "color-scheme-toggle", names: ["ColorSchemeToggle"], use: "The one light/dark switch: an icon of the scheme it switches to, in a site header's `actions` or an app's top bar. Pair it with `colorSchemeScript` in `<head>`." },
       { module: "copy-button", names: ["CopyButton"], use: "The one copy affordance: shows a check for a second and says \"Copied\" to screen readers." },
       { module: "toggle", names: ["Toggle"], use: "One on/off button in a toolbar (bold, pin)." },
       { module: "toggle-group", names: ["ToggleGroup"], use: "A row of on/off buttons, or one pick of a few that can be cleared." },
