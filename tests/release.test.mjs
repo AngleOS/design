@@ -1,7 +1,8 @@
-// End-to-end and unit tests for scripts/release.mjs and the repo's Verdaccio publish configuration (D-007,
-// D-20261209-public-registry).
+// End-to-end and unit tests for scripts/release.mjs and the repo's release wiring (D-20261209-npmjs-releases): real
+// `npm pack` and `npm publish` against fake npmjs, Verdaccio and GitHub servers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { X509Certificate } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -9,12 +10,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  DEFAULT_REGISTRY,
   buildPublishEnv,
+  canaryVersion,
   discoverPackages,
   encodePackageName,
   normalizeRegistryUrl,
-  releasePackages,
+  publishToVerdaccio,
+  releaseToNpm,
 } from "../scripts/release.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -114,62 +116,61 @@ function createFakeGithub({ initialTags = [] } = {}) {
   };
 }
 
-function createFakeVerdaccio({ expectedToken = "secret-verdaccio-token", initialPackages = {}, failGetWith } = {}) {
+// A registry that speaks enough of npm's protocol for `npm publish` and `npm pack <name>@<version>`: package and
+// version documents, tarballs, and PUTs that need the token. `staleVersionGets` answers the first n version lookups
+// with 404, as npmjs's cache can just after a publish.
+function createFakeRegistry({ expectedToken = "secret-token", failGetWith, staleVersionGets = 0 } = {}) {
   const store = new Map();
-  for (const [name, versions] of Object.entries(initialPackages)) {
-    const versionMap = {};
-    for (const v of versions) versionMap[v] = { name, version: v };
-    store.set(name, { name, versions: versionMap });
-  }
+  const tarballs = new Map();
   const calls = { gets: [], publishes: [] };
+  let baseUrl = "";
+  let stale = staleVersionGets;
+
+  const send = (res, status, body) => {
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(body));
+  };
 
   const handler = async (req, res) => {
-    const rawPath = req.url.split("?")[0].replace(/^\/+/, "");
-    const pkgName = decodeURIComponent(rawPath);
-
+    const path = decodeURIComponent(req.url.split("?")[0].replace(/^\/+/, ""));
     if (req.method === "GET") {
-      calls.gets.push({ pkgName, auth: req.headers.authorization || null });
-      if (failGetWith) {
-        res.writeHead(failGetWith, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ error: "injected registry failure" }));
+      calls.gets.push({ path, auth: req.headers.authorization || null });
+      if (failGetWith) return send(res, failGetWith, { error: "injected registry failure" });
+      if (tarballs.has(path)) {
+        res.writeHead(200, { "Content-Type": "application/octet-stream" });
+        res.end(tarballs.get(path));
         return;
       }
-      if (!store.has(pkgName)) {
-        res.writeHead(404, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ error: "no such package available" }));
-        return;
+      const m = /^(@[^/]+\/[^/]+|[^@/][^/]*)(?:\/([^/]+))?$/.exec(path);
+      const doc = m && store.get(m[1]);
+      if (!doc) return send(res, 404, { error: "not found" });
+      if (!m[2]) return send(res, 200, doc);
+      if (stale > 0) {
+        stale--;
+        return send(res, 404, { error: "not found" });
       }
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify(store.get(pkgName)));
-      return;
+      const version = doc.versions[m[2]] ?? doc.versions[doc["dist-tags"][m[2]]];
+      return version ? send(res, 200, version) : send(res, 404, { error: "not found" });
     }
 
     if (req.method === "PUT") {
-      if (req.headers.authorization !== `Bearer ${expectedToken}`) {
-        res.writeHead(401, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ error: "authorization required" }));
-        return;
-      }
+      if (req.headers.authorization !== `Bearer ${expectedToken}`) return send(res, 401, { error: "authorization required" });
       const body = JSON.parse((await readBody(req)).toString("utf8"));
-      const existing = store.get(body.name) || { name: body.name, versions: {} };
-      const publishedVersions = Object.keys(body.versions || {});
-      for (const v of publishedVersions) {
-        if (Object.hasOwn(existing.versions, v)) {
-          res.writeHead(409, { "Content-Type": "application/json" });
-          res.end(JSON.stringify({ error: "cannot publish over the previously published versions" }));
-          return;
-        }
-        existing.versions[v] = body.versions[v];
+      const doc = store.get(body.name) || { name: body.name, "dist-tags": {}, versions: {} };
+      const [version] = Object.keys(body.versions || {});
+      if (Object.hasOwn(doc.versions, version)) {
+        return send(res, 403, { error: "You cannot publish over the previously published versions: " + version });
       }
-      store.set(body.name, existing);
-      calls.publishes.push({
-        name: body.name,
-        versions: publishedVersions,
-        attachments: Object.keys(body._attachments || {}),
-      });
-      res.writeHead(201, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: "created new package" }));
-      return;
+      doc.versions[version] = body.versions[version];
+      Object.assign(doc["dist-tags"], body["dist-tags"]);
+      store.set(body.name, doc);
+      for (const [file, { data }] of Object.entries(body._attachments || {})) {
+        tarballs.set(`${body.name}/-/${file.split("/").pop()}`, Buffer.from(data, "base64"));
+      }
+      // npm names the tarball after this registry; serve it from wherever the fake listens.
+      doc.versions[version].dist.tarball = `${baseUrl}/${body.name}/-/${Object.keys(body._attachments)[0].split("/").pop()}`;
+      calls.publishes.push({ name: body.name, version, access: body.access ?? null, distTags: body["dist-tags"] });
+      return send(res, 201, { ok: "created new package" });
     }
 
     res.writeHead(405);
@@ -179,17 +180,42 @@ function createFakeVerdaccio({ expectedToken = "secret-verdaccio-token", initial
   return {
     store,
     calls,
-    start: () => startServer(handler),
+    /** A version document with no tarball, for lookups only. */
+    seed(name, version) {
+      const doc = store.get(name) || { name, "dist-tags": {}, versions: {} };
+      doc.versions[version] = { name, version, dist: {} };
+      doc["dist-tags"].latest = version;
+      store.set(name, doc);
+    },
+    makeStale(n) {
+      stale = n;
+    },
+    integrity: (name, version) => store.get(name)?.versions[version]?.dist.integrity,
+    async start() {
+      const srv = await startServer(handler);
+      baseUrl = srv.url;
+      return srv;
+    },
   };
 }
 
-function createFixtureWorkspace({
-  brandVersion = "1.2.0",
-  uiVersion = "0.1.0",
-  brandPrivate = false,
-  registryUrl = DEFAULT_REGISTRY,
-  uiPackFails = false,
-} = {}) {
+const git = (dir, ...args) =>
+  execFileSync("git", args, {
+    cwd: dir,
+    env: {
+      ...process.env,
+      GIT_AUTHOR_NAME: "t",
+      GIT_AUTHOR_EMAIL: "t@example.com",
+      GIT_COMMITTER_NAME: "t",
+      GIT_COMMITTER_EMAIL: "t@example.com",
+      GIT_AUTHOR_DATE: "2026-12-09T15:30:07Z",
+      GIT_COMMITTER_DATE: "2026-12-09T15:30:07Z",
+    },
+    encoding: "utf8",
+  }).trim();
+
+/** A two-package workspace in its own git repository, one commit. */
+function createFixtureWorkspace({ brandVersion = "1.2.0", uiVersion = "0.1.0", brandPrivate = false, uiPackFails = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "angleos-fixture-"));
   writeFileSync(
     join(dir, "package.json"),
@@ -198,12 +224,7 @@ function createFixtureWorkspace({
 
   const brandDir = join(dir, "packages/brand");
   mkdirSync(brandDir, { recursive: true });
-  const brandPkg = {
-    name: "@angleos/brand",
-    version: brandVersion,
-    publishConfig: { registry: registryUrl },
-    files: ["index.js"],
-  };
+  const brandPkg = { name: "@angleos/brand", version: brandVersion, publishConfig: { access: "public" }, files: ["index.js"] };
   if (brandPrivate) brandPkg.private = true;
   writeFileSync(join(brandDir, "package.json"), JSON.stringify(brandPkg, null, 2));
   writeFileSync(join(brandDir, "index.js"), "export const brand = true;\n");
@@ -216,7 +237,7 @@ function createFixtureWorkspace({
       {
         name: "@angleos/ui",
         version: uiVersion,
-        publishConfig: { registry: registryUrl },
+        publishConfig: { access: "public" },
         files: ["dist/index.js"],
         scripts: {
           prepack: uiPackFails
@@ -228,9 +249,28 @@ function createFixtureWorkspace({
       2,
     ),
   );
+  writeFileSync(join(dir, ".gitignore"), "dist/\n");
+  git(dir, "init", "-q");
+  git(dir, "add", "-A");
+  git(dir, "commit", "-qm", "init");
 
   return { dir, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
+
+const npmOpts = (gh, npm, extra = {}) => ({
+  githubApiUrl: gh.url,
+  repository: "AngleOS/design",
+  sha: "abcdef1234567890",
+  ghToken: "test-gh-token",
+  registry: npm.url,
+  authToken: "secret-token",
+  provenance: false, // npm makes provenance only inside GitHub Actions; CI passes --provenance
+  minNpmVersion: null,
+  verifyAttempts: 3,
+  verifyDelayMs: 10,
+  log: () => {},
+  ...extra,
+});
 
 test("normalizeRegistryUrl and encodePackageName handle scoped names and trailing slashes", () => {
   assert.equal(normalizeRegistryUrl("https://npm.ca-server"), "https://npm.ca-server/");
@@ -238,6 +278,14 @@ test("normalizeRegistryUrl and encodePackageName handle scoped names and trailin
   assert.equal(encodePackageName("@angleos/brand"), "@angleos%2Fbrand");
   assert.equal(encodePackageName("plain-pkg"), "plain-pkg");
   assert.throws(() => normalizeRegistryUrl("file:///tmp/reg"), /Unsupported registry protocol/);
+});
+
+test("canaryVersion is the next patch's prerelease, stamped with the commit time, valid for any sha", () => {
+  const time = Date.parse("2026-12-09T15:30:07Z") / 1000;
+  assert.equal(canaryVersion("0.12.1", { sha: "1a2b3c4d5e6f", time }), "0.12.2-canary.20261209153007.g1a2b3c4");
+  // An all-digit sha with a leading zero would be an invalid numeric identifier without the `g`.
+  assert.equal(canaryVersion("1.10.9", { sha: "0123456789", time }), "1.10.10-canary.20261209153007.g0123456");
+  assert.throws(() => canaryVersion("1.0.0-rc.1", { sha: "abc", time }), /not a plain/);
 });
 
 test("buildPublishEnv strips runner-injected pkg-cache npm_config_registry", () => {
@@ -261,236 +309,230 @@ test("buildPublishEnv strips runner-injected pkg-cache npm_config_registry", () 
   assert.equal(env.NODE_EXTRA_CA_CERTS, "/tmp/ca.crt");
 });
 
-test("full release tags both packages on GitHub, with no tarball, publishes them to Verdaccio, then skips idempotently on rerun", async () => {
+test("releaseToNpm publishes both packages publicly to npm, releases them on GitHub with no tarball, then skips on rerun", async () => {
   const gh = createFakeGithub();
-  const verd = createFakeVerdaccio();
-  const ghSrv = await gh.start();
-  const verdSrv = await verd.start();
-  const ws = createFixtureWorkspace({ registryUrl: `${verdSrv.url}/` });
-
-  // Simulate pkg-cache env injected by ci-runner entrypoint.sh
+  const npm = createFakeRegistry();
+  const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
+  const ws = createFixtureWorkspace();
+  // The self-hosted runners inject a pkg-cache registry; the publish must not follow it.
   const prevReg = process.env.npm_config_registry;
   process.env.npm_config_registry = "http://127.0.0.1:1/";
   try {
-    const logs = [];
-    const first = await releasePackages({
-      rootDir: ws.dir,
-      githubApiUrl: ghSrv.url,
-      repository: "AngleOS/design",
-      sha: "abcdef1234567890",
-      ghToken: "test-gh-token",
-      registry: verdSrv.url,
-      publishToken: "secret-verdaccio-token",
-      log: (m) => logs.push(m),
-    });
-
+    const first = await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) });
     assert.deepEqual(first, [
-      { name: "@angleos/brand", version: "1.2.0", tag: "brand-v1.2.0", github: "released", registry: "published" },
-      { name: "@angleos/ui", version: "0.1.0", tag: "ui-v0.1.0", github: "released", registry: "published" },
+      { name: "@angleos/brand", version: "1.2.0", tag: "brand-v1.2.0", github: "released", npm: "published" },
+      { name: "@angleos/ui", version: "0.1.0", tag: "ui-v0.1.0", github: "released", npm: "published" },
     ]);
-    assert.equal(gh.calls.created.length, 2);
-    // Consumers install from the public registry; nothing vendors a release asset any more.
-    assert.deepEqual(gh.calls.uploaded, []);
-    for (const r of gh.calls.created) assert.match(r.body, /@angleos:registry=https:\/\/packages\.anglehq\.net\//);
-    assert.equal(verd.calls.publishes.length, 2);
     assert.deepEqual(
-      verd.calls.publishes.map((p) => `${p.name}@${p.versions[0]}`),
-      ["@angleos/brand@1.2.0", "@angleos/ui@0.1.0"],
+      npm.calls.publishes.map((p) => [`${p.name}@${p.version}`, p.access, p.distTags]),
+      [
+        ["@angleos/brand@1.2.0", "public", { latest: "1.2.0" }],
+        ["@angleos/ui@0.1.0", "public", { latest: "0.1.0" }],
+      ],
     );
-    // All metadata GETs to Verdaccio must be anonymous (no Authorization header).
-    assert.ok(verd.calls.gets.every((g) => g.auth === null));
+    assert.deepEqual(gh.calls.uploaded, []);
+    for (const r of gh.calls.created) assert.match(r.body, /on npm: https:\/\/www\.npmjs\.com\/package\/@angleos\/\w+\/v\/[\d.]+\. Install it with `npm install @angleos\/\w+@[\d.]+`/);
+    assert.ok(npm.calls.gets.every((g) => g.auth === null), "lookups are anonymous");
 
-    // Second run must be completely idempotent: zero new releases or publishes.
-    const second = await releasePackages({
-      rootDir: ws.dir,
-      githubApiUrl: ghSrv.url,
-      repository: "AngleOS/design",
-      sha: "abcdef1234567890",
-      ghToken: "test-gh-token",
-      registry: verdSrv.url,
-      publishToken: "secret-verdaccio-token",
-      log: () => {},
-    });
-    assert.deepEqual(second, [
-      { name: "@angleos/brand", version: "1.2.0", tag: "brand-v1.2.0", github: "skipped", registry: "skipped" },
-      { name: "@angleos/ui", version: "0.1.0", tag: "ui-v0.1.0", github: "skipped", registry: "skipped" },
-    ]);
+    const second = await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) });
+    assert.deepEqual(second.map((r) => [r.github, r.npm]), [["skipped", "skipped"], ["skipped", "skipped"]]);
+    assert.equal(npm.calls.publishes.length, 2);
     assert.equal(gh.calls.created.length, 2);
-    assert.equal(verd.calls.publishes.length, 2);
   } finally {
     if (prevReg === undefined) delete process.env.npm_config_registry;
     else process.env.npm_config_registry = prevReg;
     ws.cleanup();
-    await Promise.all([ghSrv.close(), verdSrv.close()]);
+    await Promise.all([ghSrv.close(), npmSrv.close()]);
   }
 });
 
-test("GitHub Releases and Verdaccio are checked independently (handles existing tags, legacy v* brand tags, and partial state)", async () => {
-  // brand has legacy GitHub tag v1.1.0 (not yet on Verdaccio); ui is already on Verdaccio (not yet on GitHub).
+test("releaseToNpm checks GitHub and npm independently (legacy v* brand tags, partial state)", async () => {
+  // brand has the legacy GitHub tag v1.1.0 but isn't on npm; ui is on npm but not on GitHub.
   const gh = createFakeGithub({ initialTags: ["v1.1.0"] });
-  const verd = createFakeVerdaccio({ initialPackages: { "@angleos/ui": ["0.1.0"] } });
-  const ghSrv = await gh.start();
-  const verdSrv = await verd.start();
-  const ws = createFixtureWorkspace({ brandVersion: "1.1.0", uiVersion: "0.1.0", registryUrl: `${verdSrv.url}/` });
-
+  const npm = createFakeRegistry();
+  npm.seed("@angleos/ui", "0.1.0");
+  const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
+  const ws = createFixtureWorkspace({ brandVersion: "1.1.0" });
   try {
-    const result = await releasePackages({
-      rootDir: ws.dir,
-      githubApiUrl: ghSrv.url,
-      repository: "AngleOS/design",
-      sha: "1111111111111111",
-      ghToken: "test-gh-token",
-      registry: verdSrv.url,
-      publishToken: "secret-verdaccio-token",
-      log: () => {},
-    });
-
+    const result = await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) });
     assert.deepEqual(result, [
-      { name: "@angleos/brand", version: "1.1.0", tag: "brand-v1.1.0", github: "skipped", registry: "published" },
-      { name: "@angleos/ui", version: "0.1.0", tag: "ui-v0.1.0", github: "released", registry: "skipped" },
+      { name: "@angleos/brand", version: "1.1.0", tag: "brand-v1.1.0", github: "skipped", npm: "published" },
+      { name: "@angleos/ui", version: "0.1.0", tag: "ui-v0.1.0", github: "released", npm: "skipped" },
     ]);
-    assert.deepEqual(
-      gh.calls.created.map((r) => r.tag_name),
-      ["ui-v0.1.0"],
-    );
-    assert.deepEqual(
-      verd.calls.publishes.map((p) => p.name),
-      ["@angleos/brand"],
-    );
+    assert.deepEqual(gh.calls.created.map((r) => r.tag_name), ["ui-v0.1.0"]);
+    assert.deepEqual(npm.calls.publishes.map((p) => p.name), ["@angleos/brand"]);
   } finally {
     ws.cleanup();
-    await Promise.all([ghSrv.close(), verdSrv.close()]);
+    await Promise.all([ghSrv.close(), npmSrv.close()]);
   }
 });
 
-test("a package that fails to pack gets no GitHub Release; the one before it is published and released", async () => {
+test("releaseToNpm takes a publish conflict after a stale lookup as already published, and still releases on GitHub", async () => {
   const gh = createFakeGithub();
-  const verd = createFakeVerdaccio();
-  const ghSrv = await gh.start();
-  const verdSrv = await verd.start();
-  const ws = createFixtureWorkspace({ registryUrl: `${verdSrv.url}/`, uiPackFails: true });
+  const npm = createFakeRegistry();
+  npm.seed("@angleos/brand", "1.2.0");
+  npm.seed("@angleos/ui", "0.1.0");
+  npm.makeStale(1); // brand's lookup says 404; npm then refuses the publish as a duplicate
+  const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
+  const ws = createFixtureWorkspace();
   try {
-    await assert.rejects(
-      releasePackages({
-        rootDir: ws.dir,
-        githubApiUrl: ghSrv.url,
-        repository: "AngleOS/design",
-        sha: "2222222222222222",
-        ghToken: "test-gh-token",
-        registry: verdSrv.url,
-        publishToken: "secret-verdaccio-token",
-        log: () => {},
-      }),
-      /npm pack/,
-    );
+    const result = await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) });
+    assert.deepEqual(result.map((r) => [r.npm, r.github]), [["skipped", "released"], ["skipped", "released"]]);
+    assert.equal(npm.calls.publishes.length, 0);
+  } finally {
+    ws.cleanup();
+    await Promise.all([ghSrv.close(), npmSrv.close()]);
+  }
+});
+
+test("releaseToNpm: a package that fails to pack gets no GitHub Release; the one before it is published and released", async () => {
+  const gh = createFakeGithub();
+  const npm = createFakeRegistry();
+  const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
+  const ws = createFixtureWorkspace({ uiPackFails: true });
+  try {
+    await assert.rejects(releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) }), /npm pack/);
     assert.deepEqual(gh.calls.created.map((r) => r.tag_name), ["brand-v1.2.0"]);
-    assert.deepEqual(verd.calls.publishes.map((p) => p.name), ["@angleos/brand"]);
+    assert.deepEqual(npm.calls.publishes.map((p) => p.name), ["@angleos/brand"]);
   } finally {
     ws.cleanup();
-    await Promise.all([ghSrv.close(), verdSrv.close()]);
+    await Promise.all([ghSrv.close(), npmSrv.close()]);
   }
 });
 
-test("fails fast on missing token, private package, registry 500, or invalid auth without leaking secrets", async () => {
+test("releaseToNpm fails before publishing on an npm too old for trusted publishing, a private package, or a registry error", async () => {
   const gh = createFakeGithub();
-  const verd = createFakeVerdaccio({ expectedToken: "real-token" });
-  const ghSrv = await gh.start();
-  const verdSrv = await verd.start();
-  const wsPrivate = createFixtureWorkspace({ brandPrivate: true, registryUrl: `${verdSrv.url}/` });
-  const wsOk = createFixtureWorkspace({ registryUrl: `${verdSrv.url}/` });
-
+  const npm = createFakeRegistry();
+  const npm503 = createFakeRegistry({ failGetWith: 503 });
+  const [ghSrv, npmSrv, npm503Srv] = await Promise.all([gh.start(), npm.start(), npm503.start()]);
+  const ws = createFixtureWorkspace();
+  const wsPrivate = createFixtureWorkspace({ brandPrivate: true });
   try {
     await assert.rejects(
-      releasePackages({
-        rootDir: wsOk.dir,
-        githubApiUrl: ghSrv.url,
-        repository: "AngleOS/design",
-        sha: "deadbeef",
-        ghToken: "test-gh-token",
-        registry: verdSrv.url,
-        publishToken: "",
-      }),
+      releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv), minNpmVersion: "999.0.0" }),
+      /can't publish by trusted publishing; it needs npm >= 999\.0\.0/,
+    );
+    await assert.rejects(releaseToNpm({ rootDir: wsPrivate.dir, ...npmOpts(ghSrv, npmSrv) }), /"private": true/);
+    // A 5xx must fail loudly, not pass for a 404.
+    await assert.rejects(releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npm503Srv) }), /HTTP 503/);
+    assert.equal(npm.calls.publishes.length, 0);
+    assert.equal(gh.calls.created.length, 0);
+  } finally {
+    ws.cleanup();
+    wsPrivate.cleanup();
+    await Promise.all([ghSrv.close(), npmSrv.close(), npm503Srv.close()]);
+  }
+});
+
+const verdaccioOpts = (verd, npm, extra = {}) => ({
+  registry: verd.url,
+  publishToken: "secret-verdaccio-token",
+  npmRegistry: npm.url,
+  log: () => {},
+  ...extra,
+});
+
+test("publishToVerdaccio mirrors npm's own tarball, publishes a canary per changed package, then skips on rerun", async () => {
+  const gh = createFakeGithub();
+  const npm = createFakeRegistry();
+  const verd = createFakeRegistry({ expectedToken: "secret-verdaccio-token" });
+  const [ghSrv, npmSrv, verdSrv] = await Promise.all([gh.start(), npm.start(), verd.start()]);
+  const ws = createFixtureWorkspace();
+  const prevReg = process.env.npm_config_registry;
+  process.env.npm_config_registry = "http://127.0.0.1:1/";
+  try {
+    await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) });
+    // The checkout's brand now packs to different bytes: the mirror must still carry what npm serves.
+    writeFileSync(join(ws.dir, "packages/brand/index.js"), "export const brand = 'changed';\n");
+
+    const first = await publishToVerdaccio({ rootDir: ws.dir, ...verdaccioOpts(verdSrv, npmSrv) });
+    assert.deepEqual(first, [
+      { name: "@angleos/brand", version: "1.2.0", mirror: "published", canary: "1.2.1-canary.20261209153007.g" + git(ws.dir, "rev-parse", "--short=7", "HEAD"), canaryStatus: "published" },
+      { name: "@angleos/ui", version: "0.1.0", mirror: "published", canary: "0.1.1-canary.20261209153007.g" + git(ws.dir, "rev-parse", "--short=7", "HEAD"), canaryStatus: "published" },
+    ]);
+    for (const [name, version] of [["@angleos/brand", "1.2.0"], ["@angleos/ui", "0.1.0"]]) {
+      assert.ok(npm.integrity(name, version));
+      assert.equal(verd.integrity(name, version), npm.integrity(name, version), `${name}@${version} mirrors npm's tarball`);
+    }
+    assert.deepEqual(
+      verd.calls.publishes.map((p) => [p.name, p.distTags]),
+      [
+        ["@angleos/brand", { latest: "1.2.0" }],
+        ["@angleos/brand", { canary: first[0].canary }],
+        ["@angleos/ui", { latest: "0.1.0" }],
+        ["@angleos/ui", { canary: first[1].canary }],
+      ],
+    );
+    // The canary is packed at its own version, and the checkout's package.json is left as it was.
+    assert.equal(verd.store.get("@angleos/ui").versions[first[1].canary].version, first[1].canary);
+    assert.equal(JSON.parse(readFileSync(join(ws.dir, "packages/ui/package.json"), "utf8")).version, "0.1.0");
+    assert.ok(verd.calls.gets.every((g) => g.auth === null), "lookups are anonymous");
+
+    const again = await publishToVerdaccio({ rootDir: ws.dir, ...verdaccioOpts(verdSrv, npmSrv) });
+    assert.deepEqual(again.map((r) => [r.mirror, r.canaryStatus]), [["skipped", "skipped"], ["skipped", "skipped"]]);
+    assert.equal(verd.calls.publishes.length, 4);
+
+    // A commit that changes only ui makes a new ui canary; brand's stays.
+    git(ws.dir, "checkout", "--", "packages/brand/index.js");
+    writeFileSync(join(ws.dir, "packages/ui/README.md"), "ui\n");
+    git(ws.dir, "add", "-A");
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "ui"], {
+      cwd: ws.dir,
+      env: { ...process.env, GIT_COMMITTER_DATE: "2026-12-10T08:00:00Z" },
+    });
+    const third = await publishToVerdaccio({ rootDir: ws.dir, ...verdaccioOpts(verdSrv, npmSrv) });
+    assert.deepEqual(third.map((r) => r.canaryStatus), ["skipped", "published"]);
+    assert.match(third[1].canary, /^0\.1\.1-canary\.20261210080000\.g[0-9a-f]{7}$/);
+  } finally {
+    if (prevReg === undefined) delete process.env.npm_config_registry;
+    else process.env.npm_config_registry = prevReg;
+    ws.cleanup();
+    await Promise.all([ghSrv.close(), npmSrv.close(), verdSrv.close()]);
+  }
+});
+
+test("publishToVerdaccio fails on a missing token, a release npm doesn't have yet, or a wrong token without leaking it", async () => {
+  const npm = createFakeRegistry();
+  const verd = createFakeRegistry({ expectedToken: "real-token" });
+  const [npmSrv, verdSrv] = await Promise.all([npm.start(), verd.start()]);
+  const ws = createFixtureWorkspace();
+  try {
+    await assert.rejects(
+      publishToVerdaccio({ rootDir: ws.dir, ...verdaccioOpts(verdSrv, npmSrv), publishToken: "" }),
       /VERDACCIO_PUBLISH_TOKEN is required/,
     );
-
     await assert.rejects(
-      releasePackages({
-        rootDir: wsPrivate.dir,
-        githubApiUrl: ghSrv.url,
-        repository: "AngleOS/design",
-        sha: "deadbeef",
-        ghToken: "test-gh-token",
-        registry: verdSrv.url,
-        publishToken: "real-token",
-        log: () => {},
-      }),
-      /"private": true/,
+      publishToVerdaccio({ rootDir: ws.dir, ...verdaccioOpts(verdSrv, npmSrv), publishToken: "real-token" }),
+      /@angleos\/brand@1\.2\.0 isn't on .*: the npm release job publishes it first/,
     );
-
+    // With the releases already on Verdaccio, the canary publish is the first write.
+    verd.seed("@angleos/brand", "1.2.0");
     const wrongToken = "super-secret-wrong-token-xyz";
     await assert.rejects(
-      releasePackages({
-        rootDir: wsOk.dir,
-        githubApiUrl: ghSrv.url,
-        repository: "AngleOS/design",
-        sha: "deadbeef",
-        ghToken: "test-gh-token",
-        registry: verdSrv.url,
-        publishToken: wrongToken,
-        log: () => {},
-      }),
+      publishToVerdaccio({ rootDir: ws.dir, ...verdaccioOpts(verdSrv, npmSrv), publishToken: wrongToken }),
       (err) => {
         assert.match(err.message, /npm publish failed/);
         assert.ok(!err.message.includes(wrongToken), "token must not leak in error output");
         return true;
       },
     );
+    assert.equal(verd.calls.publishes.length, 0);
   } finally {
-    wsPrivate.cleanup();
-    wsOk.cleanup();
-    await Promise.all([ghSrv.close(), verdSrv.close()]);
-  }
-
-  // Registry 500 must fail loudly, not be mistaken for 404.
-  const gh2 = createFakeGithub();
-  const verd500 = createFakeVerdaccio({ failGetWith: 503 });
-  const ghSrv2 = await gh2.start();
-  const verdSrv500 = await verd500.start();
-  const ws2 = createFixtureWorkspace({ registryUrl: `${verdSrv500.url}/` });
-  try {
-    await assert.rejects(
-      releasePackages({
-        rootDir: ws2.dir,
-        githubApiUrl: ghSrv2.url,
-        repository: "AngleOS/design",
-        sha: "deadbeef",
-        ghToken: "test-gh-token",
-        registry: verdSrv500.url,
-        publishToken: "real-token",
-        log: () => {},
-      }),
-      /HTTP 503/,
-    );
-  } finally {
-    ws2.cleanup();
-    await Promise.all([ghSrv2.close(), verdSrv500.close()]);
+    ws.cleanup();
+    await Promise.all([npmSrv.close(), verdSrv.close()]);
   }
 });
 
-test("repo packages publish through npm.ca-server, CA cert is valid, and ci.yml wires the release job", () => {
+test("packages publish publicly to npm, and ci.yml wires trusted publishing and the Verdaccio job", () => {
   const packages = discoverPackages(repoRoot);
-  assert.deepEqual(
-    packages.map((p) => p.name),
-    ["@angleos/brand", "@angleos/ui"],
-  );
+  assert.deepEqual(packages.map((p) => p.name), ["@angleos/brand", "@angleos/ui"]);
   for (const pkg of packages) {
     assert.equal(pkg.isPrivate, false, `${pkg.name} must not set "private": true`);
-    assert.equal(pkg.publishRegistry, DEFAULT_REGISTRY, `${pkg.name} must pin publishConfig.registry to ${DEFAULT_REGISTRY}`);
+    // No publishConfig.registry: it would override the --registry each job passes.
+    assert.deepEqual(pkg.publishConfig, { access: "public" }, `${pkg.name}: publishConfig is { access: "public" }`);
   }
-
-  // Workspace root must remain private so it can never be published itself.
   const rootPkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8"));
-  assert.equal(rootPkg.private, true);
+  assert.equal(rootPkg.private, true, "the workspace root is never published");
 
   // Local DNS CA public certificate for https://npm.ca-server.
   const caPath = join(repoRoot, ".github/certs/ca-server-localca.crt");
@@ -499,11 +541,24 @@ test("repo packages publish through npm.ca-server, CA cert is valid, and ci.yml 
   assert.match(cert.subject, /CN=Local DNS CA P-384/);
   assert.ok(cert.ca, "certificate must be a CA");
 
-  // Workflow wiring checks.
   const ciYml = readFileSync(join(repoRoot, ".github/workflows/ci.yml"), "utf8");
-  assert.match(ciYml, /runs-on:\s*\[self-hosted,\s*ci-light,\s*Linux,\s*X64\]/);
-  assert.match(ciYml, /VERDACCIO_PUBLISH_TOKEN:\s*\$\{\{\s*secrets\.VERDACCIO_PUBLISH_TOKEN\s*\}\}/);
-  assert.match(ciYml, /VERDACCIO_REGISTRY:\s*https:\/\/npm\.ca-server\//);
-  assert.match(ciYml, /NODE_EXTRA_CA_CERTS:\s*\$\{\{\s*github\.workspace\s*\}\}\/\.github\/certs\/ca-server-localca\.crt/);
-  assert.match(ciYml, /node scripts\/release\.mjs/);
+  const job = (name) => {
+    const m = new RegExp(`^  ${name}:\\n((?:(?:    .*)?\\n)+)`, "m").exec(ciYml);
+    assert.ok(m, `ci.yml has a ${name} job`);
+    return m[1];
+  };
+  const release = job("release");
+  assert.match(release, /runs-on: ubuntu-latest/, "npm takes provenance only from a GitHub-hosted runner");
+  assert.match(release, /id-token: write/);
+  assert.match(release, /node-version: 24/, "npm >= 11.5.1 for trusted publishing");
+  assert.match(release, /node scripts\/release\.mjs npm/);
+  assert.doesNotMatch(release, /NPM_TOKEN|NODE_AUTH_TOKEN|secrets\./, "no stored npm token");
+  const verdaccio = job("verdaccio");
+  assert.match(verdaccio, /needs: \[release\]/);
+  assert.match(verdaccio, /runs-on:\s*\[self-hosted,\s*ci-light,\s*Linux,\s*X64\]/);
+  assert.match(verdaccio, /fetch-depth: 0/);
+  assert.match(verdaccio, /VERDACCIO_PUBLISH_TOKEN:\s*\$\{\{\s*secrets\.VERDACCIO_PUBLISH_TOKEN\s*\}\}/);
+  assert.match(verdaccio, /VERDACCIO_REGISTRY:\s*https:\/\/npm\.ca-server\//);
+  assert.match(verdaccio, /NODE_EXTRA_CA_CERTS:\s*\$\{\{\s*github\.workspace\s*\}\}\/\.github\/certs\/ca-server-localca\.crt/);
+  assert.match(verdaccio, /node scripts\/release\.mjs verdaccio/);
 });
