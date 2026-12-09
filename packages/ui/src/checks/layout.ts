@@ -107,14 +107,16 @@ const rendersContent = (el: MarkupElement) =>
   el.attrs.has("set:text") ||
   el.classes.some((c) => /^prose(?:-|$)/.test(baseUtility(c)));
 
-function rawElementAllowed(el: MarkupElement): boolean {
+/** Whether `raw-element` lets a raw element through: the document shell, SVG, spread props or rendered content. */
+export function rawElementAllowed(el: MarkupElement): boolean {
   if (DOCUMENT_SHELL.has(el.name) || el.name === "svg") return true;
   // A wrapper passing its props through (`<li {...props} />` in a Markdown renderer's element map) is rendered content.
   if (el.spread || rendersContent(el)) return true;
   return ancestors(el).some((a) => a.name === "svg" || rendersContent(a));
 }
 
-function suggestion(tag: string): string {
+/** The component `raw-element` suggests for a raw tag. */
+export function suggestion(tag: string): string {
   if (LAYOUT_TAGS.has(tag))
     return `VStack, HStack or Grid${tag === "div" ? "" : ` (\`as="${tag}"\`)`}, or the page shell (Page, Section)`;
   return SUGGESTION[tag] ?? "a component from @angleos/ui";

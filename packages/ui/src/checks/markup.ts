@@ -28,7 +28,7 @@ export type MarkupElement = {
 let tsModule: typeof TypeScript | undefined;
 
 // Loaded on first use, so importing @angleos/ui/checks for its theme checks doesn't load a compiler.
-function loadTs(): typeof TypeScript {
+export function loadTs(): typeof TypeScript {
   tsModule ??= (createRequire(import.meta.url)("ts-morph") as typeof import("ts-morph")).ts;
   return tsModule;
 }
@@ -264,6 +264,38 @@ export function parseAstroElements(source: string, file: string): MarkupElement[
     stack.push(el);
   }
   return all;
+}
+
+export type ImportBinding = {
+  /** The module specifier: `@angleos/ui`, `react-native`, `@/components/shell/page`. */
+  from: string;
+  /** The exported name it binds: `Page` for `import { Page as AppPage }`, `default`, or `*` for a namespace. */
+  imported: string;
+};
+
+/**
+ * The names a file imports (an .astro file's from its frontmatter), local name → where it comes from. Type-only
+ * imports are left out: they never name an element.
+ */
+export function parseImports(source: string, file: string): Map<string, ImportBinding> {
+  const ts = loadTs();
+  let code = source;
+  if (file.endsWith(".astro")) code = source.match(/^\s*---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "";
+  const sf = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX);
+  const out = new Map<string, ImportBinding>();
+  for (const st of sf.statements) {
+    if (!ts.isImportDeclaration(st) || !ts.isStringLiteral(st.moduleSpecifier)) continue;
+    const clause = st.importClause;
+    if (!clause || clause.isTypeOnly) continue;
+    const from = st.moduleSpecifier.text;
+    if (clause.name) out.set(clause.name.text, { from, imported: "default" });
+    const bindings = clause.namedBindings;
+    if (bindings && ts.isNamespaceImport(bindings)) out.set(bindings.name.text, { from, imported: "*" });
+    else if (bindings)
+      for (const el of bindings.elements)
+        if (!el.isTypeOnly) out.set(el.name.text, { from, imported: (el.propertyName ?? el.name).text });
+  }
+  return out;
 }
 
 /** Parses a source file's elements by its extension (`.astro`, else TSX). */
