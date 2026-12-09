@@ -26,3 +26,6 @@ package?", then "is there really not a wya to have a private npm registry?" and 
   house, keep the release tarballs from the GitHub release. filmkit stays public and keeps copying its theme at
   build time.
 - Supersedes D-004's vendoring and D-006's distribution line; the rest of both stands.
+- Superseded in part by D-20261209-public-registry (2026-12-09): reads are public at `https://packages.anglehq.net/`,
+  there is no sync bot or release tarball, and consumers bump their own ranges. Publishing through `npm.ca-server`
+  with the token stands.

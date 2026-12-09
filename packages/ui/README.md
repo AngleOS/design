@@ -6,9 +6,9 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to the private Verdaccio registry (`https://npm.ca-server/`, LAN/tailnet only; D-007) with a GitHub Release
-tarball (`ui-v*`) for external/client repos. Set `@angleos:registry=https://npm.ca-server/` in `.npmrc` and depend on
-`"@angleos/ui": "^0.1.1"`, with React 19 and Tailwind v4 in the app.
+Published to the public registry `https://packages.anglehq.net/` (D-20261209-public-registry). Set
+`@angleos:registry=https://packages.anglehq.net/` in `.npmrc` and depend on `"@angleos/ui": "^0.12.0"`, with React 19
+and Tailwind v4 in the app; bump the range to take a new release.
 
 ```css
 /* the app's global stylesheet */
@@ -126,8 +126,7 @@ and **Layout**. Each page adapts live to the active toolbar theme and the 🌙 s
 axe-core, its colour contrast under every theme. Brand-specific voice and identity rules stay with each brand's own
 package (e.g. `@angleos/brand`).
 
-Where a guideline can be checked automatically, `@angleos/ui/checks` ships zero-dependency Node test helpers for
-consumers:
+Where a guideline can be checked automatically, `@angleos/ui/checks` ships Node test helpers for consumers:
 
 ```ts
 import { readFileSync } from "node:fs";
@@ -138,12 +137,37 @@ import {
   runUiChecks,
 } from "@angleos/ui/checks";
 
-// Scans src/ for hard-coded colours, raw error toasts, arbitrary px scale values, and control size overrides.
+// Scans src/ for hard-coded colours, raw error toasts, arbitrary px scale values, and control size overrides, and
+// warns on the advisory rules below.
 assertNoViolations(runUiChecks("src", { allow: ["components/brand/", "lib/theme.ts"] }));
 
 // Verifies a theme stylesheet defines every required token and meets WCAG AA contrast (>= 4.5:1).
 const css = readFileSync("src/app/theme.css", "utf8");
 assertNoViolations([...checkThemeTokens(css), ...checkThemeContrast(css)]);
+```
+
+The advisory rules read an app's `.tsx`, `.jsx` and `.astro` files and report warnings, which `assertNoViolations`
+lets through. An app that has finished moving onto the layout layer can name a rule in `failOn` to make it an error.
+
+| Rule | Flags |
+|---|---|
+| `raw-element` | A raw element where a component fits: `VStack`, `HStack` or `Grid` for a box, `Text` or `Heading` for copy. The document shell, SVG and rendered content (`dangerouslySetInnerHTML`, `set:html`, `prose`) are allowed. |
+| `spacing-class` | Margin, padding, gap, `space-*` and flex or grid classes in a `className`. |
+| `eyebrow-label` | An uppercase, tracked label directly over a heading. |
+| `idle-animation` | `animate-pulse`, `animate-ping` or `animate-bounce` outside `Spinner` and `Skeleton`. |
+| `gradient-text` | `bg-clip-text` over a gradient. |
+| `badge-over-hero` | A `Badge` or pill as the first child of a centred `Hero`. |
+
+```ts
+assertNoViolations(runUiChecks("src", { failOn: ["gradient-text", "idle-animation"] }));
+```
+
+In CI, `angleos-ui check` runs the same checks and prints a Markdown summary: a table of rules, then each rule's files
+and lines. It exits 1 on an error, never on a warning.
+
+```sh
+npx angleos-ui check src >> "$GITHUB_STEP_SUMMARY"
+npx angleos-ui check --fail-on gradient-text --allow components/legacy/ src
 ```
 
 Runtime UX helpers exported from `@angleos/ui`:
@@ -262,6 +286,35 @@ each section.
 
 `PageHeader`'s h1 and `SectionCard`'s h2 don't set the heading context, so a `Heading` inside a titled `SectionCard`
 takes `level={3}`.
+
+### Moving an app over: `angleos-ui codemod layout`
+
+The codemod rewrites an app's hand-written flex and grid boxes as layout components, and its `@/components/shell/*`
+imports as imports from `@angleos/ui`. Run it with `--dry-run` first: it prints a Markdown report of what it would
+change and writes nothing.
+
+```sh
+npx angleos-ui codemod layout --dry-run src/app src/components
+```
+
+| Before | After |
+|---|---|
+| `<div className="flex flex-col gap-4">` | `<VStack gap="md">` |
+| `<div className="flex items-center gap-2">` | `<HStack gap="xs" align="center">` |
+| `<div className="grid gap-6">` | `<VStack gap="lg">` |
+| `<section className="grid grid-cols-1 md:grid-cols-3 gap-6">` | `<Grid as="section" columns={{ base: 1, md: 3 }} gap="lg">` |
+
+- Spacing steps map 1→`2xs`, 2→`xs`, 3→`sm`, 4→`md`, 6→`lg`, 8→`xl`, 12→`2xl` and 16→`3xl`. A value off the
+  scale (`gap-5`, `p-[10px]`) moves to the nearest step, the larger on a tie, and the report lists each one.
+- A row that didn't say how to align its children gets `align="stretch"`, since `HStack` centres them by default.
+- Classes with no prop (`border`, `min-w-0`) stay in `className`.
+- It leaves a box alone, and lists it, when no prop fits: a `className` built at runtime, `inline-flex`, `gap-x-*`,
+  a display or alignment that changes at a breakpoint, a hover or other variant on a layout class, or a component of
+  the same name already in the file.
+- A shell import moves only when `@angleos/ui` exports every name in it. New names join an existing `@angleos/ui`
+  import.
+- `@angleos/ui/codemod` exports the same steps (`transformLayout`, `runLayoutCodemod`, `formatCodemodReport`) for a
+  script of your own.
 
 ## Hooks
 

@@ -87,9 +87,10 @@ jobs:
       - run: node scripts/lint-workflows.mjs
 
   # A new `version` in a package's package.json on master becomes release <package>-v<version> (brand-v1.2.0,
-  # ui-v0.1.0) with its tarball attached (for external/client repos) AND is published to the private Verdaccio
-  # registry on ca-server (D-007). Both targets are checked independently and idempotently. Brand releases before
-  # the workspace were tagged v<version>; the script treats those as already released on GitHub.
+  # ui-v0.1.0, no tarball attached) AND is published to Verdaccio on ca-server through npm.ca-server, which everyone
+  # installs from at https://packages.anglehq.net/ (D-007, D-20261209-public-registry). Both targets are checked
+  # independently and idempotently. Brand releases before the workspace were tagged v<version>; the script treats
+  # those as already released on GitHub.
   release:
     needs: [brand, ui, repo]
     if: github.event_name == 'push'
