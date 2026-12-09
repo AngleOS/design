@@ -35,9 +35,8 @@ describe("CopyButton", () => {
 
     await user.click(screen.getByRole("button", { name: "Copy as code" }));
 
-    // First: it reads Copied for only a second, which reading the clipboard can outlast on a loaded runner.
-    expect(await screen.findByRole("button", { name: "Copied" })).toHaveTextContent("Copied");
     expect(await navigator.clipboard.readText()).toBe("curl");
+    expect(await screen.findByRole("button", { name: "Copied" })).toHaveTextContent("Copied");
   });
 
   it("says Copied to a screen reader", async () => {

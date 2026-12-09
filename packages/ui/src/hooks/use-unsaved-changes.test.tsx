@@ -54,16 +54,10 @@ beforeEach(() => {
   vi.stubGlobal("confirm", confirm);
   window.addEventListener("popstate", countPop, true);
 });
-// Closing the form steps off its guard, which mustn't land in the next test. jsdom takes a history step in three
-// zero-delay timer tasks (two queued hops, then popstate), and a step can start another. Zero-delay timers run in the
-// order they were set, so waiting out a chain of them set after the step waits for the step on any runner, where a
-// fixed time ran out first on a loaded one.
-async function settleHistory() {
-  for (let task = 0; task < 12; task++) await new Promise((resolve) => setTimeout(resolve, 0));
-}
+// Closing the form steps off its guard a task later, which mustn't land in the next test.
 afterEach(async () => {
   cleanup();
-  await settleHistory();
+  await new Promise((resolve) => setTimeout(resolve, 20));
   window.removeEventListener("popstate", countPop, true);
   confirm.mockReset();
   vi.unstubAllGlobals();
