@@ -7,7 +7,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 ## Use it
 
 Published to the public registry `https://packages.anglehq.net/` (D-20261209-public-registry). Set
-`@angleos:registry=https://packages.anglehq.net/` in `.npmrc` and depend on `"@angleos/ui": "^0.7.3"`, with React 19
+`@angleos:registry=https://packages.anglehq.net/` in `.npmrc` and depend on `"@angleos/ui": "^0.8.0"`, with React 19
 and Tailwind v4 in the app; bump the range to take a new release.
 
 ```css
@@ -146,6 +146,35 @@ Runtime UX helpers exported from `@angleos/ui`:
 
 The site's own `button`, `card` and `tabs` (apps/site) are older copies of these: `card` is the same, and `Button` and
 `Tabs` here keep every variant and size it uses (`variant="outline"`, `size="lg"`), so it can import them as they are.
+
+## Pages: the frame, headers, sections and empty states
+
+Compose a page from these instead of `<main>`, `<header>` and `<section>` with their own margins, so every page has the
+same gutters, widths and rhythm.
+
+- `ShellProvider` once at the app's root tells them what no page should pass: `linkComponent` (Next's `Link`), `mark`
+  (the brand's mark, for the empty states), `path` (the current path, for SectionNav), and optionally `linkPending` (a
+  link's pending dot) and `pageBadge` (a badge after a section page's label). Without it, links are `<a>`, the empty
+  states draw no mark and SectionNav marks no page current.
+- `PageColumn` is the column beside the sidebar that pages render in: the gutters (16 px on a phone, 24 px from md, each
+  at least the safe area's inset) and the `@container/main` the pages' container queries measure. Put it in
+  `SidebarInset`, which is the `main` landmark.
+- `Page` sets a page's width (`slim`, `narrow` by default, `reading`, `wide`, `full`; `pageWidths` has their classes)
+  and the space between its blocks. `layout="center"` is a screen of its own with one thing in the middle (a sign-in
+  card); `layout="document"` is a screen of its own read top to bottom (a legal page, a shared chat). Both render the
+  `main` landmark and keep clear of the safe area, so use them outside the sidebar's frame.
+- `PageHeader` is the page's `h1` with its `description`, `meta`, `actions` and `menu`. `back` puts a `BackLink` above
+  it (sticky on a phone); `area` names the area the page is in instead; `size="compact"` is one row for a full-height
+  tool. The sidebar's button sits beside it on a phone or with the sidebar closed (`WithSidebarTrigger`).
+- `SectionCard` and `SectionHeader` are a page's `h2` sections, in a card or not; `GroupLabel` titles a group in one.
+- `SectionFrame` is an area with its own nav, as settings: `SectionNav` is a rail beside the page where the column has
+  room and a button opening a sheet elsewhere, and `AreaHeader` titles the page from the area's groups.
+- `EmptyState` is a page with nothing in it yet (`mark` puts the app's mark above its title); `EmptyNote` is an empty
+  list inside a page, or `variant="search"` for a search that found nothing. Both take one `action`, a link or a button.
+- `PageSkeleton` stands in for a whole page while it loads (a `loading.tsx`); `ListSkeleton`, `TableSkeleton`,
+  `GridSkeleton`, `SettingsSkeleton` and `TranscriptSkeleton` for its parts. Each is one `status` for screen readers.
+- Utilities: `p-safe-4` (padding at least the safe area's inset on every side) and `sidebar-room` (room for the
+  sidebar's floating button at the top left).
 
 ## Work on it
 

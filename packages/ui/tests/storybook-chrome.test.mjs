@@ -147,7 +147,13 @@ test("every component carries exactly one status tag, and the sidebar badges the
   assert.deepEqual(experimental.sort(), [
     "Components/CodeBlock",
     "Components/CopyButton",
+    "Components/EmptyState",
     "Components/Item",
+    "Components/Page",
+    "Components/PageHeader",
+    "Components/PageSkeleton",
+    "Components/SectionCard",
+    "Components/SectionNav",
     "Components/Sidebar",
     "Components/Toaster",
   ]);

@@ -75,6 +75,21 @@
   }
 }
 
+/* Room beside a page's first row for the sidebar's bar, where the bar floats over the page (PageSidebarTrigger): its
+   width less what the page's margin, inside its @container, already leaves. */
+@utility sidebar-room {
+  padding-left: max(0px, calc(var(--sidebar-bar-width) + 0.5rem - (100cqw - 100%) / 2));
+  min-height: var(--sidebar-bar-height);
+}
+
+/* Padding on every side, at least the safe area's inset there: p-safe-4 is 16 px clear of the notch, the rounded
+   corners and the home indicator. */
+@utility p-safe-* {
+  --safe-padding: calc(var(--spacing) * --value(integer));
+  padding: max(var(--safe-padding), var(--safe-top)) max(var(--safe-padding), var(--safe-right))
+    max(var(--safe-padding), var(--safe-bottom)) max(var(--safe-padding), var(--safe-left));
+}
+
 @utility no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -154,6 +169,9 @@
     --standalone-top: 0px;
     /* The sidebar's default width: sidebarWidthScript sets a stored one over it before first paint. */
     --sidebar-width: clamp(12rem, 16rem, min(28rem, 40vw));
+    /* The sidebar's floating bar, three small icon buttons in a bordered pill: sidebar-room keeps a page clear of it. */
+    --sidebar-bar-width: calc(3 * 1.75rem + 0.25rem + 2px);
+    --sidebar-bar-height: calc(1.75rem + 0.25rem + 2px);
   }
   @supports (-webkit-touch-callout: none) {
     @media (display-mode: standalone) {
@@ -173,6 +191,8 @@
     :root {
       --control: 2.75rem;
       --control-lg: 3rem;
+      --sidebar-bar-width: calc(3 * 2.75rem + 0.25rem + 2px);
+      --sidebar-bar-height: calc(2.75rem + 0.25rem + 2px);
     }
   }
 

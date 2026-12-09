@@ -88,6 +88,7 @@ export {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "./components/dropdown-menu.js";
+export { type EmptyAction, EmptyNote, EmptyState } from "./components/empty-state.js";
 export {
   Field,
   FieldContent,
@@ -124,6 +125,31 @@ export {
 export type { LinkComponent } from "./marketing/types.js";
 export { Label } from "./components/label.js";
 export {
+  Page,
+  PageColumn,
+  type PageLayout,
+  type PageWidth,
+  pageWidths,
+} from "./components/page.js";
+export { type Back, BackLink, PageHeader } from "./components/page-header.js";
+export {
+  PageSidebarTrigger,
+  PageSidebarTriggers,
+  sidebarRoom,
+  useSidebarRoom,
+  WithSidebarTrigger,
+} from "./components/page-sidebar-trigger.js";
+export {
+  GridSkeleton,
+  ListSkeleton,
+  type ListVariant,
+  PageSkeleton,
+  SectionSkeleton,
+  SettingsSkeleton,
+  TableSkeleton,
+  TranscriptSkeleton,
+} from "./components/page-skeletons.js";
+export {
   NativeSelect,
   NativeSelectOptGroup,
   NativeSelectOption,
@@ -141,6 +167,15 @@ export { Progress } from "./components/progress.js";
 export { RadioGroup, RadioGroupItem } from "./components/radio-group.js";
 export { ResponsiveDialog } from "./components/responsive-dialog.js";
 export { SearchInput } from "./components/search-input.js";
+export { SectionCard } from "./components/section-card.js";
+export { GroupLabel, SectionHeader } from "./components/section-header.js";
+export {
+  AreaHeader,
+  currentPage,
+  type NavFooterLink,
+  SectionFrame,
+  SectionNav,
+} from "./components/section-nav.js";
 export { type Segment, SegmentedControl } from "./components/segmented-control.js";
 export { Separator } from "./components/separator.js";
 export {
@@ -153,6 +188,14 @@ export {
   SheetTitle,
   SheetTrigger,
 } from "./components/sheet.js";
+export {
+  type SectionGroup,
+  type SectionPage,
+  type Shell,
+  ShellProvider,
+  useShell,
+  useShellLink,
+} from "./components/shell.js";
 export {
   Sidebar,
   SidebarCollapseButton,
@@ -184,6 +227,7 @@ export {
 export { Skeleton } from "./components/skeleton.js";
 export { Toaster, toast } from "./components/sonner.js";
 export { Spinner } from "./components/spinner.js";
+export { StateTitle } from "./components/state-title.js";
 export { PlanBadge, type Status, StatusBadge } from "./components/status-badge.js";
 export { Switch } from "./components/switch.js";
 export { Tabs, TabsContent, TabsList, TabsTrigger, tabsListVariants } from "./components/tabs.js";
