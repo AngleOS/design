@@ -28,4 +28,4 @@ ratchet on an aggregate, rather than a per-element ban, keeps the target without
 
 **Alternatives.** Failing on each new raw element (rejected: the owner's "not a hard rule"); counting app components
 at every use (rejected: double counts their markup); letting `--update` lower the baseline (rejected: a ratchet that
-drops quietly isn't one).
+can be lowered by a routine command isn't one).
