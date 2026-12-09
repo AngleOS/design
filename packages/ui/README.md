@@ -143,6 +143,60 @@ npx angleos-ui check src >> "$GITHUB_STEP_SUMMARY"
 npx angleos-ui check --fail-on gradient-text --allow components/legacy/ src
 ```
 
+### UI coverage: `angleos-ui coverage`
+
+`angleos-ui coverage` measures how much of an app is `@angleos/ui` and keeps it from sliding back. It reads every
+`.tsx`, `.jsx` and `.astro` file under each app's root (tests, stories, `e2e/`, fixtures, build output and files marked
+`@generated` aside) and puts each element in one bucket, by where its tag is imported from:
+
+| Bucket | What |
+|---|---|
+| `ui` | Imported from `@angleos/ui` or a subpath (`/marketing`, `/docs`, `/native`). |
+| `raw` | A platform element (`div`, `h1`, `motion.div`, React Native's `View` and `Text`), minus what `raw-element` allows: the document shell, SVG and rendered content. |
+| `shadow` | One of the app's own components with the name of an `@angleos/ui` one (a local `Page`, `Card` or `PageHeader`), imported from the app or declared in the file. |
+| `bypass` | A primitive imported from a package `@angleos/ui` wraps: `radix-ui`, `@radix-ui/*`, `cmdk`, `sonner`, `vaul`. |
+
+Everything else isn't counted: icons, framework components (`Fragment`, `Suspense`, `next/link`), other packages and
+the app's own components, whose markup counts in the files that define them. **Coverage is
+`ui / (ui + raw + shadow + bypass)`**, per app and per directory, with the share of files that are all `ui` and whether
+the app's `@angleos/ui` range reaches the latest release.
+
+```sh
+npx angleos-ui coverage >> "$GITHUB_STEP_SUMMARY"                 # the app in the current directory
+npx angleos-ui coverage --json ui-coverage.json apps/web apps/site  # several apps; the report as JSON too
+npx angleos-ui coverage --update                                    # raise the baseline after raising coverage
+```
+
+**The baseline.** Each app commits `ui-coverage.baseline.json` (`{ "coverage": 44.7 }`) in its root. A run exits 1
+when an app's coverage, rounded to 0.1 point, is below it, and says when coverage has risen past it. A pull request
+that raises coverage runs `--update` and commits the new number. `--update` creates or raises a baseline but never
+lowers one: lowering is a hand edit to the file, with the reason in the pull request. The target is 100%.
+
+**Exceptions.** Markup that has to stay outside `@angleos/ui` (the host node xterm, CodeMirror, MapLibre or pdf.js
+mounts into, an OG image's markup, a dev catalogue) goes in `ui-coverage.exceptions.json` in the app's root, each entry
+with a reason. `glob` is relative to the app's root (`**`, `*`, `?`, `{a,b}`); `tags` narrows it to those elements.
+An entry that matches nothing is flagged in the summary.
+
+```json
+[
+  { "glob": "src/app/dev/**", "reason": "The dev catalogue shows raw markup on purpose." },
+  { "glob": "src/components/terminal/*.tsx", "tags": ["div"], "reason": "xterm mounts into a host div." }
+]
+```
+
+**On a pull request**, `--base <ref>` lists the `raw`, `shadow` and `bypass` elements on the lines the branch adds
+since that ref (`git diff <ref>...HEAD`, so check out with the base's history), and `--comment <file>` writes that list
+as Markdown for a comment. New elements never fail the run on their own; only a drop below the baseline does.
+
+```sh
+npx angleos-ui coverage --base "origin/$GITHUB_BASE_REF" --comment ui-coverage-comment.md >> "$GITHUB_STEP_SUMMARY"
+```
+
+`--json <file>` writes the report: per app its totals, baseline and status, every directory, the 25 files with the most
+`raw` elements, the exceptions with what each matched, and the new elements with `--base`. `--latest <version>` names
+the newest `@angleos/ui` release when the app runs an older copy of the CLI. In code, `measureAppCoverage()`,
+`classifyElements()` and `formatCoverageSummary()` from `@angleos/ui/checks` do the same.
+
 Runtime UX helpers exported from `@angleos/ui`:
 - `<VisibleViewport />` and `visibleLayout()` publish `--visible-height`, `--keyboard-inset`, and `--sheet-safe-bottom`
   so mobile composers and bottom sheets stay above the iOS Safari software keyboard.
