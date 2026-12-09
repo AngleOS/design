@@ -46,3 +46,9 @@ Each package releases on its own version: bump `version` in its `package.json` a
 Verdaccio on ca-server through `https://npm.ca-server/` (tailnet, with the publisher token), which serves it at
 `https://packages.anglehq.net/`, and creates a GitHub Release `brand-v<version>` or `ui-v<version>` (D-007,
 D-20261209-public-registry in `kb/02 - Decisions.md`).
+
+## License
+
+The code is MIT ([`LICENSE`](LICENSE)). The Angle name, marks and the assets that carry them are Angle's trademarks
+and are not under the MIT licence; see [`packages/brand/TRADEMARKS.md`](packages/brand/TRADEMARKS.md). The fonts are
+under the SIL Open Font License 1.1.
