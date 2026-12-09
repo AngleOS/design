@@ -10,8 +10,8 @@ const meta = {
   args: {
     desktop: { src: storyMockScreenshots.desktop, width: 1440, height: 900 },
     mobile: { src: storyMockScreenshots.mobile, width: 390, height: 844 },
-    alt: "Workspace overview showing sidebar navigation and main canvas",
-    caption: "Adaptive desktop and mobile product captures.",
+    alt: "The console's usage page: a sidebar of API keys beside a chart of tokens per day",
+    caption: "Token use for one key over 30 days, on a laptop and a phone.",
   },
 } satisfies Meta<typeof Screenshot>;
 export default meta;
@@ -19,8 +19,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    const img = canvas.getByRole("img", { name: /Workspace overview/ });
+    const img = canvas.getByRole("img", { name: /usage page/ });
     await expect(img).toBeVisible();
-    await expect(canvas.getByText("Adaptive desktop and mobile product captures.")).toBeVisible();
+    await expect(canvas.getByText("Token use for one key over 30 days, on a laptop and a phone.")).toBeVisible();
   },
 };

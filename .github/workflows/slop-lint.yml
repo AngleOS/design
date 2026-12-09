@@ -1,0 +1,30 @@
+name: slop-lint
+# The hub's copy lint (projects#947): fails a PR whose user-facing copy uses the words and sentence shapes that read
+# as AI-made (the hub's no-slop skill). It lints every tracked Markdown, text and HTML file outside kb/, which quotes
+# the banned words on purpose: the READMEs, the Storybook docs pages and the generated DESIGN.md and brand book. The
+# stories' rendered copy is linted by @angleos/ui's unit test src/marketing/story-copy.test.tsx, in ci.yml's ui job.
+#
+# .github/scripts/slop-lint.py is a copy of the hub's bin/slop-lint; `pj forms` keeps it identical. A justified
+# exception carries `<!-- slop-lint: allow <reason> -->` on its line (in HTML: just before its element).
+on:
+  pull_request:
+
+concurrency:
+  group: slop-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  slop-lint:
+    runs-on: [self-hosted, ci-light, Linux]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: slop-lint (user-facing copy outside kb/)
+        run: |
+          set -euo pipefail
+          git ls-files -z -- '*.md' '*.mdx' '*.txt' '*.html' '*.htm' ':!:kb/**' | xargs -0 -r python3 .github/scripts/slop-lint.py

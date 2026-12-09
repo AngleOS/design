@@ -41,7 +41,7 @@ export const WithActions: Story = {
           <a href="#sign-in">Sign in</a>
         </Button>
         <Button asChild size="sm">
-          <a href="#start">Get started</a>
+          <a href="#start">Create an API key</a>
         </Button>
       </>
     ),
