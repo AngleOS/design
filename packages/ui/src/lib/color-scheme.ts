@@ -32,9 +32,24 @@ export function storedColorScheme(): ColorScheme | null {
   }
 }
 
+// A choice made on this page, which outlasts the OS's next change even where storage is blocked.
+let pageChoice: ColorScheme | null = null;
+
+export function chosenColorScheme(): ColorScheme | null {
+  return storedColorScheme() ?? pageChoice;
+}
+
 export function saveColorScheme(scheme: ColorScheme): void {
+  pageChoice = scheme;
   try {
     localStorage.setItem(key, scheme);
+  } catch {}
+}
+
+export function forgetColorScheme(): void {
+  pageChoice = null;
+  try {
+    localStorage.removeItem(key);
   } catch {}
 }
 

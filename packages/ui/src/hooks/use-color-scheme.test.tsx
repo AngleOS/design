@@ -6,6 +6,7 @@ import {
   COLOR_SCHEME_STORAGE_KEY,
   type ColorSchemeDefault,
   colorSchemeScript,
+  forgetColorScheme,
 } from "../lib/color-scheme.js";
 import { useColorScheme } from "./use-color-scheme.js";
 
@@ -55,11 +56,11 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  localStorage.clear();
+  vi.restoreAllMocks();
+  forgetColorScheme();
   root.className = "";
   root.removeAttribute("style");
   for (const el of document.head.querySelectorAll('#theme, meta[name="theme-color"]')) el.remove();
-  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -167,6 +168,17 @@ describe("useColorScheme", () => {
     const { result } = renderHook(() => useColorScheme());
     act(() => result.current.setScheme("dark"));
     await waitFor(() => expect(result.current.scheme).toBe("dark"));
+  });
+
+  it("keeps a choice over the system when storage is blocked", async () => {
+    blockStorage();
+    const os = system(false);
+    load("system");
+    const { result } = renderHook(() => useColorScheme({ defaultScheme: "system" }));
+    act(() => result.current.setScheme("light"));
+    act(() => os.turn(true));
+    await waitFor(() => expect(result.current.scheme).toBe("light"));
+    expect(root).not.toHaveClass("dark");
   });
 
   it("takes a choice made in another tab", async () => {

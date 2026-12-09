@@ -4,13 +4,13 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import {
   applyColorScheme,
   type ColorScheme,
+  chosenColorScheme,
   type ColorSchemeDefault,
   COLOR_SCHEME_STORAGE_KEY,
   currentColorScheme,
   darkSchemeQuery,
   resolveColorScheme,
   saveColorScheme,
-  storedColorScheme,
   syncThemeColor,
 } from "../lib/color-scheme.js";
 
@@ -33,7 +33,7 @@ export function useColorScheme({ defaultScheme = "light" }: { defaultScheme?: Co
     syncThemeColor();
     const query = defaultScheme === "system" ? darkSchemeQuery() : null;
     const followSystem = () => {
-      if (!storedColorScheme()) applyColorScheme(query?.matches ? "dark" : "light");
+      if (!chosenColorScheme()) applyColorScheme(query?.matches ? "dark" : "light");
     };
     // A choice made in another tab.
     const followStorage = (event: StorageEvent) => {
