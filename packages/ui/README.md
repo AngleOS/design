@@ -449,5 +449,4 @@ their browser. An Angle colourway (Night, Jet, …) still forces its own scheme 
 - The toolbar's backgrounds tool has an 8 px grid, and measure and outline are on.
 
 A new component: its source in `src/components/`, its export in `src/index.ts`, and a `*.stories.tsx` beside it with
-a `play` test. Bump `version` in `package.json` to the next free version at rebase to release it as `ui-v<version>`:
-CI fails a source change on a version that is already released.
+a `play` test. Bump `version` in `package.json` to release it as `ui-v<version>`.
