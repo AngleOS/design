@@ -5,7 +5,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* publicly via packages.anglehq.net; drop consumers.json](https://github.com/AngleOS/design/issues/68) `design#68` · High
-- [Move angle-ai's reusable hooks into @angleos/ui and reconcile visible-viewport](https://github.com/AngleOS/design/issues/76) `design#76` · High
 
 ## In Progress
 
