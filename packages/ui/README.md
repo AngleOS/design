@@ -40,6 +40,10 @@ Subpaths:
     `tone="inverse"` puts it in the theme's dark scheme (`.dark`), `tone="muted"` on the muted ground, and a brand's
     colourway class in `className` sets a ground of its own. `width` and `tone` apply only to a band, whose padding keeps
     the content off the ground's edges. `display` sets the title in `--font-display`.
+  - A band's `title` is optional: a band whose content carries its own heading (a hero, a closing call to action)
+    renders no header, and the page names the `<section>` with `aria-labelledby`. A section that isn't a band needs a
+    title (the types say so). A band's `motif` (a brand's art) sits behind the column in an `aria-hidden` layer: a
+    12 rem strip along the bottom on a phone, so it stays clear of the text, and the band's full height from `lg`.
   - `Steps` is a short procedure (two to four steps of a title and one line): a rail on a phone, a row from `md`. For a
     long procedure in docs, with paragraphs and code under each step, use `Steps`/`Step` from `@angleos/ui/docs`.
   - `ThemeScope` re-themes its children alone: a `SegmentedControl` of themes, each a class (a brand's colourway class,
