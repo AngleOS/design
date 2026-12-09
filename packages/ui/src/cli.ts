@@ -2,6 +2,7 @@
 // angleos-ui: the consumer checks as a CI step and the layout codemod (design#77).
 //   npx angleos-ui check [--fail-on <rule>]… [--allow <path>]… [--disable <rule>]… [dirs…] >> "$GITHUB_STEP_SUMMARY"
 //   npx angleos-ui codemod layout [--dry-run] <paths…>
+import { relative } from "node:path";
 import { parseArgs } from "node:util";
 import {
   ADVISORY_RULES,
@@ -94,7 +95,8 @@ if (command === "check") {
   if (!positionals.length) fail("Give the files or directories to convert.");
   try {
     const dryRun = Boolean(values["dry-run"]);
-    process.stdout.write(formatCodemodReport(runLayoutCodemod(positionals, { dryRun }), { dryRun }));
+    const results = runLayoutCodemod(positionals, { dryRun }).map((r) => ({ ...r, file: relative(process.cwd(), r.file) }));
+    process.stdout.write(formatCodemodReport(results, { dryRun }));
   } catch (err) {
     console.error((err as Error).message);
     process.exit(1);

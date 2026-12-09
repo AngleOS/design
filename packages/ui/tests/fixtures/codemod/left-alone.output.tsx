@@ -20,6 +20,7 @@ export function Shelf({ compact }: { compact: boolean }) {
       <div className="flex gap-2 items-center">
         <HStack>Jars</HStack>
       </div>
+      <div className="grid place-items-center gap-2 p-6" />
       <div className="p-4 rounded-lg border" />
     </div>
   );

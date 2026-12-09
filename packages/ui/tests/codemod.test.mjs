@@ -69,6 +69,7 @@ test("each snap and each box left alone is reported with its line", () => {
       '18 a variant or "!" on a layout class (hover:gap-4)',
       "19 no matching prop (flex-row-reverse)",
       "20 the name is taken in this file (HStack)",
+      "23 a class only a grid reads (place-items-center)",
     ],
   );
 
@@ -93,7 +94,7 @@ test("the report counts boxes, imports, snaps and what was left alone", () => {
   assert.match(md, /\| Boxes to `Grid` \| 2 \|/);
   assert.match(md, /\| Shell imports moved to `@angleos\/ui` \| 3 \|/);
   assert.match(md, /\| Values snapped to the scale \| 1 \|/);
-  assert.match(md, /\| Left alone \| 13 \|/);
+  assert.match(md, /\| Left alone \| 14 \|/);
   assert.match(md, /\| `boxes\.tsx:29` \| `gap-5` \| `lg` \| 20 px → 24 px \|/);
   assert.match(md, /\| no matching prop \| 3 \|/);
   assert.match(md, /\| `left-alone\.tsx:10` \| className is an expression \| `<div className=\{cn\("flex gap-2", compact && "gap-1"\)\} \/>` \|/);

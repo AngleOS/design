@@ -14,6 +14,7 @@ import {
   ts,
 } from "ts-morph";
 import { collectSourceFiles } from "../checks/files.js";
+import { baseUtility } from "../checks/layout.js";
 import { breakpoints, type Breakpoint, type Space, space } from "../lib/space.js";
 
 type Component = "VStack" | "HStack" | "Wrap" | "Stack" | "Grid";
@@ -214,6 +215,9 @@ export function planLayout(classes: readonly string[]): Plan | undefined {
 
   if (display === "grid") {
     if (gridOnly) return { kind: "skip", reason: `no matching prop (${gridOnly})` };
+    // A class that means something only on a grid (`place-items-center`, `content-start`) would stop working on a stack.
+    const gridClass = leftover.find((c) => /^(?:place-(?:items|content)|content)-/.test(baseUtility(c)));
+    if (gridClass) return { kind: "skip", reason: `a class only a grid reads (${gridClass})` };
     if (justify) return { kind: "skip", reason: `justify-* on a grid, where Grid's justify sets justify-items (justify-${justify})` };
     if (Object.keys(direction).length || wrap) return { kind: "skip", reason: "flex classes on a grid" };
     const cols = Object.keys(columns);
