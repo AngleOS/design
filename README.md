@@ -26,12 +26,9 @@ npm run storybook   # @angleos/ui's workshop, "Angle Design", with a theme switc
 
 ## Use it in a project
 
-Both packages are on a public, read-only registry, `https://packages.anglehq.net/`. Point the `@angleos` scope at it
-in the project's `.npmrc` and depend on a semver range:
-
-```ini
-@angleos:registry=https://packages.anglehq.net/
-```
+Both packages are on npm ([`@angleos/brand`](https://www.npmjs.com/package/@angleos/brand),
+[`@angleos/ui`](https://www.npmjs.com/package/@angleos/ui)), each release with provenance. Install them like any
+package and depend on a semver range:
 
 ```sh
 npm install @angleos/brand @angleos/ui
@@ -40,12 +37,32 @@ npm install @angleos/brand @angleos/ui
 A release reaches a project when it bumps the range and reinstalls, like any other dependency. Projects build from
 the installed package: they don't copy its files into git or vendor its tarball.
 
+### Canary builds
+
+`https://packages.anglehq.net/` (our Verdaccio, public and read-only) has a canary of each package from every master
+commit that changes it, under the `canary` dist-tag, versioned
+`<next patch>-canary.<UTC commit time>.g<sha>` (e.g. `0.12.3-canary.20261209153007.g1a2b3c4`). It also holds every
+release, the same tarball npm serves. To try a change before it's released, point the scope there and install the
+tag:
+
+```ini
+@angleos:registry=https://packages.anglehq.net/
+```
+
+```sh
+npm install @angleos/ui@canary
+```
+
+A canary is a prerelease, so no `^` range picks one up by accident. Remove the `.npmrc` line to go back to npm.
+
 ## Release
 
-Each package releases on its own version: bump `version` in its `package.json` and push to master. CI publishes it to
-Verdaccio on ca-server through `https://npm.ca-server/` (tailnet, with the publisher token), which serves it at
-`https://packages.anglehq.net/`, and creates a GitHub Release `brand-v<version>` or `ui-v<version>` (D-007,
-D-20261209-public-registry in `kb/02 - Decisions.md`).
+Each package releases on its own version: bump `version` in its `package.json` and push to master. CI's `release`
+job (`scripts/release.mjs npm`, GitHub-hosted) publishes it to npm by trusted publishing, with no stored npm token,
+and creates a GitHub Release `brand-v<version>` or `ui-v<version>`. Then its `verdaccio` job (`scripts/release.mjs
+verdaccio`, on ca-server) copies that release to Verdaccio through `https://npm.ca-server/` with the publisher token
+and publishes the canaries (D-20261209-npmjs-releases in `kb/02 - Decisions.md`). Each package's trusted publisher on
+npmjs.com names AngleOS/design and `ci.yml`.
 
 ## License
 
