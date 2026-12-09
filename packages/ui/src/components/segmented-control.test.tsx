@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { SegmentedControl } from "./segmented-control.js";
 
@@ -88,5 +89,16 @@ describe("SegmentedControl", () => {
     fireEvent.scroll(group);
     expect(container.querySelector('[data-fade="left"]')).not.toBeNull();
     expect(container.querySelector('[data-fade="right"]')).toBeNull();
+  });
+});
+
+describe("SegmentedControl's server markup", () => {
+  // A page with a strict Content-Security-Policy (no 'unsafe-inline' styles) blocks style attributes in its HTML.
+  it("carries no style attribute", () => {
+    const html = renderToStaticMarkup(
+      <SegmentedControl label="Show" value="all" onValueChange={() => {}} segments={segments} />,
+    );
+    expect(html).toContain('role="radiogroup"');
+    expect(html).not.toMatch(/\sstyle=/);
   });
 });

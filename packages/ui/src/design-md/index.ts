@@ -134,6 +134,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
       { module: "separator", names: ["Separator"], use: "A divider between groups." },
       { module: "avatar", names: ["Avatar", "AvatarGroup"], use: "A person or an organisation, with a fallback of initials." },
       { module: "code-block", names: ["CodeBlock"], use: "Code, commands, logs and diffs: highlighted, numbered and foldable when long." },
+      { module: "code-line", names: ["CodeLine"], use: "One line to copy, such as an install command, without loading CodeBlock's highlighter." },
     ],
   },
   {
@@ -173,7 +174,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
 ];
 
 const blocksList: { path: string; names: string[]; use: string }[] = [
-  { path: "marketing", names: ["SiteHeader", "Hero", "Section", "FeatureGrid", "Screenshot", "DeviceFrame", "PricingGrid", "ComparisonTable", "FactList", "FaqList", "Cta", "PostIndex", "PostArticle", "SiteFooter", "JsonLd"], use: "a product's site, built from its blocks rather than from scratch" },
+  { path: "marketing", names: ["SiteHeader", "Hero", "Section", "Steps", "ThemeScope", "FeatureGrid", "Screenshot", "DeviceFrame", "PricingGrid", "ComparisonTable", "FactList", "FaqList", "Cta", "PostIndex", "PostArticle", "SiteFooter", "JsonLd"], use: "a product's site, built from its blocks rather than from scratch" },
   { path: "docs", names: ["Callout", "Steps", "DocsCardGrid", "mdxComponents"], use: "documentation pages and MDX" },
 ];
 
