@@ -5,7 +5,7 @@
     "registry": "https://npm.ca-server/"
   },
   "description": "A themeable React component library: Radix, Tailwind v4 and semantic tokens, for any brand's theme.",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "sideEffects": [
     "*.css"
