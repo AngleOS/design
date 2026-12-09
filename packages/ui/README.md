@@ -6,7 +6,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.12.0"`, with React 19 and Tailwind v4 in
+Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.15.0"`, with React 19 and Tailwind v4 in
 the app; bump the range to take a new release. Canary builds from master are at `https://packages.anglehq.net/`
 under the `canary` dist-tag ([how to install one](https://github.com/AngleOS/design#canary-builds)).
 
@@ -31,6 +31,11 @@ Subpaths:
 
 - `@angleos/ui` — core UI primitives, `cn`, and the theming contract (`themeTokens`, `Theme`).
 - `@angleos/ui/marketing` — brand-agnostic marketing blocks (`SiteHeader`, `SiteFooter`, `Hero`, `Section`, `Steps`, `ThemeScope`, `FeatureGrid`, `FactList`, `FaqList`, `PostList`/`PostCard`/`PostIndex`/`PostArticle`, `Screenshot`, `DeviceFrame`, `Cta`, `PricingGrid`/`PricingCard`/`ComparisonTable`, `JsonLd` & schema.org builders, plus `mdxComponents`). Logos and motifs pass in through slots (`brand`, `motif`).
+  - Below `md`, `SiteHeader` folds its `links` into a menu sheet; its `actions` (a theme toggle) and `primaryAction`
+    stay in the bar. The sheet is a native `popover`, so a static render with no client JS (an Astro page) opens and
+    closes it; hydrated, it also traps focus and closes when a link is followed. Without JS, a same-page `#` link
+    scrolls the page but leaves the sheet open, so hydrate the header (Astro's `client:idle`) when its links are
+    anchors on the page.
   - `Section band` runs its ground edge to edge and keeps its content in a `PageWidth` column with the page gutters;
     `tone="inverse"` puts it in the theme's dark scheme (`.dark`), `tone="muted"` on the muted ground, and a brand's
     colourway class in `className` sets a ground of its own. `width` and `tone` apply only to a band, whose padding keeps
@@ -48,6 +53,33 @@ Subpaths:
 - `@angleos/ui/og` — Satori / `next/og`-compatible Open Graph card and framed-screenshot layouts (`OgCard`, `OgFramedShot`, `drawableTitle`, `svgDataUri`, `OG_SIZE`, `SOCIAL_SIZES`). Pair with `@angleos/brand/og` for Angle presets or pass any client brand's theme, logo and art.
 
 Dark mode is the `.dark` class on `<html>` (or any ancestor): the theme's dark tokens and Tailwind's `dark:` variants.
+
+### Light and dark
+
+A site opens light, or an app follows the system, and the visitor's choice wins from then on:
+
+```tsx
+import { ColorSchemeToggle, colorSchemeScript } from "@angleos/ui";
+
+// In <head>, before any stylesheet paints: applies the stored choice or the default, so nothing flashes.
+<script dangerouslySetInnerHTML={{ __html: colorSchemeScript("light") }} />  // Astro: <script is:inline set:html={…} />
+
+<SiteHeader brand={…} links={…} actions={<><ColorSchemeToggle /><Button>…</Button></>} />
+```
+
+- `colorSchemeScript(defaultScheme)` is the inline script (under 400 bytes): the stored choice, else the default:
+  `"light"` (the default), `"dark"`, or `"system"` (the OS's setting). It sets `.dark` and `color-scheme` on `<html>`.
+- `ColorSchemeToggle` is an `IconAction` showing the scheme it switches to (a moon on a light page, a sun on a dark
+  one), in the muted foreground, cross-fading in 150 ms unless the user asked for reduced motion. Its name is the
+  action, "Switch to dark theme", and it has no `aria-pressed`: a toggle's label must not change with its state
+  (WAI-ARIA APG), and this one names what the glyph shows. Give it the script's `defaultScheme`.
+- `useColorScheme({ defaultScheme })` returns `{ scheme, setScheme }` for a control of your own (an Appearance
+  setting). `setScheme` applies the choice and keeps it in `localStorage` (`COLOR_SCHEME_STORAGE_KEY`,
+  `angle-color-scheme`); where storage is blocked the choice lasts the page. With `"system"` it follows the OS live
+  until the user picks. Every toggle and tab follows a change.
+- It sets `<meta name="theme-color">` to the theme's `--background`, for the browser's own chrome. iOS 26 Safari ignores
+  that and tints the status bar from the top fixed or sticky element: a `sticky` `SiteHeader`, whose ground is
+  `--background` too, so it follows the scheme.
 
 ## Theming
 
