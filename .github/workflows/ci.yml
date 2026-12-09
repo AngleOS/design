@@ -76,23 +76,35 @@ jobs:
 
   # The repo's own scripts (tests/*.test.mjs), and the workflow lint: every job sets `timeout-minutes` (size it to the
   # job's recent p90 runtime ×2) and every action is pinned to a commit SHA with a `# <version>` comment (design#40).
+  # On a pull request, the version check: the merged result may not change a package's source and keep a version
+  # that is already released (its <package>-v<version> tag, or on npm), or master's release skips it and the change
+  # ships in no version (design#90, design#99). Its message names the next free version.
   repo:
     runs-on: [self-hosted, ci-light, Linux]
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The check diffs against master and reads the release tags: history and tags, without the blobs.
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - run: node --test tests/*.test.mjs
       - run: node scripts/lint-workflows.mjs
+      - name: A changed package carries a version nobody has released
+        if: github.event_name == 'pull_request'
+        run: node scripts/release.mjs check
 
   # A new `version` in a package's package.json on master goes to npmjs.com by trusted publishing and becomes release
   # <package>-v<version> (brand-v1.2.0, ui-v0.1.0, no tarball attached) (D-20261209-npmjs-releases). npm takes this
   # job's OIDC token in place of a stored one and attaches provenance, which it accepts only from a cloud-hosted
   # runner: so this job is GitHub-hosted (the repo is public, design#69), on Node 24 for npm >= 11.5.1. Each package's
   # trusted publisher on npmjs.com names AngleOS/design and ci.yml. Both targets are checked independently and
-  # idempotently; brand releases before the workspace were tagged v<version>, which count as released on GitHub.
+  # idempotently; brand releases before the workspace were tagged v<version>, which count as released on GitHub. A
+  # package whose <package>-v<version> tag is on a commit with other source fails the job rather than being skipped:
+  # a change reached master without a new version (design#99). The other packages still release.
   release:
     needs: [brand, ui, repo]
     if: github.event_name == 'push'
@@ -105,6 +117,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Each package is compared with its release tag: history and tags, without the blobs.
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24

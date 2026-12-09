@@ -1,6 +1,10 @@
 #!/usr/bin/env node
-// Releases every package in packages/*/ (D-006, D-20261209-npmjs-releases). Two steps, each its own ci.yml job:
+// Releases every package in packages/*/ (D-006, D-20261209-npmjs-releases). A check on pull requests, then two
+// steps on master, each its own ci.yml job:
 //
+//   node scripts/release.mjs check      On a pull request's merged result, in the `repo` job: fails when the change
+//                                       edits a package's source but keeps a version that is already released (a
+//                                       <pkg>-v<version> tag, or on npm), naming the next free version (design#99).
 //   node scripts/release.mjs npm        A new `version` goes to npmjs.com by trusted publishing: npm takes the job's
 //                                       OIDC token in place of a stored one and attaches provenance. That needs npm
 //                                       >= 11.5.1 on a GitHub-hosted runner. Then the GitHub Release <pkg>-v<version>,
@@ -13,7 +17,8 @@
 //
 // Every target is checked before it's written, so a rerun or a partial failure publishes only what's missing. The
 // GitHub Release comes after the npm publish, so a failed pack or publish never leaves a note pointing at a version
-// that isn't there.
+// that isn't there. The npm step fails, rather than skips, a package whose <pkg>-v<version> tag is on a commit with
+// different source: a change that reached master without a new version.
 import { execFile as execFileCb } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -101,6 +106,114 @@ export function compareVersions(a, b) {
   const pb = b.split(".").map(Number);
   for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] < pb[i] ? -1 : 1;
   return 0;
+}
+
+const PLAIN_VERSION = /^\d+\.\d+\.\d+$/;
+
+async function git(rootDir, ...args) {
+  const { stdout } = await execFile("git", args, { cwd: rootDir, maxBuffer: 10 * 1024 * 1024 });
+  return stdout;
+}
+
+// Paths in a package that reach neither its tarball nor its build: tests, stories and their config (packages/ui's
+// tsconfig.build.json leaves them out of dist/). Any other change in packages/<pkg>/ changes what the package ships,
+// so it needs a version nobody has released.
+const NOT_SHIPPED = /(^|\/)(tests|\.storybook)\/|(^|\/)(test-setup|vitest\.config)\.[^/]+$|\.(test|stories)\.[^/]+$/;
+
+/** The paths under packages/<pkg>/ that differ between two commits, tests and stories aside. Needs the commits'
+ * trees, not their blobs (ci.yml checks out with fetch-depth: 0, filter: blob:none). */
+export async function sourceChanges({ rootDir, pkg, from, to = "HEAD" }) {
+  const prefix = `packages/${pkg}/`;
+  const out = await git(rootDir, "diff", "--no-renames", "--name-only", from, to, "--", prefix);
+  return out.split("\n").filter((p) => p && !NOT_SHIPPED.test(p.slice(prefix.length)));
+}
+
+/** The commit `tag` points at, or null when the checkout has no such tag. */
+export async function tagCommit({ rootDir, tag }) {
+  try {
+    return (await git(rootDir, "rev-parse", "-q", "--verify", `refs/tags/${tag}^{commit}`)).trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Every released version of a package, each with where it was found: its `<pkg>-v<version>` tags (brand's legacy
+ * `v<version>` too) in the checkout, and the versions `registry` lists. A package the registry doesn't know has none
+ * there. */
+export async function releasedVersions({ rootDir, pkg, name, registry }) {
+  const released = new Map();
+  const tagPrefixes = [`${pkg}-v`, ...(pkg === "brand" ? ["v"] : [])];
+  for (const prefix of tagPrefixes) {
+    for (const tag of (await git(rootDir, "tag", "--list", `${prefix}*`)).split("\n")) {
+      const version = tag.slice(prefix.length);
+      if (tag.startsWith(prefix) && PLAIN_VERSION.test(version) && !released.has(version)) released.set(version, `tag ${tag}`);
+    }
+  }
+  const base = normalizeRegistryUrl(registry);
+  const res = await fetch(`${base}${encodePackageName(name)}`, { headers: { Accept: "application/vnd.npm.install-v1+json" } });
+  if (res.status === 200) {
+    for (const version of Object.keys((await res.json()).versions ?? {})) {
+      if (!released.has(version)) released.set(version, `on ${base}`);
+    }
+  } else if (res.status !== 404) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`Registry lookup failed for ${name} at ${base}: HTTP ${res.status}${text ? ` — ${text}` : ""}`);
+  }
+  return released;
+}
+
+/** The free versions one patch, minor and major step above the highest of `taken`. */
+export function nextFreeVersions(taken) {
+  const top = [...taken].filter((v) => PLAIN_VERSION.test(v)).sort(compareVersions).at(-1) ?? "0.0.0";
+  const [major, minor, patch] = top.split(".").map(Number);
+  return { patch: `${major}.${minor}.${patch + 1}`, minor: `${major}.${minor + 1}.0`, major: `${major + 1}.0.0` };
+}
+
+function nextFreeHint(taken) {
+  const next = nextFreeVersions(taken);
+  return `take the next free version: ${next.patch} for a fix, ${next.minor} for a feature, ${next.major} for a breaking change`;
+}
+
+function listPaths(paths) {
+  return paths.length > 3 ? `${paths.slice(0, 3).join(", ")} and ${paths.length - 3} more` : paths.join(", ");
+}
+
+/** The `check` step, on a pull request's merged result: a package whose source the change edits must carry a
+ * `version` nobody has released, or the release job on master skips it and the change ships in no version (design#90
+ * did, design#99). Running on the merged result catches two PRs that claim the same number: the second goes red. */
+export async function checkVersions({
+  rootDir = process.cwd(),
+  base = `origin/${process.env.GITHUB_BASE_REF || "master"}`,
+  registry = NPM_REGISTRY,
+  log = (msg) => console.log(msg),
+} = {}) {
+  const mergeBase = (await git(rootDir, "merge-base", base, "HEAD")).trim();
+  const problems = [];
+  for (const { pkg, name, version } of discoverPackages(rootDir)) {
+    const changed = await sourceChanges({ rootDir, pkg, from: mergeBase });
+    if (changed.length === 0) {
+      log(`${name}: no source change`);
+      continue;
+    }
+    const released = await releasedVersions({ rootDir, pkg, name, registry });
+    if (!released.has(version)) {
+      log(`${name}@${version}: not released yet, so this change ships in it`);
+      continue;
+    }
+    // The base's version is taken too, released or not: master releases it next.
+    let baseVersion;
+    try {
+      baseVersion = JSON.parse(await git(rootDir, "show", `${base}:packages/${pkg}/package.json`)).version;
+    } catch {
+      baseVersion = undefined;
+    }
+    problems.push(
+      `${name}@${version} is already released (${released.get(version)}), but this change edits packages/${pkg} ` +
+        `(${listPaths(changed)}), so it would ship in no version. Bump version in packages/${pkg}/package.json and ` +
+        `${nextFreeHint([...released.keys(), version, baseVersion].filter(Boolean))}.`,
+    );
+  }
+  if (problems.length) throw new Error(problems.join("\n"));
 }
 
 async function githubFetch(url, { token, method = "GET", headers = {}, body } = {}) {
@@ -316,10 +429,24 @@ export async function releaseToNpm({
   if (packages.length === 0) throw new Error(`No packages found under ${join(rootDir, "packages")}`);
 
   const summary = [];
+  const stale = [];
   const tmpDir = mkdtempSync(join(tmpdir(), "angleos-release-"));
   try {
     for (const { dir, pkg, name, version, isPrivate } of packages) {
       const tag = `${pkg}-v${version}`;
+      // A tag from another commit whose package differs from this one: a change landed without a new version. A
+      // rerun, or a later commit that leaves the package's source alone, finds the same source and skips.
+      const tagged = await tagCommit({ rootDir, tag });
+      const changed = tagged ? await sourceChanges({ rootDir, pkg, from: tagged }) : [];
+      if (changed.length) {
+        const released = await releasedVersions({ rootDir, pkg, name, registry: npmRegistry });
+        stale.push(
+          `${tag} was released from ${tagged.slice(0, 7)}, but packages/${pkg} has changed since (${listPaths(changed)}), ` +
+            `so those changes are in no release. Bump version in packages/${pkg}/package.json and ` +
+            `${nextFreeHint([...released.keys(), version])}.`,
+        );
+        continue;
+      }
       const [ghAlreadyReleased, onNpm] = await Promise.all([
         isGithubReleased({ githubApiUrl, repository, token: ghToken, pkg, version }),
         isRegistryPublished({ registry: npmRegistry, name, version }),
@@ -349,6 +476,7 @@ export async function releaseToNpm({
       }
       summary.push({ name, version, tag, github: githubStatus, npm: npmStatus });
     }
+    if (stale.length) throw new Error(stale.join("\n"));
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -407,10 +535,10 @@ export async function publishToVerdaccio({
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  const steps = { npm: releaseToNpm, verdaccio: publishToVerdaccio };
+  const steps = { check: checkVersions, npm: releaseToNpm, verdaccio: publishToVerdaccio };
   const step = steps[process.argv[2]];
   if (!step) {
-    console.error("usage: node scripts/release.mjs npm|verdaccio");
+    console.error("usage: node scripts/release.mjs check|npm|verdaccio");
     process.exit(2);
   }
   step().catch((err) => {
