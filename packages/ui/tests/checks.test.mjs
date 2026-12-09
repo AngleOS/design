@@ -263,6 +263,11 @@ test("checkThemeTokens and checkThemeContrast detect missing tokens, unparseable
   );
 });
 
+test("checkThemeTokens fails a theme that sets the spacing scale", () => {
+  const issues = checkThemeTokens(".dark { --space-md: 1.25rem; }", { file: "roomy.css" });
+  assert.ok(issues.some((v) => v.message.startsWith('"--space-md" in .dark: a theme doesn\'t set the spacing scale')));
+});
+
 test("neutral, demo, and Angle themes pass checkThemeTokens and checkThemeContrast", () => {
   const themes = [
     ["neutral.css", join(root, "themes/neutral.css"), []],

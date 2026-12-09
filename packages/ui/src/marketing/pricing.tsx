@@ -1,5 +1,10 @@
 import { Check, Minus } from "lucide-react";
 import type * as React from "react";
+import { Grid } from "../components/grid.js";
+import { HStack, VStack } from "../components/stack.js";
+import { Text } from "../components/text.js";
+import type { Columns } from "../lib/layout-classes.js";
+import type { Responsive } from "../lib/space.js";
 import { cn } from "../lib/utils.js";
 
 export interface PricingPlan {
@@ -30,20 +35,24 @@ export interface PricingCardProps extends React.ComponentProps<"section"> {
 export function PricingCard({ plan, headingAs: Heading = "h3", className, ...props }: PricingCardProps) {
   const headingId = `plan-${plan.id}`;
   return (
-    <section
+    <VStack
+      as="section"
       data-slot="pricing-card"
       data-highlighted={plan.highlight || undefined}
       aria-labelledby={headingId}
+      justify="between"
+      gap="lg"
+      padding="lg"
       className={cn(
-        "flex h-full flex-col justify-between gap-6 rounded-xl border bg-card p-6 text-card-foreground",
+        "h-full rounded-xl border bg-card text-card-foreground",
         plan.highlight ? "border-primary ring-1 ring-primary" : "border-border",
         className,
       )}
       {...props}
     >
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between gap-2">
+      <VStack gap="md">
+        <VStack gap="xs">
+          <HStack justify="between" gap="xs">
             <Heading id={headingId} className="text-lg font-semibold tracking-tight text-card-foreground">
               {plan.name}
             </Heading>
@@ -52,27 +61,31 @@ export function PricingCard({ plan, headingAs: Heading = "h3", className, ...pro
                 {plan.badge}
               </span>
             )}
-          </div>
-          {plan.summary && <p className="text-sm text-muted-foreground">{plan.summary}</p>}
-        </div>
-        <p className="flex items-baseline gap-1.5">
+          </HStack>
+          {plan.summary && <Text tone="muted">{plan.summary}</Text>}
+        </VStack>
+        <HStack align="baseline" gap="xs">
           <span className="text-3xl font-semibold tracking-tight text-card-foreground">{plan.price}</span>
-          {plan.period && <span className="text-sm text-muted-foreground">{plan.period}</span>}
-        </p>
-        {plan.note && <p className="text-sm text-card-foreground">{plan.note}</p>}
+          {plan.period && (
+            <Text as="span" tone="muted">
+              {plan.period}
+            </Text>
+          )}
+        </HStack>
+        {plan.note && <Text>{plan.note}</Text>}
         {plan.features && plan.features.length > 0 && (
-          <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
+          <VStack as="ul" gap="xs" className="text-sm text-muted-foreground">
             {plan.features.map((feature, index) => (
-              <li key={typeof feature === "string" ? feature : index} className="flex items-start gap-2">
+              <HStack as="li" key={typeof feature === "string" ? feature : index} align="start" gap="xs">
                 <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
                 <span>{feature}</span>
-              </li>
+              </HStack>
             ))}
-          </ul>
+          </VStack>
         )}
-      </div>
+      </VStack>
       {plan.action && <div className="pt-2">{plan.action}</div>}
-    </section>
+    </VStack>
   );
 }
 
@@ -81,24 +94,26 @@ export interface PricingGridProps extends React.ComponentProps<"div"> {
   headingAs?: "h2" | "h3";
 }
 
-const gridColsForPlans = (count: number) => {
-  if (count <= 1) return "grid-cols-1 max-w-md";
-  if (count === 2) return "sm:grid-cols-2";
-  if (count === 3) return "sm:grid-cols-3";
-  return "sm:grid-cols-2 lg:grid-cols-4";
+const columnsForPlans = (count: number): Responsive<Columns> => {
+  if (count <= 1) return 1;
+  if (count === 2) return { base: 1, sm: 2 };
+  if (count === 3) return { base: 1, sm: 3 };
+  return { base: 1, sm: 2, lg: 4 };
 };
 
 export function PricingGrid({ plans, headingAs = "h3", className, ...props }: PricingGridProps) {
   return (
-    <div
+    <Grid
       data-slot="pricing-grid"
-      className={cn("grid gap-4", gridColsForPlans(plans.length), className)}
+      columns={columnsForPlans(plans.length)}
+      gap="md"
+      className={cn(plans.length <= 1 && "max-w-md", className)}
       {...props}
     >
       {plans.map((plan) => (
         <PricingCard key={plan.id} plan={plan} headingAs={headingAs} />
       ))}
-    </div>
+    </Grid>
   );
 }
 
