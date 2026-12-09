@@ -5,3 +5,52 @@
 @source "../src";
 @source ".";
 @source not "../src/checks";
+
+/* ThemeScope's stories show part of a page in Saltmarsh's colours (demo-theme.css's light tokens, on a class),
+   whatever theme the toolbar picked. */
+.story-saltmarsh {
+  color-scheme: light;
+  --font-sans: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+  --font-display: Georgia, serif;
+  --radius: 1rem;
+  --background: oklch(0.975 0.012 80);
+  --foreground: oklch(0.27 0.03 50);
+  --card: oklch(0.99 0.008 80);
+  --card-foreground: oklch(0.27 0.03 50);
+  --popover: oklch(0.99 0.008 80);
+  --popover-foreground: oklch(0.27 0.03 50);
+  --primary: oklch(0.52 0.14 40);
+  --primary-foreground: oklch(0.985 0.01 80);
+  --secondary: oklch(0.92 0.03 140);
+  --secondary-foreground: oklch(0.3 0.05 140);
+  --muted: oklch(0.94 0.015 80);
+  --muted-foreground: oklch(0.48 0.03 50);
+  --accent: oklch(0.93 0.03 80);
+  --accent-foreground: oklch(0.27 0.03 50);
+  --destructive: oklch(0.49 0.19 25);
+  --caution: oklch(0.46 0.13 68);
+  --success: oklch(0.49 0.12 155);
+  --border: oklch(0.88 0.02 70);
+  --input: oklch(0.86 0.02 70);
+  --ring: oklch(0.6 0.12 40);
+  --chart-1: oklch(0.62 0.14 40);
+  --chart-2: oklch(0.6 0.08 140);
+  --chart-3: oklch(0.55 0.06 230);
+  --chart-4: oklch(0.75 0.12 85);
+  --chart-5: oklch(0.42 0.05 50);
+  --sidebar: oklch(0.95 0.015 80);
+  --sidebar-foreground: oklch(0.27 0.03 50);
+  --sidebar-primary: oklch(0.52 0.14 40);
+  --sidebar-primary-foreground: oklch(0.985 0.01 80);
+  --sidebar-accent: oklch(0.92 0.02 80);
+  --sidebar-accent-foreground: oklch(0.27 0.03 50);
+  --sidebar-border: oklch(0.88 0.02 70);
+  --sidebar-ring: oklch(0.6 0.12 40);
+  --code-keyword: oklch(0.47 0.18 18);
+  --code-string: oklch(0.38 0.12 255);
+  --code-title: oklch(0.42 0.17 295);
+  --code-number: oklch(0.42 0.14 255);
+  --code-attr: oklch(0.45 0.13 55);
+  --code-green: oklch(0.42 0.14 148);
+}

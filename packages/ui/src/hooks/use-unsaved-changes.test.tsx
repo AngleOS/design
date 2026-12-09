@@ -54,10 +54,16 @@ beforeEach(() => {
   vi.stubGlobal("confirm", confirm);
   window.addEventListener("popstate", countPop, true);
 });
-// Closing the form steps off its guard a task later, which mustn't land in the next test.
+// Closing the form steps off its guard a task later, which mustn't land in the next test. jsdom takes a history step
+// two zero-delay timers on, and a step's listener can take another; Node runs zero-delay timers in the order they were
+// set, so these wait them out however late each runs. A wait in milliseconds doesn't: on a busy runner it can expire
+// in the same pass as a step's first timer, before its second (design#90).
+async function settleHistory() {
+  for (let turn = 0; turn < 10; turn++) await new Promise((resolve) => setTimeout(resolve, 0));
+}
 afterEach(async () => {
   cleanup();
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await settleHistory();
   window.removeEventListener("popstate", countPop, true);
   confirm.mockReset();
   vi.unstubAllGlobals();

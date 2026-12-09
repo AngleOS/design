@@ -18,12 +18,25 @@ const ToggleGroupContext = React.createContext<
   orientation: "horizontal",
 });
 
+// The gaps a class can set, so server-rendered markup carries no style attribute for a strict Content-Security-Policy
+// (no 'unsafe-inline') to block. Any other spacing falls back to the --gap property.
+const gapClasses: Record<number, string> = {
+  0: "gap-0",
+  0.5: "gap-0.5",
+  1: "gap-1",
+  1.5: "gap-1.5",
+  2: "gap-2",
+  3: "gap-3",
+  4: "gap-4",
+};
+
 function ToggleGroup({
   className,
   variant,
   size,
   spacing = 2,
   orientation = "horizontal",
+  style,
   children,
   ...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Root> &
@@ -38,9 +51,15 @@ function ToggleGroup({
       data-size={size}
       data-spacing={spacing}
       data-orientation={orientation}
-      style={{ "--gap": spacing } as React.CSSProperties}
+      // Radix's roving focus sets `outline: none` in a style attribute; undefined overrides it, and outline-none below
+      // keeps the outline off.
+      style={
+        { outline: undefined, ...(gapClasses[spacing] ? undefined : { "--gap": spacing }), ...style } as React.CSSProperties
+      }
       className={cn(
-        "group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-lg data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-vertical:flex-col data-vertical:items-stretch",
+        "group/toggle-group flex w-fit flex-row items-center rounded-lg outline-none",
+        gapClasses[spacing] ?? "gap-[--spacing(var(--gap))]",
+        "data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-vertical:flex-col data-vertical:items-stretch",
         className,
       )}
       {...props}

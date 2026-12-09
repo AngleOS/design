@@ -19,6 +19,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Layout layer: apps compose from Page to Text, and @angleos/ui owns every margin and padding](https://github.com/AngleOS/design/issues/73) `design#73` · Urgent
 - [React Native build of the layout layer for Expo apps](https://github.com/AngleOS/design/issues/78) `design#78` · Low
 - [ui tests: use-unsaved-changes and copy-button flake on a loaded runner](https://github.com/AngleOS/design/issues/93) `design#93` · Medium
+- [Section band: optional title and a motif slot (website#50's last Band shim)](https://github.com/AngleOS/design/issues/97) `design#97` · High
 
 ## Done
 

@@ -77,6 +77,7 @@ export function CodeBlock({
         </span>
         {actions}
         <Button
+          type="button"
           variant="ghost"
           size="icon-xs"
           aria-label="Wrap lines"
@@ -132,6 +133,7 @@ export function CodeBlock({
             <div className="pointer-events-none absolute inset-x-0 bottom-full h-12 bg-gradient-to-t from-muted" />
           )}
           <Button
+            type="button"
             variant="ghost"
             size="xs"
             aria-expanded={unfolded}
