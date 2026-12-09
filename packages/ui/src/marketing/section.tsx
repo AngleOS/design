@@ -1,6 +1,6 @@
 import type * as React from "react";
 import { VStack } from "../components/stack.js";
-import { Text } from "../components/text.js";
+import { warnDeprecated } from "../lib/deprecated.js";
 import { cn } from "../lib/utils.js";
 
 export interface SectionProps extends Omit<React.ComponentProps<"section">, "title"> {
@@ -8,7 +8,10 @@ export interface SectionProps extends Omit<React.ComponentProps<"section">, "tit
   id: string;
   /** Section heading. */
   title: React.ReactNode;
-  /** Optional small label above the title. */
+  /**
+   * @deprecated Not rendered: a small label above the title reads as AI-made (the hub's no-slop skill); the title
+   * names the section. Removed in the next major release.
+   */
   eyebrow?: React.ReactNode;
   /** Optional lead copy below the title. */
   description?: React.ReactNode;
@@ -29,6 +32,7 @@ export function Section({
   children,
   ...props
 }: SectionProps) {
+  if (eyebrow !== undefined) warnDeprecated("Section's `eyebrow` is deprecated and no longer rendered.");
   const titleId = `${id}-title`;
   return (
     <VStack as="section" id={id} data-slot="section" aria-labelledby={titleId} gap="lg" className={className} {...props}>
@@ -38,11 +42,6 @@ export function Section({
         align={align === "center" ? "center" : undefined}
         className={cn(align === "center" && "text-center")}
       >
-        {eyebrow && (
-          <Text data-slot="eyebrow" variant="caption" tone="muted" className="tracking-wider uppercase">
-            {eyebrow}
-          </Text>
-        )}
         <Heading id={titleId} className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {title}
         </Heading>

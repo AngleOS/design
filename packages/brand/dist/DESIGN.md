@@ -339,7 +339,22 @@ lines rising from a corner into horizontal lines, fading out (pp. 1, 22). Draw i
 (`@angleos/brand/react`) or `motifSvg()`; its colour is `--angle-line` (Pear, or Night on a Pear ground). Use it on
 brand surfaces (sign-in, welcome, the site, social cards, empty marketing states); keep it out of working UI.
 
-## 10. Do's and don'ts
+## 10. Where Angle looks like itself
+
+A dark Night ground with a Pear accent and Geist text is also what a generic AI-made page looks like. They stay:
+Night and Pear are the brand (pp. 11–14), and Geist is the apps' face (see Typography). So a page is recognisably
+Angle's through one of the brand's own devices, and only one per page:
+
+- the 45° line motif, `<Motif>`, behind the first screen or the closing call to action (pp. 20–22);
+- Michroma (`font-display`, uppercase) at a real jump in size: `text-5xl` or more over `text-base` body, never a
+  heading one step up from the text around it;
+- a colourway band: one full-width section on another colourway's ground (`.angle-castleton`, `.angle-pear`,
+  `.angle-jet`) with the logo coloured to match (p. 9).
+
+The rest of the page stays quiet: no small label above a heading, no pill badge above the h1, no icon on top of each
+card, no second accent. The headings name their sections, and spacing and type separate them.
+
+## 11. Do's and don'ts
 
 Do:
 - Use the horizontal logo by default; the vertical one for square and compact spaces, the icon alone where space is small or the brand is already established, the wordmark alone where the icon already appears (p. 8).
@@ -361,8 +376,10 @@ Don't:
 - Hard-code a palette colour, hex value or font in app code, or restyle `@angleos/ui` components with literals.
 - Use arbitrary sizes or spacing (`text-[13px]`, `p-[13px]`), or change a control's height.
 - Use the display face in dense, working UI.
+- Put a small uppercase label (an eyebrow) above a heading, a pill badge above a hero's h1, or an icon on top of
+  each card in a row of identical cards: the heading names the section.
 
-## 11. Agent prompt guide
+## 12. Agent prompt guide
 
 - "A settings page": `@angleos/ui` components on `bg-background`, `text-sm`, `gap-2` rows at `--control` height, one `text-2xl` h1, `bg-primary` for the one main action. No display face.
 - "A list of things": an `ItemGroup` of `Item`s, a `SearchInput` and a `SegmentedControl` filter above it, a `StatusBadge` on each row that has a state, `Skeleton` rows while it loads, and an empty state that says why it's empty and offers one next action.

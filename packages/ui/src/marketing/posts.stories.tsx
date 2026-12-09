@@ -6,7 +6,7 @@ const samplePosts: PostItem[] = [
   {
     slug: "private-inference-architecture",
     title: "How we keep inference private by default",
-    summary: "A walkthrough of memory-only request handling, encrypted storage, and verifiable deployments.",
+    summary: "Where a prompt lives between the edge proxy and the model, and why none of it reaches a disk.",
     date: "2026-12-01",
     href: "#post-1",
     tag: "Engineering",
@@ -15,7 +15,7 @@ const samplePosts: PostItem[] = [
   {
     slug: "sdk-v2-release",
     title: "Streaming improvements in the v2 SDK",
-    summary: "Lower first-token latency, typed tool calls, and drop-in retries across Node and Python.",
+    summary: "Tool calls are typed in Node and Python, and a dropped stream now retries twice before it fails.",
     date: "2026-11-18",
     href: "#post-2",
     tag: "Release",
@@ -23,8 +23,8 @@ const samplePosts: PostItem[] = [
   },
   {
     slug: "upcoming-regions",
-    title: "Expanding regional capacity in Europe",
-    summary: "Notes from bringing up new clusters with strict data residency guarantees.",
+    title: "A second data centre in Frankfurt",
+    summary: "How we moved half of eu-central to a second building in November without a key leaving the EU.",
     date: "2026-11-02",
     href: "#post-3",
     draft: true,
@@ -37,7 +37,7 @@ const meta = {
   parameters: { layout: "padded" },
   args: {
     title: "Blog",
-    description: "Product updates, engineering deep dives, and release notes.",
+    description: "Release notes and write-ups from the engineers who run the API, about two a month.",
     posts: samplePosts,
     feeds: { rss: "#rss", atom: "#atom" },
   },
@@ -79,10 +79,10 @@ export const ArticleView: Story = {
       draft
     >
       <p className="leading-7 text-foreground">
-        Every request flows directly from the edge proxy into an isolated worker with zero disk persistence.
+        A request goes from the edge proxy to a worker that has no disk mounted.
       </p>
       <p className="leading-7 text-muted-foreground">
-        When the stream finishes, temporary buffers are cleared before the connection returns to the pool.
+        When the stream closes, the worker zeroes its buffers before it takes the next request.
       </p>
     </PostArticle>
   ),
