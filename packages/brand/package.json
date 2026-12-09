@@ -1,6 +1,6 @@
 {
   "name": "@angleos/brand",
-  "version": "1.10.5",
+  "version": "1.10.6",
   "publishConfig": {
     "access": "public"
   },
@@ -79,7 +79,7 @@
     }
   },
   "devDependencies": {
-    "@angleos/ui": "^0.13.0",
+    "@angleos/ui": "^0.14.0",
     "@resvg/resvg-js": "2.6.2",
     "react": "19.3.1",
     "react-dom": "19.3.1"

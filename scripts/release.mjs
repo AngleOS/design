@@ -4,7 +4,7 @@
 //
 //   node scripts/release.mjs check      On a pull request's merged result, in the `repo` job: fails when the change
 //                                       edits a package's source but keeps a version that is already released (a
-//                                       <pkg>-v<version> tag, or on npm), naming the next free version (design#99).
+//                                       <pkg>-v<version> tag, on npm or on Verdaccio), naming the next free version (design#99).
 //   node scripts/release.mjs npm        A new `version` goes to npmjs.com by trusted publishing: npm takes the job's
 //                                       OIDC token in place of a stored one and attaches provenance. That needs npm
 //                                       >= 11.5.1 on a GitHub-hosted runner. Then the GitHub Release <pkg>-v<version>,
@@ -14,6 +14,11 @@
 //                                       scope at https://packages.anglehq.net/ keeps getting releases with the same
 //                                       integrity hash; and publishes a canary of each package under the `canary`
 //                                       dist-tag (see canaryVersion).
+//
+// Until a package's first version is on npmjs (the owner's one-time step, design#92: npm trusts a workflow only for a
+// package that exists), the `npm` step skips that package, and `verdaccio` publishes the workspace build of the
+// release to Verdaccio as before D-20261209-npmjs-releases, so releases keep reaching packages.anglehq.net. Once the
+// package is on npmjs, both steps take the npm path above on their own.
 //
 // Every target is checked before it's written, so a rerun or a partial failure publishes only what's missing. The
 // GitHub Release comes after the npm publish, so a failed pack or publish never leaves a note pointing at a version
@@ -164,9 +169,9 @@ export async function tagCommit({ rootDir, tag }) {
 }
 
 /** Every released version of a package, each with where it was found: its `<pkg>-v<version>` tags (brand's legacy
- * `v<version>` too) in the checkout, and the versions `registry` lists. A package the registry doesn't know has none
- * there. */
-export async function releasedVersions({ rootDir, pkg, name, registry }) {
+ * `v<version>` too) in the checkout, and the plain versions each of `registries` lists (canaries aside). A package a
+ * registry doesn't know has none there. */
+export async function releasedVersions({ rootDir, pkg, name, registries }) {
   const released = new Map();
   const tagPrefixes = [`${pkg}-v`, ...(pkg === "brand" ? ["v"] : [])];
   for (const prefix of tagPrefixes) {
@@ -175,15 +180,17 @@ export async function releasedVersions({ rootDir, pkg, name, registry }) {
       if (tag.startsWith(prefix) && PLAIN_VERSION.test(version) && !released.has(version)) released.set(version, `tag ${tag}`);
     }
   }
-  const base = normalizeRegistryUrl(registry);
-  const res = await fetch(`${base}${encodePackageName(name)}`, { headers: { Accept: "application/vnd.npm.install-v1+json" } });
-  if (res.status === 200) {
-    for (const version of Object.keys((await res.json()).versions ?? {})) {
-      if (!released.has(version)) released.set(version, `on ${base}`);
+  for (const registry of registries) {
+    const base = normalizeRegistryUrl(registry);
+    const res = await fetch(`${base}${encodePackageName(name)}`, { headers: { Accept: "application/vnd.npm.install-v1+json" } });
+    if (res.status === 200) {
+      for (const version of Object.keys((await res.json()).versions ?? {})) {
+        if (PLAIN_VERSION.test(version) && !released.has(version)) released.set(version, `on ${base}`);
+      }
+    } else if (res.status !== 404) {
+      const text = await res.text().catch(() => "");
+      throw new Error(`Registry lookup failed for ${name} at ${base}: HTTP ${res.status}${text ? ` — ${text}` : ""}`);
     }
-  } else if (res.status !== 404) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Registry lookup failed for ${name} at ${base}: HTTP ${res.status}${text ? ` — ${text}` : ""}`);
   }
   return released;
 }
@@ -210,7 +217,9 @@ function listPaths(paths) {
 export async function checkVersions({
   rootDir = process.cwd(),
   base = `origin/${process.env.GITHUB_BASE_REF || "master"}`,
-  registry = NPM_REGISTRY,
+  // npm, and Verdaccio's public route: until a package's first npm publish its releases are on Verdaccio alone, with
+  // no tag (design#92, design#103).
+  registries = [NPM_REGISTRY, PUBLIC_REGISTRY],
   log = (msg) => console.log(msg),
 } = {}) {
   const mergeBase = (await git(rootDir, "merge-base", base, "HEAD")).trim();
@@ -221,7 +230,7 @@ export async function checkVersions({
       log(`${name}: no source change`);
       continue;
     }
-    const released = await releasedVersions({ rootDir, pkg, name, registry });
+    const released = await releasedVersions({ rootDir, pkg, name, registries });
     if (!released.has(version)) {
       log(`${name}@${version}: not released yet, so this change ships in it`);
       continue;
@@ -289,6 +298,20 @@ export async function isRegistryPublished({ registry, name, version }) {
   }
   const data = await res.json();
   return Boolean(data && data.version === version);
+}
+
+/** Whether the registry has any version of `name` (its package document, `/<name>`): npm's trusted publishing works
+ * only for a package that already exists there. */
+export async function isRegistryPackage({ registry, name }) {
+  const base = normalizeRegistryUrl(registry);
+  const res = await fetch(`${base}${encodePackageName(name)}`, { headers: { Accept: "application/json" } });
+  if (res.status === 404) return false;
+  if (res.status !== 200) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`Registry lookup failed for ${name} at ${base}: HTTP ${res.status}${text ? ` — ${text}` : ""}`);
+  }
+  await res.body?.cancel();
+  return true;
 }
 
 /** Polls isRegistryPublished: a registry may take a moment to show a version it has just accepted. */
@@ -423,8 +446,10 @@ export async function publishTarball({ tarballPath, packageName, registry, token
   }
 }
 
-/** The `npm` job: each package's version that npmjs lacks is published there, then released on GitHub. `authToken`
- * is for tests against a fake registry only: CI passes none, and npm uses the job's OIDC token. */
+/** The `npm` job: each package's version that npmjs lacks is published there, then released on GitHub. A package npmjs
+ * has no version of yet is skipped (npm: "awaiting-first-publish"), with no GitHub Release: its first publish is the
+ * owner's (design#92). `authToken` is for tests against a fake registry only: CI passes none, and npm uses the job's
+ * OIDC token. */
 export async function releaseToNpm({
   rootDir = process.cwd(),
   githubApiUrl = process.env.GITHUB_API_URL || "https://api.github.com",
@@ -465,7 +490,7 @@ export async function releaseToNpm({
       const tagged = await tagCommit({ rootDir, tag });
       const changed = tagged ? await sourceChanges({ rootDir, pkg, from: tagged }) : [];
       if (changed.length) {
-        const released = await releasedVersions({ rootDir, pkg, name, registry: npmRegistry });
+        const released = await releasedVersions({ rootDir, pkg, name, registries: [npmRegistry] });
         stale.push(
           `${tag} was released from ${tagged.slice(0, 7)}, but packages/${pkg} has changed since (${listPaths(changed)}), ` +
             `so those changes are in no release. Bump version in packages/${pkg}/package.json and ` +
@@ -479,6 +504,11 @@ export async function releaseToNpm({
       ]);
 
       let npmStatus = "skipped";
+      if (!onNpm && !(await isRegistryPackage({ registry: npmRegistry, name }))) {
+        log(`${name}@${version}: skipped, ${name} isn't on ${npmRegistry} yet: its first publish and trusted publisher are the owner's (design#92); the verdaccio job publishes it to Verdaccio meanwhile`);
+        summary.push({ name, version, tag, github: "skipped", npm: "awaiting-first-publish" });
+        continue;
+      }
       if (!onNpm) {
         if (isPrivate) throw new Error(`${name}@${version} has "private": true in packages/${pkg}/package.json; remove it to publish`);
         const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, pkg) });
@@ -509,7 +539,9 @@ export async function releaseToNpm({
   return summary;
 }
 
-/** The `verdaccio` job: mirrors each package's npm release to Verdaccio, then publishes its canary there. */
+/** The `verdaccio` job: mirrors each package's npm release to Verdaccio, then publishes its canary there. A package
+ * npmjs has no version of yet has its release packed from the workspace instead (mirror:
+ * "published-from-workspace"). */
 export async function publishToVerdaccio({
   rootDir = process.cwd(),
   registry = process.env.VERDACCIO_REGISTRY || DEFAULT_REGISTRY,
@@ -535,12 +567,18 @@ export async function publishToVerdaccio({
       // The release, as npmjs serves it: one tarball and one integrity hash whichever registry a project reads.
       let mirror = "skipped";
       if (!(await isRegistryPublished({ registry: verdaccio, name, version }))) {
-        if (!(await isRegistryPublished({ registry: npmRegistry, name, version }))) {
+        if (await isRegistryPublished({ registry: npmRegistry, name, version })) {
+          const tarball = await fetchTarball({ name, version, registry: npmRegistry, destDir: join(tmpDir, `${pkg}-release`), tmpDir });
+          mirror = (await publish(tarball, name, "latest")) === "published" ? "published" : "skipped";
+          log(`${name}@${version}: ${mirror === "published" ? "mirrored from npm to" : "already on"} ${verdaccio}`);
+        } else if (!(await isRegistryPackage({ registry: npmRegistry, name }))) {
+          // Before the package's first npm publish (design#92): the release is the workspace build, as before npm.
+          const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, `${pkg}-release`) });
+          mirror = (await publish(tarball, name, "latest")) === "published" ? "published-from-workspace" : "skipped";
+          log(`${name}@${version}: ${mirror === "skipped" ? "already on" : `not on npm yet (design#92), published from the workspace to`} ${verdaccio}`);
+        } else {
           throw new Error(`${name}@${version} isn't on ${normalizeRegistryUrl(npmRegistry)}: the npm release job publishes it first`);
         }
-        const tarball = await fetchTarball({ name, version, registry: npmRegistry, destDir: join(tmpDir, `${pkg}-release`), tmpDir });
-        mirror = (await publish(tarball, name, "latest")) === "published" ? "published" : "skipped";
-        log(`${name}@${version}: ${mirror === "published" ? "mirrored from npm to" : "already on"} ${verdaccio}`);
       }
 
       const canary = canaryVersion(version, await lastCommit({ rootDir, path: dir }));

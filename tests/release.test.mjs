@@ -262,6 +262,12 @@ function createFixtureWorkspace({ brandVersion = "1.2.0", uiVersion = "0.1.0", b
   return { dir, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
+/** npmjs once the owner has published each package's first version by hand (design#92), so trusted publishing works. */
+function seedFirstPublish(npm, { brand = "1.0.0", ui = "0.0.1" } = {}) {
+  if (brand) npm.seed("@angleos/brand", brand);
+  if (ui) npm.seed("@angleos/ui", ui);
+}
+
 const npmOpts = (gh, npm, extra = {}) => ({
   githubApiUrl: gh.url,
   repository: "AngleOS/design",
@@ -317,6 +323,7 @@ test("buildPublishEnv strips runner-injected pkg-cache npm_config_registry", () 
 test("releaseToNpm publishes both packages publicly to npm, releases them on GitHub with no tarball, then skips on rerun", async () => {
   const gh = createFakeGithub();
   const npm = createFakeRegistry();
+  seedFirstPublish(npm);
   const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
   const ws = createFixtureWorkspace();
   // The self-hosted runners inject a pkg-cache registry; the publish must not follow it.
@@ -355,6 +362,7 @@ test("releaseToNpm checks GitHub and npm independently (legacy v* brand tags, pa
   // brand has the legacy GitHub tag v1.1.0 but isn't on npm; ui is on npm but not on GitHub.
   const gh = createFakeGithub({ initialTags: ["v1.1.0"] });
   const npm = createFakeRegistry();
+  seedFirstPublish(npm);
   npm.seed("@angleos/ui", "0.1.0");
   const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
   const ws = createFixtureWorkspace({ brandVersion: "1.1.0" });
@@ -394,6 +402,7 @@ test("releaseToNpm: a package that fails to pack gets no GitHub Release; the one
   const gh = createFakeGithub();
   const npm = createFakeRegistry();
   const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
+  seedFirstPublish(npm);
   const ws = createFixtureWorkspace({ uiPackFails: true });
   try {
     await assert.rejects(releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) }), /npm pack/);
@@ -409,6 +418,7 @@ test("releaseToNpm fails before publishing on an npm too old for trusted publish
   const gh = createFakeGithub();
   const npm = createFakeRegistry();
   const npm503 = createFakeRegistry({ failGetWith: 503 });
+  seedFirstPublish(npm);
   const [ghSrv, npmSrv, npm503Srv] = await Promise.all([gh.start(), npm.start(), npm503.start()]);
   const ws = createFixtureWorkspace();
   const wsPrivate = createFixtureWorkspace({ brandPrivate: true });
@@ -457,9 +467,10 @@ test("nextFreeVersions steps above the highest taken version, ignoring prereleas
 
 test("checkVersions fails a change to a package's source that keeps a released version, and names the next free one", async () => {
   const npm = createFakeRegistry();
-  const npmSrv = await npm.start();
+  const verd = createFakeRegistry();
+  const [npmSrv, verdSrv] = await Promise.all([npm.start(), verd.start()]);
   const ws = createFixtureWorkspace({ uiVersion: "0.13.0" });
-  const opts = { rootDir: ws.dir, base: "base", registry: npmSrv.url, log: () => {} };
+  const opts = { rootDir: ws.dir, base: "base", registries: [npmSrv.url, verdSrv.url], log: () => {} };
   try {
     editManifest(ws.dir, "packages/ui", (m) => ({ ...m, dependencies: { clsx: "^2.1.1" }, devDependencies: { vitest: "4.0.0" } }));
     commitFiles(ws.dir, { "packages/ui/src/index.ts": "export const ui = 1;\n" });
@@ -517,15 +528,27 @@ test("checkVersions fails a change to a package's source that keeps a released v
     commitFiles(ws.dir, {}, { "packages/ui": "0.16.0" });
     git(ws.dir, "checkout", "-q", "-");
     await assert.rejects(checkVersions(opts), /0\.14\.0 is already released.*0\.16\.1 for a fix, 0\.17\.0 for a feature/);
+
+    // Before a package's first npm publish its releases are on Verdaccio alone, untagged; canaries aren't releases.
+    commitFiles(ws.dir, {}, { "packages/ui": "0.18.0", "packages/brand": "1.3.0" });
+    verd.seed("@angleos/ui", "0.18.1-canary.20261209153007.gabc1234");
+    await checkVersions(opts);
+    verd.seed("@angleos/ui", "0.18.0");
+    await assert.rejects(checkVersions(opts), (err) => {
+      assert.match(err.message, /^@angleos\/ui@0\.18\.0 is already released \(on http:\/\/127\.0\.0\.1:\d+\/\).*0\.18\.1 for a fix, 0\.19\.0 for a feature/);
+      assert.ok(err.message.includes(`on ${verdSrv.url}/`), "found on the Verdaccio registry");
+      return true;
+    });
   } finally {
     ws.cleanup();
-    await npmSrv.close();
+    await Promise.all([npmSrv.close(), verdSrv.close()]);
   }
 });
 
 test("releaseToNpm fails a package whose tag is on a commit with other source, and still releases the rest", async () => {
   const gh = createFakeGithub({ initialTags: ["ui-v0.1.0"] });
   const npm = createFakeRegistry();
+  npm.seed("@angleos/brand", "1.1.0"); // past its first npm publish (design#92)
   npm.seed("@angleos/ui", "0.1.0");
   const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
   const ws = createFixtureWorkspace();
@@ -567,6 +590,7 @@ test("publishToVerdaccio mirrors npm's own tarball, publishes a canary per chang
   const gh = createFakeGithub();
   const npm = createFakeRegistry();
   const verd = createFakeRegistry({ expectedToken: "secret-verdaccio-token" });
+  seedFirstPublish(npm);
   const [ghSrv, npmSrv, verdSrv] = await Promise.all([gh.start(), npm.start(), verd.start()]);
   const ws = createFixtureWorkspace();
   const prevReg = process.env.npm_config_registry;
@@ -624,6 +648,7 @@ test("publishToVerdaccio mirrors npm's own tarball, publishes a canary per chang
 
 test("publishToVerdaccio fails on a missing token, a release npm doesn't have yet, or a wrong token without leaking it", async () => {
   const npm = createFakeRegistry();
+  seedFirstPublish(npm);
   const verd = createFakeRegistry({ expectedToken: "real-token" });
   const [npmSrv, verdSrv] = await Promise.all([npm.start(), verd.start()]);
   const ws = createFixtureWorkspace();
@@ -651,6 +676,90 @@ test("publishToVerdaccio fails on a missing token, a release npm doesn't have ye
   } finally {
     ws.cleanup();
     await Promise.all([npmSrv.close(), verdSrv.close()]);
+  }
+});
+
+test("releaseToNpm skips a package npm has no version of yet (the owner's first publish), and publishes it once there is one", async () => {
+  const gh = createFakeGithub();
+  const npm = createFakeRegistry();
+  seedFirstPublish(npm, { brand: null }); // ui is on npm; brand's first publish hasn't happened
+  const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
+  const ws = createFixtureWorkspace();
+  const logs = [];
+  try {
+    const first = await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv), log: (m) => logs.push(m) });
+    assert.deepEqual(first, [
+      { name: "@angleos/brand", version: "1.2.0", tag: "brand-v1.2.0", github: "skipped", npm: "awaiting-first-publish" },
+      { name: "@angleos/ui", version: "0.1.0", tag: "ui-v0.1.0", github: "released", npm: "published" },
+    ]);
+    assert.deepEqual(npm.calls.publishes.map((p) => p.name), ["@angleos/ui"]);
+    assert.deepEqual(gh.calls.created.map((r) => r.tag_name), ["ui-v0.1.0"], "no release note points at a version npm lacks");
+    assert.ok(logs.some((m) => /@angleos\/brand@1\.2\.0: skipped, .*design#92/.test(m)), logs.join("\n"));
+
+    // The owner publishes brand's first version by hand; the next run takes the npm path with nothing to revert.
+    npm.seed("@angleos/brand", "1.1.0");
+    const second = await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) });
+    assert.deepEqual(second.map((r) => [r.name, r.npm, r.github]), [
+      ["@angleos/brand", "published", "released"],
+      ["@angleos/ui", "skipped", "skipped"],
+    ]);
+  } finally {
+    ws.cleanup();
+    await Promise.all([ghSrv.close(), npmSrv.close()]);
+  }
+});
+
+test("before a package's first npm publish, publishToVerdaccio publishes its release from the workspace, then mirrors npm once it's there", async () => {
+  const gh = createFakeGithub();
+  const npm = createFakeRegistry();
+  const verd = createFakeRegistry({ expectedToken: "secret-verdaccio-token" });
+  const [ghSrv, npmSrv, verdSrv] = await Promise.all([gh.start(), npm.start(), verd.start()]);
+  const ws = createFixtureWorkspace();
+  const prevReg = process.env.npm_config_registry;
+  process.env.npm_config_registry = "http://127.0.0.1:1/";
+  try {
+    // ci.yml order: the npm job first (it skips both packages), then this one.
+    const released = await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) });
+    assert.deepEqual(released.map((r) => r.npm), ["awaiting-first-publish", "awaiting-first-publish"]);
+
+    const first = await publishToVerdaccio({ rootDir: ws.dir, ...verdaccioOpts(verdSrv, npmSrv) });
+    assert.deepEqual(first.map((r) => [r.name, r.mirror, r.canaryStatus]), [
+      ["@angleos/brand", "published-from-workspace", "published"],
+      ["@angleos/ui", "published-from-workspace", "published"],
+    ]);
+    assert.deepEqual(
+      verd.calls.publishes.map((p) => [p.name, p.version, p.distTags]),
+      [
+        ["@angleos/brand", "1.2.0", { latest: "1.2.0" }],
+        ["@angleos/brand", first[0].canary, { canary: first[0].canary }],
+        ["@angleos/ui", "0.1.0", { latest: "0.1.0" }],
+        ["@angleos/ui", first[1].canary, { canary: first[1].canary }],
+      ],
+    );
+    assert.equal(npm.calls.publishes.length, 0);
+
+    // A new ui version on master before the owner's step: it reaches Verdaccio the same way.
+    const uiPkg = join(ws.dir, "packages/ui/package.json");
+    writeFileSync(uiPkg, JSON.stringify({ ...JSON.parse(readFileSync(uiPkg, "utf8")), version: "0.2.0" }, null, 2));
+    git(ws.dir, "commit", "-qam", "ui 0.2.0");
+    const second = await publishToVerdaccio({ rootDir: ws.dir, ...verdaccioOpts(verdSrv, npmSrv) });
+    assert.deepEqual(second.map((r) => [r.version, r.mirror]), [["1.2.0", "skipped"], ["0.2.0", "published-from-workspace"]]);
+    assert.equal(verd.store.get("@angleos/ui")["dist-tags"].latest, "0.2.0");
+
+    // Once the owner has published ui and a later version is released on npm, Verdaccio mirrors npm's tarball again.
+    npm.seed("@angleos/ui", "0.2.0");
+    writeFileSync(uiPkg, JSON.stringify({ ...JSON.parse(readFileSync(uiPkg, "utf8")), version: "0.3.0" }, null, 2));
+    git(ws.dir, "commit", "-qam", "ui 0.3.0");
+    const third = await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) });
+    assert.deepEqual(third.map((r) => r.npm), ["awaiting-first-publish", "published"]);
+    const fourth = await publishToVerdaccio({ rootDir: ws.dir, ...verdaccioOpts(verdSrv, npmSrv) });
+    assert.deepEqual(fourth.map((r) => [r.version, r.mirror]), [["1.2.0", "skipped"], ["0.3.0", "published"]]);
+    assert.equal(verd.integrity("@angleos/ui", "0.3.0"), npm.integrity("@angleos/ui", "0.3.0"));
+  } finally {
+    if (prevReg === undefined) delete process.env.npm_config_registry;
+    else process.env.npm_config_registry = prevReg;
+    ws.cleanup();
+    await Promise.all([ghSrv.close(), npmSrv.close(), verdSrv.close()]);
   }
 });
 

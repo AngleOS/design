@@ -18,7 +18,9 @@ date: 2026-12-09
 - Consumers (angle-ai, website, filmkit) can switch at their own pace: a project that keeps
   `@angleos:registry=https://packages.anglehq.net/` still gets every release, and drops the line to install from npm.
 - Bootstrap (owner, once): npm trusts a workflow only for a package that exists, so the first version of each package
-  goes to npm by hand, the same tarball Verdaccio already serves (design#92 lists the commands).
+  goes to npm by hand, the same tarball Verdaccio already serves (design#92 lists the commands). Until then the
+  `release` job skips that package and the `verdaccio` job publishes its release from the workspace, as before npm,
+  so new versions keep reaching packages.anglehq.net; the first npm publish switches both jobs over, nothing to revert.
 - Why: the design repo is public (design#69), so nothing keeps the packages on our host; `npm i @angleos/ui` and
   npmjs links then work everywhere (the website#23 and website#50 reviews), as filmkit's do since filmkit 0.1.0.
 - Alternatives: keep packages.anglehq.net as the only registry (every consumer and reader needs the `.npmrc` line);
