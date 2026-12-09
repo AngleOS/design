@@ -29,3 +29,6 @@ cleaned up of the old design sync stuff and just use npm package from now on".
   keep the registry tailnet-only and the sync bot (what the owner asked to stop).
 - Supersedes D-007's "LAN + tailnet only" for reads, its sync bot and its tarball line for client repos.
   [design#68](https://github.com/AngleOS/design/issues/68), [projects#1021](https://github.com/AngleOS/projects/issues/1021).
+- Superseded in part by D-20261209-npmjs-releases (design#92): releases are published to npmjs.com by trusted
+  publishing and installed from there with no `.npmrc`; `https://packages.anglehq.net/` serves canaries and a copy of
+  every release. No syncing, vendoring or release tarball stands.

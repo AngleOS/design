@@ -29,3 +29,5 @@ package?", then "is there really not a wya to have a private npm registry?" and 
 - Superseded in part by D-20261209-public-registry (2026-12-09): reads are public at `https://packages.anglehq.net/`,
   there is no sync bot or release tarball, and consumers bump their own ranges. Publishing through `npm.ca-server`
   with the token stands.
+- Superseded in part by D-20261209-npmjs-releases (design#92): releases go to npmjs.com by trusted publishing;
+  Verdaccio, through `npm.ca-server` with the token, gets a copy of each release and the master canaries.

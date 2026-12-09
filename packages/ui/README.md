@@ -6,9 +6,9 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to the public registry `https://packages.anglehq.net/` (D-20261209-public-registry). Set
-`@angleos:registry=https://packages.anglehq.net/` in `.npmrc` and depend on `"@angleos/ui": "^0.12.0"`, with React 19
-and Tailwind v4 in the app; bump the range to take a new release.
+Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.12.0"`, with React 19 and Tailwind v4 in
+the app; bump the range to take a new release. Canary builds from master are at `https://packages.anglehq.net/`
+under the `canary` dist-tag ([how to install one](https://github.com/AngleOS/design#canary-builds)).
 
 ```css
 /* the app's global stylesheet */
