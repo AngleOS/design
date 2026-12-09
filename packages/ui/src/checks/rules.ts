@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { collectSourceFiles } from "./files.js";
+import { collectSourceFiles, isAllowed } from "./files.js";
+import { ADVISORY_EXTENSIONS, ADVISORY_RULES, type AdvisoryRuleId, findAdvisoryIssues } from "./layout.js";
 import type { CheckRuleId, CheckViolation, SourceCheckOptions } from "./types.js";
 
 // Tailwind colour palette utilities (e.g. bg-zinc-950, text-red-500, border-black/10).
@@ -381,43 +382,76 @@ export function checkControlSizeOverrides(rootDir: string, options?: SourceCheck
   return scanDirectory(rootDir, findControlSizeOverrides, options);
 }
 
-export type SourceRuleId = Extract<
-  CheckRuleId,
-  "hard-coded-colours" | "no-raw-error-toasts" | "arbitrary-scale-values" | "control-size-overrides"
->;
+/** Raw elements in markup (`.tsx`, `.jsx`, `.astro`) beyond the document shell, SVG and rendered content; warnings. */
+export function checkRawElements(rootDir: string, options?: SourceCheckOptions): CheckViolation[] {
+  return scanDirectory(rootDir, (source, file) => findAdvisoryIssues(source, file, ["raw-element"]), {
+    extensions: ADVISORY_EXTENSIONS,
+    ...options,
+  });
+}
+
+/** Margin, padding, gap, `space-*` and flex/grid layout classes in markup; warnings. */
+export function checkSpacingClasses(rootDir: string, options?: SourceCheckOptions): CheckViolation[] {
+  return scanDirectory(rootDir, (source, file) => findAdvisoryIssues(source, file, ["spacing-class"]), {
+    extensions: ADVISORY_EXTENSIONS,
+    ...options,
+  });
+}
+
+export type SourceRuleId =
+  | Extract<CheckRuleId, "hard-coded-colours" | "no-raw-error-toasts" | "arbitrary-scale-values" | "control-size-overrides">
+  | AdvisoryRuleId;
 
 export type RunUiChecksOptions = SourceCheckOptions & {
   /** Rules to skip. By default all source rules run. */
   disable?: readonly SourceRuleId[];
   /** Per-rule allow-lists merged with the top-level `allow`. */
   ruleAllow?: Partial<Record<SourceRuleId, SourceCheckOptions["allow"]>>;
+  /** Advisory rules whose findings are errors rather than warnings, so `assertNoViolations` fails on them. */
+  failOn?: readonly AdvisoryRuleId[];
 };
 
-const SOURCE_RULES: Record<SourceRuleId, (source: string, file: string) => CheckViolation[]> = {
+const SOURCE_RULES: Record<Exclude<SourceRuleId, AdvisoryRuleId>, (source: string, file: string) => CheckViolation[]> = {
   "hard-coded-colours": findHardCodedColours,
   "no-raw-error-toasts": findRawErrorToasts,
   "arbitrary-scale-values": findArbitraryScaleValues,
   "control-size-overrides": findControlSizeOverrides,
 };
 
+function mergeAllow(options: RunUiChecksOptions, ruleId: SourceRuleId): SourceCheckOptions["allow"] {
+  const extraAllow = options.ruleAllow?.[ruleId];
+  return options.allow || extraAllow ? [...(options.allow ?? []), ...(extraAllow ?? [])] : undefined;
+}
+
 /**
- * Runs all `@angleos/ui` static UX guideline checks over `rootDir` and returns every violation.
+ * Runs all `@angleos/ui` static UX guideline checks over `rootDir` and returns every violation: errors from the
+ * guideline rules, and warnings from the advisory ones (`ADVISORY_RULES`) unless `failOn` names them.
  */
 export function runUiChecks(rootDir: string, options: RunUiChecksOptions = {}): CheckViolation[] {
   const disabled = new Set(options.disable ?? []);
-  const { disable: _d, ruleAllow, ...baseOptions } = options;
+  const { disable: _d, ruleAllow: _r, failOn, ...baseOptions } = options;
   const violations: CheckViolation[] = [];
 
   for (const [ruleId, finder] of Object.entries(SOURCE_RULES) as [
-    SourceRuleId,
+    Exclude<SourceRuleId, AdvisoryRuleId>,
     (source: string, file: string) => CheckViolation[],
   ][]) {
     if (disabled.has(ruleId)) continue;
-    const extraAllow = ruleAllow?.[ruleId];
-    const mergedAllow =
-      baseOptions.allow || extraAllow ? [...(baseOptions.allow ?? []), ...(extraAllow ?? [])] : undefined;
-    violations.push(...scanDirectory(rootDir, finder, { ...baseOptions, allow: mergedAllow }));
+    violations.push(...scanDirectory(rootDir, finder, { ...baseOptions, allow: mergeAllow(options, ruleId) }));
   }
 
+  // The advisory rules share one parse per file; each rule's own allow-list then drops its findings.
+  const advisory = ADVISORY_RULES.filter((r) => !disabled.has(r));
+  if (advisory.length === 0) return violations;
+  const errors = new Set(failOn ?? []);
+  const files = collectSourceFiles(rootDir, { extensions: ADVISORY_EXTENSIONS, ...baseOptions });
+  for (const file of files) {
+    const source = readFileSync(join(rootDir, file), "utf8");
+    for (const v of findAdvisoryIssues(source, file, advisory)) {
+      const rule = v.rule as AdvisoryRuleId;
+      if (isAllowed(file, options.ruleAllow?.[rule])) continue;
+      violations.push(errors.has(rule) ? { ...v, severity: "error" } : v);
+    }
+  }
   return violations;
 }

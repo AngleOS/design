@@ -12,13 +12,23 @@ export {
   checkArbitraryScaleValues,
   checkControlSizeOverrides,
   checkHardCodedColours,
+  checkRawElements,
   checkRawErrorToasts,
+  checkSpacingClasses,
   findArbitraryScaleValues,
   findControlSizeOverrides,
   findHardCodedColours,
   findRawErrorToasts,
   runUiChecks,
 } from "./rules.js";
+export {
+  ADVISORY_EXTENSIONS,
+  ADVISORY_RULES,
+  type AdvisoryRuleId,
+  findAdvisoryIssues,
+  isSpacingClass,
+} from "./layout.js";
+export { formatMarkdownSummary, type MarkdownSummaryOptions } from "./summary.js";
 export {
   type ContrastMeasurement,
   type ContrastPair,

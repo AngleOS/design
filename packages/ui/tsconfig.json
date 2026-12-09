@@ -1,6 +1,6 @@
 {
   // Type-checks everything: the library, its stories and the Storybook and Vitest config. tsconfig.build.json emits
-  // the library alone into dist/.
+  // the library alone into dist/. The codemod's fixtures are an app's code, with imports only an app resolves.
   "compilerOptions": {
     "target": "es2022",
     "lib": ["es2023", "dom", "dom.iterable"],
@@ -15,5 +15,6 @@
     "noEmit": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "tests", ".storybook", "vitest.config.ts"]
+  "include": ["src", "tests", ".storybook", "vitest.config.ts"],
+  "exclude": ["tests/fixtures"]
 }
