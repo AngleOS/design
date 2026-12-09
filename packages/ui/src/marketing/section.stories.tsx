@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import { Section } from "./section.js";
+import { Steps } from "./steps.js";
 
 const meta = {
   title: "Marketing/Section",
@@ -36,4 +37,46 @@ export const Centered: Story = {
     align: "center",
     children: undefined,
   },
+};
+
+const regions = (
+  <Steps
+    items={[
+      { title: "Pick a region", description: "Frankfurt or Dallas, per API key." },
+      { title: "Send requests there", description: "Prompts stay in memory in that region." },
+      { title: "Read the logs", description: "Token counts and status codes, kept for 30 days." },
+    ]}
+  />
+);
+
+// A full-bleed band in the theme's dark scheme, on a light page: the ground runs edge to edge, the content keeps to
+// the page's column and gutters.
+export const InverseBand: Story = {
+  parameters: { layout: "fullscreen" },
+  args: {
+    id: "data",
+    title: "Where your data goes",
+    description: "Each API key is bound to one region, and requests made with it never leave that region.",
+    band: true,
+    tone: "inverse",
+    display: true,
+    children: regions,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const region = canvas.getByRole("region", { name: "Where your data goes" });
+    await expect(region.getBoundingClientRect().width).toBe(canvasElement.getBoundingClientRect().width);
+    await expect(getComputedStyle(region).backgroundColor).not.toBe(getComputedStyle(document.body).backgroundColor);
+  },
+};
+
+export const InverseBandPhone: Story = {
+  ...InverseBand,
+  globals: { viewport: { value: "phone", isRotated: false } },
+  play: undefined,
+};
+
+export const MutedBandTablet: Story = {
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "tablet", isRotated: false } },
+  args: { ...InverseBand.args, id: "data-muted", tone: "muted", display: false },
 };
