@@ -102,6 +102,14 @@ export {
   fieldVariants,
 } from "./components/field.js";
 export { FormActions } from "./components/form-actions.js";
+export { Grid, type GridProps } from "./components/grid.js";
+export {
+  Heading,
+  type HeadingLevel,
+  HeadingLevelProvider,
+  type HeadingProps,
+  useHeadingLevel,
+} from "./components/heading.js";
 export { IconAction } from "./components/icon-action.js";
 export { Input } from "./components/input.js";
 export {
@@ -184,9 +192,28 @@ export {
 export { Skeleton } from "./components/skeleton.js";
 export { Toaster, toast } from "./components/sonner.js";
 export { Spinner } from "./components/spinner.js";
+export {
+  type FlexProps,
+  HStack,
+  type LayoutProps,
+  Spacer,
+  Stack,
+  type StackProps,
+  VStack,
+  type VStackProps,
+  Wrap,
+} from "./components/stack.js";
 export { PlanBadge, type Status, StatusBadge } from "./components/status-badge.js";
 export { Switch } from "./components/switch.js";
 export { Tabs, TabsContent, TabsList, TabsTrigger, tabsListVariants } from "./components/tabs.js";
+export {
+  Text,
+  type TextElement,
+  type TextProps,
+  type TextTone,
+  type TextVariant,
+  textVariants,
+} from "./components/text.js";
 export { Textarea } from "./components/textarea.js";
 export { Toggle, toggleVariants } from "./components/toggle.js";
 export { ToggleGroup, ToggleGroupItem } from "./components/toggle-group.js";
@@ -208,6 +235,15 @@ export { useSidebarResize } from "./hooks/use-sidebar-resize.js";
 export { useSidebarSwipe } from "./hooks/use-sidebar-swipe.js";
 export { useVisibleHeight } from "./hooks/use-visible-height.js";
 export { focusAfterRow, useFocusAfterRow } from "./lib/row-focus.js";
+export type {
+  Align,
+  BoxProps,
+  Columns,
+  Direction,
+  Justify,
+  JustifyItems,
+  LayoutElement,
+} from "./lib/layout-classes.js";
 export {
   clampSidebarWidth,
   maxSidebarWidth,
@@ -222,6 +258,7 @@ export {
   sidebarWidthScript,
   storedSidebarWidth,
 } from "./lib/sidebar.js";
+export { type Breakpoint, breakpoints, type Responsive, type Space, space } from "./lib/space.js";
 export {
   DEFAULT_ERROR_MESSAGE,
   type FormatUserErrorOptions,

@@ -1,4 +1,6 @@
 import type * as React from "react";
+import { VStack } from "../components/stack.js";
+import { Text } from "../components/text.js";
 import { cn } from "../lib/utils.js";
 
 export interface SectionProps extends Omit<React.ComponentProps<"section">, "title"> {
@@ -29,21 +31,17 @@ export function Section({
 }: SectionProps) {
   const titleId = `${id}-title`;
   return (
-    <section
-      id={id}
-      data-slot="section"
-      aria-labelledby={titleId}
-      className={cn("flex flex-col gap-6", className)}
-      {...props}
-    >
-      <div
+    <VStack as="section" id={id} data-slot="section" aria-labelledby={titleId} gap="lg" className={className} {...props}>
+      <VStack
         data-slot="section-header"
-        className={cn("flex flex-col gap-2", align === "center" && "items-center text-center")}
+        gap="xs"
+        align={align === "center" ? "center" : undefined}
+        className={cn(align === "center" && "text-center")}
       >
         {eyebrow && (
-          <p data-slot="eyebrow" className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
+          <Text data-slot="eyebrow" variant="caption" tone="muted" className="tracking-wider uppercase">
             {eyebrow}
-          </p>
+          </Text>
         )}
         <Heading id={titleId} className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {title}
@@ -51,8 +49,8 @@ export function Section({
         {description && (
           <p className={cn("max-w-2xl text-muted-foreground", align === "center" && "mx-auto")}>{description}</p>
         )}
-      </div>
+      </VStack>
       {children}
-    </section>
+    </VStack>
   );
 }

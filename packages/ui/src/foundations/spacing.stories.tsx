@@ -3,16 +3,19 @@ import { Plus } from "lucide-react";
 import { expect } from "storybook/test";
 import { CodeSnippet, DoDont, DocPage, DocSection, RuleCard } from "../../.storybook/doc-page.js";
 import { Button } from "../components/button.js";
+import { HStack, VStack } from "../components/stack.js";
+import { Text } from "../components/text.js";
 
 const SPACING_STEPS = [
-  { step: "0.5", px: "2 px", width: "w-0.5", note: "Hairline tweaks only" },
-  { step: "1", px: "4 px", width: "w-1", note: "Tight inline icon gaps" },
-  { step: "2", px: "8 px", width: "w-2", note: "Control row gaps (gap-2), compact padding" },
-  { step: "3", px: "12 px", width: "w-3", note: "Compact card / list row padding" },
-  { step: "4", px: "16 px", width: "w-4", note: "Phone gutters, standard card padding" },
-  { step: "6", px: "24 px", width: "w-6", note: "Desktop gutters (>= md), section padding" },
-  { step: "8", px: "32 px", width: "w-8", note: "Major group separation, desktop --control" },
-  { step: "12", px: "48 px", width: "w-12", note: "Editorial section rhythm" },
+  { step: "none", px: "0", note: "Children that touch: a segmented control, a joined input group" },
+  { step: "2xs", px: "4 px", note: "An icon beside its label, a label above its control" },
+  { step: "xs", px: "8 px", note: "Controls in a row, a heading above its text, compact padding" },
+  { step: "sm", px: "12 px", note: "Rows in a list, a compact card's padding" },
+  { step: "md", px: "16 px", note: "Fields in a form, a card's padding, phone gutters" },
+  { step: "lg", px: "24 px", note: "Groups in a section, desktop gutters" },
+  { step: "xl", px: "32 px", note: "Sections on a page" },
+  { step: "2xl", px: "48 px", note: "Sections on a marketing page" },
+  { step: "3xl", px: "64 px", note: "A marketing page's hero and its bands" },
 ] as const;
 
 const RADII = [
@@ -27,24 +30,62 @@ function SpacingGuidelines() {
   return (
     <DocPage
       title="Spacing"
-      summary="Every gap, padding, and control height follows Tailwind's 4 px scale and the shared --control layout grid so controls in a row always share one height and centre line."
+      summary="Every gap and padding is a step of one spacing scale, and every control in a row shares one height and centre line through --control."
     >
       <DocSection
-        title="4 px spacing scale"
-        description="Use Tailwind's 4 px spacing increments (2 px / 0.5 only for hairline tweaks). Never introduce arbitrary pixel spacing like p-[13px] or gap-[7px]."
+        title="The spacing scale"
+        description="Nine steps, the same in every theme: styles.css sets them as --space-* and a theme can't override them. The layout components take a step by name (gap=&quot;md&quot;); nothing else needs a raw class."
       >
-        <div className="flex flex-col divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+        <VStack
+          data-testid="scale"
+          className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card"
+        >
           {SPACING_STEPS.map((item) => (
-            <div key={item.step} className="flex items-center gap-4 px-4 py-2.5 text-sm">
-              <span className="w-10 shrink-0 font-mono text-xs font-semibold text-foreground">{item.step}</span>
-              <span className="w-12 shrink-0 font-mono text-xs text-muted-foreground">{item.px}</span>
+            <HStack key={item.step} gap="md" paddingX="md" paddingY="xs">
+              <Text as="span" variant="footnote" className="w-10 shrink-0 font-mono font-semibold">
+                {item.step}
+              </Text>
+              <Text as="span" variant="footnote" tone="muted" className="w-12 shrink-0 font-mono">
+                {item.px}
+              </Text>
               <div className="flex w-20 shrink-0 items-center">
-                <div className={`h-3 rounded-xs bg-primary ${item.width}`} />
+                <div className="h-3 rounded-xs bg-primary" style={{ width: `var(--space-${item.step})` }} />
               </div>
-              <span className="text-xs text-muted-foreground">{item.note}</span>
-            </div>
+              <Text as="span" variant="footnote" tone="muted">
+                {item.note}
+              </Text>
+            </HStack>
           ))}
-        </div>
+        </VStack>
+
+        <CodeSnippet
+          label="Space a form's fields and its buttons from the scale"
+          code={`<VStack as="form" gap="md">
+  <Field>…</Field>
+  <Field>…</Field>
+  <HStack gap="xs">
+    <Button>Save</Button>
+    <Button variant="outline">Cancel</Button>
+  </HStack>
+</VStack>`}
+        />
+
+        <DoDont
+          doContent={
+            <>
+              Set spacing with a layout component&apos;s <code className="font-mono text-xs">gap</code> and{" "}
+              <code className="font-mono text-xs">padding</code>, and round a value between two steps to the nearer one.
+            </>
+          }
+          dontContent={
+            <>
+              Don&apos;t write <code className="font-mono text-xs">gap-2.5</code> or{" "}
+              <code className="font-mono text-xs">p-[13px]</code>, and don&apos;t set{" "}
+              <code className="font-mono text-xs">--space-*</code> in a theme:{" "}
+              <code className="font-mono text-xs">checkThemeTokens</code> fails it.
+            </>
+          }
+        />
       </DocSection>
 
       <DocSection
@@ -144,6 +185,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Guidelines: Story = {
   play: async ({ canvas }) => {
+    const bars = Array.from(canvas.getByTestId("scale").querySelectorAll<HTMLElement>("[style]"));
+    await expect(bars.map((b) => b.getBoundingClientRect().width)).toEqual([0, 4, 8, 12, 16, 24, 32, 48, 64]);
+
     const row = canvas.getByTestId("control-row");
     const buttons = Array.from(row.querySelectorAll("button"));
     await expect(buttons.length).toBe(5);

@@ -103,6 +103,7 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-caution: var(--caution);
+  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -154,6 +155,17 @@
     --standalone-top: 0px;
     /* The sidebar's default width: sidebarWidthScript sets a stored one over it before first paint. */
     --sidebar-width: clamp(12rem, 16rem, min(28rem, 40vw));
+    /* The spacing scale the layout components read (src/lib/space.ts): VStack's gap="md" is gap-(--space-md). Not a
+       theme token: every theme lays out on one rhythm, and a test fails if a theme sets one. */
+    --space-none: 0px;
+    --space-2xs: 0.25rem;
+    --space-xs: 0.5rem;
+    --space-sm: 0.75rem;
+    --space-md: 1rem;
+    --space-lg: 1.5rem;
+    --space-xl: 2rem;
+    --space-2xl: 3rem;
+    --space-3xl: 4rem;
   }
   @supports (-webkit-touch-callout: none) {
     @media (display-mode: standalone) {

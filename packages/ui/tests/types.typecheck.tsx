@@ -11,7 +11,17 @@ import {
   type LinkComponent,
 } from "../src/marketing/index.js";
 import { createMdxComponents, DocsCard, StaticAwareLink } from "../src/docs/index.js";
-import { Item, ItemTitle, type LinkComponent as CoreLinkComponent } from "../src/index.js";
+import {
+  Grid,
+  Heading,
+  HStack,
+  Item,
+  ItemTitle,
+  type LinkComponent as CoreLinkComponent,
+  Stack,
+  Text,
+  VStack,
+} from "../src/index.js";
 
 // Compile-time type assertions checked by `npm run typecheck` (`tsc --noEmit`).
 type Assert<T extends true> = T;
@@ -157,5 +167,31 @@ export function MdxComponentsConsumerCheck() {
       <DefaultA href="/docs">Default</DefaultA>
       <Badge label="New" />
     </>
+  );
+}
+
+// --- Layout and text: `as` takes the element's own props, and only the elements each one stands for ---
+
+export function LayoutConsumerCheck() {
+  return (
+    <VStack as="form" action="/save" gap={{ base: "sm", md: "lg" }} padding="md">
+      <Stack direction={{ base: "column", md: "row" }} as="section" aria-label="Filters" />
+      <HStack as="nav" justify="between" />
+      <Grid as="ul" columns={{ base: 1, md: 3 }} gap="md" />
+      <Text as="label" htmlFor="name" variant="callout" tone="muted" />
+      <Heading level={1} variant="title" />
+      {/* @ts-expect-error a span isn't a layout element */}
+      <VStack as="span" />
+      {/* @ts-expect-error a div has no action: only as="form" does */}
+      <VStack action="/save" />
+      {/* @ts-expect-error 4 isn't a step of the spacing scale */}
+      <HStack gap={4} />
+      {/* @ts-expect-error 13 columns is more than the grid has classes for */}
+      <Grid columns={13} />
+      {/* @ts-expect-error a heading is a Heading, not Text as="h1" */}
+      <Text as="h1" />
+      {/* @ts-expect-error a Heading's level comes from where it sits; `as` isn't how to change it */}
+      <Heading as="h3" />
+    </VStack>
   );
 }

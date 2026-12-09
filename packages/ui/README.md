@@ -50,6 +50,7 @@ when a theme here, or Angle's, misses one.
 | `--secondary` · `--muted` · `--accent` (each with `-foreground`) | a quieter action; subdued surfaces and secondary text; hover and selected rows |
 | `--destructive` | danger: delete, errors (text on its 10% tint, so dark enough for 4.5:1) |
 | `--caution` | warnings and needs-attention states (alerts, status badges; 4.5:1 on its tint and ground) |
+| `--success` | success and done states (4.5:1 on its tint and ground) |
 | `--border` · `--input` · `--ring` | dividers; form control edges; the focus ring |
 | `--chart-1` … `--chart-5` | data series |
 | `--sidebar`, `--sidebar-foreground`, `-primary`, `-accent` (with `-foreground`), `-border`, `-ring` | the app sidebar's own set |
@@ -146,6 +147,42 @@ Runtime UX helpers exported from `@angleos/ui`:
 
 The site's own `button`, `card` and `tabs` (apps/site) are older copies of these: `card` is the same, and `Button` and
 `Tabs` here keep every variant and size it uses (`variant="outline"`, `size="lg"`), so it can import them as they are.
+
+## Layout: stacks, grid and text on one spacing scale
+
+Lay a page out with props, not classes. Each gap and padding is a step of one spacing scale, a 4 px grid set in
+`styles.css`:
+
+| `none` | `2xs` | `xs` | `sm` | `md` | `lg` | `xl` | `2xl` | `3xl` |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 4 px | 8 px | 12 px | 16 px | 24 px | 32 px | 48 px | 64 px |
+
+A theme sets colour, type and radius but never `--space-*` (`checkThemeTokens` flags a theme that does), so a
+client's themed app keeps the same rhythm as ours. `space` exports the scale.
+
+```tsx
+<VStack as="section" gap={{ base: "md", md: "lg" }}>
+  <Heading>Plan</Heading>
+  <HStack gap="sm">
+    <Text variant="headline">Pro</Text>
+    <Spacer />
+    <Button variant="outline">Change plan</Button>
+  </HStack>
+  <Text tone="muted">Renews January 4</Text>
+</VStack>
+```
+
+- `VStack` and `HStack` take `gap`, `padding`, `paddingX`, `paddingY`, `align`, `justify` and `as`. `Stack` adds
+  `direction`, `Wrap` is an `HStack` that wraps, and `Spacer` pushes what follows to the far end.
+- `Grid` takes `columns` (1 to 12), `gap`, `align` and `justify`.
+- Any of these props can be responsive: `{ base: "sm", md: "lg" }`, from `base` (0) up through `sm`, `md`, `lg`, `xl`.
+- `Text` is copy at one of six sizes: `title` (a page's h1), `headline`, `body` (the default), `callout`, `footnote`
+  and `caption`. Its `tone` is `muted`, `danger` or `success`, and `truncate` cuts it to one line.
+- `Heading` takes its level from where it sits: `h2` on its own, `HeadingLevelProvider` sets it for what's inside, and
+  each provider nested in another is one level lower, down to `h6`. `variant` sets its size apart from its level.
+- All but `Heading` are server components with fixed class names, so they work in a Next server component and in
+  static Astro, and Tailwind finds every class in `dist/`. `Heading` is a client component because it reads context.
+- A `className` still overrides a prop (`cn` merges them). Use one for a value off the scale, and say why.
 
 ## Work on it
 

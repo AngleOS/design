@@ -454,7 +454,7 @@
    "path": "DESIGN.md",
    "group": "tokens",
    "note": "the design system for coding agents: read it before writing UI",
-   "bytes": 22311
+   "bytes": 23998
   },
   {
    "path": "email/angle-email-logo-chip.png",
@@ -1746,7 +1746,7 @@
    "path": "tokens/theme.css",
    "group": "tokens",
    "note": "",
-   "bytes": 9048
+   "bytes": 9224
   },
   {
    "path": "wallpaper/angle-castleton-4k.png",
