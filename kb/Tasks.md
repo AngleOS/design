@@ -7,17 +7,18 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [SiteHeader: responsive menu for phones (sheet below md, inline links above)](https://github.com/AngleOS/design/issues/70) `design#70` · Urgent
 - [Marketing blocks for the anglehq.net rewrite: Section tones, Steps, ProjectCard, ThemePreview](https://github.com/AngleOS/design/issues/71) `design#71` · Urgent
 - [ColorSchemeToggle + useColorScheme: light by default, a tasteful dark toggle, no flash](https://github.com/AngleOS/design/issues/83) `design#83` · Urgent
-- [ui coverage: measure how much of each app is @angleos/ui, ratchet toward 100%, and turn repeated JSX into component candidates](https://github.com/AngleOS/design/issues/89) `design#89`
+- [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
-- [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
+- [ui coverage: measure how much of each app is @angleos/ui, ratchet toward 100%, and turn repeated JSX into component candidates](https://github.com/AngleOS/design/issues/89) `design#89`
 
 ## Todo
 
 - [Layout layer: apps compose from Page to Text, and @angleos/ui owns every margin and padding](https://github.com/AngleOS/design/issues/73) `design#73` · Urgent
 - [React Native build of the layout layer for Expo apps](https://github.com/AngleOS/design/issues/78) `design#78` · Low
+- [ui tests: use-unsaved-changes and copy-button flake on a loaded runner](https://github.com/AngleOS/design/issues/93) `design#93` · Medium
 
 ## Done
 
