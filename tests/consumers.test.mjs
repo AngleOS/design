@@ -8,8 +8,11 @@ import { posix } from "node:path";
 const root = new URL("..", import.meta.url);
 const { consumers } = JSON.parse(readFileSync(new URL("consumers.json", root), "utf8"));
 
-// designsync.MODES: a new mode there (a `generate` mode for public filmkit, design#51) is added here with it.
-const MODES = ["registry", "vendor"];
+// designsync.MODES: a new mode there is added here with it. `generate` (AngleOS/projects#983): public filmkit commits
+// only what its own generator makes from the release, never the private package.
+const MODES = ["registry", "vendor", "generate"];
+// designsync.GENERATORS: the packages a consumer's generator takes.
+const GENERATORS = ["brand"];
 const SAFE_PART = /^[A-Za-z0-9@._+-]+$/;
 
 function safePath(path) {
@@ -26,6 +29,10 @@ function problem(e) {
   if (!/^[a-z][a-z0-9-]*$/.test(pkg)) return "package";
   if (!existsSync(new URL(`packages/${pkg}/package.json`, root))) return `no packages/${pkg}`;
   if (!MODES.includes(mode)) return `mode is not one of ${MODES.join(", ")}`;
+  if (mode === "generate") {
+    if (!GENERATORS.includes(pkg)) return `no generator for ${pkg}`;
+    return e.path === undefined && e.tarballs === undefined ? "" : "path and tarballs are not for generate mode";
+  }
   if (mode === "vendor") {
     if (e.tarballs !== undefined) return "tarballs is for registry mode only";
     return e.path === undefined || safePath(e.path) ? "" : "path";
@@ -56,6 +63,7 @@ test("the rules take design-sync's good entries and catch its skipped ones", () 
     { repo: "client", package: "brand", mode: "vendor", path: "vendor/angle-brand" },
     { repo: "client", package: "brand", mode: "vendor" },
     { repo: "angle-ai", tarballs: ["apps/mobile/vendor"] },
+    { repo: "filmkit", package: "brand", mode: "generate" },
   ]) assert.equal(problem(ok), "", JSON.stringify(ok));
   for (const [bad, why] of [
     [{ repo: "angle-ai", path: "vendor/angle-brand" }, "path is for"],
@@ -68,5 +76,7 @@ test("the rules take design-sync's good entries and catch its skipped ones", () 
     [{ repo: "angle-ai", tarballs: ["../vendor"] }, "tarballs"],
     [{ repo: "angle-ai", tarballs: "apps/mobile/vendor" }, "tarballs"],
     [{ repo: "client", mode: "vendor", tarballs: ["vendor"] }, "tarballs is for registry"],
+    [{ repo: "filmkit", package: "ui", mode: "generate" }, "no generator for ui"],
+    [{ repo: "filmkit", mode: "generate", path: "themes/angle" }, "path and tarballs are not for generate"],
   ]) assert.match(problem(bad), new RegExp(`^${why}`), JSON.stringify(bad));
 });
