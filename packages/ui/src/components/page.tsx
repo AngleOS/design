@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { MAIN_COLUMN_ID } from "../lib/main-column.js";
 import { cn } from "../lib/utils.js";
 import { PageSidebarTriggers } from "./page-sidebar-trigger.js";
 
@@ -86,11 +87,13 @@ export function Page({
 /**
  * The column of an app's frame that its pages render in, beside the sidebar and under the app's header: the gutters
  * (16 px on a phone, 24 px from md, each at least the safe area's inset at the sides and the foot), the @container/main
- * its pages' container queries measure, and PageSidebarTriggers. The header above it keeps the top clear of the notch.
+ * its pages' container queries measure (useMainColumnAtLeast too, by its id), and PageSidebarTriggers. The header above
+ * it keeps the top clear of the notch.
  */
 export function PageColumn({ className, children, ...props }: ComponentProps<"div">) {
   return (
     <div
+      id={MAIN_COLUMN_ID}
       data-slot="page-column"
       className={cn(
         "@container/main flex flex-1 flex-col p-4 pr-[max(1rem,var(--safe-right))] pl-[max(1rem,var(--safe-left))] max-sm:pb-[max(1rem,var(--safe-bottom))] md:p-6 md:pr-[max(1.5rem,var(--safe-right))] md:pl-[max(1.5rem,var(--safe-left))]",
