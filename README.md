@@ -28,3 +28,9 @@ Each package releases on its own version: bump `version` in its `package.json` a
 it to the private Verdaccio registry (`https://npm.ca-server/`, LAN/tailnet only; `kb/02 - Decisions.md`, D-007) and
 creates a GitHub Release (`brand-v<version>` or `ui-v<version>`) with the package tarball attached for external/client
 repos (D-006). The consuming repos, and which packages each takes, are listed in [`consumers.json`](consumers.json).
+
+## License
+
+The code is MIT ([`LICENSE`](LICENSE)). The Angle name, marks and the assets that carry them are Angle's trademarks
+and are not under the MIT licence; see [`packages/brand/TRADEMARKS.md`](packages/brand/TRADEMARKS.md). The fonts are
+under the SIL Open Font License 1.1.
