@@ -19,10 +19,11 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
   commit both. CI fails when `dist/` is stale. Photography is the exception: `npm run photos` (ImageMagick, sips)
   writes `dist/photography/` from the masters in `photography/`. `packages/ui`'s `dist/` is built, never committed.
 - This repo is the single source of the brand (D-001, D-20261209-public-registry): other projects install
-  `@angleos/brand` and `@angleos/ui` from the public registry (`@angleos:registry=https://packages.anglehq.net/` in
-  their `.npmrc`, a semver range in `package.json`) and build from them; no repo copies, vendors or syncs them. Brand's
+  `@angleos/brand` and `@angleos/ui` from npm (a semver range in `package.json`; D-20261209-npmjs-releases) and build
+  from them; no repo copies, vendors or syncs them. `https://packages.anglehq.net/` serves master canaries
+  (`@angleos/ui@canary`) and a copy of every release. Brand's
   `lib/` is the package and must run anywhere (no Node APIs outside `cli.js`); `src/` is the build. A change to a
-  package bumps `version` in its `package.json` (semver: a removed or renamed export is a major); CI releases it as
+  package bumps `version` in its `package.json` (semver: a removed or renamed export is a major); CI publishes it to npm by trusted publishing and releases it as
   `brand-v<version>` / `ui-v<version>`, and a consumer takes it when it bumps its range. Anyone can download what a
   package ships (`files`), so it never ships anything that isn't for the public.
 - The marks in `lib/marks.js` are Angle's trademarks: never redraw, re-space or recolour them outside `colourways`.

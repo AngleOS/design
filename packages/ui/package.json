@@ -1,11 +1,16 @@
 {
   "name": "@angleos/ui",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "publishConfig": {
-    "registry": "https://npm.ca-server/"
+    "access": "public"
   },
   "description": "A themeable React component library: Radix, Tailwind v4 and semantic tokens, for any brand's theme.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AngleOS/design.git",
+    "directory": "packages/ui"
+  },
   "type": "module",
   "sideEffects": [
     "*.css"

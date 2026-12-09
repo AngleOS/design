@@ -87,30 +87,58 @@ jobs:
       - run: node --test tests/*.test.mjs
       - run: node scripts/lint-workflows.mjs
 
-  # A new `version` in a package's package.json on master becomes release <package>-v<version> (brand-v1.2.0,
-  # ui-v0.1.0, no tarball attached) AND is published to Verdaccio on ca-server through npm.ca-server, which everyone
-  # installs from at https://packages.anglehq.net/ (D-007, D-20261209-public-registry). Both targets are checked
-  # independently and idempotently. Brand releases before the workspace were tagged v<version>; the script treats
-  # those as already released on GitHub.
+  # A new `version` in a package's package.json on master goes to npmjs.com by trusted publishing and becomes release
+  # <package>-v<version> (brand-v1.2.0, ui-v0.1.0, no tarball attached) (D-20261209-npmjs-releases). npm takes this
+  # job's OIDC token in place of a stored one and attaches provenance, which it accepts only from a cloud-hosted
+  # runner: so this job is GitHub-hosted (the repo is public, design#69), on Node 24 for npm >= 11.5.1. Each package's
+  # trusted publisher on npmjs.com names AngleOS/design and ci.yml. Both targets are checked independently and
+  # idempotently; brand releases before the workspace were tagged v<version>, which count as released on GitHub.
   release:
     needs: [brand, ui, repo]
     if: github.event_name == 'push'
-    # Pin to X64 so the job always lands on ca-server's ci-light pool (LAN access to https://npm.ca-server;
-    # the MacBook's ARM64 ci-light runner may be off-LAN).
-    runs-on: [self-hosted, ci-light, Linux, X64]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
+      id-token: write # trusted publishing: npm takes this run's OIDC token in place of a stored one
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # No dependency's install script runs in a job that can publish; packing builds @angleos/ui with tsc alone.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Publish new versions to npm, then release them on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs npm
+
+  # On ca-server, through npm.ca-server (tailnet, publisher token), to the Verdaccio that serves
+  # https://packages.anglehq.net/: each release as npmjs serves it (same tarball, same integrity), so a project that
+  # still points the scope there keeps getting releases; and a canary of each package changed on master,
+  # <major>.<minor>.<patch+1>-canary.<time>.g<sha> under the `canary` dist-tag. Master only: PR branches never reach
+  # the publisher token. Pinned to X64 so it lands on ca-server's ci-light pool (LAN access to https://npm.ca-server;
+  # the MacBook's ARM64 ci-light runner may be off-LAN).
+  verdaccio:
+    needs: [release]
+    if: github.event_name == 'push'
+    runs-on: [self-hosted, ci-light, Linux, X64]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A canary is keyed by the last commit that changed its package: history, without the blobs.
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
-      - name: Release and publish packages
+      - name: Mirror releases and publish canaries to Verdaccio
         env:
-          GH_TOKEN: ${{ github.token }}
           VERDACCIO_REGISTRY: https://npm.ca-server/
           VERDACCIO_PUBLISH_TOKEN: ${{ secrets.VERDACCIO_PUBLISH_TOKEN }}
           NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/.github/certs/ca-server-localca.crt
-        run: node scripts/release.mjs
+        run: node scripts/release.mjs verdaccio
