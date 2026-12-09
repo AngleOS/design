@@ -1,6 +1,6 @@
 {
   "name": "@angleos/ui",
-  "version": "0.11.1",
+  "version": "0.12.1",
   "publishConfig": {
     "registry": "https://npm.ca-server/"
   },
@@ -11,7 +11,8 @@
     "*.css"
   ],
   "bin": {
-    "angleos-design-md": "dist/design-md/cli.js"
+    "angleos-design-md": "dist/design-md/cli.js",
+    "angleos-ui": "dist/cli.js"
   },
   "exports": {
     ".": {
@@ -33,6 +34,10 @@
     "./og": {
       "types": "./dist/og/index.d.ts",
       "default": "./dist/og/index.js"
+    },
+    "./codemod": {
+      "types": "./dist/codemod/layout.d.ts",
+      "default": "./dist/codemod/layout.js"
     },
     "./design-md": {
       "types": "./dist/design-md/index.d.ts",
@@ -103,6 +108,7 @@
     "shiki": "^4.6.0",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
+    "ts-morph": "^28.0.0",
     "tw-animate-css": "^1.4.0"
   }
 }
