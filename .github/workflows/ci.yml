@@ -9,9 +9,13 @@ on:
     branches: [master]
     paths-ignore: ['kb/**']
 
+# A PR's newer push cancels its older run. A master run is never cancelled in progress: `release` and `verdaccio`
+# publish only the version on master at that commit, so a cancelled run's version was never released (ui 0.14.0 on
+# 2026-12-09, when the next push cancelled 15d7f20's `verdaccio`). Master runs still go one at a time, so two releases
+# never race for npm's `latest`.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 permissions:
   contents: read
