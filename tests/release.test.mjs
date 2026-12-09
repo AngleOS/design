@@ -1,4 +1,5 @@
-// End-to-end and unit tests for scripts/release.mjs and the repo's Verdaccio publish configuration (D-007).
+// End-to-end and unit tests for scripts/release.mjs and the repo's Verdaccio publish configuration (D-007,
+// D-20261209-public-registry).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { X509Certificate } from "node:crypto";
@@ -187,6 +188,7 @@ function createFixtureWorkspace({
   uiVersion = "0.1.0",
   brandPrivate = false,
   registryUrl = DEFAULT_REGISTRY,
+  uiPackFails = false,
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "angleos-fixture-"));
   writeFileSync(
@@ -217,7 +219,9 @@ function createFixtureWorkspace({
         publishConfig: { registry: registryUrl },
         files: ["dist/index.js"],
         scripts: {
-          prepack: "node -e \"require('fs').mkdirSync('dist',{recursive:true}); require('fs').writeFileSync('dist/index.js','export const ui = 1;\\n'); console.log('prepack banner noise');\"",
+          prepack: uiPackFails
+            ? "node -e \"process.exit(1)\""
+            : "node -e \"require('fs').mkdirSync('dist',{recursive:true}); require('fs').writeFileSync('dist/index.js','export const ui = 1;\\n'); console.log('prepack banner noise');\"",
         },
       },
       null,
@@ -257,7 +261,7 @@ test("buildPublishEnv strips runner-injected pkg-cache npm_config_registry", () 
   assert.equal(env.NODE_EXTRA_CA_CERTS, "/tmp/ca.crt");
 });
 
-test("full release publishes both packages to GitHub Releases and Verdaccio, then skips idempotently on rerun", async () => {
+test("full release tags both packages on GitHub, with no tarball, publishes them to Verdaccio, then skips idempotently on rerun", async () => {
   const gh = createFakeGithub();
   const verd = createFakeVerdaccio();
   const ghSrv = await gh.start();
@@ -285,11 +289,9 @@ test("full release publishes both packages to GitHub Releases and Verdaccio, the
       { name: "@angleos/ui", version: "0.1.0", tag: "ui-v0.1.0", github: "released", registry: "published" },
     ]);
     assert.equal(gh.calls.created.length, 2);
-    assert.equal(gh.calls.uploaded.length, 2);
-    assert.deepEqual(
-      gh.calls.uploaded.map((u) => u.name),
-      ["angleos-brand-1.2.0.tgz", "angleos-ui-0.1.0.tgz"],
-    );
+    // Consumers install from the public registry; nothing vendors a release asset any more.
+    assert.deepEqual(gh.calls.uploaded, []);
+    for (const r of gh.calls.created) assert.match(r.body, /@angleos:registry=https:\/\/packages\.anglehq\.net\//);
     assert.equal(verd.calls.publishes.length, 2);
     assert.deepEqual(
       verd.calls.publishes.map((p) => `${p.name}@${p.versions[0]}`),
@@ -355,6 +357,34 @@ test("GitHub Releases and Verdaccio are checked independently (handles existing 
       verd.calls.publishes.map((p) => p.name),
       ["@angleos/brand"],
     );
+  } finally {
+    ws.cleanup();
+    await Promise.all([ghSrv.close(), verdSrv.close()]);
+  }
+});
+
+test("a package that fails to pack gets no GitHub Release; the one before it is published and released", async () => {
+  const gh = createFakeGithub();
+  const verd = createFakeVerdaccio();
+  const ghSrv = await gh.start();
+  const verdSrv = await verd.start();
+  const ws = createFixtureWorkspace({ registryUrl: `${verdSrv.url}/`, uiPackFails: true });
+  try {
+    await assert.rejects(
+      releasePackages({
+        rootDir: ws.dir,
+        githubApiUrl: ghSrv.url,
+        repository: "AngleOS/design",
+        sha: "2222222222222222",
+        ghToken: "test-gh-token",
+        registry: verdSrv.url,
+        publishToken: "secret-verdaccio-token",
+        log: () => {},
+      }),
+      /npm pack/,
+    );
+    assert.deepEqual(gh.calls.created.map((r) => r.tag_name), ["brand-v1.2.0"]);
+    assert.deepEqual(verd.calls.publishes.map((p) => p.name), ["@angleos/brand"]);
   } finally {
     ws.cleanup();
     await Promise.all([ghSrv.close(), verdSrv.close()]);
@@ -447,7 +477,7 @@ test("fails fast on missing token, private package, registry 500, or invalid aut
   }
 });
 
-test("repo packages are publishable to private Verdaccio only, CA cert is valid, and ci.yml wires the release job", () => {
+test("repo packages publish through npm.ca-server, CA cert is valid, and ci.yml wires the release job", () => {
   const packages = discoverPackages(repoRoot);
   assert.deepEqual(
     packages.map((p) => p.name),

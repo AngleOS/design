@@ -18,10 +18,13 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
 - `packages/brand/dist/` is generated and committed; never edit it by hand. Change `src/`, run `npm run build`,
   commit both. CI fails when `dist/` is stale. Photography is the exception: `npm run photos` (ImageMagick, sips)
   writes `dist/photography/` from the masters in `photography/`. `packages/ui`'s `dist/` is built, never committed.
-- This repo is the single source of the brand (D-001, D-004): other projects import `@angleos/brand` and
-  `@angleos/ui`, vendored by a bot. Brand's `lib/` is the package and must run anywhere (no Node APIs outside
-  `cli.js`); `src/` is the build. A change to a package bumps `version` in its `package.json` (semver: a removed or
-  renamed export is a major); CI releases it as `brand-v<version>` / `ui-v<version>`.
+- This repo is the single source of the brand (D-001, D-20261209-public-registry): other projects install
+  `@angleos/brand` and `@angleos/ui` from the public registry (`@angleos:registry=https://packages.anglehq.net/` in
+  their `.npmrc`, a semver range in `package.json`) and build from them; no repo copies, vendors or syncs them. Brand's
+  `lib/` is the package and must run anywhere (no Node APIs outside `cli.js`); `src/` is the build. A change to a
+  package bumps `version` in its `package.json` (semver: a removed or renamed export is a major); CI releases it as
+  `brand-v<version>` / `ui-v<version>`, and a consumer takes it when it bumps its range. Anyone can download what a
+  package ships (`files`), so it never ships anything that isn't for the public.
 - The marks in `lib/marks.js` are Angle's trademarks: never redraw, re-space or recolour them outside `colourways`.
   A new colourway, lockup or palette colour is an owner decision (`kb/02 - Decisions.md`).
 - Source: the owner's `guidelines/Branding Guidelines_Angle.pdf`; cite its page ("p. n") for any rule taken from it.
