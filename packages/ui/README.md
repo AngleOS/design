@@ -77,6 +77,7 @@ when a theme here, or Angle's, misses one.
 | `--secondary` · `--muted` · `--accent` (each with `-foreground`) | a quieter action; subdued surfaces and secondary text; hover and selected rows |
 | `--destructive` | danger: delete, errors (text on its 10% tint, so dark enough for 4.5:1) |
 | `--caution` | warnings and needs-attention states (alerts, status badges; 4.5:1 on its tint and ground) |
+| `--success` | success and done states (4.5:1 on its tint and ground) |
 | `--border` · `--input` · `--ring` | dividers; form control edges; the focus ring |
 | `--chart-1` … `--chart-5` | data series |
 | `--sidebar`, `--sidebar-foreground`, `-primary`, `-accent` (with `-foreground`), `-border`, `-ring` | the app sidebar's own set |
@@ -185,7 +186,8 @@ same gutters, widths and rhythm.
   states draw no mark and SectionNav marks no page current.
 - `PageColumn` is the column beside the sidebar that pages render in: the gutters (16 px on a phone, 24 px from md, each
   at least the safe area's inset) and the `@container/main` the pages' container queries measure. Put it in
-  `SidebarInset`, which is the `main` landmark.
+  `SidebarInset`, which is the `main` landmark. `useMainColumnAtLeast(rem)` says whether it is that wide, for what a
+  container query can't decide (which slot a node renders in); a frame of its own gives its column `id={MAIN_COLUMN_ID}`.
 - `Page` sets a page's width (`slim`, `narrow` by default, `reading`, `wide`, `full`; `pageWidths` has their classes)
   and the space between its blocks. `layout="center"` is a screen of its own with one thing in the middle (a sign-in
   card); `layout="document"` is a screen of its own read top to bottom (a legal page, a shared chat). Both render the
@@ -202,6 +204,83 @@ same gutters, widths and rhythm.
   `GridSkeleton`, `SettingsSkeleton` and `TranscriptSkeleton` for its parts. Each is one `status` for screen readers.
 - Utilities: `p-safe-4` (padding at least the safe area's inset on every side) and `sidebar-room` (room for the
   sidebar's floating button at the top left).
+
+## Layout: stacks, grid and text on one spacing scale
+
+Lay a page out with props, not classes. Each gap and padding is a step of one spacing scale, a 4 px grid set in
+`styles.css`:
+
+| `none` | `2xs` | `xs` | `sm` | `md` | `lg` | `xl` | `2xl` | `3xl` |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 4 px | 8 px | 12 px | 16 px | 24 px | 32 px | 48 px | 64 px |
+
+A theme sets colour, type and radius but never `--space-*` (`checkThemeTokens` flags a theme that does), so a
+client's themed app keeps the same rhythm as ours. `space` exports the scale.
+
+```tsx
+<VStack as="section" gap={{ base: "md", md: "lg" }}>
+  <Heading>Plan</Heading>
+  <HStack gap="sm">
+    <Text variant="headline">Pro</Text>
+    <Spacer />
+    <Button variant="outline">Change plan</Button>
+  </HStack>
+  <Text tone="muted">Renews January 4</Text>
+</VStack>
+```
+
+- `VStack` and `HStack` take `gap`, `padding`, `paddingX`, `paddingY`, `align`, `justify` and `as`. `Stack` adds
+  `direction`, `Wrap` is an `HStack` that wraps, and `Spacer` pushes what follows to the far end.
+- `Grid` takes `columns` (1 to 12), `gap`, `align` and `justify`.
+- Any of these props can be responsive: `{ base: "sm", md: "lg" }`, from `base` (0) up through `sm`, `md`, `lg`, `xl`.
+- `Text` is copy at one of six sizes: `title` (a page's h1), `headline`, `body` (the default), `callout`, `footnote`
+  and `caption`. Its `tone` is `muted`, `danger` or `success`, and `truncate` cuts it to one line.
+- `Heading` takes its level from where it sits: `h2` on its own, `HeadingLevelProvider` sets it for what's inside, and
+  each provider nested in another is one level lower, down to `h6`. `variant` sets its size apart from its level.
+- All but `Heading` are server components with fixed class names, so they work in a Next server component and in
+  static Astro, and Tailwind finds every class in `dist/`. `Heading` is a client component because it reads context.
+- A `className` still overrides a prop (`cn` merges them). Use one for a value off the scale, and say why.
+
+A page puts the two together: the page shell sets the width, gutters and headings, and the stacks lay out what's in
+each section.
+
+```tsx
+<Page>
+  <PageHeader title="Billing" description="Your plan and invoices." />
+  <SectionCard title="Plan">
+    <VStack gap="md">
+      <HStack gap="sm">
+        <Text variant="headline">Pro</Text>
+        <Spacer />
+        <Button variant="outline">Change plan</Button>
+      </HStack>
+      <Text tone="muted">Renews January 4</Text>
+    </VStack>
+  </SectionCard>
+</Page>
+```
+
+`PageHeader`'s h1 and `SectionCard`'s h2 don't set the heading context, so a `Heading` inside a titled `SectionCard`
+takes `level={3}`.
+
+## Hooks
+
+Each runs on the server as its first render in the browser does, so hydration matches.
+
+- `useLongPress(onPress)` returns the touch handlers for a finger resting `LONG_PRESS_MS` (500 ms) on an element, with a
+  short buzz; the lift makes no click. Selected text, text fields and a mouse's right click keep the browser's menu.
+- `useCoarsePointer()` (and `pointerIsCoarse()` outside React) is whether the pointer is a finger. `useHydrated()` is
+  false until the component has hydrated.
+- `useBackCloses(kind, open, close)` gives an open full-screen overlay a history entry, so the phone's back gesture
+  closes it instead of leaving the page.
+- `useUnsavedChanges(dirty)` asks before a form with changes is left: the tab closing, an in-app link or the back
+  button. It returns `leave(then)`, for a page that moves on by itself once saved.
+- `useSave(failure?)` runs one setting's save and holds `saving`, `saved` and `error`; `useActionTransition(showError)`
+  is `useTransition` for a server action, whose failure to reach the server becomes the form's error (`OFFLINE_MESSAGE`
+  by default) instead of the error page.
+- `usePollWhileVisible(poll, active, everyMs)` polls while the tab is in view, and at once when it comes back.
+- `useWrapLines(storageKey)` is whether code wraps its long lines, one choice per key kept in `localStorage`; on by
+  default on a phone.
 
 ## Work on it
 

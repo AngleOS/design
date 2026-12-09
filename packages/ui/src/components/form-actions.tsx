@@ -1,5 +1,7 @@
 import type * as React from "react";
 import { cn } from "../lib/utils.js";
+import { Wrap } from "./stack.js";
+import { Text } from "./text.js";
 
 // A form's buttons, placed one way everywhere: the primary first, then the others, then a status line ("Saved",
 // "Saving…") that a screen reader hears as it changes, so it is there, empty, before anything is said. sticky keeps
@@ -18,10 +20,10 @@ export function FormActions({
   sticky?: boolean;
 }) {
   return (
-    <div
+    <Wrap
       data-slot="toolbar"
+      gap="xs"
       className={cn(
-        "flex flex-wrap items-center gap-2",
         sticky &&
           "max-sm:-mx-4 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:border-t max-sm:bg-background max-sm:px-4 max-sm:pt-3 max-sm:pb-[max(--spacing(3),var(--safe-bottom))]",
         className,
@@ -29,14 +31,14 @@ export function FormActions({
       {...props}
     >
       {children}
-      <p role="status" className="text-muted-foreground text-sm">
+      <Text role="status" tone="muted">
         {status}
-      </p>
+      </Text>
       {error && (
-        <p role="alert" className="text-destructive text-sm">
+        <Text role="alert" tone="danger">
           {error}
-        </p>
+        </Text>
       )}
-    </div>
+    </Wrap>
   );
 }

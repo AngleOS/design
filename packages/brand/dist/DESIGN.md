@@ -58,6 +58,9 @@ As tokens: `@angleos/brand/css` (`--angle-<name>`, `--angle-pear-500`), `@angleo
 
 - The theme names the families as `--font-sans`, `--font-mono` and `--font-display` (`font-sans`, `font-mono`,
   `font-display`) and loads them itself (`@font-face` or `next/font`); components never name a family.
+- App copy is a `Text` or a `Heading` at one of six sizes: `title` (`text-2xl` semibold, the page's h1) · `headline`
+  (`text-lg` semibold, a card's or section's heading) · `body` (`text-sm`) · `callout` (`text-sm` medium, a row's
+  name) · `footnote` (`text-xs`, help and meta) · `caption` (`text-xs` medium, a group's label).
 - Type scale: Tailwind's, in rem: `text-xs` 12 px (captions, labels) · `text-sm` 14 px (controls, dense lists, desktop
   body) · `text-base` 16 px (reading copy; the minimum for inputs on touch) · `text-lg` 18 px (dialog and card titles)
   · `text-xl` 20 px · `text-2xl` 24 px (the page's h1) · `text-3xl` … `text-6xl` 30–60 px (docs, editorial, heroes).
@@ -103,6 +106,7 @@ theme works. App code that needs a new colour role adds a token to the theme, no
 | `--accent-foreground` | `#07120F` | `#EEF3EC` | text on `accent` |
 | `--destructive` | `#C5000A` | `#FF6467` | danger: delete, errors (text on its 10% tint) |
 | `--caution` | `#8A4B00` | `#FFC35C` | warnings, needs-attention states |
+| `--success` | `#0B5A26` | `#C4F5CC` | success and done states |
 | `--border` | `#E1E6DF` | `#162E23` | dividers |
 | `--input` | `#E1E6DF` | `#1F3F31` | form control edges |
 | `--ring` | `#145237` | `#E3EF26` | the focus ring |
@@ -152,12 +156,23 @@ Text pairs hold WCAG AA (4.5:1), checked by `checkThemeContrast` from `@angleos/
 | `--sidebar-accent-foreground` on `--sidebar-accent` | 16.3:1 | 13.6:1 |
 | `--destructive` on `--background` | 6.2:1 | 6.5:1 |
 | `--destructive` on 10% `--destructive` tint over `--background` | 5.1:1 | 5.9:1 |
+| `--success` on `--background` | 8.3:1 | 15.6:1 |
+| `--success` on 10% `--success` tint over `--background` | 7.1:1 | 12.5:1 |
 
 The classes are the UI colourways (p. 9). Pear on white is 1.3:1, so Paper's primary is Castleton.
 
 ## 5. Components: which to use
 
 One component per job: reach for the one below before building another, and keep its variants rather than restyling it. Each has a story in the library's Storybook.
+
+**Layout**
+
+| Component | Use it for |
+| --- | --- |
+| `VStack`, `HStack`, `Stack`, `Wrap`, `Spacer` | Every column and row: `gap` and `padding` take a step of the spacing scale (`gap="md"`), `direction`, `gap` and `padding` can change per breakpoint, `as` picks a semantic element. `Wrap` breaks onto more lines; a `Spacer` pushes what follows to the far end. Never `flex gap-*` in app code. |
+| `Grid` | Equal columns, `columns={{ base: 1, md: 3 }}`: cards, plans, a settings page's fields side by side. |
+| `Text` | Copy at one of six sizes (`title`, `headline`, `body`, `callout`, `footnote`, `caption`) in one of the tones (`muted`, `danger`, `success`); `truncate` cuts it to one line. |
+| `Heading` | A heading whose level comes from its place: a page sets 1, each section the level below. `variant` sets its size alone; `level` overrides the level as a last resort. |
 
 **Actions**
 
@@ -255,8 +270,12 @@ One component per job: reach for the one below before building another, and keep
 
 - Mobile first: lay a page out at 375 px, then widen it. One shell frames every page (`SidebarProvider`, `Sidebar`,
   `SidebarInset`, `PageColumn`), and each page is a `Page` with one `PageHeader`, its `text-2xl` h1.
-- Spacing: Tailwind's 4 px scale (`gap-2` 8 px between controls in a row, `p-4` 16 px card padding and phone
-  gutters, `p-6` 24 px desktop gutters, `gap-8`/`gap-12` between groups and sections). No arbitrary values (`p-[13px]`).
+- Spacing: one scale in every theme, `--space-*` in `@angleos/ui/styles.css`: `none` 0 · `2xs` 4 px · `xs` 8 ·
+  `sm` 12 · `md` 16 · `lg` 24 · `xl` 32 · `2xl` 48 · `3xl` 64. A theme never sets it. Lay a page out with `VStack`,
+  `HStack` and `Grid` and give their `gap` and `padding` a step: `xs` between controls in a row, `md` between a
+  form's fields, inside a card and as a phone's gutters, `lg` between groups and as a wider screen's gutters
+  (`PageColumn` and `Page` set them), `xl` between sections. Round a value between two steps to the nearer one;
+  no arbitrary values (`p-[13px]`).
 - Controls in a row share one height, `--control`: 32 px, 44 px on touch (`@angleos/ui/styles.css`); `--control-lg`
   for a large one. A variant never changes a control's height, and an app never overrides it (`h-9` on a `Button`).
 - Radius: `--radius` is `0.625rem` (`rounded-lg`); `rounded-sm` ×0.6, `rounded-md` ×0.8, `rounded-xl` ×1.4,

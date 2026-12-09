@@ -46,6 +46,14 @@ export const DEFAULT_CONTRAST_PAIRS: readonly ContrastPair[] = [
     minRatio: 4.5,
     label: "--destructive on 10% --destructive tint over --background",
   },
+  { foreground: "success", background: "background", minRatio: 4.5 },
+  {
+    foreground: "success",
+    background: "background",
+    tintAlpha: 0.1,
+    minRatio: 4.5,
+    label: "--success on 10% --success tint over --background",
+  },
 ];
 
 /**
@@ -323,7 +331,8 @@ const DARK_REQUIRED_COLORS = themeColors.filter((t) => !t.startsWith("chart-"));
 
 /**
  * Checks that a theme stylesheet defines every required `@angleos/ui` token in `:root`, every non-chart colour token
- * in `.dark`, and every non-chart colour token in any `extraSelectors`.
+ * in `.dark`, and every non-chart colour token in any `extraSelectors`, and sets none of the spacing scale
+ * (`--space-*`).
  */
 export function checkThemeTokens(css: string, options: ThemeTokenCheckOptions = {}): CheckViolation[] {
   const file = options.file ?? "theme.css";
@@ -351,6 +360,17 @@ export function checkThemeTokens(css: string, options: ThemeTokenCheckOptions = 
           message: `Missing required colour token "--${token}" in ${selector}.`,
         });
       }
+    }
+  }
+
+  // The spacing scale is the library's, not the theme's (styles.css): every theme lays out on one rhythm.
+  for (const [selector, block] of Object.entries(blocks)) {
+    for (const token of Object.keys(block).filter((t) => t.startsWith("space-"))) {
+      violations.push({
+        rule: "theme-tokens",
+        file,
+        message: `"--${token}" in ${selector}: a theme doesn't set the spacing scale; @angleos/ui/styles.css does.`,
+      });
     }
   }
 
