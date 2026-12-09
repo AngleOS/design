@@ -1,49 +1,45 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Boxes, LockKeyhole, ShieldCheck, Zap } from "lucide-react";
+import { HardDrive, MapPin } from "lucide-react";
 import { expect } from "storybook/test";
 import { FeatureGrid } from "./feature-grid.js";
 
-const pillars = [
+// Icons only where they add meaning: a place and a storage rule. The other two items have none.
+const facts = [
   {
-    icon: <Zap />,
-    title: "Ready immediately",
-    description: "Sub-second cold starts with no cluster provisioning or idle capacity to babysit.",
+    icon: <MapPin />,
+    title: "Two regions",
+    description: "Frankfurt and Dallas. A key created in one region is refused by the other.",
   },
   {
-    icon: <ShieldCheck />,
-    title: "Full control",
-    description: "Choose regions, retention policies, and routing rules per workspace.",
+    icon: <HardDrive />,
+    title: "Nothing on disk",
+    description: "Prompts and responses live in worker memory and are cleared when the stream closes.",
   },
   {
-    icon: <Boxes />,
-    title: "Open ecosystem",
-    description: "Bring standard libraries and existing clients without rewriting your stack.",
+    title: "Per-token billing",
+    description: "$0.60 per million input tokens and $0.80 per million output tokens for Llama 3.3 70B.",
   },
   {
-    icon: <LockKeyhole />,
-    title: "Private by design",
-    description: "Zero request logging, encrypted storage, and verifiable builds.",
+    title: "A monthly spend limit",
+    description: "Each key stops with HTTP 429 once it passes its limit, $50 unless you change it.",
   },
 ];
 
 const steps = [
   {
-    eyebrow: "Step 1",
-    title: "Create a workspace",
-    description: "Sign in and generate an API key in under thirty seconds.",
-    link: { label: "Quickstart guide", href: "#quickstart" },
+    title: "Create an API key",
+    description: "Pick Frankfurt or Dallas when you create it. You can't move a key between regions later.",
+    link: { label: "API keys guide", href: "#keys" },
   },
   {
-    eyebrow: "Step 2",
-    title: "Point your client",
-    description: "Swap one base URL in your existing SDK configuration.",
+    title: "Change the base URL",
+    description: "Set base_url to https://api.example.com/v1 in the OpenAI SDK you already use.",
     link: { label: "SDK examples", href: "#sdks" },
   },
   {
-    eyebrow: "Step 3",
-    title: "Ship to production",
-    description: "Monitor latency, set spend limits, and scale without migrations.",
-    link: { label: "Production checklist", href: "#prod" },
+    title: "Set a spend limit",
+    description: "The default is $50 a month per key. Raise or lower it under Settings → Limits.",
+    link: { label: "Limits and errors", href: "#limits" },
   },
 ];
 
@@ -51,28 +47,28 @@ const meta = {
   title: "Marketing/FeatureGrid",
   component: FeatureGrid,
   parameters: { layout: "padded" },
-  args: { items: pillars, headingAs: "h2" },
+  args: { items: facts, headingAs: "h2" },
 } satisfies Meta<typeof FeatureGrid>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const PlainPillars: Story = {
+export const Plain: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Ready immediately" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: "Two regions" })).toBeVisible();
     await expect(canvas.getAllByRole("listitem")).toHaveLength(4);
   },
 };
 
-export const OrderedCards: Story = {
+export const OrderedSteps: Story = {
   args: {
     items: steps,
-    variant: "cards",
     columns: 3,
     ordered: true,
     headingAs: "h2",
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("list").tagName).toBe("OL");
-    await expect(canvas.getByRole("link", { name: "Quickstart guide" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: "Create an API key" })).toHaveTextContent("1.Create an API key");
+    await expect(canvas.getByRole("link", { name: "API keys guide" })).toBeVisible();
   },
 };

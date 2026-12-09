@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { warnDeprecated } from "../lib/deprecated.js";
 import { cn } from "../lib/utils.js";
 
 export interface SectionProps extends Omit<React.ComponentProps<"section">, "title"> {
@@ -6,7 +7,10 @@ export interface SectionProps extends Omit<React.ComponentProps<"section">, "tit
   id: string;
   /** Section heading. */
   title: React.ReactNode;
-  /** Optional small label above the title. */
+  /**
+   * @deprecated Not rendered: a small label above the title reads as AI-made (the hub's no-slop skill); the title
+   * names the section. Removed in the next major release.
+   */
   eyebrow?: React.ReactNode;
   /** Optional lead copy below the title. */
   description?: React.ReactNode;
@@ -27,6 +31,7 @@ export function Section({
   children,
   ...props
 }: SectionProps) {
+  if (eyebrow !== undefined) warnDeprecated("Section's `eyebrow` is deprecated and no longer rendered.");
   const titleId = `${id}-title`;
   return (
     <section
@@ -40,11 +45,6 @@ export function Section({
         data-slot="section-header"
         className={cn("flex flex-col gap-2", align === "center" && "items-center text-center")}
       >
-        {eyebrow && (
-          <p data-slot="eyebrow" className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-            {eyebrow}
-          </p>
-        )}
         <Heading id={titleId} className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {title}
         </Heading>

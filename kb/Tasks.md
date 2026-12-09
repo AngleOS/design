@@ -5,21 +5,20 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* publicly via packages.anglehq.net; drop consumers.json](https://github.com/AngleOS/design/issues/68) `design#68` · High
-- [Extract angle-ai's page shell into @angleos/ui (Page, PageHeader, SectionCard, EmptyState…) and appify page containers](https://github.com/AngleOS/design/issues/74) `design#74` · Urgent
 - [VStack, HStack, Grid, Spacer, Text and Heading on one system spacing scale](https://github.com/AngleOS/design/issues/75) `design#75` · Urgent
+- [Marketing blocks: drop the eyebrow, pill and icon-card affordances, and make the stories pass no-slop](https://github.com/AngleOS/design/issues/79) `design#79` · Urgent
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
-- [Marketing blocks: drop the eyebrow, pill and icon-card affordances, and make the stories pass no-slop](https://github.com/AngleOS/design/issues/79) `design#79` · Urgent
 
 ## Todo
 
 - [SiteHeader: responsive menu for phones (sheet below md, inline links above)](https://github.com/AngleOS/design/issues/70) `design#70` · Urgent
 - [Marketing blocks for the anglehq.net rewrite: Section tones, Steps, ProjectCard, ThemePreview](https://github.com/AngleOS/design/issues/71) `design#71` · Urgent
 - [Layout layer: apps compose from Page to Text, and @angleos/ui owns every margin and padding](https://github.com/AngleOS/design/issues/73) `design#73` · Urgent
-- [Move angle-ai's reusable hooks into @angleos/ui and reconcile visible-viewport](https://github.com/AngleOS/design/issues/76) `design#76` · Medium
-- [Advisory layout checks (raw-element, spacing-class) and a layout codemod](https://github.com/AngleOS/design/issues/77) `design#77` · Medium
+- [Move angle-ai's reusable hooks into @angleos/ui and reconcile visible-viewport](https://github.com/AngleOS/design/issues/76) `design#76` · High
+- [Advisory layout checks (raw-element, spacing-class) and a layout codemod](https://github.com/AngleOS/design/issues/77) `design#77` · High
 - [React Native build of the layout layer for Expo apps](https://github.com/AngleOS/design/issues/78) `design#78` · Low
 
 ## Done

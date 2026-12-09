@@ -8,12 +8,13 @@ const meta = {
   parameters: { layout: "padded" },
   args: {
     id: "how-it-works",
-    title: "How it works",
-    description: "Start in minutes with sensible defaults and zero lock-in.",
+    title: "How a request is handled",
+    description: "A request takes about 40 ms to reach a worker in your key's region before the model starts.",
     children: (
-      <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">
-        Section content lives here.
-      </div>
+      <p className="max-w-2xl text-foreground">
+        The worker holds your prompt in memory, streams the response back over the same connection and clears its
+        buffers when the stream closes. Logs keep the token counts and the status code, never the text.
+      </p>
     ),
   },
 } satisfies Meta<typeof Section>;
@@ -22,16 +23,17 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    const region = canvas.getByRole("region", { name: "How it works" });
+    const region = canvas.getByRole("region", { name: "How a request is handled" });
     await expect(region).toHaveAttribute("id", "how-it-works");
   },
 };
 
-export const CenteredWithEyebrow: Story = {
+export const Centered: Story = {
   args: {
-    id: "architecture",
-    eyebrow: "Architecture",
-    title: "Built to scale quietly",
+    id: "regions",
+    title: "Two regions, one API",
+    description: "Frankfurt (eu-central) and Dallas (us-south). Each API key is bound to one of them.",
     align: "center",
+    children: undefined,
   },
 };
