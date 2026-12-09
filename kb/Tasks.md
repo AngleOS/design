@@ -21,6 +21,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Move angle-ai's reusable hooks into @angleos/ui and reconcile visible-viewport](https://github.com/AngleOS/design/issues/76) `design#76` · Medium
 - [Advisory layout checks (raw-element, spacing-class) and a layout codemod](https://github.com/AngleOS/design/issues/77) `design#77` · Medium
 - [React Native build of the layout layer for Expo apps](https://github.com/AngleOS/design/issues/78) `design#78` · Low
+- [Marketing blocks: drop the eyebrow, pill and icon-card affordances, and make the stories pass no-slop](https://github.com/AngleOS/design/issues/79) `design#79` · High
 
 ## Done
 
