@@ -31,8 +31,8 @@ Angle's marks, colour, type and line motif, and every asset rendered from them. 
 
 Every Angle project takes the brand from here, never from its own copies: `@angleos/brand` is this repo as a
 package (4 MB: code, fonts, logos, web icons, tokens; no photography or wallpapers). Each release is published to
-the public registry `https://packages.anglehq.net/` (`kb/02 - Decisions.md`, D-20261209-public-registry): set
-`@angleos:registry=https://packages.anglehq.net/` in `.npmrc` and depend on `"@angleos/brand": "^1.8.0"`. A project
+npm (`kb/02 - Decisions.md`, D-20261209-npmjs-releases): depend on `"@angleos/brand": "^1.8.0"`, and install a
+master canary from `https://packages.anglehq.net/` as [the repo's README](https://github.com/AngleOS/design#canary-builds) describes. A project
 takes a new release by bumping that range, and builds from the installed package rather than committing copies of
 its files. Anyone can download the package; the Angle name and marks in it are still trademarks
 ([`TRADEMARKS.md`](TRADEMARKS.md)).
