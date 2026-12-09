@@ -59,3 +59,12 @@ export const Phone: Story = {
   globals: { viewport: { value: "phone", isRotated: false } },
   args: { defaultValue: "dark", className: undefined },
 };
+
+export const Tablet: Story = {
+  globals: { viewport: { value: "tablet", isRotated: false } },
+  args: { defaultValue: "saltmarsh" },
+};
+
+export const Laptop: Story = {
+  globals: { viewport: { value: "laptop", isRotated: false } },
+};

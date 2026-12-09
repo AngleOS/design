@@ -7,9 +7,10 @@ date: 2026-12-08
 
 Taken in [design#71](https://github.com/AngleOS/design/issues/71) for the anglehq.net rewrite (website#23).
 
-- **Section's ground.** `Section` takes `tone="default" | "muted" | "inverse"`, where `inverse` puts the section in the
-  theme's dark scheme (`.dark` on the section). A brand's colourway reaches it through `className` (`angle-castleton`),
-  which sets that colourway's tokens on the subtree. The orchestrator's scope note asked for a `colourway` prop naming
+- **Section's ground.** A `Section band` takes `tone="default" | "muted" | "inverse"`, where `inverse` puts the band in
+  the theme's dark scheme (`.dark` on the section). A brand's colourway reaches it through `className`
+  (`angle-castleton`), which sets that colourway's tokens on the subtree. Without `band` there is no ground, as there
+  is no padding to keep the content off its edges. The orchestrator's scope note asked for a `colourway` prop naming
   `castleton` and the other colourways; that would make `@angleos/ui` name Angle's colourways, which D-006 rules out
   (`tests/package.test.mjs` fails on it). The site's agent wrote against `tone` + `className`, so this is the API.
 - **Button's `type`.** The issue asked for `Button` to default to `type="button"`. It keeps HTML's default (`submit`

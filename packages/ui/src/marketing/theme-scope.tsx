@@ -37,11 +37,18 @@ export function ThemeScope<T extends string = string>({
   className,
 }: ThemeScopeProps<T>) {
   const [value, setValue] = useState<T | undefined>(defaultValue ?? themes[0]?.value);
+  // A pick no longer among the themes falls back to the first, in the control as in the scope.
   const theme = themes.find((t) => t.value === value) ?? themes[0];
   return (
     <VStack data-slot="theme-scope" gap="md" className={className}>
-      {value !== undefined && (
-        <SegmentedControl label={label} value={value} onValueChange={setValue} segments={themes} className="self-start" />
+      {theme && (
+        <SegmentedControl
+          label={label}
+          value={theme.value}
+          onValueChange={setValue}
+          segments={themes}
+          className="self-start"
+        />
       )}
       <div
         data-slot="theme-scope-content"

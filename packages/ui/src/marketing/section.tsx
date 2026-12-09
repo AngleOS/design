@@ -31,8 +31,9 @@ export interface SectionProps extends Omit<React.ComponentProps<"section">, "tit
   /** The band's content column (defaults to `wide`). Only with `band`. */
   width?: PageWidth;
   /**
-   * The ground: `muted` sets a band apart in the same scheme; `inverse` puts the section in the theme's dark scheme
-   * (`.dark`). A brand's colourway class in `className` sets a ground of its own over either.
+   * The band's ground: `muted` sets it apart in the same scheme; `inverse` puts it in the theme's dark scheme (`.dark`).
+   * A brand's colourway class in `className` sets a ground of its own over either. Only with `band`, whose padding keeps
+   * the content off the ground's edges.
    */
   tone?: SectionTone;
   /** The title in the theme's `--font-display`, uppercase, for a brand moment. */
@@ -96,10 +97,9 @@ export function Section({
         as="section"
         id={id}
         data-slot="section"
-        data-tone={tone}
         aria-labelledby={titleId}
         gap="lg"
-        className={cn(tones[tone], className)}
+        className={className}
         {...props}
       >
         {content}

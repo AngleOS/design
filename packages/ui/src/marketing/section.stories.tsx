@@ -75,6 +75,12 @@ export const InverseBandPhone: Story = {
   play: undefined,
 };
 
+export const InverseBandLaptop: Story = {
+  ...InverseBand,
+  globals: { viewport: { value: "laptop", isRotated: false } },
+  play: undefined,
+};
+
 export const MutedBandTablet: Story = {
   parameters: { layout: "fullscreen" },
   globals: { viewport: { value: "tablet", isRotated: false } },

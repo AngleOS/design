@@ -7,7 +7,7 @@ describe("Section", () => {
   it("is a region named by its title, with no ground of its own by default", () => {
     render(<Section id="s" title="Plans" />);
     const region = screen.getByRole("region", { name: "Plans" });
-    expect(region).toHaveAttribute("data-tone", "default");
+    expect(region).not.toHaveAttribute("data-band");
     expect(region).not.toHaveClass("dark", "bg-muted", "bg-background");
   });
 
@@ -29,10 +29,16 @@ describe("Section", () => {
     expect(document.querySelector('[data-slot="section-column"]')).toHaveClass("max-w-5xl");
   });
 
-  it("sets a muted ground, and the display face on the title when asked", () => {
-    render(<Section id="s" title="Open source" tone="muted" display />);
+  it("as a band, sets a muted ground, and the display face on the title when asked", () => {
+    render(<Section id="s" title="Open source" band tone="muted" display />);
     expect(screen.getByRole("region", { name: "Open source" })).toHaveClass("bg-muted");
     expect(screen.getByRole("heading", { name: "Open source" })).toHaveClass("font-display", "uppercase");
+  });
+
+  // Without a band's padding a ground would run flush against the title and the content.
+  it("sets no ground without band", () => {
+    render(<Section id="s" title="Open source" tone="muted" />);
+    expect(screen.getByRole("region", { name: "Open source" })).not.toHaveClass("bg-muted");
   });
 });
 

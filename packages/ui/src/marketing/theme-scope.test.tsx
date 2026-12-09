@@ -40,4 +40,19 @@ describe("ThemeScope", () => {
     expect(screen.getByRole("radiogroup", { name: "Colours" }).closest(".clay")).toBeNull();
     expect(container.querySelectorAll(".clay")).toHaveLength(1);
   });
+
+  it("falls back to the first theme, in the control too, when the picked one leaves the list", () => {
+    const { rerender } = render(
+      <ThemeScope label="Colours" themes={themes} defaultValue="clay">
+        <p>Sample</p>
+      </ThemeScope>,
+    );
+    rerender(
+      <ThemeScope label="Colours" themes={themes.slice(0, 2)} defaultValue="clay">
+        <p>Sample</p>
+      </ThemeScope>,
+    );
+    expect(content()).toHaveAttribute("data-theme", "light");
+    expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
+  });
 });
