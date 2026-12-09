@@ -7,11 +7,7 @@ import { cn } from "../lib/utils.js";
 /** A section's ground: the page's own, its muted one, or the theme's other scheme (a dark band on a light page). */
 export type SectionTone = "default" | "muted" | "inverse";
 
-export interface SectionProps extends Omit<React.ComponentProps<"section">, "title"> {
-  /** Anchor id; also prefixes `${id}-title` for `aria-labelledby`. */
-  id: string;
-  /** Section heading. */
-  title: React.ReactNode;
+interface SectionBaseProps extends Omit<React.ComponentProps<"section">, "title"> {
   /**
    * @deprecated Not rendered: a small label above the title reads as AI-made (the hub's no-slop skill); the title
    * names the section. Removed in the next major release.
@@ -38,7 +34,34 @@ export interface SectionProps extends Omit<React.ComponentProps<"section">, "tit
   tone?: SectionTone;
   /** The title in the theme's `--font-display`, uppercase, for a brand moment. */
   display?: boolean;
+  /**
+   * Decorative art behind the content (a brand's motif), in an `aria-hidden` layer that clips it: a 12 rem strip along
+   * the band's bottom on a phone, so it stays clear of the text, and the band's full height from `lg`. Only with `band`.
+   */
+  motif?: React.ReactNode;
 }
+
+interface TitledSectionProps extends SectionBaseProps {
+  /** Anchor id; also prefixes `${id}-title` for `aria-labelledby`. */
+  id: string;
+  /** Section heading. */
+  title: React.ReactNode;
+}
+
+/**
+ * A band whose content carries its own heading (a hero, a closing call to action): no header is rendered, and the
+ * page names the `<section>` with `aria-labelledby` or `aria-label`.
+ */
+interface UntitledBandProps extends SectionBaseProps {
+  id?: string;
+  title?: undefined;
+  /** The lead copy is part of the header, so it goes with a title. */
+  description?: undefined;
+  band: true;
+}
+
+/** A titled section, or a band without a title. A section that isn't a band always has a title. */
+export type SectionProps = TitledSectionProps | UntitledBandProps;
 
 const tones: Record<SectionTone, string | undefined> = {
   default: undefined,
@@ -61,33 +84,37 @@ export function Section({
   width = "wide",
   tone = "default",
   display = false,
+  motif,
   className,
   children,
   ...props
 }: SectionProps) {
   if (eyebrow !== undefined) warnDeprecated("Section's `eyebrow` is deprecated and no longer rendered.");
-  const titleId = `${id}-title`;
+  const hasTitle = title !== undefined && title !== null;
+  const titleId = hasTitle ? `${id}-title` : undefined;
   const content = (
     <>
-      <VStack
-        data-slot="section-header"
-        gap="xs"
-        align={align === "center" ? "center" : undefined}
-        className={cn(align === "center" && "text-center")}
-      >
-        <Heading
-          id={titleId}
-          className={cn(
-            "text-2xl text-foreground sm:text-3xl",
-            display ? "font-display leading-snug tracking-wide uppercase" : "font-semibold tracking-tight",
-          )}
+      {hasTitle && (
+        <VStack
+          data-slot="section-header"
+          gap="xs"
+          align={align === "center" ? "center" : undefined}
+          className={cn(align === "center" && "text-center")}
         >
-          {title}
-        </Heading>
-        {description && (
-          <p className={cn("max-w-2xl text-muted-foreground", align === "center" && "mx-auto")}>{description}</p>
-        )}
-      </VStack>
+          <Heading
+            id={titleId}
+            className={cn(
+              "text-2xl text-foreground sm:text-3xl",
+              display ? "font-display leading-snug tracking-wide uppercase" : "font-semibold tracking-tight",
+            )}
+          >
+            {title}
+          </Heading>
+          {description && (
+            <p className={cn("max-w-2xl text-muted-foreground", align === "center" && "mx-auto")}>{description}</p>
+          )}
+        </VStack>
+      )}
       {children}
     </>
   );
@@ -113,9 +140,18 @@ export function Section({
       data-band=""
       data-tone={tone}
       aria-labelledby={titleId}
-      className={cn("w-full", tones[tone], className)}
+      className={cn("w-full", tones[tone], motif && "relative isolate overflow-hidden", className)}
       {...props}
     >
+      {motif && (
+        <div
+          data-slot="section-motif"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-48 overflow-hidden lg:inset-y-0 lg:h-auto"
+        >
+          {motif}
+        </div>
+      )}
       <VStack
         data-slot="section-column"
         gap="lg"
