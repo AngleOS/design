@@ -30,7 +30,16 @@ import { OgCard, createOgCard, OgFramedShot, drawableTitle, OG_SIZE } from "@ang
 Subpaths:
 
 - `@angleos/ui` — core UI primitives, `cn`, and the theming contract (`themeTokens`, `Theme`).
-- `@angleos/ui/marketing` — brand-agnostic marketing blocks (`SiteHeader`, `SiteFooter`, `Hero`, `Section`, `FeatureGrid`, `FactList`, `FaqList`, `PostList`/`PostCard`/`PostIndex`/`PostArticle`, `Screenshot`, `DeviceFrame`, `Cta`, `PricingGrid`/`PricingCard`/`ComparisonTable`, `JsonLd` & schema.org builders, plus `mdxComponents`). Logos and motifs pass in through slots (`brand`, `motif`).
+- `@angleos/ui/marketing` — brand-agnostic marketing blocks (`SiteHeader`, `SiteFooter`, `Hero`, `Section`, `Steps`, `ThemeScope`, `FeatureGrid`, `FactList`, `FaqList`, `PostList`/`PostCard`/`PostIndex`/`PostArticle`, `Screenshot`, `DeviceFrame`, `Cta`, `PricingGrid`/`PricingCard`/`ComparisonTable`, `JsonLd` & schema.org builders, plus `mdxComponents`). Logos and motifs pass in through slots (`brand`, `motif`).
+  - `Section band` runs its ground edge to edge and keeps its content in a `PageWidth` column with the page gutters;
+    `tone="inverse"` puts it in the theme's dark scheme (`.dark`), `tone="muted"` on the muted ground, and a brand's
+    colourway class in `className` sets a ground of its own. `width` and `tone` apply only to a band, whose padding keeps
+    the content off the ground's edges. `display` sets the title in `--font-display`.
+  - `Steps` is a short procedure (two to four steps of a title and one line): a rail on a phone, a row from `md`. For a
+    long procedure in docs, with paragraphs and code under each step, use `Steps`/`Step` from `@angleos/ui/docs`.
+  - `ThemeScope` re-themes its children alone: a `SegmentedControl` of themes, each a class (a brand's colourway class,
+    `dark`, or none) put on the subtree.
+  - `Hero size="lg"` sets the headline a size up for a home page's first screen.
 - `@angleos/ui/docs` — documentation & MDX blocks (`mdxComponents`, `createMdxComponents`, `Callout`, `Steps`/`Step`, `DocsCard`/`DocsCardGrid`, `StaticAwareLink`, `isStaticFileHref`).
 - `@angleos/ui/og` — Satori / `next/og`-compatible Open Graph card and framed-screenshot layouts (`OgCard`, `OgFramedShot`, `drawableTitle`, `svgDataUri`, `OG_SIZE`, `SOCIAL_SIZES`). Pair with `@angleos/brand/og` for Angle presets or pass any client brand's theme, logo and art.
 
@@ -218,10 +227,14 @@ Runtime UX helpers exported from `@angleos/ui`:
 - `ItemGroup` / `Item` (shadcn's) for any list of things: an `Item` with `href` is a link from edge to edge, named by its
   `ItemTitle`, and its `ItemActions` stay buttons. The link is an `<a>`; pass `linkComponent={Link}` for Next's.
 - `CopyButton` (an icon named in a tooltip, or `variant="labelled"`), over `useCopy` and `writeText`, which fall back to
-  the copy command where `navigator.clipboard` is missing or refuses.
+  the copy command where `navigator.clipboard` is missing or refuses. When even that fails, the button shows an alert
+  icon, a labelled one reads "Couldn't copy", and a status says so; `onFailed` can show the text to copy by hand. It
+  imports no toast library, so a page under a CSP without `'unsafe-inline'` styles can use it.
 - `CodeBlock` shows code with a copy button, a wrap toggle, line numbers from 10 lines, an optional fold, and diff
   `signs`. It's plain text at once and coloured from the `--code-*` tokens once Shiki (imported on first use) has
   tokenised it.
+- `CodeLine` is one line to copy, such as an install command, in `CodeBlock`'s box. It never loads Shiki, so a page that
+  shows only a command keeps the grammars out of its build.
 
 The site's own `button`, `card` and `tabs` (apps/site) are older copies of these: `card` is the same, and `Button` and
 `Tabs` here keep every variant and size it uses (`variant="outline"`, `size="lg"`), so it can import them as they are.

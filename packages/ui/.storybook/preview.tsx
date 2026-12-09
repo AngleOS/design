@@ -4,6 +4,7 @@
 // "Angle Design" chrome, chrome.ts); the tests set it with the hidden `scheme` global (vitest.config.ts).
 import type { Decorator, Preview } from "@storybook/react-vite";
 import { useDarkMode } from "@storybook-community/storybook-dark-mode";
+import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 import "@angleos/brand/fonts.css";
 import angle from "@angleos/brand/theme.css?inline";
 import neutral from "../themes/neutral.css?inline";
@@ -93,6 +94,16 @@ const preview: Preview = {
     // An accessibility violation fails the story's test, in Storybook and in CI (every axe rule, in neutral light). The
     // other themes are checked for colour contrast alone, by colour-contrast.test.tsx.
     a11y: { test: "error" },
+    // The widths a mobile-first block is drawn at: a phone, a tablet (md) and a laptop. A story picks one with
+    // `globals: { viewport: { value: "phone" } }`, which sizes the test's page too.
+    viewport: {
+      options: {
+        ...MINIMAL_VIEWPORTS,
+        phone: { name: "Phone (360)", styles: { width: "360px", height: "780px" }, type: "mobile" },
+        tablet: { name: "Tablet (768)", styles: { width: "768px", height: "1024px" }, type: "tablet" },
+        laptop: { name: "Laptop (1280)", styles: { width: "1280px", height: "800px" }, type: "desktop" },
+      },
+    },
   },
 };
 export default preview;

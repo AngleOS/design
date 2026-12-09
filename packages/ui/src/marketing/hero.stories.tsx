@@ -51,3 +51,18 @@ export const CenteredEditorial: Story = {
     note: undefined,
   },
 };
+
+// A home page's first screen: the headline a size up at each breakpoint.
+export const Large: Story = {
+  args: { size: "lg" },
+};
+
+export const LargePhone: Story = {
+  args: { size: "lg" },
+  globals: { viewport: { value: "phone", isRotated: false } },
+  play: async ({ canvas, canvasElement }) => {
+    // The headline wraps inside the phone's width rather than pushing the page sideways.
+    const title = canvas.getByRole("heading", { level: 1 });
+    await expect(title.scrollWidth).toBeLessThanOrEqual(canvasElement.getBoundingClientRect().width);
+  },
+};
