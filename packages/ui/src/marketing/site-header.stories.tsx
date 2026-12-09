@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MoonIcon } from "lucide-react";
+import * as React from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { StoryBrandLogo } from "../../.storybook/brand-slots.js";
 import { Button } from "../components/button.js";
@@ -123,6 +124,25 @@ export const Phone: Story = {
     await userEvent.click(sheet.getByRole("button", { name: "Close menu" }));
     await waitFor(() => expect(button).toHaveAttribute("aria-expanded", "false"));
     await waitFor(() => expect(button).toHaveFocus());
+  },
+};
+
+// Links that arrive after the first render (fetched, or read from the URL) still get the hydrated sheet.
+function LateLinks(props: React.ComponentProps<typeof SiteHeader>) {
+  const [links, setLinks] = React.useState<typeof navLinks>([]);
+  React.useEffect(() => setLinks(navLinks), []);
+  return <SiteHeader {...props} links={links} />;
+}
+
+export const LinksAfterMount: Story = {
+  globals: { viewport: { value: "phone" } },
+  render: (args) => <LateLinks {...args} />,
+  play: async ({ canvas }) => {
+    const button = await canvas.findByRole("button", { name: "Menu" });
+    await waitFor(() => expect(button).toHaveAttribute("aria-expanded", "false"));
+    await userEvent.click(button);
+    const sheet = within(canvas.getByRole("navigation", { name: "Menu" }));
+    await waitFor(() => expect(sheet.getByRole("link", { name: "Features" })).toHaveFocus());
   },
 };
 

@@ -126,7 +126,8 @@ export function SiteHeader({
       menu.removeEventListener("click", onClick);
       wide.removeEventListener("change", onWiden);
     };
-  }, []);
+    // hasMenu: the sheet mounts only once there are links, which may arrive after the first render.
+  }, [hasMenu]);
 
   return (
     <header
