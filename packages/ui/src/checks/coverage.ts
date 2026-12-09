@@ -420,7 +420,7 @@ function versionCell(ui: UiVersion): string {
 export function replacementFor(el: CoverageElement): string {
   if (el.bucket === "shadow") return `\`${el.tag}\` from @angleos/ui`;
   if (el.bucket === "bypass") return "the @angleos/ui component that wraps it";
-  if (el.from === "react-native") return "a component from @angleos/ui/native";
+  if (el.from === "react-native") return "the @angleos/ui component, from its React Native build (design#78)";
   return suggestion(el.tag.split(".").pop() ?? el.tag);
 }
 

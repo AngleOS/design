@@ -151,7 +151,7 @@ npx angleos-ui check --fail-on gradient-text --allow components/legacy/ src
 
 | Bucket | What |
 |---|---|
-| `ui` | Imported from `@angleos/ui` or a subpath (`/marketing`, `/docs`, `/native`). |
+| `ui` | Imported from `@angleos/ui` or a subpath (`/marketing`, `/docs`). In an Expo app that is the package's React Native build ([#78](https://github.com/AngleOS/design/issues/78)), under the same names. |
 | `raw` | A platform element (`div`, `h1`, `motion.div`, React Native's `View` and `Text`), minus what `raw-element` allows: the document shell, SVG and rendered content. |
 | `shadow` | One of the app's own components with the name of an `@angleos/ui` one (a local `Page`, `Card` or `PageHeader`), imported from the app or declared in the file. |
 | `bypass` | A primitive imported from a package `@angleos/ui` wraps: `radix-ui`, `@radix-ui/*`, `cmdk`, `sonner`, `vaul`. |

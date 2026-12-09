@@ -85,7 +85,7 @@ test("raw: platform elements, motion.div and React Native's own components; what
 
   const native = [
     'import { StatusBar, Text, View } from "react-native";',
-    'import { Button } from "@angleos/ui/native";',
+    'import { Button } from "@angleos/ui";',
     "export default function Screen() {",
     "  return <View><StatusBar /><Text>Hi</Text><Button /></View>;",
     "}",

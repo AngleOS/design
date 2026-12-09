@@ -18,8 +18,10 @@ Choices made in building it ([design#89](https://github.com/AngleOS/design/issue
   those named like an `@angleos/ui` component count at the use site, as `shadow`.
 - `bypass` is `radix-ui`, `@radix-ui/*`, `cmdk`, `sonner` and `vaul`: the primitives `@angleos/ui` wraps or, for vaul,
   the drawer primitive apps reach for. Review after the first reports (the issue's open question).
-- React Native components imported from `react-native` are `raw` (`StatusBar` aside), and `@angleos/ui/native` is `ui`,
-  per the owner's 2026-12-08 decision on the issue that mobile is in scope with its own baseline.
+- React Native components imported from `react-native` are `raw` (`StatusBar` aside), per the owner's 2026-12-08
+  decision on the issue that mobile is in scope with its own baseline. `@angleos/ui` reaches native as a `react-native`
+  export condition ([design#78](https://github.com/AngleOS/design/issues/78)), not a `/native` entry point, so an Expo
+  app's imports from `@angleos/ui` count as `ui` like any other (the orchestrator, 2026-12-09 on #89).
 - New `raw`, `shadow` and `bypass` elements on a PR's added lines are listed (`--base`, `--comment`) and never fail the
   run, honouring "not literally ever 'no raw html' but essentially so. not a hard rule" (D-009).
 
