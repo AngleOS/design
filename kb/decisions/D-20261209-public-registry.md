@@ -20,10 +20,8 @@ cleaned up of the old design sync stuff and just use npm package from now on".
   ([projects#1023](https://github.com/AngleOS/projects/issues/1023)), vendored tarballs (angle-ai's
   `apps/mobile/vendor`), generate mode (filmkit's committed brand files), and the tarball attached to each GitHub
   Release. The GitHub Release stays as a tag and a note.
-- Licensing is unchanged, because downloadable isn't open source: `@angleos/ui` stays `UNLICENSED` (all rights
-  reserved), and `@angleos/brand` points at `TRADEMARKS.md`, which now says that publishing it grants no licence to
-  the marks. The fonts it ships keep their OFL. The repo stays private. Open-sourcing either package would be a new
-  owner decision.
+- Licensing is decided separately in [design#69](https://github.com/AngleOS/design/issues/69): the repo went public
+  on 2026-12-09, the code is MIT, and the Angle name and marks stay reserved in `TRADEMARKS.md`.
 - Why: EAS cloud builds, public filmkit and client CI build outside the house, so they couldn't reach D-007's
   tailnet-only registry. That's why the vendored tarballs, generate mode and the sync bot existed, and they're the
   parts the owner asked to remove. A public read route needs no credential anywhere and keeps lockfile hashes.

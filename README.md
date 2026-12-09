@@ -38,9 +38,7 @@ npm install @angleos/brand @angleos/ui
 ```
 
 A release reaches a project when it bumps the range and reinstalls, like any other dependency. Projects build from
-the installed package: they don't copy its files into git or vendor its tarball. Public doesn't mean open source:
-`@angleos/ui` is `UNLICENSED` (all rights reserved), and the Angle name and marks in `@angleos/brand` are trademarks
-([`TRADEMARKS.md`](packages/brand/TRADEMARKS.md)).
+the installed package: they don't copy its files into git or vendor its tarball.
 
 ## Release
 

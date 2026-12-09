@@ -188,6 +188,7 @@ function createFixtureWorkspace({
   uiVersion = "0.1.0",
   brandPrivate = false,
   registryUrl = DEFAULT_REGISTRY,
+  uiPackFails = false,
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "angleos-fixture-"));
   writeFileSync(
@@ -218,7 +219,9 @@ function createFixtureWorkspace({
         publishConfig: { registry: registryUrl },
         files: ["dist/index.js"],
         scripts: {
-          prepack: "node -e \"require('fs').mkdirSync('dist',{recursive:true}); require('fs').writeFileSync('dist/index.js','export const ui = 1;\\n'); console.log('prepack banner noise');\"",
+          prepack: uiPackFails
+            ? "node -e \"process.exit(1)\""
+            : "node -e \"require('fs').mkdirSync('dist',{recursive:true}); require('fs').writeFileSync('dist/index.js','export const ui = 1;\\n'); console.log('prepack banner noise');\"",
         },
       },
       null,
@@ -360,6 +363,34 @@ test("GitHub Releases and Verdaccio are checked independently (handles existing 
   }
 });
 
+test("a package that fails to pack gets no GitHub Release; the one before it is published and released", async () => {
+  const gh = createFakeGithub();
+  const verd = createFakeVerdaccio();
+  const ghSrv = await gh.start();
+  const verdSrv = await verd.start();
+  const ws = createFixtureWorkspace({ registryUrl: `${verdSrv.url}/`, uiPackFails: true });
+  try {
+    await assert.rejects(
+      releasePackages({
+        rootDir: ws.dir,
+        githubApiUrl: ghSrv.url,
+        repository: "AngleOS/design",
+        sha: "2222222222222222",
+        ghToken: "test-gh-token",
+        registry: verdSrv.url,
+        publishToken: "secret-verdaccio-token",
+        log: () => {},
+      }),
+      /npm pack/,
+    );
+    assert.deepEqual(gh.calls.created.map((r) => r.tag_name), ["brand-v1.2.0"]);
+    assert.deepEqual(verd.calls.publishes.map((p) => p.name), ["@angleos/brand"]);
+  } finally {
+    ws.cleanup();
+    await Promise.all([ghSrv.close(), verdSrv.close()]);
+  }
+});
+
 test("fails fast on missing token, private package, registry 500, or invalid auth without leaking secrets", async () => {
   const gh = createFakeGithub();
   const verd = createFakeVerdaccio({ expectedToken: "real-token" });
@@ -456,14 +487,6 @@ test("repo packages publish through npm.ca-server, CA cert is valid, and ci.yml 
     assert.equal(pkg.isPrivate, false, `${pkg.name} must not set "private": true`);
     assert.equal(pkg.publishRegistry, DEFAULT_REGISTRY, `${pkg.name} must pin publishConfig.registry to ${DEFAULT_REGISTRY}`);
   }
-
-  // Anyone can download them from packages.anglehq.net, so neither may grant an open-source licence: @angleos/ui is
-  // UNLICENSED (all rights reserved) and @angleos/brand points at its trademark notice, which ships in the tarball.
-  const manifest = (pkg) => JSON.parse(readFileSync(join(repoRoot, `packages/${pkg}/package.json`), "utf8"));
-  assert.equal(manifest("ui").license, "UNLICENSED");
-  assert.equal(manifest("brand").license, "SEE LICENSE IN TRADEMARKS.md");
-  assert.ok(manifest("brand").files.includes("TRADEMARKS.md"));
-  assert.ok(manifest("brand").files.includes("fonts/"), "the fonts ship with their OFL.txt");
 
   // Workspace root must remain private so it can never be published itself.
   const rootPkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8"));

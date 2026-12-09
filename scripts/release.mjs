@@ -3,14 +3,15 @@
 // D-20261209-public-registry). It publishes through npm.ca-server (tailnet, publisher token); anyone installs from the
 // public read-only https://packages.anglehq.net/. The GitHub Release is a tag and a note, with no tarball: no consumer
 // vendors one any more. Both targets are checked independently so a partial failure or a package that already has a
-// GitHub Release still publishes idempotently to Verdaccio without re-creating the GitHub Release.
+// GitHub Release still publishes idempotently to Verdaccio without re-creating the GitHub Release. The GitHub Release
+// comes after the publish, so a failed pack or publish never leaves a note pointing at a version that isn't there.
 import { execFile as execFileCb } from "node:child_process";
 import { promisify } from "node:util";
 
 const execFile = promisify(execFileCb);
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const DEFAULT_REGISTRY = "https://npm.ca-server/";
@@ -252,15 +253,6 @@ export async function releasePackages({
         );
       }
 
-      let githubStatus = "skipped";
-      if (!ghAlreadyReleased) {
-        await createGithubRelease({ githubApiUrl, repository, sha, token: ghToken, pkg, name, version });
-        githubStatus = "released";
-        log(`released ${tag} on GitHub`);
-      } else {
-        log(`${tag}: already released on GitHub`);
-      }
-
       let registryStatus = "skipped";
       if (!regAlreadyPublished) {
         const tarball = await packPackage({ rootDir, name, destDir: join(tmpDir, pkg) });
@@ -280,6 +272,16 @@ export async function releasePackages({
         log(`published ${name}@${version} to ${normalizedRegistry}`);
       } else {
         log(`${name}@${version}: already published to ${normalizedRegistry}`);
+      }
+
+      // Only after the publish is verified: the release note says where to install it from.
+      let githubStatus = "skipped";
+      if (!ghAlreadyReleased) {
+        await createGithubRelease({ githubApiUrl, repository, sha, token: ghToken, pkg, name, version });
+        githubStatus = "released";
+        log(`released ${tag} on GitHub`);
+      } else {
+        log(`${tag}: already released on GitHub`);
       }
 
       summary.push({ name, version, tag, github: githubStatus, registry: registryStatus });
