@@ -24,7 +24,21 @@ export interface HeroProps extends Omit<React.ComponentProps<"section">, "title"
   display?: boolean;
   /** Horizontal alignment of the hero copy. */
   align?: "start" | "center";
+  /** The headline's size: `md` (the default) for an inner page, `lg` for a home page's first screen. */
+  size?: "md" | "lg";
 }
+
+// The headline's classes by style and size. A display face is wide, so its sizes stay a step below the sans's.
+const titleClasses = {
+  display: {
+    md: "font-display text-2xl leading-snug tracking-wide uppercase sm:text-4xl",
+    lg: "font-display text-3xl leading-snug tracking-wide uppercase sm:text-5xl lg:text-6xl",
+  },
+  sans: {
+    md: "text-3xl font-semibold tracking-tight sm:text-5xl",
+    lg: "text-4xl font-semibold tracking-tight sm:text-6xl",
+  },
+} as const;
 
 export function Hero({
   title,
@@ -36,6 +50,7 @@ export function Hero({
   media,
   display = true,
   align = "start",
+  size = "md",
   className,
   children,
   ...props
@@ -63,12 +78,8 @@ export function Hero({
       )}
       <h1
         data-slot="hero-title"
-        className={cn(
-          "max-w-3xl text-foreground",
-          display
-            ? "font-display text-2xl leading-snug tracking-wide uppercase sm:text-4xl"
-            : "text-3xl font-semibold tracking-tight sm:text-5xl",
-        )}
+        data-size={size}
+        className={cn("max-w-3xl text-foreground", titleClasses[display ? "display" : "sans"][size])}
       >
         {title}
       </h1>

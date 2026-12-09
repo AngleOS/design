@@ -1,11 +1,8 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CopyButton } from "./copy-button.js";
-
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
 const execCommand = document.execCommand;
 
@@ -60,15 +57,31 @@ describe("CopyButton", () => {
     expect(execCommand).toHaveBeenCalledWith("copy");
   });
 
-  it("says so when even the copy command fails", async () => {
+  it("says so in the button and a status when even the copy command fails, then calls back", async () => {
     vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
     document.execCommand = vi.fn(() => false);
-    render(<CopyButton variant="labelled" label="Copy" text="x" />);
+    const onFailed = vi.fn();
+    render(<CopyButton variant="labelled" label="Copy" text="x" onFailed={onFailed} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Copy" }));
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't copy"));
-    expect(screen.getByRole("button", { name: "Copy" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Couldn't copy" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Couldn't copy"));
+    expect(onFailed).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the icon's name when it can't copy, and turns back after two seconds", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
+    document.execCommand = vi.fn(() => false);
+    const { container } = render(<CopyButton label="Copy key" text="x" />);
+
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Copy key" })));
+    expect(container.querySelector(".lucide-circle-alert")).toBeInTheDocument();
+
+    act(() => vi.advanceTimersByTime(2000));
+    expect(container.querySelector(".lucide-circle-alert")).not.toBeInTheDocument();
+    expect(container.querySelector(".lucide-copy")).toBeInTheDocument();
   });
 
   it("turns back into Copy after a second", async () => {

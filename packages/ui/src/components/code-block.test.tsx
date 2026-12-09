@@ -188,3 +188,13 @@ describe("CodeBlock", () => {
     expect(code().textContent).toBe(`${head}\ny = 2\nz`);
   });
 });
+
+describe("CodeBlock's buttons", () => {
+  // Outside a form a button's default type changes nothing, but an HTML validator flags every one without a type.
+  it("are all type=button, so none submits a form around the block", () => {
+    render(<CodeBlock code={Array.from({ length: 20 }, (_, i) => `line ${i}`).join("\n")} fold />);
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.length).toBeGreaterThanOrEqual(3);
+    for (const button of buttons) expect(button).toHaveAttribute("type", "button");
+  });
+});

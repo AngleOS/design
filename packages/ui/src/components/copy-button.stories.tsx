@@ -23,11 +23,13 @@ export const Labelled: Story = {
 
 export const States: Story = {
   render: () => (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <CopyButtonView copied={false} label="Copy" />
       <CopyButtonView copied label="Copy" />
       <CopyButtonView copied={false} variant="labelled" label="Copy link" />
       <CopyButtonView copied variant="labelled" label="Copy link" />
+      <CopyButtonView copied={false} failed label="Copy" />
+      <CopyButtonView copied={false} failed variant="labelled" label="Copy link" />
     </div>
   ),
 };

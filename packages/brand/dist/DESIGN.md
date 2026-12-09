@@ -228,6 +228,7 @@ One component per job: reach for the one below before building another, and keep
 | `Separator` | A divider between groups. |
 | `Avatar`, `AvatarGroup` | A person or an organisation, with a fallback of initials. |
 | `CodeBlock` | Code, commands, logs and diffs: highlighted, numbered and foldable when long. |
+| `CodeLine` | One line to copy, such as an install command, without loading CodeBlock's highlighter. |
 
 **Feedback and status**
 
@@ -263,7 +264,7 @@ One component per job: reach for the one below before building another, and keep
 | `PageSkeleton`, `ListSkeleton` | A page or a part of one while it loads, as one `status` for screen readers. |
 | `StateTitle` | An empty or error state's title: an h1 alone on a page, an h2 inside one. |
 
-- `@angleos/ui/marketing`, for a product's site, built from its blocks rather than from scratch: `SiteHeader`, `Hero`, `Section`, `FeatureGrid`, `Screenshot`, `DeviceFrame`, `PricingGrid`, `ComparisonTable`, `FactList`, `FaqList`, `Cta`, `PostIndex`, `PostArticle`, `SiteFooter`, `JsonLd`.
+- `@angleos/ui/marketing`, for a product's site, built from its blocks rather than from scratch: `SiteHeader`, `Hero`, `Section`, `Steps`, `ThemeScope`, `FeatureGrid`, `Screenshot`, `DeviceFrame`, `PricingGrid`, `ComparisonTable`, `FactList`, `FaqList`, `Cta`, `PostIndex`, `PostArticle`, `SiteFooter`, `JsonLd`.
 - `@angleos/ui/docs`, for documentation pages and MDX: `Callout`, `Steps`, `DocsCardGrid`, `mdxComponents`.
 
 ## 6. Layout: spacing, radius, depth

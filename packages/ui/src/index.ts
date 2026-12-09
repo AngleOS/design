@@ -46,6 +46,7 @@ export {
 export { Checkbox } from "./components/checkbox.js";
 export { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./components/collapsible.js";
 export { CodeBlock, type DiffSign } from "./components/code-block.js";
+export { CodeLine } from "./components/code-line.js";
 export {
   Command,
   CommandDialog,

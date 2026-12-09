@@ -1,7 +1,11 @@
 import type * as React from "react";
+import { type PageWidth, pageWidths } from "../components/page.js";
 import { VStack } from "../components/stack.js";
 import { warnDeprecated } from "../lib/deprecated.js";
 import { cn } from "../lib/utils.js";
+
+/** A section's ground: the page's own, its muted one, or the theme's other scheme (a dark band on a light page). */
+export type SectionTone = "default" | "muted" | "inverse";
 
 export interface SectionProps extends Omit<React.ComponentProps<"section">, "title"> {
   /** Anchor id; also prefixes `${id}-title` for `aria-labelledby`. */
@@ -19,7 +23,32 @@ export interface SectionProps extends Omit<React.ComponentProps<"section">, "tit
   headingAs?: "h2" | "h3";
   /** Horizontal alignment of the heading block. */
   align?: "start" | "center";
+  /**
+   * A full-bleed band: the section's ground runs edge to edge, and its content sits in a column of `width` with the
+   * page gutters. Without it the section is as wide as its parent and has no padding of its own.
+   */
+  band?: boolean;
+  /** The band's content column (defaults to `wide`). Only with `band`. */
+  width?: PageWidth;
+  /**
+   * The band's ground: `muted` sets it apart in the same scheme; `inverse` puts it in the theme's dark scheme (`.dark`).
+   * A brand's colourway class in `className` sets a ground of its own over either. Only with `band`, whose padding keeps
+   * the content off the ground's edges.
+   */
+  tone?: SectionTone;
+  /** The title in the theme's `--font-display`, uppercase, for a brand moment. */
+  display?: boolean;
 }
+
+const tones: Record<SectionTone, string | undefined> = {
+  default: undefined,
+  muted: "bg-muted text-foreground",
+  // The theme's `.dark` tokens apply to this subtree; the ground and text then read them.
+  inverse: "dark bg-background text-foreground",
+};
+
+// The gutters Page sets: 16 px on a phone and 24 px from sm, each at least the safe area's inset on its side.
+const gutters = "px-safe-4 sm:px-safe-6";
 
 export function Section({
   id,
@@ -28,21 +57,31 @@ export function Section({
   description,
   headingAs: Heading = "h2",
   align = "start",
+  band = false,
+  width = "wide",
+  tone = "default",
+  display = false,
   className,
   children,
   ...props
 }: SectionProps) {
   if (eyebrow !== undefined) warnDeprecated("Section's `eyebrow` is deprecated and no longer rendered.");
   const titleId = `${id}-title`;
-  return (
-    <VStack as="section" id={id} data-slot="section" aria-labelledby={titleId} gap="lg" className={className} {...props}>
+  const content = (
+    <>
       <VStack
         data-slot="section-header"
         gap="xs"
         align={align === "center" ? "center" : undefined}
         className={cn(align === "center" && "text-center")}
       >
-        <Heading id={titleId} className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+        <Heading
+          id={titleId}
+          className={cn(
+            "text-2xl text-foreground sm:text-3xl",
+            display ? "font-display leading-snug tracking-wide uppercase" : "font-semibold tracking-tight",
+          )}
+        >
           {title}
         </Heading>
         {description && (
@@ -50,6 +89,41 @@ export function Section({
         )}
       </VStack>
       {children}
-    </VStack>
+    </>
+  );
+  if (!band) {
+    return (
+      <VStack
+        as="section"
+        id={id}
+        data-slot="section"
+        aria-labelledby={titleId}
+        gap="lg"
+        className={className}
+        {...props}
+      >
+        {content}
+      </VStack>
+    );
+  }
+  return (
+    <section
+      id={id}
+      data-slot="section"
+      data-band=""
+      data-tone={tone}
+      aria-labelledby={titleId}
+      className={cn("w-full", tones[tone], className)}
+      {...props}
+    >
+      <VStack
+        data-slot="section-column"
+        gap="lg"
+        paddingY={{ base: "2xl", md: "3xl" }}
+        className={cn("mx-auto w-full", gutters, pageWidths[width])}
+      >
+        {content}
+      </VStack>
+    </section>
   );
 }
