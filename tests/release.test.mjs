@@ -12,8 +12,10 @@ import { fileURLToPath } from "node:url";
 import {
   buildPublishEnv,
   canaryVersion,
+  checkVersions,
   discoverPackages,
   encodePackageName,
+  nextFreeVersions,
   normalizeRegistryUrl,
   publishToVerdaccio,
   releaseToNpm,
@@ -204,6 +206,9 @@ const git = (dir, ...args) =>
     cwd: dir,
     env: {
       ...process.env,
+      // The fixture ignores the host's git config: tag.gpgsign=true would make `git tag` ask for a message.
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_CONFIG_NOSYSTEM: "1",
       GIT_AUTHOR_NAME: "t",
       GIT_AUTHOR_EMAIL: "t@example.com",
       GIT_COMMITTER_NAME: "t",
@@ -434,6 +439,145 @@ test("releaseToNpm fails before publishing on an npm too old for trusted publish
   }
 });
 
+/** Writes `files` ({ path: content }) into the fixture, or sets a package's version ({ "packages/ui": "0.2.0" }), and
+ * commits. */
+function commitFiles(dir, files, versions = {}) {
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(join(dir, path, ".."), { recursive: true });
+    writeFileSync(join(dir, path), content);
+  }
+  for (const [pkgDir, version] of Object.entries(versions)) editManifest(dir, pkgDir, (m) => ({ ...m, version }));
+  git(dir, "add", "-A");
+  git(dir, "commit", "-qm", Object.keys({ ...files, ...versions }).join(" ") || "manifest");
+}
+
+function editManifest(dir, pkgDir, edit) {
+  const pkgJson = join(dir, pkgDir, "package.json");
+  writeFileSync(pkgJson, JSON.stringify(edit(JSON.parse(readFileSync(pkgJson, "utf8"))), null, 2));
+}
+
+test("nextFreeVersions steps above the highest taken version, ignoring prereleases", () => {
+  assert.deepEqual(nextFreeVersions(["0.12.0", "0.13.0", "0.9.9", "0.13.1-canary.20261209.gabc1234"]), {
+    patch: "0.13.1",
+    minor: "0.14.0",
+    major: "1.0.0",
+  });
+  assert.deepEqual(nextFreeVersions([]), { patch: "0.0.1", minor: "0.1.0", major: "1.0.0" });
+});
+
+test("checkVersions fails a change to a package's source that keeps a released version, and names the next free one", async () => {
+  const npm = createFakeRegistry();
+  const verd = createFakeRegistry();
+  const [npmSrv, verdSrv] = await Promise.all([npm.start(), verd.start()]);
+  const ws = createFixtureWorkspace({ uiVersion: "0.13.0" });
+  const opts = { rootDir: ws.dir, base: "base", registries: [npmSrv.url, verdSrv.url], log: () => {} };
+  try {
+    editManifest(ws.dir, "packages/ui", (m) => ({ ...m, dependencies: { clsx: "^2.1.1" }, devDependencies: { vitest: "4.0.0" } }));
+    commitFiles(ws.dir, { "packages/ui/src/index.ts": "export const ui = 1;\n" });
+    git(ws.dir, "tag", "ui-v0.12.0");
+    git(ws.dir, "tag", "ui-v0.13.0");
+    git(ws.dir, "tag", "v1.2.0"); // brand's legacy tag form
+    git(ws.dir, "branch", "base");
+
+    // No package source: the repo's docs, a package's tests and stories.
+    commitFiles(ws.dir, {
+      "README.md": "# fixture\n",
+      "packages/ui/tests/index.test.mjs": "// test\n",
+      "packages/ui/src/index.test.tsx": "// test\n",
+      "packages/ui/src/index.stories.tsx": "// story\n",
+      "packages/ui/.storybook/preview.tsx": "// preview\n",
+      "packages/ui/vitest.config.ts": "// config\n",
+    });
+    await checkVersions(opts);
+
+    // The weekly Dependabot PR: devDependencies, and a new range for a dependency ui already has.
+    editManifest(ws.dir, "packages/ui", (m) => ({ ...m, dependencies: { clsx: "^2.2.0" }, devDependencies: { vitest: "4.1.0" } }));
+    commitFiles(ws.dir, {});
+    await checkVersions(opts);
+
+    // A new dependency ships in the manifest.
+    editManifest(ws.dir, "packages/ui", (m) => ({ ...m, dependencies: { ...m.dependencies, cmdk: "^1.1.1" } }));
+    commitFiles(ws.dir, {});
+    await assert.rejects(checkVersions(opts), /ui@0\.13\.0 is already released \(tag ui-v0\.13\.0\), but this change edits packages\/ui \(packages\/ui\/package\.json\)/);
+    git(ws.dir, "reset", "-q", "--hard", "HEAD~1");
+
+    // design#90: a source change on a version design#91 had already released.
+    commitFiles(ws.dir, { "packages/ui/src/index.ts": "export const ui = 2;\n" });
+    await assert.rejects(checkVersions(opts), (err) => {
+      assert.match(err.message, /^@angleos\/ui@0\.13\.0 is already released \(tag ui-v0\.13\.0\), but this change edits packages\/ui \(packages\/ui\/src\/index\.ts\)/);
+      assert.match(err.message, /take the next free version: 0\.13\.1 for a fix, 0\.14\.0 for a feature, 1\.0\.0 for a breaking change\.$/);
+      assert.doesNotMatch(err.message, /brand/, "brand's source is unchanged");
+      return true;
+    });
+
+    commitFiles(ws.dir, {}, { "packages/ui": "0.14.0" });
+    await checkVersions(opts);
+
+    // Another PR released 0.14.0 to npm first; brand's source changes on a version its legacy tag released.
+    npm.seed("@angleos/ui", "0.14.0");
+    commitFiles(ws.dir, { "packages/brand/index.js": "export const brand = 2;\n" });
+    await assert.rejects(checkVersions(opts), (err) => {
+      const [brand, ui] = err.message.split("\n");
+      assert.match(brand, /^@angleos\/brand@1\.2\.0 is already released \(tag v1\.2\.0\).*next free version: 1\.2\.1 for a fix, 1\.3\.0/);
+      assert.match(ui, /^@angleos\/ui@0\.14\.0 is already released \(on http:\/\/127\.0\.0\.1:\d+\/\).*next free version: 0\.14\.1 for a fix, 0\.15\.0 for a feature/);
+      return true;
+    });
+
+    // The base's version is taken even before it's released: master releases it next.
+    git(ws.dir, "checkout", "-q", "base");
+    commitFiles(ws.dir, {}, { "packages/ui": "0.16.0" });
+    git(ws.dir, "checkout", "-q", "-");
+    await assert.rejects(checkVersions(opts), /0\.14\.0 is already released.*0\.16\.1 for a fix, 0\.17\.0 for a feature/);
+
+    // Before a package's first npm publish its releases are on Verdaccio alone, untagged; canaries aren't releases.
+    commitFiles(ws.dir, {}, { "packages/ui": "0.18.0", "packages/brand": "1.3.0" });
+    verd.seed("@angleos/ui", "0.18.1-canary.20261209153007.gabc1234");
+    await checkVersions(opts);
+    verd.seed("@angleos/ui", "0.18.0");
+    await assert.rejects(checkVersions(opts), (err) => {
+      assert.match(err.message, /^@angleos\/ui@0\.18\.0 is already released \(on http:\/\/127\.0\.0\.1:\d+\/\).*0\.18\.1 for a fix, 0\.19\.0 for a feature/);
+      assert.ok(err.message.includes(`on ${verdSrv.url}/`), "found on the Verdaccio registry");
+      return true;
+    });
+  } finally {
+    ws.cleanup();
+    await Promise.all([npmSrv.close(), verdSrv.close()]);
+  }
+});
+
+test("releaseToNpm fails a package whose tag is on a commit with other source, and still releases the rest", async () => {
+  const gh = createFakeGithub({ initialTags: ["ui-v0.1.0"] });
+  const npm = createFakeRegistry();
+  npm.seed("@angleos/brand", "1.1.0"); // past its first npm publish (design#92)
+  npm.seed("@angleos/ui", "0.1.0");
+  const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
+  const ws = createFixtureWorkspace();
+  try {
+    commitFiles(ws.dir, { "packages/ui/src/index.ts": "export const ui = 1;\n" });
+    git(ws.dir, "tag", "ui-v0.1.0");
+    // A rerun, or a later commit that changes only the package's tests, finds the tagged source and skips.
+    commitFiles(ws.dir, { "packages/ui/tests/index.test.mjs": "// test\n" });
+    const first = await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) });
+    assert.deepEqual(first.map((r) => [r.tag, r.npm, r.github]), [
+      ["brand-v1.2.0", "published", "released"],
+      ["ui-v0.1.0", "skipped", "skipped"],
+    ]);
+
+    // design#90 on master: ui's source changes on a released version; brand's new version still goes out.
+    commitFiles(ws.dir, { "packages/ui/src/index.ts": "export const ui = 2;\n" }, { "packages/brand": "1.3.0" });
+    const tagged = git(ws.dir, "rev-parse", "--short=7", "ui-v0.1.0");
+    await assert.rejects(
+      releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) }),
+      new RegExp(`ui-v0\\.1\\.0 was released from ${tagged}, but packages/ui has changed since \\(packages/ui/src/index\\.ts\\).*next free version: 0\\.1\\.1 for a fix, 0\\.2\\.0`),
+    );
+    assert.deepEqual(npm.calls.publishes.map((p) => `${p.name}@${p.version}`), ["@angleos/brand@1.2.0", "@angleos/brand@1.3.0"]);
+    assert.deepEqual(gh.calls.created.map((r) => r.tag_name), ["brand-v1.2.0", "brand-v1.3.0"]);
+  } finally {
+    ws.cleanup();
+    await Promise.all([ghSrv.close(), npmSrv.close()]);
+  }
+});
+
 const verdaccioOpts = (verd, npm, extra = {}) => ({
   registry: verd.url,
   publishToken: "secret-verdaccio-token",
@@ -650,7 +794,11 @@ test("packages publish publicly to npm, and ci.yml wires trusted publishing and 
     assert.ok(m, `ci.yml has a ${name} job`);
     return m[1];
   };
+  const repo = job("repo");
+  assert.match(repo, /fetch-depth: 0/, "the check reads master and the release tags");
+  assert.match(repo, /if: github\.event_name == 'pull_request'\n\s+run: node scripts\/release\.mjs check/);
   const release = job("release");
+  assert.match(release, /fetch-depth: 0/, "the npm step compares each package with its release tag");
   assert.match(release, /runs-on: ubuntu-latest/, "npm takes provenance only from a GitHub-hosted runner");
   assert.match(release, /id-token: write/);
   assert.match(release, /node-version: 24/, "npm >= 11.5.1 for trusted publishing");
