@@ -1,21 +1,37 @@
 #!/usr/bin/env node
-// angleos-ui: the consumer checks as a CI step and the layout codemod (design#77).
+// angleos-ui: the consumer checks as a CI step, UI coverage and its ratchet (design#89), and the layout codemod
+// (design#77).
 //   npx angleos-ui check [--fail-on <rule>]… [--allow <path>]… [--disable <rule>]… [dirs…] >> "$GITHUB_STEP_SUMMARY"
+//   npx angleos-ui coverage [--update] [--json <file>] [--base <ref>] [--comment <file>] [apps…] >> "$GITHUB_STEP_SUMMARY"
 //   npx angleos-ui codemod layout [--dry-run] <paths…>
+import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 import { relative } from "node:path";
 import { parseArgs } from "node:util";
 import {
   ADVISORY_RULES,
   type AdvisoryRuleId,
+  type AppCoverage,
   type CheckViolation,
+  COVERAGE_BASELINE_FILE,
+  coverageJson,
+  formatCoverageSummary,
   formatMarkdownSummary,
+  formatNewElements,
+  measureAppCoverage,
+  type NewElement,
+  newElements,
+  parseAddedLines,
+  roundCoverage,
   runUiChecks,
+  writeBaseline,
 } from "./checks/index.js";
 import type { SourceRuleId } from "./checks/rules.js";
 import { formatCodemodReport, runLayoutCodemod } from "./codemod/layout.js";
 
 const usage = `Usage:
   angleos-ui check [--fail-on <rule>]… [--allow <path>]… [--disable <rule>]… [dirs…]
+  angleos-ui coverage [--update] [--json <file>] [--base <ref>] [--comment <file>] [--latest <version>] [apps…]
   angleos-ui codemod layout [--dry-run] <paths…>
 
 check     runs @angleos/ui/checks over each directory (default: src) and prints a Markdown summary, for
@@ -23,6 +39,16 @@ check     runs @angleos/ui/checks over each directory (default: src) and prints 
   --fail-on  an advisory rule to fail on (${ADVISORY_RULES.join(", ")})
   --allow    a path to leave out, relative to each directory
   --disable  a rule not to run
+
+coverage  measures how much of each app (default: .) is @angleos/ui and prints a Markdown summary. Reads
+          ${COVERAGE_BASELINE_FILE} and ui-coverage.exceptions.json from each app; exits 1 when an app drops below its
+          baseline.
+  --update   raise each app's baseline to its coverage (or create it); never lowers one
+  --json     write the report (per app, per directory, the top 25 files) to this file
+  --base     list the raw, shadow and bypass elements on lines added since this git ref
+  --comment  write that list to this file, for a pull request comment
+  --latest   the newest @angleos/ui release, to show which apps are behind (default: this package's version)
+  --depth    path segments per directory row (default: 3)
 
 codemod layout  moves flex and grid boxes onto VStack, HStack, Wrap, Stack and Grid, and @/components/shell/*
                 imports onto @angleos/ui, in every .tsx/.jsx file under the paths. Prints a Markdown report.
@@ -82,6 +108,72 @@ if (command === "check") {
   }
   process.stdout.write(formatMarkdownSummary(violations));
   process.exit(violations.some((v) => v.severity !== "warning") ? 1 : 0);
+} else if (command === "coverage") {
+  const { values, positionals } = parse(() =>
+    parseArgs({
+      args: rest,
+      allowPositionals: true,
+      options: {
+        update: { type: "boolean" },
+        json: { type: "string" },
+        base: { type: "string" },
+        comment: { type: "string" },
+        latest: { type: "string" },
+        depth: { type: "string" },
+        help,
+      },
+    }),
+  );
+  if (values.help) {
+    console.log(usage);
+    process.exit(0);
+  }
+  if (values.comment && !values.base) fail("--comment needs --base.");
+  const depth = values.depth === undefined ? undefined : Number(values.depth);
+  if (depth !== undefined && !(Number.isInteger(depth) && depth > 0)) fail("--depth takes a whole number above 0.");
+  const roots = positionals.length ? positionals : ["."];
+  let apps: AppCoverage[];
+  let added: Map<AppCoverage, NewElement[]> | undefined;
+  try {
+    apps = roots.map((root) =>
+      measureAppCoverage(root, { ...(values.latest ? { latest: values.latest } : {}), ...(depth ? { depth } : {}) }),
+    );
+    if (values.base) {
+      const base = values.base;
+      added = new Map(
+        apps.map((app) => {
+          const diff = execFileSync("git", ["diff", "--relative", "--unified=0", "--no-color", `${base}...HEAD`, "--", "."], {
+            cwd: app.root,
+            encoding: "utf8",
+            maxBuffer: 256 * 1024 * 1024,
+          });
+          return [app, newElements(app, parseAddedLines(diff))];
+        }),
+      );
+    }
+  } catch (err) {
+    console.error((err as Error).message);
+    process.exit(2);
+  }
+  const notes: string[] = [];
+  if (values.update) {
+    for (const app of apps) {
+      const now = roundCoverage(app.coverage);
+      if (app.baseline !== undefined && now < app.baseline) {
+        notes.push(`${app.name}: baseline kept at ${app.baseline}%. --update never lowers it; edit ${COVERAGE_BASELINE_FILE} by hand and say why in the PR.`);
+        continue;
+      }
+      writeBaseline(app.root, app.coverage);
+      notes.push(`${app.name}: baseline ${app.baseline === undefined ? "set" : "raised"} to ${now}%.`);
+      app.baseline = now;
+      app.status = "held";
+    }
+  }
+  if (values.json) writeFileSync(values.json, `${JSON.stringify(coverageJson(apps, added), null, 2)}\n`);
+  if (values.comment && added) writeFileSync(values.comment, formatNewElements(apps, added));
+  process.stdout.write(formatCoverageSummary(apps, added));
+  for (const note of notes) console.error(note);
+  process.exit(apps.some((a) => a.status === "dropped") ? 1 : 0);
 } else if (command === "codemod") {
   const [name, ...paths] = rest;
   if (name !== "layout") fail(name ? `No codemod "${name}".` : "Name a codemod.");
