@@ -6,6 +6,11 @@
   },
   "description": "A themeable React component library: Radix, Tailwind v4 and semantic tokens, for any brand's theme.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AngleOS/design.git",
+    "directory": "packages/ui"
+  },
   "type": "module",
   "sideEffects": [
     "*.css"

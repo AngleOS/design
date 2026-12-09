@@ -530,6 +530,13 @@ test("packages publish publicly to npm, and ci.yml wires trusted publishing and 
     assert.equal(pkg.isPrivate, false, `${pkg.name} must not set "private": true`);
     // No publishConfig.registry: it would override the --registry each job passes.
     assert.deepEqual(pkg.publishConfig, { access: "public" }, `${pkg.name}: publishConfig is { access: "public" }`);
+    // npm rejects a provenance publish (E422) unless repository.url names the repo the workflow ran in.
+    const manifest = JSON.parse(readFileSync(join(repoRoot, "packages", pkg.pkg, "package.json"), "utf8"));
+    assert.deepEqual(
+      manifest.repository,
+      { type: "git", url: "git+https://github.com/AngleOS/design.git", directory: `packages/${pkg.pkg}` },
+      `${pkg.name}: repository names AngleOS/design`,
+    );
   }
   const rootPkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8"));
   assert.equal(rootPkg.private, true, "the workspace root is never published");
