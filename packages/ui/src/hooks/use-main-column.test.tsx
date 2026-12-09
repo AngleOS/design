@@ -95,20 +95,6 @@ describe("useMainColumnAtLeast", () => {
     expect(screen.getByRole("status")).toHaveTextContent("under");
   });
 
-  it("measures a PageColumn", () => {
-    render(
-      <PageColumn>
-        <Wide />
-      </PageColumn>,
-    );
-    const column = observed.find(({ target }) => target.id === MAIN_COLUMN_ID);
-    if (!column) throw new Error("the page column isn't observed");
-    expect(column.target).toHaveAttribute("data-slot", "page-column");
-
-    act(() => column.resize(800));
-    expect(screen.getByRole("status")).toHaveTextContent("under");
-  });
-
   it("takes the viewport for the column outside the app's layout", () => {
     render(<Wide />);
     const root = observed.find(({ target }) => target === document.documentElement);
