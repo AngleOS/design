@@ -153,6 +153,21 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
     components: [
       { module: "sidebar", names: ["SidebarProvider", "Sidebar"], use: "The app's navigation: collapsed below `lg`, a sheet on a phone." },
       { module: "visible-viewport", names: ["VisibleViewport"], use: "Once at the root of an app with a fixed composer or bottom sheet: it keeps them above a phone's keyboard." },
+      { module: "shell", names: ["ShellProvider"], use: "Once at the app's root: the router's link, the brand's mark and the current path, so no page passes them." },
+    ],
+  },
+  {
+    group: "Pages",
+    components: [
+      { module: "page", names: ["Page", "PageColumn"], use: "Every page's frame, in place of `<main>` and its margins. `PageColumn` (in `SidebarInset`) gives the gutters; `Page` the width and the space between blocks. `layout=\"center\"` (a sign-in card) and `layout=\"document\"` (a legal page) are screens of their own and render the `main` landmark." },
+      { module: "page-header", names: ["PageHeader", "BackLink"], use: "Every page's h1, with its description, actions and menu; `back` puts the way back above it, `area` the area's name." },
+      { module: "page-sidebar-trigger", names: ["WithSidebarTrigger"], use: "A row that starts with the sidebar's button on a phone or with the sidebar closed. `PageHeader` uses it." },
+      { module: "section-card", names: ["SectionCard"], use: "A titled section of a page (an h2) in a card: a settings group, a form." },
+      { module: "section-header", names: ["SectionHeader", "GroupLabel"], use: "A section's h2, description and actions without a card." },
+      { module: "section-nav", names: ["SectionFrame", "SectionNav"], use: "An area with its own pages, as settings: a rail beside the page where there's room, a button and a sheet on a phone." },
+      { module: "empty-state", names: ["EmptyState", "EmptyNote"], use: "A page with nothing in it yet, and an empty list or a search with no matches inside one; each with one action." },
+      { module: "page-skeletons", names: ["PageSkeleton", "ListSkeleton"], use: "A page or a part of one while it loads, as one `status` for screen readers." },
+      { module: "state-title", names: ["StateTitle"], use: "An empty or error state's title: an h1 alone on a page, an h2 inside one." },
     ],
   },
 ];
@@ -416,12 +431,13 @@ export function designMd({ theme, brand = {}, themeImport = "./theme.css" }: Des
         "layout",
         [
           "- Mobile first: lay a page out at 375 px, then widen it. One shell frames every page (`SidebarProvider`, `Sidebar`,",
-          "  the content), and each page has one `text-2xl` h1.",
+          "  `SidebarInset`, `PageColumn`), and each page is a `Page` with one `PageHeader`, its `text-2xl` h1.",
           "- Spacing: one scale in every theme, `--space-*` in `@angleos/ui/styles.css`: `none` 0 · `2xs` 4 px · `xs` 8 ·",
           "  `sm` 12 · `md` 16 · `lg` 24 · `xl` 32 · `2xl` 48 · `3xl` 64. A theme never sets it. Lay a page out with `VStack`,",
           "  `HStack` and `Grid` and give their `gap` and `padding` a step: `xs` between controls in a row, `md` between a",
-          "  form's fields and inside a card, `lg` between groups, `xl` between sections. Round a value between two steps to",
-          "  the nearer one; no arbitrary values (`p-[13px]`).",
+          "  form's fields, inside a card and as a phone's gutters, `lg` between groups and as a wider screen's gutters",
+          "  (`PageColumn` and `Page` set them), `xl` between sections. Round a value between two steps to the nearer one;",
+          "  no arbitrary values (`p-[13px]`).",
           "- Controls in a row share one height, `--control`: 32 px, 44 px on touch (`@angleos/ui/styles.css`); `--control-lg`",
           "  for a large one. A variant never changes a control's height, and an app never overrides it (`h-9` on a `Button`).",
           `- Radius: \`--radius\` is \`${radius}\` (\`rounded-lg\`); \`rounded-sm\` ×0.6, \`rounded-md\` ×0.8, \`rounded-xl\` ×1.4,`,

@@ -64,10 +64,14 @@ export function PricingCard({ plan, headingAs: Heading = "h3", className, ...pro
           </HStack>
           {plan.summary && <Text tone="muted">{plan.summary}</Text>}
         </VStack>
-        <p className="flex items-baseline gap-1.5">
+        <HStack align="baseline" gap="xs">
           <span className="text-3xl font-semibold tracking-tight text-card-foreground">{plan.price}</span>
-          {plan.period && <span className="text-sm text-muted-foreground">{plan.period}</span>}
-        </p>
+          {plan.period && (
+            <Text as="span" tone="muted">
+              {plan.period}
+            </Text>
+          )}
+        </HStack>
         {plan.note && <Text>{plan.note}</Text>}
         {plan.features && plan.features.length > 0 && (
           <VStack as="ul" gap="xs" className="text-sm text-muted-foreground">
