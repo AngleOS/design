@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { useUnsavedChanges } from "./use-unsaved-changes.js";
 
 // Whether closing the tab would ask first.
@@ -39,31 +39,46 @@ const navigate = (to: string) => () => window.history.pushState(null, "", to);
 
 // The steps history.back() takes, a task later, counted before the hook's own listener can stop one.
 let pops = 0;
+let popped: (() => void) | undefined;
 const countPop = () => {
   pops++;
+  popped?.();
 };
+// Waits for the step itself, not until a deadline: jsdom takes each one several timers on, which a loaded runner can
+// run seconds late (design#93). It resumes once every listener of the step has run, the hook's own included.
+function popsReach(until: number): Promise<void> {
+  return new Promise((resolve) => {
+    popped = () => {
+      if (pops < until) return;
+      popped = undefined;
+      resolve();
+    };
+    popped();
+  });
+}
 async function back(steps: number) {
   const until = pops + steps;
   window.history.back();
-  await waitFor(() => expect(pops).toBe(until));
+  await popsReach(until);
 }
 
 const confirm = vi.fn<(message?: string) => boolean>();
+// Every step back asked for, by a test or the hook; each is taken, and counted in pops, a few tasks later.
+let backs: MockInstance<History["back"]>;
 beforeEach(() => {
   window.history.replaceState(null, "", "/settings/personalisation");
   vi.stubGlobal("confirm", confirm);
+  pops = 0;
   window.addEventListener("popstate", countPop, true);
+  backs = vi.spyOn(window.history, "back");
 });
-// Closing the form steps off its guard a task later, which mustn't land in the next test. jsdom takes a history step
-// two zero-delay timers on, and a step's listener can take another; Node runs zero-delay timers in the order they were
-// set, so these wait them out however late each runs. A wait in milliseconds doesn't: on a busy runner it can expire
-// in the same pass as a step's first timer, before its second (design#90).
-async function settleHistory() {
-  for (let turn = 0; turn < 10; turn++) await new Promise((resolve) => setTimeout(resolve, 0));
-}
+// Closing the form steps off its guard a task later, which mustn't land in the next test: there it would be counted
+// as the next test's step, and the hook would still be stepping off. So each test ends once every step asked for is
+// taken, however late the runner takes it (design#90, design#93).
 afterEach(async () => {
   cleanup();
-  await settleHistory();
+  await popsReach(backs.mock.calls.length);
+  backs.mockRestore();
   window.removeEventListener("popstate", countPop, true);
   confirm.mockReset();
   vi.unstubAllGlobals();
@@ -97,10 +112,12 @@ describe("useUnsavedChanges", () => {
     openForm();
     const followed = vi.fn(navigate("/library"));
     const { unmount } = render(<Form dirty onLink={followed} />);
+    const steps = pops;
 
     confirm.mockReturnValueOnce(true);
     fireEvent.click(screen.getByRole("link", { name: "Files" }));
-    await waitFor(() => expect(followed).toHaveBeenCalledOnce());
+    await popsReach(steps + 1);
+    expect(followed).toHaveBeenCalledOnce();
     expect(confirm).toHaveBeenCalledOnce();
     expect(window.location.pathname).toBe("/library");
     // The page it loads doesn't ask a second time on the way out.
@@ -154,7 +171,7 @@ describe("useUnsavedChanges", () => {
     const steps = pops;
 
     rerender(<Form dirty={false} />);
-    await waitFor(() => expect(pops).toBe(steps + 1));
+    await popsReach(steps + 1);
     expect(window.location.pathname).toBe("/settings/personalisation");
     expect(routerSawIt).not.toHaveBeenCalled();
     window.removeEventListener("popstate", routerSawIt);
@@ -173,7 +190,7 @@ describe("useUnsavedChanges", () => {
     const steps = pops;
 
     unmount();
-    await waitFor(() => expect(pops).toBe(steps + 1));
+    await popsReach(steps + 1);
 
     await back(1);
     expect(window.location.pathname).toBe("/settings");
@@ -189,11 +206,13 @@ describe("useUnsavedChanges", () => {
         <Form dirty />
       </>,
     );
+    const steps = pops;
 
     confirm.mockReturnValueOnce(true);
     fireEvent.click(screen.getAllByRole("link", { name: "Files" })[0] as HTMLElement);
 
-    await waitFor(() => expect(followed).toHaveBeenCalledOnce());
+    await popsReach(steps + 1);
+    expect(followed).toHaveBeenCalledOnce();
     expect(confirm).toHaveBeenCalledOnce();
   });
 
@@ -224,7 +243,7 @@ describe("useUnsavedChanges", () => {
         <Form dirty={false} />
       </>,
     );
-    await waitFor(() => expect(pops).toBe(steps + 2));
+    await popsReach(steps + 2);
     expect(leaveIsBlocked()).toBe(false);
   });
 
@@ -235,7 +254,7 @@ describe("useUnsavedChanges", () => {
 
     rerender(<Form dirty={false} />);
     rerender(<Form dirty />);
-    await waitFor(() => expect(pops).toBe(steps + 1));
+    await popsReach(steps + 1);
 
     confirm.mockReturnValueOnce(false);
     await back(1);
@@ -252,9 +271,11 @@ describe("useUnsavedChanges", () => {
     }
     render(<Created />);
     const moved = vi.fn(() => window.history.replaceState(null, "", "/agents/a1/edit"));
+    const steps = pops;
 
     leave(moved);
-    await waitFor(() => expect(moved).toHaveBeenCalledOnce());
+    await popsReach(steps + 1);
+    expect(moved).toHaveBeenCalledOnce();
     cleanup();
 
     await back(1);

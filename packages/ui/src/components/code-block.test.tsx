@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CodeBlock } from "./code-block.js";
 
 // The highlighter and a grammar load on first use, which on a busy machine takes seconds rather than vi.waitFor's 1 s.
 function eventually<T>(callback: () => T | Promise<T>): Promise<T> {
   return vi.waitFor(callback, { timeout: 10_000 });
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 function code(): HTMLElement {
   const element = document.querySelector("code");
@@ -57,16 +62,23 @@ describe("CodeBlock", () => {
     );
   });
 
+  // Copied lasts a second and its status is filled and removed on timers: faked, so a loaded runner's late tasks can't
+  // outlast them (design#93).
   it("copies the code and says so", async () => {
-    const user = userEvent.setup();
+    vi.useFakeTimers();
+    const writeText = vi.fn(async (_text: string) => {});
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     render(<CodeBlock code="SELECT 1;" language="sql" title="Query" />);
 
     expect(screen.getByText("Query")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Copy" }));
+    const copy = screen.getByRole("button", { name: "Copy" });
+    copy.focus();
+    await act(async () => fireEvent.click(copy));
+    act(() => vi.advanceTimersByTime(100));
 
-    expect(await navigator.clipboard.readText()).toBe("SELECT 1;");
-    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Copied"));
+    expect(writeText).toHaveBeenCalledWith("SELECT 1;");
+    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Copied");
   });
 
   it("shows terminal output in its colours and copies it without the escape codes", async () => {
