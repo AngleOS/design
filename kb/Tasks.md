@@ -7,7 +7,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Publish @angleos/* publicly via packages.anglehq.net; drop consumers.json](https://github.com/AngleOS/design/issues/68) `design#68` · High
 - [Extract angle-ai's page shell into @angleos/ui (Page, PageHeader, SectionCard, EmptyState…) and appify page containers](https://github.com/AngleOS/design/issues/74) `design#74` · High
 - [VStack, HStack, Grid, Spacer, Text and Heading on one system spacing scale](https://github.com/AngleOS/design/issues/75) `design#75` · High
-- [MIT licence for the code, Angle marks reserved: the repo is public](https://github.com/AngleOS/design/pull/69) `design#69`
 
 ## In Progress
 
