@@ -31,8 +31,8 @@ Subpaths:
 
 - `@angleos/ui` — core UI primitives, `cn`, and the theming contract (`themeTokens`, `Theme`).
 - `@angleos/ui/marketing` — brand-agnostic marketing blocks (`SiteHeader`, `SiteFooter`, `Hero`, `Section`, `Steps`, `ThemeScope`, `FeatureGrid`, `FactList`, `FaqList`, `PostList`/`PostCard`/`PostIndex`/`PostArticle`, `Screenshot`, `DeviceFrame`, `Cta`, `PricingGrid`/`PricingCard`/`ComparisonTable`, `JsonLd` & schema.org builders, plus `mdxComponents`). Logos and motifs pass in through slots (`brand`, `motif`).
-  - Below `md`, `SiteHeader` folds its `links` into a menu sheet; its `actions` (a theme toggle) and `primaryAction`
-    stay in the bar. The sheet is a native `popover`, so a static render with no client JS (an Astro page) opens and
+  - Below `md`, `SiteHeader` folds its `links` into a menu sheet; its `primaryAction` and `actions` (a theme toggle)
+    stay in the bar, in that order, so the actions sit right beside the menu button. The sheet is a native `popover`, so a static render with no client JS (an Astro page) opens and
     closes it; hydrated, it also traps focus and closes when a link is followed. Without JS, a same-page `#` link
     scrolls the page but leaves the sheet open, so hydrate the header (Astro's `client:idle`) when its links are
     anchors on the page.
@@ -64,7 +64,7 @@ import { ColorSchemeToggle, colorSchemeScript } from "@angleos/ui";
 // In <head>, before any stylesheet paints: applies the stored choice or the default, so nothing flashes.
 <script dangerouslySetInnerHTML={{ __html: colorSchemeScript("light") }} />  // Astro: <script is:inline set:html={…} />
 
-<SiteHeader brand={…} links={…} actions={<><ColorSchemeToggle /><Button>…</Button></>} />
+<SiteHeader brand={…} links={…} actions={<ColorSchemeToggle size="icon" />} primaryAction={<Button>…</Button>} />
 ```
 
 - `colorSchemeScript(defaultScheme)` is the inline script (under 400 bytes): the stored choice, else the default:
@@ -72,7 +72,8 @@ import { ColorSchemeToggle, colorSchemeScript } from "@angleos/ui";
 - `ColorSchemeToggle` is an `IconAction` showing the scheme it switches to (a moon on a light page, a sun on a dark
   one), in the muted foreground, cross-fading in 150 ms unless the user asked for reduced motion. Its name is the
   action, "Switch to dark theme", and it has no `aria-pressed`: a toggle's label must not change with its state
-  (WAI-ARIA APG), and this one names what the glyph shows. Give it the script's `defaultScheme`.
+  (WAI-ARIA APG), and this one names what the glyph shows. Give it the script's `defaultScheme`. In `SiteHeader`'s
+  `actions`, give it `size="icon"`: on phones it then sits 8 px from the menu button, the same size.
 - `useColorScheme({ defaultScheme })` returns `{ scheme, setScheme }` for a control of your own (an Appearance
   setting). `setScheme` applies the choice and keeps it in `localStorage` (`COLOR_SCHEME_STORAGE_KEY`,
   `angle-color-scheme`); where storage is blocked the choice lasts the page. With `"system"` it follows the OS live
