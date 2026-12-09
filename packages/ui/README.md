@@ -6,7 +6,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.12.0"`, with React 19 and Tailwind v4 in
+Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.15.0"`, with React 19 and Tailwind v4 in
 the app; bump the range to take a new release. Canary builds from master are at `https://packages.anglehq.net/`
 under the `canary` dist-tag ([how to install one](https://github.com/AngleOS/design#canary-builds)).
 
@@ -31,6 +31,11 @@ Subpaths:
 
 - `@angleos/ui` — core UI primitives, `cn`, and the theming contract (`themeTokens`, `Theme`).
 - `@angleos/ui/marketing` — brand-agnostic marketing blocks (`SiteHeader`, `SiteFooter`, `Hero`, `Section`, `Steps`, `ThemeScope`, `FeatureGrid`, `FactList`, `FaqList`, `PostList`/`PostCard`/`PostIndex`/`PostArticle`, `Screenshot`, `DeviceFrame`, `Cta`, `PricingGrid`/`PricingCard`/`ComparisonTable`, `JsonLd` & schema.org builders, plus `mdxComponents`). Logos and motifs pass in through slots (`brand`, `motif`).
+  - Below `md`, `SiteHeader` folds its `links` into a menu sheet; its `actions` (a theme toggle) and `primaryAction`
+    stay in the bar. The sheet is a native `popover`, so a static render with no client JS (an Astro page) opens and
+    closes it; hydrated, it also traps focus and closes when a link is followed. Without JS, a same-page `#` link
+    scrolls the page but leaves the sheet open, so hydrate the header (Astro's `client:idle`) when its links are
+    anchors on the page.
   - `Section band` runs its ground edge to edge and keeps its content in a `PageWidth` column with the page gutters;
     `tone="inverse"` puts it in the theme's dark scheme (`.dark`), `tone="muted"` on the muted ground, and a brand's
     colourway class in `className` sets a ground of its own. `width` and `tone` apply only to a band, whose padding keeps

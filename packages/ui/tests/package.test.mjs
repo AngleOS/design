@@ -184,6 +184,33 @@ test("every export resolves, and the tarball ships the build and the CSS, not th
   assert.deepEqual(paths.filter((p) => /^(src|\.storybook|tests)\/|\.stories\.|\.test\.|test-setup\./.test(p)), []);
 });
 
+test("SiteHeader's phone menu works from a static render: a native popover its button names, no client JS", () => {
+  const html = renderToStaticMarkup(
+    createElement(SiteHeader, {
+      brand: createElement("span", null, "Brand"),
+      links: [{ label: "Docs", href: "/docs/", current: true }],
+      actions: createElement("button", { type: "button", "aria-label": "Theme" }),
+      primaryAction: createElement("a", { href: "/start" }, "Start"),
+    }),
+  );
+  const button = html.match(/<button[^>]*data-slot="site-header-menu-button"[^>]*>/)?.[0] ?? "";
+  const id = button.match(/aria-controls="([^"]+)"/)?.[1];
+  assert.ok(id, button);
+  // React writes popoverTarget in camel case; HTML attribute names are case-insensitive.
+  assert.match(button, new RegExp(`popovertarget="${id}"`, "i"));
+  // Without JS the browser derives the expanded state from popovertarget; a fixed aria-expanded="false" would lie.
+  assert.doesNotMatch(button, / aria-expanded=/);
+  const menu = html.match(new RegExp(`<nav[^>]*id="${id}"[^>]*>`))?.[0] ?? "";
+  assert.match(menu, /popover="auto"/);
+  assert.match(menu, /aria-label="Menu"/);
+  assert.match(button, /type="button"/);
+  assert.match(html, /popovertargetaction="hide"/i);
+  assert.match(html.slice(html.indexOf(menu)), /<a href="\/docs\/" aria-current="page"/);
+  // The actions and the primary action stay in the bar, never in the menu.
+  assert.ok(html.indexOf('aria-label="Theme"') < html.indexOf(menu));
+  assert.ok(html.indexOf('href="/start"') < html.indexOf(menu));
+});
+
 test("marketing blocks render cleanly from the built subpath with semantic tokens", () => {
   const html = renderToStaticMarkup(
     createElement(
