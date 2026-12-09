@@ -11,6 +11,11 @@
 //                                       integrity hash; and publishes a canary of each package under the `canary`
 //                                       dist-tag (see canaryVersion).
 //
+// Until a package's first version is on npmjs (the owner's one-time step, design#92: npm trusts a workflow only for a
+// package that exists), the `npm` step skips that package, and `verdaccio` publishes the workspace build of the
+// release to Verdaccio as before D-20261209-npmjs-releases, so releases keep reaching packages.anglehq.net. Once the
+// package is on npmjs, both steps take the npm path above on their own.
+//
 // Every target is checked before it's written, so a rerun or a partial failure publishes only what's missing. The
 // GitHub Release comes after the npm publish, so a failed pack or publish never leaves a note pointing at a version
 // that isn't there.
@@ -152,6 +157,20 @@ export async function isRegistryPublished({ registry, name, version }) {
   return Boolean(data && data.version === version);
 }
 
+/** Whether the registry has any version of `name` (its package document, `/<name>`): npm's trusted publishing works
+ * only for a package that already exists there. */
+export async function isRegistryPackage({ registry, name }) {
+  const base = normalizeRegistryUrl(registry);
+  const res = await fetch(`${base}${encodePackageName(name)}`, { headers: { Accept: "application/json" } });
+  if (res.status === 404) return false;
+  if (res.status !== 200) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`Registry lookup failed for ${name} at ${base}: HTTP ${res.status}${text ? ` — ${text}` : ""}`);
+  }
+  await res.body?.cancel();
+  return true;
+}
+
 /** Polls isRegistryPublished: a registry may take a moment to show a version it has just accepted. */
 export async function waitForPublished({ registry, name, version, attempts = 10, delayMs = 6000 }) {
   for (let i = 0; i < attempts; i++) {
@@ -284,8 +303,10 @@ export async function publishTarball({ tarballPath, packageName, registry, token
   }
 }
 
-/** The `npm` job: each package's version that npmjs lacks is published there, then released on GitHub. `authToken`
- * is for tests against a fake registry only: CI passes none, and npm uses the job's OIDC token. */
+/** The `npm` job: each package's version that npmjs lacks is published there, then released on GitHub. A package npmjs
+ * has no version of yet is skipped (npm: "awaiting-first-publish"), with no GitHub Release: its first publish is the
+ * owner's (design#92). `authToken` is for tests against a fake registry only: CI passes none, and npm uses the job's
+ * OIDC token. */
 export async function releaseToNpm({
   rootDir = process.cwd(),
   githubApiUrl = process.env.GITHUB_API_URL || "https://api.github.com",
@@ -326,6 +347,11 @@ export async function releaseToNpm({
       ]);
 
       let npmStatus = "skipped";
+      if (!onNpm && !(await isRegistryPackage({ registry: npmRegistry, name }))) {
+        log(`${name}@${version}: skipped, ${name} isn't on ${npmRegistry} yet: its first publish and trusted publisher are the owner's (design#92); the verdaccio job publishes it to Verdaccio meanwhile`);
+        summary.push({ name, version, tag, github: "skipped", npm: "awaiting-first-publish" });
+        continue;
+      }
       if (!onNpm) {
         if (isPrivate) throw new Error(`${name}@${version} has "private": true in packages/${pkg}/package.json; remove it to publish`);
         const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, pkg) });
@@ -355,7 +381,9 @@ export async function releaseToNpm({
   return summary;
 }
 
-/** The `verdaccio` job: mirrors each package's npm release to Verdaccio, then publishes its canary there. */
+/** The `verdaccio` job: mirrors each package's npm release to Verdaccio, then publishes its canary there. A package
+ * npmjs has no version of yet has its release packed from the workspace instead (mirror:
+ * "published-from-workspace"). */
 export async function publishToVerdaccio({
   rootDir = process.cwd(),
   registry = process.env.VERDACCIO_REGISTRY || DEFAULT_REGISTRY,
@@ -381,12 +409,18 @@ export async function publishToVerdaccio({
       // The release, as npmjs serves it: one tarball and one integrity hash whichever registry a project reads.
       let mirror = "skipped";
       if (!(await isRegistryPublished({ registry: verdaccio, name, version }))) {
-        if (!(await isRegistryPublished({ registry: npmRegistry, name, version }))) {
+        if (await isRegistryPublished({ registry: npmRegistry, name, version })) {
+          const tarball = await fetchTarball({ name, version, registry: npmRegistry, destDir: join(tmpDir, `${pkg}-release`), tmpDir });
+          mirror = (await publish(tarball, name, "latest")) === "published" ? "published" : "skipped";
+          log(`${name}@${version}: ${mirror === "published" ? "mirrored from npm to" : "already on"} ${verdaccio}`);
+        } else if (!(await isRegistryPackage({ registry: npmRegistry, name }))) {
+          // Before the package's first npm publish (design#92): the release is the workspace build, as before npm.
+          const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, `${pkg}-release`) });
+          mirror = (await publish(tarball, name, "latest")) === "published" ? "published-from-workspace" : "skipped";
+          log(`${name}@${version}: ${mirror === "skipped" ? "already on" : `not on npm yet (design#92), published from the workspace to`} ${verdaccio}`);
+        } else {
           throw new Error(`${name}@${version} isn't on ${normalizeRegistryUrl(npmRegistry)}: the npm release job publishes it first`);
         }
-        const tarball = await fetchTarball({ name, version, registry: npmRegistry, destDir: join(tmpDir, `${pkg}-release`), tmpDir });
-        mirror = (await publish(tarball, name, "latest")) === "published" ? "published" : "skipped";
-        log(`${name}@${version}: ${mirror === "published" ? "mirrored from npm to" : "already on"} ${verdaccio}`);
       }
 
       const canary = canaryVersion(version, await lastCommit({ rootDir, path: dir }));
