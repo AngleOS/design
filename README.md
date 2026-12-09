@@ -24,10 +24,28 @@ npm run build       # brand: packages/brand/dist/ · ui: packages/ui/dist/
 npm run storybook   # @angleos/ui's workshop, "Angle Design", with a theme switcher and 🌙 light/dark, on :6006
 ```
 
-Each package releases on its own version: bump `version` in its `package.json` and push to master, and CI publishes
-it to the private Verdaccio registry (`https://npm.ca-server/`, LAN/tailnet only; `kb/02 - Decisions.md`, D-007) and
-creates a GitHub Release (`brand-v<version>` or `ui-v<version>`) with the package tarball attached for external/client
-repos (D-006). The consuming repos, and which packages each takes, are listed in [`consumers.json`](consumers.json).
+## Use it in a project
+
+Both packages are on a public, read-only registry, `https://packages.anglehq.net/`. Point the `@angleos` scope at it
+in the project's `.npmrc` and depend on a semver range:
+
+```ini
+@angleos:registry=https://packages.anglehq.net/
+```
+
+```sh
+npm install @angleos/brand @angleos/ui
+```
+
+A release reaches a project when it bumps the range and reinstalls, like any other dependency. Projects build from
+the installed package: they don't copy its files into git or vendor its tarball.
+
+## Release
+
+Each package releases on its own version: bump `version` in its `package.json` and push to master. CI publishes it to
+Verdaccio on ca-server through `https://npm.ca-server/` (tailnet, with the publisher token), which serves it at
+`https://packages.anglehq.net/`, and creates a GitHub Release `brand-v<version>` or `ui-v<version>` (D-007,
+D-20261209-public-registry in `kb/02 - Decisions.md`).
 
 ## License
 

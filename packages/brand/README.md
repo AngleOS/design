@@ -31,12 +31,11 @@ Angle's marks, colour, type and line motif, and every asset rendered from them. 
 
 Every Angle project takes the brand from here, never from its own copies: `@angleos/brand` is this repo as a
 package (4 MB: code, fonts, logos, web icons, tokens; no photography or wallpapers). Each release is published to
-the private Verdaccio registry (`https://npm.ca-server/`, LAN/tailnet only; `kb/02 - Decisions.md`, D-007) — set
-`@angleos:registry=https://npm.ca-server/` in `.npmrc` and depend on `"@angleos/brand": "^1.2.1"` — and attached as a
-GitHub Release tarball for external/client repos. The consuming repos are listed in
-[`consumers.json`](../../consumers.json) (`repo`, `package`; `tarballs`, the directories where design-sync also
-keeps a `file:<dir>/angleos-brand-<version>.tgz` pin current, as angle-ai's `apps/mobile/vendor`, whose EAS builds
-can't reach the registry; `"mode": "vendor"` and `path` for a repo that vendors the release tarball instead).
+the public registry `https://packages.anglehq.net/` (`kb/02 - Decisions.md`, D-20261209-public-registry): set
+`@angleos:registry=https://packages.anglehq.net/` in `.npmrc` and depend on `"@angleos/brand": "^1.8.0"`. A project
+takes a new release by bumping that range, and builds from the installed package rather than committing copies of
+its files. Anyone can download the package; the Angle name and marks in it are still trademarks
+([`TRADEMARKS.md`](TRADEMARKS.md)).
 
 ```js
 import { palette, colourways, logoSvg, logoDataUri, motifSvg } from "@angleos/brand";
