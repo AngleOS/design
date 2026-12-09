@@ -7,7 +7,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 ## Use it
 
 Published to the public registry `https://packages.anglehq.net/` (D-20261209-public-registry). Set
-`@angleos:registry=https://packages.anglehq.net/` in `.npmrc` and depend on `"@angleos/ui": "^0.10.0"`, with React 19
+`@angleos:registry=https://packages.anglehq.net/` in `.npmrc` and depend on `"@angleos/ui": "^0.11.0"`, with React 19
 and Tailwind v4 in the app; bump the range to take a new release.
 
 ```css
@@ -159,7 +159,8 @@ same gutters, widths and rhythm.
   states draw no mark and SectionNav marks no page current.
 - `PageColumn` is the column beside the sidebar that pages render in: the gutters (16 px on a phone, 24 px from md, each
   at least the safe area's inset) and the `@container/main` the pages' container queries measure. Put it in
-  `SidebarInset`, which is the `main` landmark.
+  `SidebarInset`, which is the `main` landmark. `useMainColumnAtLeast(rem)` says whether it is that wide, for what a
+  container query can't decide (which slot a node renders in); a frame of its own gives its column `id={MAIN_COLUMN_ID}`.
 - `Page` sets a page's width (`slim`, `narrow` by default, `reading`, `wide`, `full`; `pageWidths` has their classes)
   and the space between its blocks. `layout="center"` is a screen of its own with one thing in the middle (a sign-in
   card); `layout="document"` is a screen of its own read top to bottom (a legal page, a shared chat). Both render the
@@ -234,6 +235,25 @@ each section.
 
 `PageHeader`'s h1 and `SectionCard`'s h2 don't set the heading context, so a `Heading` inside a titled `SectionCard`
 takes `level={3}`.
+
+## Hooks
+
+Each runs on the server as its first render in the browser does, so hydration matches.
+
+- `useLongPress(onPress)` returns the touch handlers for a finger resting `LONG_PRESS_MS` (500 ms) on an element, with a
+  short buzz; the lift makes no click. Selected text, text fields and a mouse's right click keep the browser's menu.
+- `useCoarsePointer()` (and `pointerIsCoarse()` outside React) is whether the pointer is a finger. `useHydrated()` is
+  false until the component has hydrated.
+- `useBackCloses(kind, open, close)` gives an open full-screen overlay a history entry, so the phone's back gesture
+  closes it instead of leaving the page.
+- `useUnsavedChanges(dirty)` asks before a form with changes is left: the tab closing, an in-app link or the back
+  button. It returns `leave(then)`, for a page that moves on by itself once saved.
+- `useSave(failure?)` runs one setting's save and holds `saving`, `saved` and `error`; `useActionTransition(showError)`
+  is `useTransition` for a server action, whose failure to reach the server becomes the form's error (`OFFLINE_MESSAGE`
+  by default) instead of the error page.
+- `usePollWhileVisible(poll, active, everyMs)` polls while the tab is in view, and at once when it comes back.
+- `useWrapLines(storageKey)` is whether code wraps its long lines, one choice per key kept in `localStorage`; on by
+  default on a phone.
 
 ## Work on it
 

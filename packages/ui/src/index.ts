@@ -264,6 +264,12 @@ export { ToggleGroup, ToggleGroupItem } from "./components/toggle-group.js";
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./components/tooltip.js";
 export { useCopy, writeText } from "./components/use-copy.js";
 export { VisibleViewport } from "./components/visible-viewport.js";
+export { useActionTransition } from "./hooks/use-action-transition.js";
+export { useBackCloses } from "./hooks/use-back-closes.js";
+export { pointerIsCoarse, useCoarsePointer } from "./hooks/use-coarse-pointer.js";
+export { useHydrated } from "./hooks/use-hydrated.js";
+export { LONG_PRESS_MS, useLongPress } from "./hooks/use-long-press.js";
+export { useMainColumnAtLeast } from "./hooks/use-main-column.js";
 export {
   useIsMobile,
   useIsMobileFromFirstRender,
@@ -272,12 +278,17 @@ export {
   useIsShort,
   useIsWide,
 } from "./hooks/use-mobile.js";
+export { usePollWhileVisible } from "./hooks/use-poll-while-visible.js";
 export { useReturnFocus } from "./hooks/use-return-focus.js";
+export { type SaveState, type Saving, useSave } from "./hooks/use-save.js";
 export { useScrollEdges } from "./hooks/use-scroll-edges.js";
 export { useSidebarPeek } from "./hooks/use-sidebar-peek.js";
 export { useSidebarResize } from "./hooks/use-sidebar-resize.js";
 export { useSidebarSwipe } from "./hooks/use-sidebar-swipe.js";
+export { useUnsavedChanges } from "./hooks/use-unsaved-changes.js";
 export { useVisibleHeight } from "./hooks/use-visible-height.js";
+export { useWrapLines } from "./hooks/use-wrap-lines.js";
+export { MAIN_COLUMN_ID } from "./lib/main-column.js";
 export { focusAfterRow, useFocusAfterRow } from "./lib/row-focus.js";
 export type {
   Align,

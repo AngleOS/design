@@ -5,12 +5,11 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* publicly via packages.anglehq.net; drop consumers.json](https://github.com/AngleOS/design/issues/68) `design#68` · High
-- [VStack, HStack, Grid, Spacer, Text and Heading on one system spacing scale](https://github.com/AngleOS/design/issues/75) `design#75` · Urgent
-- [Move angle-ai's reusable hooks into @angleos/ui and reconcile visible-viewport](https://github.com/AngleOS/design/issues/76) `design#76` · High
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
+- [Advisory layout checks (raw-element, spacing-class) and a layout codemod](https://github.com/AngleOS/design/issues/77) `design#77` · High
 - [ColorSchemeToggle + useColorScheme: light by default, a tasteful dark toggle, no flash](https://github.com/AngleOS/design/issues/83) `design#83` · Urgent
 
 ## Todo
@@ -18,7 +17,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [SiteHeader: responsive menu for phones (sheet below md, inline links above)](https://github.com/AngleOS/design/issues/70) `design#70` · Urgent
 - [Marketing blocks for the anglehq.net rewrite: Section tones, Steps, ProjectCard, ThemePreview](https://github.com/AngleOS/design/issues/71) `design#71` · Urgent
 - [Layout layer: apps compose from Page to Text, and @angleos/ui owns every margin and padding](https://github.com/AngleOS/design/issues/73) `design#73` · Urgent
-- [Advisory layout checks (raw-element, spacing-class) and a layout codemod](https://github.com/AngleOS/design/issues/77) `design#77` · High
 - [React Native build of the layout layer for Expo apps](https://github.com/AngleOS/design/issues/78) `design#78` · Low
 
 ## Done
