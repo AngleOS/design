@@ -81,7 +81,12 @@ type _CoreLinkComponent = Assert<Equal<CoreLinkComponent, LinkComponent>>;
 export function LinkComponentConsumerCheck() {
   return (
     <>
-      <SiteHeader brand="Acme" links={[{ label: "Docs", href: "/docs" }]} linkComponent={NextLikeLink} />
+      <SiteHeader
+        brand="Acme"
+        links={[{ label: "Docs", href: "/docs" }]}
+        primaryAction={<a href="/start">Start</a>}
+        linkComponent={NextLikeLink}
+      />
       <SiteFooter
         columns={[{ title: "Company", links: [{ label: "About", href: "/about" }] }]}
         linkComponent={NextLikeLink}
