@@ -6,12 +6,13 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [Publish @angleos/* publicly via packages.anglehq.net; drop consumers.json](https://github.com/AngleOS/design/issues/68) `design#68` · High
 - [SiteHeader: responsive menu for phones (sheet below md, inline links above)](https://github.com/AngleOS/design/issues/70) `design#70` · Urgent
+- [Marketing blocks for the anglehq.net rewrite: Section tones, Steps, ProjectCard, ThemePreview](https://github.com/AngleOS/design/issues/71) `design#71` · Urgent
 - [ColorSchemeToggle + useColorScheme: light by default, a tasteful dark toggle, no flash](https://github.com/AngleOS/design/issues/83) `design#83` · Urgent
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
-- [Marketing blocks for the anglehq.net rewrite: Section tones, Steps, ProjectCard, ThemePreview](https://github.com/AngleOS/design/issues/71) `design#71` · Urgent
+- [ui coverage: measure how much of each app is @angleos/ui, ratchet toward 100%, and turn repeated JSX into component candidates](https://github.com/AngleOS/design/issues/89) `design#89`
 
 ## Todo
 
