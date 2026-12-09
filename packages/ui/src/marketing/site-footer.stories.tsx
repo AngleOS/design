@@ -57,11 +57,11 @@ export const Default: Story = {
 export const WithBrandAndBottom: Story = {
   args: {
     brand: <StoryBrandLogo />,
-    tagline: "Fast, private tools built for teams that ship.",
+    tagline: "Open models, served from Frankfurt and Dallas.",
     bottom: (
       <>
         <span>© 2026 Example Inc.</span>
-        <span>All systems operational</span>
+        <a href="#status">Service status</a>
       </>
     ),
   },

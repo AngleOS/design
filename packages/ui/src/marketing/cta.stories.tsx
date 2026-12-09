@@ -9,21 +9,20 @@ const meta = {
   component: Cta,
   parameters: { layout: "padded" },
   args: {
-    eyebrow: "Get started",
-    title: "Ready when you are",
-    description: "Spin up a workspace in seconds and move over at your own pace.",
+    title: "Make your first request in five minutes",
+    description: "Create a key, set the base URL to api.example.com/v1 and keep the OpenAI client you already use.",
     motif: <StoryMotif />,
     actions: (
       <>
         <Button asChild size="lg">
-          <a href="#signup">Start free</a>
+          <a href="#keys">Create an API key</a>
         </Button>
         <Button asChild variant="outline" size="lg">
-          <a href="#pricing">See pricing</a>
+          <a href="#pricing">See token prices</a>
         </Button>
       </>
     ),
-    note: "Free tier included · upgrade whenever you outgrow it",
+    note: "$5 of usage on sign-up. No card until you go past it.",
   },
 } satisfies Meta<typeof Cta>;
 export default meta;
@@ -31,8 +30,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Card: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Ready when you are" })).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "Start free" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: "Make your first request in five minutes" })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Create an API key" })).toBeVisible();
   },
 };
 
@@ -48,7 +47,6 @@ export const BandCentered: Story = {
 export const Inline: Story = {
   args: {
     variant: "inline",
-    eyebrow: undefined,
     motif: undefined,
   },
 };

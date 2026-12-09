@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { warnDeprecated } from "../lib/deprecated.js";
 import { cn } from "../lib/utils.js";
 
 export interface HeroProps extends Omit<React.ComponentProps<"section">, "title"> {
@@ -6,7 +7,10 @@ export interface HeroProps extends Omit<React.ComponentProps<"section">, "title"
   title: React.ReactNode;
   /** Supporting summary paragraph below the headline. */
   description?: React.ReactNode;
-  /** Optional pill badge or label rendered above the headline. */
+  /**
+   * @deprecated Not rendered: a pill badge or label above the headline reads as AI-made (the hub's no-slop skill).
+   * Say it in `title` or `description`. Removed in the next major release.
+   */
   eyebrow?: React.ReactNode;
   /** Primary and secondary call-to-action controls. */
   actions?: React.ReactNode;
@@ -36,6 +40,7 @@ export function Hero({
   children,
   ...props
 }: HeroProps) {
+  if (eyebrow !== undefined) warnDeprecated("Hero's `eyebrow` is deprecated and no longer rendered.");
   const centered = align === "center";
   return (
     <section
@@ -55,14 +60,6 @@ export function Hero({
         >
           {motif}
         </div>
-      )}
-      {eyebrow && (
-        <span
-          data-slot="eyebrow"
-          className="inline-flex items-center rounded-full border border-border bg-background/80 px-3 py-1 text-xs text-muted-foreground"
-        >
-          {eyebrow}
-        </span>
       )}
       <h1
         data-slot="hero-title"

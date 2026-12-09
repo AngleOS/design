@@ -21,7 +21,7 @@ const meta = {
   parameters: { layout: "padded" },
   args: {
     kind: "macos",
-    title: "Workspace",
+    title: "Console",
     children: <MockSurface />,
   },
   argTypes: {
@@ -37,14 +37,14 @@ export const Browser: Story = {
   args: {
     kind: "browser",
     title: "https://app.example.com/console",
-    caption: "Live web console in a browser frame.",
+    caption: "The console at app.example.com, where you create and revoke API keys.",
   },
 };
 
 export const Windows: Story = {
   args: {
     kind: "windows",
-    title: "Desktop Console",
+    title: "Console for Windows",
   },
 };
 

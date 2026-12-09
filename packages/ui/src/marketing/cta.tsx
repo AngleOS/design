@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { warnDeprecated } from "../lib/deprecated.js";
 import { cn } from "../lib/utils.js";
 
 export interface CtaProps extends Omit<React.ComponentProps<"section">, "title"> {
@@ -6,7 +7,10 @@ export interface CtaProps extends Omit<React.ComponentProps<"section">, "title">
   title: React.ReactNode;
   /** Optional supporting copy. */
   description?: React.ReactNode;
-  /** Optional small label above the heading. */
+  /**
+   * @deprecated Not rendered: a small label above the heading reads as AI-made (the hub's no-slop skill). Removed in
+   * the next major release.
+   */
   eyebrow?: React.ReactNode;
   /** Action buttons or links. */
   actions: React.ReactNode;
@@ -35,6 +39,7 @@ export function Cta({
   className,
   ...props
 }: CtaProps) {
+  if (eyebrow !== undefined) warnDeprecated("Cta's `eyebrow` is deprecated and no longer rendered.");
   const centered = align === "center";
   return (
     <section
@@ -59,11 +64,6 @@ export function Cta({
         </div>
       )}
       <div className={cn("flex flex-col gap-2", centered && "items-center")}>
-        {eyebrow && (
-          <p data-slot="eyebrow" className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-            {eyebrow}
-          </p>
-        )}
         <Heading className="max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">{title}</Heading>
         {description && <p className="max-w-xl text-muted-foreground">{description}</p>}
       </div>
