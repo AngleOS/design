@@ -231,6 +231,21 @@ One component per job: reach for the one below before building another, and keep
 | --- | --- |
 | `SidebarProvider`, `Sidebar` | The app's navigation: collapsed below `lg`, a sheet on a phone. |
 | `VisibleViewport` | Once at the root of an app with a fixed composer or bottom sheet: it keeps them above a phone's keyboard. |
+| `ShellProvider` | Once at the app's root: the router's link, the brand's mark and the current path, so no page passes them. |
+
+**Pages**
+
+| Component | Use it for |
+| --- | --- |
+| `Page`, `PageColumn` | Every page's frame, in place of `<main>` and its margins. `PageColumn` (in `SidebarInset`) gives the gutters; `Page` the width and the space between blocks. `layout="center"` (a sign-in card) and `layout="document"` (a legal page) are screens of their own and render the `main` landmark. |
+| `PageHeader`, `BackLink` | Every page's h1, with its description, actions and menu; `back` puts the way back above it, `area` the area's name. |
+| `WithSidebarTrigger` | A row that starts with the sidebar's button on a phone or with the sidebar closed. `PageHeader` uses it. |
+| `SectionCard` | A titled section of a page (an h2) in a card: a settings group, a form. |
+| `SectionHeader`, `GroupLabel` | A section's h2, description and actions without a card. |
+| `SectionFrame`, `SectionNav` | An area with its own pages, as settings: a rail beside the page where there's room, a button and a sheet on a phone. |
+| `EmptyState`, `EmptyNote` | A page with nothing in it yet, and an empty list or a search with no matches inside one; each with one action. |
+| `PageSkeleton`, `ListSkeleton` | A page or a part of one while it loads, as one `status` for screen readers. |
+| `StateTitle` | An empty or error state's title: an h1 alone on a page, an h2 inside one. |
 
 - `@angleos/ui/marketing`, for a product's site, built from its blocks rather than from scratch: `SiteHeader`, `Hero`, `Section`, `FeatureGrid`, `Screenshot`, `DeviceFrame`, `PricingGrid`, `ComparisonTable`, `FactList`, `FaqList`, `Cta`, `PostIndex`, `PostArticle`, `SiteFooter`, `JsonLd`.
 - `@angleos/ui/docs`, for documentation pages and MDX: `Callout`, `Steps`, `DocsCardGrid`, `mdxComponents`.
@@ -238,7 +253,7 @@ One component per job: reach for the one below before building another, and keep
 ## 6. Layout: spacing, radius, depth
 
 - Mobile first: lay a page out at 375 px, then widen it. One shell frames every page (`SidebarProvider`, `Sidebar`,
-  the content), and each page has one `text-2xl` h1.
+  `SidebarInset`, `PageColumn`), and each page is a `Page` with one `PageHeader`, its `text-2xl` h1.
 - Spacing: Tailwind's 4 px scale (`gap-2` 8 px between controls in a row, `p-4` 16 px card padding and phone
   gutters, `p-6` 24 px desktop gutters, `gap-8`/`gap-12` between groups and sections). No arbitrary values (`p-[13px]`).
 - Controls in a row share one height, `--control`: 32 px, 44 px on touch (`@angleos/ui/styles.css`); `--control-lg`
