@@ -1,10 +1,19 @@
 #!/usr/bin/env node
-// Release every package in packages/*/ whose version is not yet on GitHub Releases and/or Verdaccio (D-006, D-007,
-// D-20261209-public-registry). It publishes through npm.ca-server (tailnet, publisher token); anyone installs from the
-// public read-only https://packages.anglehq.net/. The GitHub Release is a tag and a note, with no tarball: no consumer
-// vendors one any more. Both targets are checked independently so a partial failure or a package that already has a
-// GitHub Release still publishes idempotently to Verdaccio without re-creating the GitHub Release. The GitHub Release
-// comes after the publish, so a failed pack or publish never leaves a note pointing at a version that isn't there.
+// Releases every package in packages/*/ (D-006, D-20261209-npmjs-releases). Two steps, each its own ci.yml job:
+//
+//   node scripts/release.mjs npm        A new `version` goes to npmjs.com by trusted publishing: npm takes the job's
+//                                       OIDC token in place of a stored one and attaches provenance. That needs npm
+//                                       >= 11.5.1 on a GitHub-hosted runner. Then the GitHub Release <pkg>-v<version>,
+//                                       a tag and a note with no tarball.
+//   node scripts/release.mjs verdaccio  On ca-server, through npm.ca-server (tailnet, publisher token): mirrors that
+//                                       release, the very tarball npmjs serves, so a project whose .npmrc points the
+//                                       scope at https://packages.anglehq.net/ keeps getting releases with the same
+//                                       integrity hash; and publishes a canary of each package under the `canary`
+//                                       dist-tag (see canaryVersion).
+//
+// Every target is checked before it's written, so a rerun or a partial failure publishes only what's missing. The
+// GitHub Release comes after the npm publish, so a failed pack or publish never leaves a note pointing at a version
+// that isn't there.
 import { execFile as execFileCb } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -14,10 +23,15 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// Releases: where anyone installs from with no .npmrc.
+export const NPM_REGISTRY = "https://registry.npmjs.org/";
+// Mirrored releases and canaries are published to Verdaccio here, on the tailnet with the publisher token...
 export const DEFAULT_REGISTRY = "https://npm.ca-server/";
-export const DEFAULT_GITHUB_API_URL = "https://api.github.com";
-// Where consumers install from: the same Verdaccio, read-only and public (AngleOS/infra#522).
+// ...and anyone reads them here, a public read-only route to the same Verdaccio (AngleOS/infra#522).
 export const PUBLIC_REGISTRY = "https://packages.anglehq.net/";
+// The first npm with trusted publishing (https://docs.npmjs.com/trusted-publishers/).
+export const MIN_NPM_VERSION = "11.5.1";
+export const CANARY_TAG = "canary";
 
 export function normalizeRegistryUrl(raw) {
   const url = new URL(raw);
@@ -57,10 +71,36 @@ export function discoverPackages(rootDir) {
       name: manifest.name,
       version: manifest.version,
       isPrivate: manifest.private === true,
-      publishRegistry: manifest.publishConfig?.registry,
+      publishConfig: manifest.publishConfig ?? {},
     });
   }
   return pkgs;
+}
+
+/** <major>.<minor>.<patch+1>-canary.<UTC yyyymmddhhmmss of the commit>.g<sha7>: above the release it follows, below
+ * the next one, so no `^` range picks it up, and canaries sort by time. The `g` keeps an all-digit sha from being a
+ * numeric identifier with a leading zero, which semver forbids. */
+export function canaryVersion(version, { sha, time }) {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  if (!m) throw new Error(`canaryVersion: ${version} is not a plain major.minor.patch`);
+  const stamp = new Date(time * 1000).toISOString().replace(/[-:T]/g, "").slice(0, 14);
+  return `${m[1]}.${m[2]}.${Number(m[3]) + 1}-canary.${stamp}.g${sha.slice(0, 7)}`;
+}
+
+/** The last commit that changed `path`: a canary is keyed by it, so a push that leaves a package alone publishes no
+ * new canary of it. Needs the history (ci.yml checks out with fetch-depth: 0). */
+export async function lastCommit({ rootDir, path }) {
+  const { stdout } = await execFile("git", ["log", "-1", "--format=%H %ct", "--", path], { cwd: rootDir });
+  const [sha, time] = stdout.trim().split(" ");
+  if (!sha) throw new Error(`No commit touches ${path}: is the checkout shallow?`);
+  return { sha, time: Number(time) };
+}
+
+export function compareVersions(a, b) {
+  const pa = a.split(".").map(Number);
+  const pb = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] < pb[i] ? -1 : 1;
+  return 0;
 }
 
 async function githubFetch(url, { token, method = "GET", headers = {}, body } = {}) {
@@ -95,9 +135,11 @@ export async function isGithubReleased({ githubApiUrl, repository, token, pkg, v
   return false;
 }
 
+/** Whether `name@version` is on the registry, from its version document (`/<name>/<version>`), which npmjs serves
+ * fresh right after a publish where the package document can lag. */
 export async function isRegistryPublished({ registry, name, version }) {
   const base = normalizeRegistryUrl(registry);
-  const url = `${base}${encodePackageName(name)}`;
+  const url = `${base}${encodePackageName(name)}/${encodeURIComponent(version)}`;
   const res = await fetch(url, {
     headers: { Accept: "application/json" },
   });
@@ -107,21 +149,55 @@ export async function isRegistryPublished({ registry, name, version }) {
     throw new Error(`Registry lookup failed for ${name} at ${base}: HTTP ${res.status}${text ? ` — ${text}` : ""}`);
   }
   const data = await res.json();
-  return Boolean(data && typeof data.versions === "object" && data.versions !== null && Object.hasOwn(data.versions, version));
+  return Boolean(data && data.version === version);
 }
 
-export async function packPackage({ rootDir, name, destDir }) {
-  mkdirSync(destDir, { recursive: true });
-  await execFile("npm", ["pack", "-w", name, "--pack-destination", destDir], {
-    cwd: rootDir,
-    maxBuffer: 10 * 1024 * 1024,
-  });
+/** Polls isRegistryPublished: a registry may take a moment to show a version it has just accepted. */
+export async function waitForPublished({ registry, name, version, attempts = 10, delayMs = 6000 }) {
+  for (let i = 0; i < attempts; i++) {
+    if (await isRegistryPublished({ registry, name, version })) return true;
+    if (i < attempts - 1) await new Promise((r) => setTimeout(r, delayMs));
+  }
+  return false;
+}
+
+function onlyTarball(destDir, what) {
   const tarballs = readdirSync(destDir).filter((f) => f.endsWith(".tgz")).sort();
   if (tarballs.length !== 1) {
-    throw new Error(`Expected 1 tarball from npm pack -w ${name}, found ${tarballs.length}: ${tarballs.join(", ")}`);
+    throw new Error(`Expected 1 tarball from npm pack ${what}, found ${tarballs.length}: ${tarballs.join(", ")}`);
   }
-  const filename = tarballs[0];
-  return { filename, path: join(destDir, filename) };
+  return join(destDir, tarballs[0]);
+}
+
+/** Packs the workspace package `name`; with `version`, packs it as that version (package.json is put back after). */
+export async function packPackage({ rootDir, name, dir, destDir, version, env }) {
+  mkdirSync(destDir, { recursive: true });
+  const pkgJsonPath = join(dir, "package.json");
+  const original = readFileSync(pkgJsonPath, "utf8");
+  if (version) writeFileSync(pkgJsonPath, `${JSON.stringify({ ...JSON.parse(original), version }, null, 2)}\n`);
+  try {
+    await execFile("npm", ["pack", "-w", name, "--pack-destination", destDir], {
+      cwd: rootDir,
+      env,
+      maxBuffer: 10 * 1024 * 1024,
+    });
+  } finally {
+    if (version) writeFileSync(pkgJsonPath, original);
+  }
+  return onlyTarball(destDir, `-w ${name}`);
+}
+
+/** Downloads the tarball the registry serves for `name@version`, byte for byte. */
+export async function fetchTarball({ name, version, registry, destDir, tmpDir, baseEnv = process.env }) {
+  mkdirSync(destDir, { recursive: true });
+  const npmrcPath = writeNpmrc({ dir: mkdtempSync(join(tmpDir, "npmrc-")), registry, packageName: name });
+  const env = buildPublishEnv({ baseEnv, npmrcPath });
+  await execFile("npm", ["pack", `${name}@${version}`, "--registry", normalizeRegistryUrl(registry), "--pack-destination", destDir], {
+    cwd: destDir,
+    env,
+    maxBuffer: 10 * 1024 * 1024,
+  });
+  return onlyTarball(destDir, `${name}@${version}`);
 }
 
 export async function createGithubRelease({ githubApiUrl, repository, sha, token, pkg, name, version }) {
@@ -131,7 +207,7 @@ export async function createGithubRelease({ githubApiUrl, repository, sha, token
     tag_name: tag,
     target_commitish: sha,
     name: `${name} ${version}`,
-    body: `Package \`${name}\` ${version}, published to ${PUBLIC_REGISTRY}. Install it with \`@angleos:registry=${PUBLIC_REGISTRY}\` in \`.npmrc\`.`,
+    body: `Package \`${name}\` ${version}, on npm: https://www.npmjs.com/package/${name}/v/${version}. Install it with \`npm install ${name}@${version}\`.`,
   };
   const createRes = await githubFetch(`${base}/repos/${repository}/releases`, {
     token,
@@ -146,14 +222,12 @@ export async function createGithubRelease({ githubApiUrl, repository, sha, token
   return createRes.json();
 }
 
-export function writeNpmrc({ dir, registry, packageName }) {
+/** A userconfig that sends `packageName` (and its scope) to `registry` only, with the token's env var when given. */
+export function writeNpmrc({ dir, registry, packageName, tokenVar }) {
   const base = normalizeRegistryUrl(registry);
   const url = new URL(base);
-  const authPrefix = `//${url.host}${url.pathname}`;
-  const lines = [
-    `${authPrefix}:_authToken=\${VERDACCIO_PUBLISH_TOKEN}`,
-    `registry=${base}`,
-  ];
+  const lines = [`registry=${base}`];
+  if (tokenVar) lines.unshift(`//${url.host}${url.pathname}:_authToken=\${${tokenVar}}`);
   if (packageName.startsWith("@") && packageName.includes("/")) {
     const scope = packageName.slice(0, packageName.indexOf("/"));
     lines.push(`${scope}:registry=${base}`);
@@ -163,7 +237,7 @@ export function writeNpmrc({ dir, registry, packageName }) {
   return npmrcPath;
 }
 
-export function buildPublishEnv({ baseEnv = process.env, npmrcPath, token, caCertPath }) {
+export function buildPublishEnv({ baseEnv = process.env, npmrcPath, token, tokenVar = "VERDACCIO_PUBLISH_TOKEN", caCertPath }) {
   const env = {};
   for (const [k, v] of Object.entries(baseEnv)) {
     const lower = k.toLowerCase();
@@ -179,122 +253,167 @@ export function buildPublishEnv({ baseEnv = process.env, npmrcPath, token, caCer
     env[k] = v;
   }
   env.npm_config_userconfig = npmrcPath;
-  env.VERDACCIO_PUBLISH_TOKEN = token;
+  if (token) env[tokenVar] = token;
   if (caCertPath && !env.NODE_EXTRA_CA_CERTS) {
     env.NODE_EXTRA_CA_CERTS = caCertPath;
   }
   return env;
 }
 
-export async function publishToRegistry({ tarballPath, packageName, registry, token, tmpDir, caCertPath, baseEnv = process.env }) {
+const ALREADY_PUBLISHED = /previously published|EPUBLISHCONFLICT|cannot publish over/i;
+
+/** `npm publish <tarball>` to `registry`. Returns "published", or "exists" when the registry already holds that
+ * version (a rerun after a lookup that came back stale). */
+export async function publishTarball({ tarballPath, packageName, registry, token, tmpDir, caCertPath, tag, extraArgs = [], baseEnv = process.env }) {
   const base = normalizeRegistryUrl(registry);
   const npmrcDir = mkdtempSync(join(tmpDir, "npmrc-"));
-  const npmrcPath = writeNpmrc({ dir: npmrcDir, registry: base, packageName });
-  const env = buildPublishEnv({ baseEnv, npmrcPath, token, caCertPath });
+  const tokenVar = token ? "RELEASE_PUBLISH_TOKEN" : undefined;
+  const npmrcPath = writeNpmrc({ dir: npmrcDir, registry: base, packageName, tokenVar });
+  const env = buildPublishEnv({ baseEnv, npmrcPath, token, tokenVar, caCertPath });
+  const args = ["publish", tarballPath, "--registry", base, ...(tag ? ["--tag", tag] : []), ...extraArgs];
   try {
-    await execFile("npm", ["publish", tarballPath, "--registry", base], {
-      cwd: npmrcDir,
-      env,
-      maxBuffer: 10 * 1024 * 1024,
-    });
+    await execFile("npm", args, { cwd: npmrcDir, env, maxBuffer: 10 * 1024 * 1024 });
+    return "published";
   } catch (err) {
     const stderr = err.stderr ? String(err.stderr) : "";
     const stdout = err.stdout ? String(err.stdout) : "";
-    const details = [stdout, stderr].filter(Boolean).join("\n").replaceAll(token, "[REDACTED]");
-    throw new Error(`npm publish failed for ${packageName} to ${base}: ${err.message}${details ? `\n${details}` : ""}`);
+    const details = [stdout, stderr].filter(Boolean).join("\n");
+    if (ALREADY_PUBLISHED.test(details)) return "exists";
+    const redact = (text) => (token ? text.replaceAll(token, "[REDACTED]") : text);
+    throw new Error(redact(`npm publish failed for ${packageName} to ${base}: ${err.message}${details ? `\n${details}` : ""}`));
   }
 }
 
-export async function releasePackages({
+/** The `npm` job: each package's version that npmjs lacks is published there, then released on GitHub. `authToken`
+ * is for tests against a fake registry only: CI passes none, and npm uses the job's OIDC token. */
+export async function releaseToNpm({
   rootDir = process.cwd(),
-  githubApiUrl = process.env.GITHUB_API_URL || DEFAULT_GITHUB_API_URL,
+  githubApiUrl = process.env.GITHUB_API_URL || "https://api.github.com",
   repository = process.env.GITHUB_REPOSITORY || "",
   sha = process.env.GITHUB_SHA || "",
   ghToken = process.env.GH_TOKEN || "",
-  registry = process.env.VERDACCIO_REGISTRY || DEFAULT_REGISTRY,
-  publishToken = process.env.VERDACCIO_PUBLISH_TOKEN || "",
-  caCertPath = process.env.NODE_EXTRA_CA_CERTS || "",
+  registry = NPM_REGISTRY,
+  authToken,
+  provenance = true,
+  minNpmVersion = MIN_NPM_VERSION,
+  verifyAttempts = 10,
+  verifyDelayMs = 6000,
   log = (msg) => console.log(msg),
 } = {}) {
-  const normalizedRegistry = normalizeRegistryUrl(registry);
+  const npmRegistry = normalizeRegistryUrl(registry);
   if (!ghToken) throw new Error("GH_TOKEN is required");
   if (!repository) throw new Error("GITHUB_REPOSITORY is required");
   if (!sha) throw new Error("GITHUB_SHA is required");
-  if (!publishToken) {
-    throw new Error(`VERDACCIO_PUBLISH_TOKEN is required to publish packages to ${normalizedRegistry}`);
+  if (minNpmVersion) {
+    const { stdout } = await execFile("npm", ["--version"]);
+    const have = stdout.trim();
+    if (compareVersions(have, minNpmVersion) < 0) {
+      throw new Error(`npm ${have} can't publish by trusted publishing; it needs npm >= ${minNpmVersion}`);
+    }
   }
 
   const packages = discoverPackages(rootDir);
-  if (packages.length === 0) {
-    throw new Error(`No packages found under ${join(rootDir, "packages")}`);
-  }
+  if (packages.length === 0) throw new Error(`No packages found under ${join(rootDir, "packages")}`);
 
   const summary = [];
   const tmpDir = mkdtempSync(join(tmpdir(), "angleos-release-"));
   try {
-    for (const item of packages) {
-      const { pkg, name, version, isPrivate } = item;
+    for (const { dir, pkg, name, version, isPrivate } of packages) {
       const tag = `${pkg}-v${version}`;
-
-      const [ghAlreadyReleased, regAlreadyPublished] = await Promise.all([
+      const [ghAlreadyReleased, onNpm] = await Promise.all([
         isGithubReleased({ githubApiUrl, repository, token: ghToken, pkg, version }),
-        isRegistryPublished({ registry: normalizedRegistry, name, version }),
+        isRegistryPublished({ registry: npmRegistry, name, version }),
       ]);
 
-      if (ghAlreadyReleased && regAlreadyPublished) {
-        log(`${name}@${version}: already released on GitHub (${tag}) and published to ${normalizedRegistry}`);
-        summary.push({ name, version, tag, github: "skipped", registry: "skipped" });
-        continue;
-      }
-
-      if (!regAlreadyPublished && isPrivate) {
-        throw new Error(
-          `${name}@${version} has "private": true in packages/${pkg}/package.json; remove it and set publishConfig.registry to publish to ${normalizedRegistry}`,
-        );
-      }
-
-      let registryStatus = "skipped";
-      if (!regAlreadyPublished) {
-        const tarball = await packPackage({ rootDir, name, destDir: join(tmpDir, pkg) });
-        await publishToRegistry({
-          tarballPath: tarball.path,
-          packageName: name,
-          registry: normalizedRegistry,
-          token: publishToken,
-          tmpDir,
-          caCertPath,
-        });
-        const verified = await isRegistryPublished({ registry: normalizedRegistry, name, version });
-        if (!verified) {
-          throw new Error(`Post-publish verification failed: ${name}@${version} not visible at ${normalizedRegistry}`);
+      let npmStatus = "skipped";
+      if (!onNpm) {
+        if (isPrivate) throw new Error(`${name}@${version} has "private": true in packages/${pkg}/package.json; remove it to publish`);
+        const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, pkg) });
+        const extraArgs = ["--access", "public", ...(provenance ? ["--provenance"] : [])];
+        const outcome = await publishTarball({ tarballPath: tarball, packageName: name, registry: npmRegistry, token: authToken, tmpDir, extraArgs });
+        if (!(await waitForPublished({ registry: npmRegistry, name, version, attempts: verifyAttempts, delayMs: verifyDelayMs }))) {
+          throw new Error(`Post-publish verification failed: ${name}@${version} not visible at ${npmRegistry}`);
         }
-        registryStatus = "published";
-        log(`published ${name}@${version} to ${normalizedRegistry}`);
+        npmStatus = outcome === "exists" ? "skipped" : "published";
+        log(`${npmStatus === "published" ? "published" : "already on npm:"} ${name}@${version} (${npmRegistry})`);
       } else {
-        log(`${name}@${version}: already published to ${normalizedRegistry}`);
+        log(`${name}@${version}: already on ${npmRegistry}`);
       }
 
-      // Only after the publish is verified: the release note says where to install it from.
+      // Only once the version is on npm: the release note says where to install it from.
       let githubStatus = "skipped";
       if (!ghAlreadyReleased) {
         await createGithubRelease({ githubApiUrl, repository, sha, token: ghToken, pkg, name, version });
         githubStatus = "released";
         log(`released ${tag} on GitHub`);
-      } else {
-        log(`${tag}: already released on GitHub`);
       }
-
-      summary.push({ name, version, tag, github: githubStatus, registry: registryStatus });
+      summary.push({ name, version, tag, github: githubStatus, npm: npmStatus });
     }
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }
+  return summary;
+}
 
+/** The `verdaccio` job: mirrors each package's npm release to Verdaccio, then publishes its canary there. */
+export async function publishToVerdaccio({
+  rootDir = process.cwd(),
+  registry = process.env.VERDACCIO_REGISTRY || DEFAULT_REGISTRY,
+  publishToken = process.env.VERDACCIO_PUBLISH_TOKEN || "",
+  npmRegistry = NPM_REGISTRY,
+  caCertPath = process.env.NODE_EXTRA_CA_CERTS || "",
+  log = (msg) => console.log(msg),
+} = {}) {
+  const verdaccio = normalizeRegistryUrl(registry);
+  if (!publishToken) throw new Error(`VERDACCIO_PUBLISH_TOKEN is required to publish packages to ${verdaccio}`);
+
+  const packages = discoverPackages(rootDir);
+  if (packages.length === 0) throw new Error(`No packages found under ${join(rootDir, "packages")}`);
+
+  const summary = [];
+  const tmpDir = mkdtempSync(join(tmpdir(), "angleos-verdaccio-"));
+  const publish = (tarballPath, name, tag) =>
+    publishTarball({ tarballPath, packageName: name, registry: verdaccio, token: publishToken, tmpDir, caCertPath, tag });
+  try {
+    for (const { dir, pkg, name, version, isPrivate } of packages) {
+      if (isPrivate) throw new Error(`${name}@${version} has "private": true in packages/${pkg}/package.json; remove it to publish`);
+
+      // The release, as npmjs serves it: one tarball and one integrity hash whichever registry a project reads.
+      let mirror = "skipped";
+      if (!(await isRegistryPublished({ registry: verdaccio, name, version }))) {
+        if (!(await isRegistryPublished({ registry: npmRegistry, name, version }))) {
+          throw new Error(`${name}@${version} isn't on ${normalizeRegistryUrl(npmRegistry)}: the npm release job publishes it first`);
+        }
+        const tarball = await fetchTarball({ name, version, registry: npmRegistry, destDir: join(tmpDir, `${pkg}-release`), tmpDir });
+        mirror = (await publish(tarball, name, "latest")) === "published" ? "published" : "skipped";
+        log(`${name}@${version}: ${mirror === "published" ? "mirrored from npm to" : "already on"} ${verdaccio}`);
+      }
+
+      const canary = canaryVersion(version, await lastCommit({ rootDir, path: dir }));
+      let canaryStatus = "skipped";
+      if (!(await isRegistryPublished({ registry: verdaccio, name, version: canary }))) {
+        const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, `${pkg}-canary`), version: canary });
+        canaryStatus = (await publish(tarball, name, CANARY_TAG)) === "published" ? "published" : "skipped";
+        log(`${name}@${canary}: ${canaryStatus === "published" ? "published to" : "already on"} ${verdaccio} (${CANARY_TAG})`);
+      } else {
+        log(`${name}@${canary}: already on ${verdaccio}`);
+      }
+      summary.push({ name, version, mirror, canary, canaryStatus });
+    }
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
   return summary;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  releasePackages().catch((err) => {
+  const steps = { npm: releaseToNpm, verdaccio: publishToVerdaccio };
+  const step = steps[process.argv[2]];
+  if (!step) {
+    console.error("usage: node scripts/release.mjs npm|verdaccio");
+    process.exit(2);
+  }
+  step().catch((err) => {
     console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
   });
