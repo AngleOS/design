@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import { StoryBrandLogo } from "../../.storybook/brand-slots.js";
 import { Button } from "../components/button.js";
+import { ColorSchemeToggle } from "../components/color-scheme-toggle.js";
 import { SiteHeader } from "./site-header.js";
 
 const navLinks = [
@@ -45,5 +46,25 @@ export const WithActions: Story = {
         </Button>
       </>
     ),
+  },
+};
+
+// The light/dark switch sits quietly between the links and the main action.
+export const WithColorSchemeToggle: Story = {
+  args: {
+    bordered: true,
+    actions: (
+      <>
+        <ColorSchemeToggle />
+        <Button asChild size="sm">
+          <a href="#start">Create an API key</a>
+        </Button>
+      </>
+    ),
+  },
+  play: async ({ canvas }) => {
+    const toggle = canvas.getByRole("button", { name: "Switch to dark theme" });
+    const start = canvas.getByRole("link", { name: "Create an API key" });
+    await expect(toggle.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   },
 };

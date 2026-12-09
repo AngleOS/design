@@ -36,6 +36,33 @@ Subpaths:
 
 Dark mode is the `.dark` class on `<html>` (or any ancestor): the theme's dark tokens and Tailwind's `dark:` variants.
 
+### Light and dark
+
+A site opens light, or an app follows the system, and the visitor's choice wins from then on:
+
+```tsx
+import { ColorSchemeToggle, colorSchemeScript } from "@angleos/ui";
+
+// In <head>, before any stylesheet paints: applies the stored choice or the default, so nothing flashes.
+<script dangerouslySetInnerHTML={{ __html: colorSchemeScript("light") }} />  // Astro: <script is:inline set:html={…} />
+
+<SiteHeader brand={…} links={…} actions={<><ColorSchemeToggle /><Button>…</Button></>} />
+```
+
+- `colorSchemeScript(defaultScheme)` is the inline script (under 400 bytes): the stored choice, else the default:
+  `"light"` (the default), `"dark"`, or `"system"` (the OS's setting). It sets `.dark` and `color-scheme` on `<html>`.
+- `ColorSchemeToggle` is an `IconAction` showing the scheme it switches to (a moon on a light page, a sun on a dark
+  one), in the muted foreground, cross-fading in 150 ms unless the user asked for reduced motion. Its name is the
+  action, "Switch to dark theme", and it has no `aria-pressed`: a toggle's label must not change with its state
+  (WAI-ARIA APG), and this one names what the glyph shows. Give it the script's `defaultScheme`.
+- `useColorScheme({ defaultScheme })` returns `{ scheme, setScheme }` for a control of your own (an Appearance
+  setting). `setScheme` applies the choice and keeps it in `localStorage` (`COLOR_SCHEME_STORAGE_KEY`,
+  `angle-color-scheme`); where storage is blocked the choice lasts the page. With `"system"` it follows the OS live
+  until the user picks. Every toggle and tab follows a change.
+- It sets `<meta name="theme-color">` to the theme's `--background`, for the browser's own chrome. iOS 26 Safari ignores
+  that and tints the status bar from the top fixed or sticky element: a `sticky` `SiteHeader`, whose ground is
+  `--background` too, so it follows the scheme.
+
 ## Theming
 
 A theme is a stylesheet that sets these custom properties on `:root`, and the colours again on `.dark` (whatever
