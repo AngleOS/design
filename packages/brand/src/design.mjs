@@ -44,6 +44,21 @@ lines rising from a corner into horizontal lines, fading out (pp. 1, 22). Draw i
 (\`@angleos/brand/react\`) or \`motifSvg()\`; its colour is \`--angle-line\` (Pear, or Night on a Pear ground). Use it on
 brand surfaces (sign-in, welcome, the site, social cards, empty marketing states); keep it out of working UI.`;
 
+// Where a site page spends its boldness (design#79): the palette and type are pinned, so a page earns its character
+// from one of the brand's own devices rather than from the generic marketing kit.
+const looks = `A dark Night ground with a Pear accent and Geist text is also what a generic AI-made page looks like. They stay:
+Night and Pear are the brand (pp. 11–14), and Geist is the apps' face (see Typography). So a page is recognisably
+Angle's through one of the brand's own devices, and only one per page:
+
+- the 45° line motif, \`<Motif>\`, behind the first screen or the closing call to action (pp. 20–22);
+- ${type.display.family} (\`font-display\`, uppercase) at a real jump in size: \`text-5xl\` or more over \`text-base\` body, never a
+  heading one step up from the text around it;
+- a colourway band: one full-width section on another colourway's ground (\`.angle-castleton\`, \`.angle-pear\`,
+  \`.angle-jet\`) with the logo coloured to match (p. 9).
+
+The rest of the page stays quiet: no small label above a heading, no pill badge above the h1, no icon on top of each
+card, no second accent. The headings name their sections, and spacing and type separate them.`;
+
 /** Angle as a brand file for the generator: everything in DESIGN.md that the Angle theme can't say itself. */
 export const angle = () => ({
   name: "Angle",
@@ -69,6 +84,7 @@ softly rounded inner corners (p. 5), echoed by the line motif: 45° lines rising
   sections: [
     { title: "The logo", body: logo() },
     { title: "The line motif", body: motif },
+    { title: "Where Angle looks like itself", body: looks },
   ],
   do: logoRules.do.map(cite),
   dont: [...logoRules.dont.map(cite), "Use the line motif in dense, working UI."],

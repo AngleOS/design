@@ -10,23 +10,23 @@ const meta = {
   component: Hero,
   parameters: { layout: "padded" },
   args: {
-    eyebrow: "Now in public beta",
-    title: "Private infrastructure, ready now.",
-    description: "Run your own workloads with predictable latency, clear pricing, and zero surprise lock-in.",
+    title: "Open models, served from Frankfurt and Dallas.",
+    description:
+      "Send OpenAI-format requests to Llama 3.3 70B or Qwen 3 32B. Each API key stays in the region you pick, and prompts are never written to disk.",
     motif: <StoryMotif />,
     actions: (
       <>
         <Button asChild size="lg">
-          <a href="#start">
-            Get started <ArrowRight data-icon="inline-end" />
+          <a href="#keys">
+            Create an API key <ArrowRight data-icon="inline-end" />
           </a>
         </Button>
         <Button asChild variant="outline" size="lg">
-          <a href="#docs">Read the docs</a>
+          <a href="#reference">Read the API reference</a>
         </Button>
       </>
     ),
-    note: "No credit card required · cancel anytime",
+    note: "$5 of usage on sign-up, then $0.60 per million input tokens.",
   },
 } satisfies Meta<typeof Hero>;
 export default meta;
@@ -34,8 +34,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent("Private infrastructure, ready now.");
-    await expect(canvas.getByRole("link", { name: /Get started/ })).toBeVisible();
+    await expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Open models, served from Frankfurt and Dallas.",
+    );
+    await expect(canvas.getByRole("link", { name: /Create an API key/ })).toBeVisible();
   },
 };
 
@@ -43,10 +45,9 @@ export const CenteredEditorial: Story = {
   args: {
     display: false,
     align: "center",
-    eyebrow: undefined,
     motif: undefined,
-    title: "Simple pricing for teams of any size",
-    description: "Start free, upgrade when you need dedicated capacity.",
+    title: "Prices per million tokens",
+    description: "Every plan pays the same rates. Plans differ in rate limits, regions and support hours.",
     note: undefined,
   },
 };

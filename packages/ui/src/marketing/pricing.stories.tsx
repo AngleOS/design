@@ -7,11 +7,11 @@ const plans: PricingPlan[] = [
   {
     id: "starter",
     name: "Starter",
-    summary: "For individuals evaluating the platform.",
+    summary: "One API key, in Frankfurt.",
     price: "$0",
     period: "/ month",
-    note: "Standard daily quota",
-    features: ["Core web workspace", "Community support", "Export anytime"],
+    note: "$5 of usage a month",
+    features: ["60 requests a minute", "Llama 3.3 70B and Qwen 3 32B", "Forum support"],
     action: (
       <Button asChild variant="outline" className="w-full">
         <a href="#starter">Start free</a>
@@ -21,13 +21,13 @@ const plans: PricingPlan[] = [
   {
     id: "pro",
     name: "Pro",
-    summary: "For builders shipping every day.",
+    summary: "Up to ten keys, in Frankfurt or Dallas.",
     price: "$20",
     period: "/ month",
     badge: "Popular",
     highlight: true,
-    note: "5× Starter usage",
-    features: ["Priority routing", "Desktop & mobile sync", "API access included"],
+    note: "Usage billed per token",
+    features: ["600 requests a minute", "Both regions", "Email support, weekdays 9–17 CET"],
     action: (
       <Button asChild className="w-full">
         <a href="#pro">Upgrade to Pro</a>
@@ -37,14 +37,14 @@ const plans: PricingPlan[] = [
   {
     id: "team",
     name: "Team",
-    summary: "Shared billing and access controls.",
+    summary: "One invoice for every key in your organisation.",
     price: "$50",
     period: "/ seat / month",
-    note: "20× Starter usage",
-    features: ["SSO & audit logs", "Dedicated support", "Custom retention policies"],
+    note: "Usage billed per token",
+    features: ["SAML sign-in and an audit log", "Per-key spend limits", "A named engineer on Slack"],
     action: (
       <Button asChild variant="outline" className="w-full">
-        <a href="#team">Contact sales</a>
+        <a href="#team">Email us about Team</a>
       </Button>
     ),
   },
@@ -76,15 +76,15 @@ export const FeatureComparison: Story = {
         { id: "team", label: "Team" },
       ]}
       rows={[
-        { label: "Web workspace", cells: [true, true, true] },
-        { label: "Desktop & mobile sync", cells: [false, true, true] },
-        { label: "SSO & audit logs", cells: ["Not included", "Not included", "Included"] },
-        { label: "Usage allowance", cells: ["1×", "5×", "20×"] },
+        { label: "Dallas region", cells: [false, true, true] },
+        { label: "Frankfurt region", cells: [true, true, true] },
+        { label: "SAML sign-in", cells: ["Not included", "Not included", "Included"] },
+        { label: "Requests a minute", cells: ["60", "600", "6,000"] },
       ]}
     />
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("table", { name: "What each plan includes" })).toBeVisible();
-    await expect(canvas.getByRole("rowheader", { name: "Desktop & mobile sync" })).toBeVisible();
+    await expect(canvas.getByRole("rowheader", { name: "Dallas region" })).toBeVisible();
   },
 };

@@ -194,7 +194,6 @@ test("marketing blocks render cleanly from the built subpath with semantic token
         links: [{ label: "Docs", href: "/docs/", current: true }],
       }),
       createElement(Hero, {
-        eyebrow: "Beta",
         title: "Build faster",
         description: "Composable marketing blocks.",
         motif: createElement("svg", { viewBox: "0 0 10 10" }),

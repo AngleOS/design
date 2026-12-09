@@ -455,6 +455,7 @@ export function designMd({ theme, brand = {}, themeImport = "./theme.css" }: Des
           "Hard-code a palette colour, hex value or font in app code, or restyle `@angleos/ui` components with literals.",
           "Use arbitrary sizes or spacing (`text-[13px]`, `p-[13px]`), or change a control's height.",
           "Use the display face in dense, working UI.",
+          "Put a small uppercase label (an eyebrow) above a heading, a pill badge above a hero's h1, or an icon on top of\n  each card in a row of identical cards: the heading names the section.",
         ])}`,
       );
     },
