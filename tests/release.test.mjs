@@ -206,6 +206,9 @@ const git = (dir, ...args) =>
     cwd: dir,
     env: {
       ...process.env,
+      // The fixture ignores the host's git config: tag.gpgsign=true would make `git tag` ask for a message.
+      GIT_CONFIG_GLOBAL: "/dev/null",
+      GIT_CONFIG_NOSYSTEM: "1",
       GIT_AUTHOR_NAME: "t",
       GIT_AUTHOR_EMAIL: "t@example.com",
       GIT_COMMITTER_NAME: "t",
