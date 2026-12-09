@@ -93,6 +93,8 @@ jobs:
   # runner: so this job is GitHub-hosted (the repo is public, design#69), on Node 24 for npm >= 11.5.1. Each package's
   # trusted publisher on npmjs.com names AngleOS/design and ci.yml. Both targets are checked independently and
   # idempotently; brand releases before the workspace were tagged v<version>, which count as released on GitHub.
+  # A package npmjs has no version of yet is skipped, with no GitHub Release: its first publish is the owner's
+  # (design#92).
   release:
     needs: [brand, ui, repo]
     if: github.event_name == 'push'
@@ -118,8 +120,9 @@ jobs:
   # On ca-server, through npm.ca-server (tailnet, publisher token), to the Verdaccio that serves
   # https://packages.anglehq.net/: each release as npmjs serves it (same tarball, same integrity), so a project that
   # still points the scope there keeps getting releases; and a canary of each package changed on master,
-  # <major>.<minor>.<patch+1>-canary.<time>.g<sha> under the `canary` dist-tag. Master only: PR branches never reach
-  # the publisher token. Pinned to X64 so it lands on ca-server's ci-light pool (LAN access to https://npm.ca-server;
+  # <major>.<minor>.<patch+1>-canary.<time>.g<sha> under the `canary` dist-tag. Until a package's first version is
+  # on npmjs (design#92), its release is packed from the workspace here instead, as before npm. Master only: PR
+  # branches never reach the publisher token. Pinned to X64 so it lands on ca-server's ci-light pool (LAN access to https://npm.ca-server;
   # the MacBook's ARM64 ci-light runner may be off-LAN).
   verdaccio:
     needs: [release]
