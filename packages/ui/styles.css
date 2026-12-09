@@ -90,6 +90,14 @@
     max(var(--safe-padding), var(--safe-bottom)) max(var(--safe-padding), var(--safe-left));
 }
 
+/* The same on the left and right alone, for a full-bleed band's column (Section's `band`) that sets its own top and
+   bottom. */
+@utility px-safe-* {
+  --safe-padding: calc(var(--spacing) * --value(integer));
+  padding-left: max(var(--safe-padding), var(--safe-left));
+  padding-right: max(var(--safe-padding), var(--safe-right));
+}
+
 @utility no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;

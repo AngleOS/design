@@ -13,7 +13,7 @@ export function useCopy(): [copied: boolean, copy: (text: string) => Promise<boo
   async function copy(text: string) {
     const ok = await writeText(text);
     if (!ok) return false;
-    announceCopied();
+    announce("Copied");
     setCopied(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), 1000);
@@ -22,11 +22,11 @@ export function useCopy(): [copied: boolean, copy: (text: string) => Promise<boo
   return [copied, copy];
 }
 
-// Many screen readers don't announce a change to the focused button's name or icon, so a copy also says "Copied" in a
-// polite status beside the button: inside its dialog, where one is open and hides the rest of the page. The status
+// Many screen readers don't announce a change to the focused button's name or icon, so a copy also says "Copied" (or
+// CopyButton "Couldn't copy") in a polite status beside the button: inside its dialog, where one is open and hides the rest of the page. The status
 // lives only as long as the announcement, so the page's own statuses stay the only lasting ones, and is added empty and
 // filled a moment later, as a live region added with its text often isn't read.
-function announceCopied() {
+export function announce(message: string) {
   const status = document.createElement("span");
   status.setAttribute("role", "status");
   status.className = "sr-only";
@@ -34,7 +34,7 @@ function announceCopied() {
   const host = button && button !== document.body ? button.parentElement : null;
   (host ?? document.body).append(status);
   setTimeout(() => {
-    status.textContent = "Copied";
+    status.textContent = message;
   }, 100);
   setTimeout(() => status.remove(), 3000);
 }

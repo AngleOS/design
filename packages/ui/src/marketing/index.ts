@@ -43,7 +43,9 @@ export {
   type PricingPlan,
 } from "./pricing.js";
 export { Screenshot, type ScreenshotProps, type ScreenshotSource, screenSources } from "./screenshot.js";
-export { Section, type SectionProps } from "./section.js";
+export { Section, type SectionProps, type SectionTone } from "./section.js";
 export { type FooterColumn, SiteFooter, type SiteFooterProps } from "./site-footer.js";
 export { SiteHeader, type SiteHeaderProps } from "./site-header.js";
+export { type StepItem, Steps, type StepsProps } from "./steps.js";
+export { type ScopeTheme, ThemeScope, type ThemeScopeProps } from "./theme-scope.js";
 export type { ContainerWidth, LinkComponent, NavLink } from "./types.js";
