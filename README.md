@@ -64,6 +64,14 @@ verdaccio`, on ca-server) copies that release to Verdaccio through `https://npm.
 and publishes the canaries (D-20261209-npmjs-releases in `kb/02 - Decisions.md`). Each package's trusted publisher on
 npmjs.com names AngleOS/design and `ci.yml`.
 
+Take the next free version at rebase: above every `<package>-v*` tag and above the version on master, which master
+releases next. Two PRs that bump to the same number both pass on their own, and the release job would skip the second.
+So CI's `repo` job runs `scripts/release.mjs check` on each PR's merged result: a PR that changes a package's source
+(anything in `packages/<package>/` but its tests and stories, devDependencies, and new ranges for dependencies it
+already has) and keeps a version that is already released, as a tag, on npm or on packages.anglehq.net, fails with
+the next free version in the message. On master, the release job fails rather than skips a package whose release tag
+is on a commit with other source.
+
 ## License
 
 The code is MIT ([`LICENSE`](LICENSE)). The Angle name, marks and the assets that carry them are Angle's trademarks

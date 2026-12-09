@@ -23,7 +23,9 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
   from them; no repo copies, vendors or syncs them. `https://packages.anglehq.net/` serves master canaries
   (`@angleos/ui@canary`) and a copy of every release. Brand's
   `lib/` is the package and must run anywhere (no Node APIs outside `cli.js`); `src/` is the build. A change to a
-  package bumps `version` in its `package.json` (semver: a removed or renamed export is a major); CI publishes it to npm by trusted publishing and releases it as
+  package bumps `version` in its `package.json` (semver: a removed or renamed export is a major) to the next free
+  version: take it at rebase, above every `<package>-v*` tag and master's own (CI's `repo` job fails a PR that changes
+  a package's source on a released version and names the next free one; design#99); CI publishes it to npm by trusted publishing and releases it as
   `brand-v<version>` / `ui-v<version>`, and a consumer takes it when it bumps its range. Anyone can download what a
   package ships (`files`), so it never ships anything that isn't for the public.
 - The marks in `lib/marks.js` are Angle's trademarks: never redraw, re-space or recolour them outside `colourways`.
