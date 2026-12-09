@@ -120,12 +120,38 @@ async function git(rootDir, ...args) {
 // so it needs a version nobody has released.
 const NOT_SHIPPED = /(^|\/)(tests|\.storybook)\/|(^|\/)(test-setup|vitest\.config)\.[^/]+$|\.(test|stories)\.[^/]+$/;
 
-/** The paths under packages/<pkg>/ that differ between two commits, tests and stories aside. Needs the commits'
- * trees, not their blobs (ci.yml checks out with fetch-depth: 0, filter: blob:none). */
+// package.json ships, but two kinds of edit change nothing a consumer installs: devDependencies, and a new range for
+// a dependency the package already has (a consumer of the released version resolves within its old range anyway).
+// The weekly Dependabot npm PR makes only those, and it can't bump a version. Adding or removing a dependency, or
+// changing any other field, is a source change.
+function shippedManifest(text) {
+  const { devDependencies, dependencies, peerDependencies, optionalDependencies, ...rest } = JSON.parse(text);
+  const names = (deps) => Object.keys(deps ?? {}).sort();
+  return JSON.stringify({ ...rest, dependencies: names(dependencies), peerDependencies: names(peerDependencies), optionalDependencies: names(optionalDependencies) });
+}
+
+async function manifestChanged(rootDir, path, from, to) {
+  try {
+    const [a, b] = await Promise.all([git(rootDir, "show", `${from}:${path}`), git(rootDir, "show", `${to}:${path}`)]);
+    return shippedManifest(a) !== shippedManifest(b);
+  } catch {
+    return true; // added, removed or unparseable
+  }
+}
+
+/** The paths under packages/<pkg>/ whose change ships, between two commits: tests, stories and dependency-only
+ * package.json edits aside. Needs the commits' trees, and package.json's blobs when it changed (ci.yml checks out
+ * with fetch-depth: 0, filter: blob:none; git fetches a missing blob on demand). */
 export async function sourceChanges({ rootDir, pkg, from, to = "HEAD" }) {
   const prefix = `packages/${pkg}/`;
   const out = await git(rootDir, "diff", "--no-renames", "--name-only", from, to, "--", prefix);
-  return out.split("\n").filter((p) => p && !NOT_SHIPPED.test(p.slice(prefix.length)));
+  const changed = [];
+  for (const path of out.split("\n")) {
+    if (!path || NOT_SHIPPED.test(path.slice(prefix.length))) continue;
+    if (path === `${prefix}package.json` && !(await manifestChanged(rootDir, path, from, to))) continue;
+    changed.push(path);
+  }
+  return changed;
 }
 
 /** The commit `tag` points at, or null when the checkout has no such tag. */

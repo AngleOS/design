@@ -433,12 +433,14 @@ function commitFiles(dir, files, versions = {}) {
     mkdirSync(join(dir, path, ".."), { recursive: true });
     writeFileSync(join(dir, path), content);
   }
-  for (const [pkgDir, version] of Object.entries(versions)) {
-    const pkgJson = join(dir, pkgDir, "package.json");
-    writeFileSync(pkgJson, JSON.stringify({ ...JSON.parse(readFileSync(pkgJson, "utf8")), version }, null, 2));
-  }
+  for (const [pkgDir, version] of Object.entries(versions)) editManifest(dir, pkgDir, (m) => ({ ...m, version }));
   git(dir, "add", "-A");
-  git(dir, "commit", "-qm", Object.keys({ ...files, ...versions }).join(" "));
+  git(dir, "commit", "-qm", Object.keys({ ...files, ...versions }).join(" ") || "manifest");
+}
+
+function editManifest(dir, pkgDir, edit) {
+  const pkgJson = join(dir, pkgDir, "package.json");
+  writeFileSync(pkgJson, JSON.stringify(edit(JSON.parse(readFileSync(pkgJson, "utf8"))), null, 2));
 }
 
 test("nextFreeVersions steps above the highest taken version, ignoring prereleases", () => {
@@ -456,6 +458,7 @@ test("checkVersions fails a change to a package's source that keeps a released v
   const ws = createFixtureWorkspace({ uiVersion: "0.13.0" });
   const opts = { rootDir: ws.dir, base: "base", registry: npmSrv.url, log: () => {} };
   try {
+    editManifest(ws.dir, "packages/ui", (m) => ({ ...m, dependencies: { clsx: "^2.1.1" }, devDependencies: { vitest: "4.0.0" } }));
     commitFiles(ws.dir, { "packages/ui/src/index.ts": "export const ui = 1;\n" });
     git(ws.dir, "tag", "ui-v0.12.0");
     git(ws.dir, "tag", "ui-v0.13.0");
@@ -472,6 +475,17 @@ test("checkVersions fails a change to a package's source that keeps a released v
       "packages/ui/vitest.config.ts": "// config\n",
     });
     await checkVersions(opts);
+
+    // The weekly Dependabot PR: devDependencies, and a new range for a dependency ui already has.
+    editManifest(ws.dir, "packages/ui", (m) => ({ ...m, dependencies: { clsx: "^2.2.0" }, devDependencies: { vitest: "4.1.0" } }));
+    commitFiles(ws.dir, {});
+    await checkVersions(opts);
+
+    // A new dependency ships in the manifest.
+    editManifest(ws.dir, "packages/ui", (m) => ({ ...m, dependencies: { ...m.dependencies, cmdk: "^1.1.1" } }));
+    commitFiles(ws.dir, {});
+    await assert.rejects(checkVersions(opts), /ui@0\.13\.0 is already released \(tag ui-v0\.13\.0\), but this change edits packages\/ui \(packages\/ui\/package\.json\)/);
+    git(ws.dir, "reset", "-q", "--hard", "HEAD~1");
 
     // design#90: a source change on a version design#91 had already released.
     commitFiles(ws.dir, { "packages/ui/src/index.ts": "export const ui = 2;\n" });

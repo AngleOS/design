@@ -104,7 +104,8 @@ jobs:
   # trusted publisher on npmjs.com names AngleOS/design and ci.yml. Both targets are checked independently and
   # idempotently; brand releases before the workspace were tagged v<version>, which count as released on GitHub. A
   # package whose <package>-v<version> tag is on a commit with other source fails the job rather than being skipped:
-  # a change reached master without a new version (design#99). The other packages still release.
+  # a change reached master without a new version (design#99). The other packages still release to npm and GitHub,
+  # but `verdaccio` waits on this job, so it mirrors nothing and publishes no canary until the stale one is bumped.
   release:
     needs: [brand, ui, repo]
     if: github.event_name == 'push'
