@@ -21,7 +21,7 @@ function toPosixPath(filePath: string): string {
   return filePath.replaceAll("\\", "/");
 }
 
-function isAllowed(relativePath: string, allow: readonly PathMatcher[] | undefined): boolean {
+export function isAllowed(relativePath: string, allow: readonly PathMatcher[] | undefined): boolean {
   if (!allow || allow.length === 0) return false;
   return allow.some((matcher) => {
     if (typeof matcher === "string") return relativePath.startsWith(matcher) || relativePath === matcher;
