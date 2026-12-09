@@ -74,6 +74,15 @@ type Component = { module: string; names: string[]; use: string };
 /** Which component does which job, by module of `src/components`. A test fails when a component module has none. */
 export const componentCatalogue: { group: string; components: Component[] }[] = [
   {
+    group: "Layout",
+    components: [
+      { module: "stack", names: ["VStack", "HStack", "Stack", "Wrap", "Spacer"], use: "Every column and row: `gap` and `padding` take a step of the spacing scale (`gap=\"md\"`), `direction`, `gap` and `padding` can change per breakpoint, `as` picks a semantic element. `Wrap` breaks onto more lines; a `Spacer` pushes what follows to the far end. Never `flex gap-*` in app code." },
+      { module: "grid", names: ["Grid"], use: "Equal columns, `columns={{ base: 1, md: 3 }}`: cards, plans, a settings page's fields side by side." },
+      { module: "text", names: ["Text"], use: "Copy at one of six sizes (`title`, `headline`, `body`, `callout`, `footnote`, `caption`) in one of the tones (`muted`, `danger`, `success`); `truncate` cuts it to one line." },
+      { module: "heading", names: ["Heading"], use: "A heading whose level comes from its place: a page sets 1, each section the level below. `variant` sets its size alone; `level` overrides the level as a last resort." },
+    ],
+  },
+  {
     group: "Actions",
     components: [
       { module: "button", names: ["Button"], use: "Any action. `default` (`bg-primary`) for the one main action of a view; `secondary` or `outline` for the others; `ghost` in toolbars and rows; `destructive` for delete; `link` inline. Every variant keeps the `--control` height." },
@@ -180,6 +189,7 @@ const IS: Record<string, string> = {
   accent: "hover and selected rows",
   destructive: "danger: delete, errors (text on its 10% tint)",
   caution: "warnings, needs-attention states",
+  success: "success and done states",
   border: "dividers",
   input: "form control edges",
   ring: "the focus ring",
@@ -333,6 +343,9 @@ export function designMd({ theme, brand = {}, themeImport = "./theme.css" }: Des
           [
             "- The theme names the families as `--font-sans`, `--font-mono` and `--font-display` (`font-sans`, `font-mono`,",
             "  `font-display`) and loads them itself (`@font-face` or `next/font`); components never name a family.",
+            "- App copy is a `Text` or a `Heading` at one of six sizes: `title` (`text-2xl` semibold, the page's h1) · `headline`",
+            "  (`text-lg` semibold, a card's or section's heading) · `body` (`text-sm`) · `callout` (`text-sm` medium, a row's",
+            "  name) · `footnote` (`text-xs`, help and meta) · `caption` (`text-xs` medium, a group's label).",
             "- Type scale: Tailwind's, in rem: `text-xs` 12 px (captions, labels) · `text-sm` 14 px (controls, dense lists, desktop",
             "  body) · `text-base` 16 px (reading copy; the minimum for inputs on touch) · `text-lg` 18 px (dialog and card titles)",
             "  · `text-xl` 20 px · `text-2xl` 24 px (the page's h1) · `text-3xl` … `text-6xl` 30–60 px (docs, editorial, heroes).",
@@ -419,8 +432,12 @@ export function designMd({ theme, brand = {}, themeImport = "./theme.css" }: Des
         [
           "- Mobile first: lay a page out at 375 px, then widen it. One shell frames every page (`SidebarProvider`, `Sidebar`,",
           "  `SidebarInset`, `PageColumn`), and each page is a `Page` with one `PageHeader`, its `text-2xl` h1.",
-          "- Spacing: Tailwind's 4 px scale (`gap-2` 8 px between controls in a row, `p-4` 16 px card padding and phone",
-          "  gutters, `p-6` 24 px desktop gutters, `gap-8`/`gap-12` between groups and sections). No arbitrary values (`p-[13px]`).",
+          "- Spacing: one scale in every theme, `--space-*` in `@angleos/ui/styles.css`: `none` 0 · `2xs` 4 px · `xs` 8 ·",
+          "  `sm` 12 · `md` 16 · `lg` 24 · `xl` 32 · `2xl` 48 · `3xl` 64. A theme never sets it. Lay a page out with `VStack`,",
+          "  `HStack` and `Grid` and give their `gap` and `padding` a step: `xs` between controls in a row, `md` between a",
+          "  form's fields, inside a card and as a phone's gutters, `lg` between groups and as a wider screen's gutters",
+          "  (`PageColumn` and `Page` set them), `xl` between sections. Round a value between two steps to the nearer one;",
+          "  no arbitrary values (`p-[13px]`).",
           "- Controls in a row share one height, `--control`: 32 px, 44 px on touch (`@angleos/ui/styles.css`); `--control-lg`",
           "  for a large one. A variant never changes a control's height, and an app never overrides it (`h-9` on a `Button`).",
           `- Radius: \`--radius\` is \`${radius}\` (\`rounded-lg\`); \`rounded-sm\` ×0.6, \`rounded-md\` ×0.8, \`rounded-xl\` ×1.4,`,

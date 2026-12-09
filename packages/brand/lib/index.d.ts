@@ -71,7 +71,7 @@ export function motifDataUri(o?: MotifOptions & { title?: string }): string;
 export type ThemeColor =
   | "background" | "foreground" | "card" | "card-foreground" | "popover" | "popover-foreground"
   | "primary" | "primary-foreground" | "secondary" | "secondary-foreground" | "muted" | "muted-foreground"
-  | "accent" | "accent-foreground" | "destructive" | "caution" | "border" | "input" | "ring"
+  | "accent" | "accent-foreground" | "destructive" | "caution" | "success" | "border" | "input" | "ring"
   | "sidebar" | "sidebar-foreground" | "sidebar-primary" | "sidebar-primary-foreground"
   | "sidebar-accent" | "sidebar-accent-foreground" | "sidebar-border" | "sidebar-ring"
   | "code-keyword" | "code-string" | "code-title" | "code-number" | "code-attr" | "code-green";
