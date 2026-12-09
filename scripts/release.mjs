@@ -1,18 +1,23 @@
 #!/usr/bin/env node
-// Release every package in packages/*/ whose version is not yet on GitHub Releases and/or the private Verdaccio
-// registry (D-006, D-007). Both targets are checked independently so a partial failure or a package that already has
-// a GitHub Release still publishes idempotently to Verdaccio without re-creating the GitHub Release.
+// Release every package in packages/*/ whose version is not yet on GitHub Releases and/or Verdaccio (D-006, D-007,
+// D-20261209-public-registry). It publishes through npm.ca-server (tailnet, publisher token); anyone installs from the
+// public read-only https://packages.anglehq.net/. The GitHub Release is a tag and a note, with no tarball: no consumer
+// vendors one any more. Both targets are checked independently so a partial failure or a package that already has a
+// GitHub Release still publishes idempotently to Verdaccio without re-creating the GitHub Release. The GitHub Release
+// comes after the publish, so a failed pack or publish never leaves a note pointing at a version that isn't there.
 import { execFile as execFileCb } from "node:child_process";
 import { promisify } from "node:util";
 
 const execFile = promisify(execFileCb);
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const DEFAULT_REGISTRY = "https://npm.ca-server/";
 export const DEFAULT_GITHUB_API_URL = "https://api.github.com";
+// Where consumers install from: the same Verdaccio, read-only and public (AngleOS/infra#522).
+export const PUBLIC_REGISTRY = "https://packages.anglehq.net/";
 
 export function normalizeRegistryUrl(raw) {
   const url = new URL(raw);
@@ -119,25 +124,14 @@ export async function packPackage({ rootDir, name, destDir }) {
   return { filename, path: join(destDir, filename) };
 }
 
-export async function createGithubRelease({
-  githubApiUrl,
-  repository,
-  sha,
-  token,
-  pkg,
-  name,
-  version,
-  registry,
-  tarballPath,
-  tarballFilename,
-}) {
+export async function createGithubRelease({ githubApiUrl, repository, sha, token, pkg, name, version }) {
   const tag = `${pkg}-v${version}`;
   const base = githubApiUrl.replace(/\/+$/, "");
   const payload = {
     tag_name: tag,
     target_commitish: sha,
     name: `${name} ${version}`,
-    body: `Package \`${name}\` ${version}. Published to the private Verdaccio registry (\`${normalizeRegistryUrl(registry)}\`) for internal repos; tarball attached for external/client repos.`,
+    body: `Package \`${name}\` ${version}, published to ${PUBLIC_REGISTRY}. Install it with \`@angleos:registry=${PUBLIC_REGISTRY}\` in \`.npmrc\`.`,
   };
   const createRes = await githubFetch(`${base}/repos/${repository}/releases`, {
     token,
@@ -149,23 +143,7 @@ export async function createGithubRelease({
     const text = await createRes.text().catch(() => "");
     throw new Error(`Failed to create GitHub release ${tag}: HTTP ${createRes.status}${text ? ` — ${text}` : ""}`);
   }
-  const created = await createRes.json();
-  const uploadBase = String(created.upload_url ?? "").replace(/\{.*/, "");
-  if (!uploadBase) {
-    throw new Error(`GitHub release ${tag} response missing upload_url`);
-  }
-  const tgzBytes = readFileSync(tarballPath);
-  const uploadRes = await githubFetch(`${uploadBase}?name=${encodeURIComponent(tarballFilename)}`, {
-    token,
-    method: "POST",
-    headers: { "Content-Type": "application/gzip" },
-    body: tgzBytes,
-  });
-  if (!uploadRes.ok) {
-    const text = await uploadRes.text().catch(() => "");
-    throw new Error(`Failed to upload tarball ${tarballFilename} to ${tag}: HTTP ${uploadRes.status}${text ? ` — ${text}` : ""}`);
-  }
-  return created;
+  return createRes.json();
 }
 
 export function writeNpmrc({ dir, registry, packageName }) {
@@ -275,30 +253,9 @@ export async function releasePackages({
         );
       }
 
-      const tarball = await packPackage({ rootDir, name, destDir: join(tmpDir, pkg) });
-
-      let githubStatus = "skipped";
-      if (!ghAlreadyReleased) {
-        await createGithubRelease({
-          githubApiUrl,
-          repository,
-          sha,
-          token: ghToken,
-          pkg,
-          name,
-          version,
-          registry: normalizedRegistry,
-          tarballPath: tarball.path,
-          tarballFilename: tarball.filename,
-        });
-        githubStatus = "released";
-        log(`released ${tag} on GitHub (${tarball.filename})`);
-      } else {
-        log(`${tag}: already released on GitHub`);
-      }
-
       let registryStatus = "skipped";
       if (!regAlreadyPublished) {
+        const tarball = await packPackage({ rootDir, name, destDir: join(tmpDir, pkg) });
         await publishToRegistry({
           tarballPath: tarball.path,
           packageName: name,
@@ -315,6 +272,16 @@ export async function releasePackages({
         log(`published ${name}@${version} to ${normalizedRegistry}`);
       } else {
         log(`${name}@${version}: already published to ${normalizedRegistry}`);
+      }
+
+      // Only after the publish is verified: the release note says where to install it from.
+      let githubStatus = "skipped";
+      if (!ghAlreadyReleased) {
+        await createGithubRelease({ githubApiUrl, repository, sha, token: ghToken, pkg, name, version });
+        githubStatus = "released";
+        log(`released ${tag} on GitHub`);
+      } else {
+        log(`${tag}: already released on GitHub`);
       }
 
       summary.push({ name, version, tag, github: githubStatus, registry: registryStatus });
