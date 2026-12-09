@@ -1,4 +1,5 @@
-// End-to-end and unit tests for scripts/release.mjs and the repo's Verdaccio publish configuration (D-007).
+// End-to-end and unit tests for scripts/release.mjs and the repo's Verdaccio publish configuration (D-007,
+// D-20261209-public-registry).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { X509Certificate } from "node:crypto";
@@ -257,7 +258,7 @@ test("buildPublishEnv strips runner-injected pkg-cache npm_config_registry", () 
   assert.equal(env.NODE_EXTRA_CA_CERTS, "/tmp/ca.crt");
 });
 
-test("full release publishes both packages to GitHub Releases and Verdaccio, then skips idempotently on rerun", async () => {
+test("full release tags both packages on GitHub, with no tarball, publishes them to Verdaccio, then skips idempotently on rerun", async () => {
   const gh = createFakeGithub();
   const verd = createFakeVerdaccio();
   const ghSrv = await gh.start();
@@ -285,11 +286,9 @@ test("full release publishes both packages to GitHub Releases and Verdaccio, the
       { name: "@angleos/ui", version: "0.1.0", tag: "ui-v0.1.0", github: "released", registry: "published" },
     ]);
     assert.equal(gh.calls.created.length, 2);
-    assert.equal(gh.calls.uploaded.length, 2);
-    assert.deepEqual(
-      gh.calls.uploaded.map((u) => u.name),
-      ["angleos-brand-1.2.0.tgz", "angleos-ui-0.1.0.tgz"],
-    );
+    // Consumers install from the public registry; nothing vendors a release asset any more.
+    assert.deepEqual(gh.calls.uploaded, []);
+    for (const r of gh.calls.created) assert.match(r.body, /@angleos:registry=https:\/\/packages\.anglehq\.net\//);
     assert.equal(verd.calls.publishes.length, 2);
     assert.deepEqual(
       verd.calls.publishes.map((p) => `${p.name}@${p.versions[0]}`),
@@ -447,7 +446,7 @@ test("fails fast on missing token, private package, registry 500, or invalid aut
   }
 });
 
-test("repo packages are publishable to private Verdaccio only, CA cert is valid, and ci.yml wires the release job", () => {
+test("repo packages publish through npm.ca-server, CA cert is valid, and ci.yml wires the release job", () => {
   const packages = discoverPackages(repoRoot);
   assert.deepEqual(
     packages.map((p) => p.name),
@@ -457,6 +456,14 @@ test("repo packages are publishable to private Verdaccio only, CA cert is valid,
     assert.equal(pkg.isPrivate, false, `${pkg.name} must not set "private": true`);
     assert.equal(pkg.publishRegistry, DEFAULT_REGISTRY, `${pkg.name} must pin publishConfig.registry to ${DEFAULT_REGISTRY}`);
   }
+
+  // Anyone can download them from packages.anglehq.net, so neither may grant an open-source licence: @angleos/ui is
+  // UNLICENSED (all rights reserved) and @angleos/brand points at its trademark notice, which ships in the tarball.
+  const manifest = (pkg) => JSON.parse(readFileSync(join(repoRoot, `packages/${pkg}/package.json`), "utf8"));
+  assert.equal(manifest("ui").license, "UNLICENSED");
+  assert.equal(manifest("brand").license, "SEE LICENSE IN TRADEMARKS.md");
+  assert.ok(manifest("brand").files.includes("TRADEMARKS.md"));
+  assert.ok(manifest("brand").files.includes("fonts/"), "the fonts ship with their OFL.txt");
 
   // Workspace root must remain private so it can never be published itself.
   const rootPkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8"));
