@@ -57,6 +57,7 @@ export {
   CommandSeparator,
   CommandShortcut,
 } from "./components/command.js";
+export { ColorSchemeToggle } from "./components/color-scheme-toggle.js";
 export { CopyButton, CopyButtonView } from "./components/copy-button.js";
 export { ConfirmDialog } from "./components/confirm-dialog.js";
 export {
@@ -245,12 +246,19 @@ export {
   useIsShort,
   useIsWide,
 } from "./hooks/use-mobile.js";
+export { useColorScheme } from "./hooks/use-color-scheme.js";
 export { useReturnFocus } from "./hooks/use-return-focus.js";
 export { useScrollEdges } from "./hooks/use-scroll-edges.js";
 export { useSidebarPeek } from "./hooks/use-sidebar-peek.js";
 export { useSidebarResize } from "./hooks/use-sidebar-resize.js";
 export { useSidebarSwipe } from "./hooks/use-sidebar-swipe.js";
 export { useVisibleHeight } from "./hooks/use-visible-height.js";
+export {
+  COLOR_SCHEME_STORAGE_KEY,
+  type ColorScheme,
+  type ColorSchemeDefault,
+  colorSchemeScript,
+} from "./lib/color-scheme.js";
 export { focusAfterRow, useFocusAfterRow } from "./lib/row-focus.js";
 export {
   clampSidebarWidth,
