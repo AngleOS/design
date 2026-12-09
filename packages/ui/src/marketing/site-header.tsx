@@ -20,12 +20,12 @@ export interface SiteHeaderProps extends React.ComponentProps<"header"> {
   /** Accessible name of the menu button shown below `md`, and of the sheet's `<nav>` (landmark names must differ). */
   menuLabel?: string;
   /**
-   * Small trailing controls (theme toggle, sign-in link): between the nav and `primaryAction` from `md` up, beside the
-   * menu button on phones, never inside the menu. Give icon buttons `size="icon"`, the menu button's size (44 px on a
-   * touch screen).
+   * Small trailing controls (theme toggle, sign-in link): between the nav and `primaryAction` from `md` up, right beside
+   * the menu button on phones, never inside the menu. Give icon buttons `size="icon"`, the menu button's size (44 px on
+   * a touch screen).
    */
   actions?: React.ReactNode;
-  /** The one main action (a CTA button), last in the bar at every width. */
+  /** The one main action (a CTA button): last in the bar from `md` up, before `actions` and the menu button below it. */
   primaryAction?: React.ReactNode;
   /** Stick to the top of the viewport with a translucent backdrop. */
   sticky?: boolean;
@@ -186,8 +186,10 @@ export function SiteHeader({
                 {actions}
               </div>
             )}
+            {/* Below md it moves ahead of the actions, so a theme toggle and the menu button sit together (design#83).
+                The DOM keeps the md-up order, where keyboard users are. */}
             {primaryAction && (
-              <div data-slot="site-header-primary-action" className="flex items-center">
+              <div data-slot="site-header-primary-action" className="flex items-center max-md:order-first">
                 {primaryAction}
               </div>
             )}

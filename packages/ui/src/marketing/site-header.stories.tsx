@@ -69,7 +69,7 @@ export const WithActions: Story = {
   },
 };
 
-// Below md: the brand, the actions, the primary action and a menu button whose sheet lists the links.
+// Below md: the brand, the primary action, the actions and a menu button whose sheet lists the links.
 export const Phone: Story = {
   globals: { viewport: { value: "phone" } },
   args: { bordered: true, actions: themeToggle, primaryAction },
@@ -157,21 +157,42 @@ export const Tablet: Story = {
 };
 
 // The light/dark switch sits quietly between the links and the main action.
+const colorSchemeArgs = {
+  bordered: true,
+  actions: <ColorSchemeToggle size="icon" />,
+  primaryAction: (
+    <Button asChild size="sm">
+      <a href="#start">Create an API key</a>
+    </Button>
+  ),
+};
+
 export const WithColorSchemeToggle: Story = {
-  args: {
-    bordered: true,
-    actions: (
-      <>
-        <ColorSchemeToggle />
-        <Button asChild size="sm">
-          <a href="#start">Create an API key</a>
-        </Button>
-      </>
-    ),
-  },
+  globals: { viewport: { value: "desktop" } },
+  args: colorSchemeArgs,
   play: async ({ canvas }) => {
     const toggle = canvas.getByRole("button", { name: "Switch to dark theme" });
     const start = canvas.getByRole("link", { name: "Create an API key" });
     await expect(toggle.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expect(toggle.getBoundingClientRect().right).toBeLessThan(start.getBoundingClientRect().left);
+  },
+};
+
+// On a phone the toggle sits right beside the menu button, the same size and 8 px from it, after the main action:
+// one tap, never inside the sheet (design#83).
+export const PhoneWithColorSchemeToggle: Story = {
+  globals: { viewport: { value: "phone" } },
+  args: colorSchemeArgs,
+  play: async ({ canvas, canvasElement }) => {
+    const start = canvas.getByRole("link", { name: "Create an API key" }).getBoundingClientRect();
+    const toggle = canvas.getByRole("button", { name: "Switch to dark theme" }).getBoundingClientRect();
+    const menu = canvas.getByRole("button", { name: "Menu" }).getBoundingClientRect();
+    await expect(start.right).toBeLessThan(toggle.left);
+    const gap = menu.left - toggle.right;
+    await expect(gap).toBeGreaterThanOrEqual(4);
+    await expect(gap).toBeLessThanOrEqual(8);
+    await expect(toggle.width).toBe(menu.width);
+    await expect(toggle.height).toBe(menu.height);
+    await expect(canvasElement.ownerDocument.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   },
 };
