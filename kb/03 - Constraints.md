@@ -7,7 +7,7 @@ updated: 2026-12-05
 # Constraints
 
 - The Angle name and marks are trademarks, outside any open-source licence (`TRADEMARKS.md`); fonts are OFL.
-- Private repo on GitHub Free: branch rulesets can't be enforced (they need Pro or a public repo).
+- Public repo (design#69): code MIT, marks reserved (`packages/brand/TRADEMARKS.md`).
 - `dist/` must stay reproducible from `src/`: no hand edits, no system fonts.
 - Pear is never text on white (contrast 1.3:1); light UI uses the `paper` colourway.
 

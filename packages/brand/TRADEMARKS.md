@@ -1,10 +1,16 @@
 # Trademarks
 
-This repository's code is MIT-licensed (`LICENSE`). That covers all of `@angleos/ui` and `@angleos/brand`'s code: `lib/`,
-`src/`, and the token and asset generators. The **Angle** name and the Angle logo, mark, icon, wordmark and line motif
-are Angle's trademarks, and so is every rendered asset that carries them (`dist/logo/`, `dist/app-icon/`,
-`dist/avatar/`, `dist/social/`, `dist/email/`, `dist/signature/`, the wallpapers and the brand board). They are **not**
-covered by the MIT licence.
+This repository's code is MIT-licensed (`LICENSE`): `@angleos/ui`, and `@angleos/brand`'s `lib/` and `src/` (the
+token and asset generators), with one exception. `lib/marks.js` holds the vector paths of the Angle marks; it is not
+under the MIT licence.
+
+The **Angle** name and the Angle logo, mark, icon, wordmark and line motif are Angle's trademarks, whichever file draws
+them, and so is every rendered asset: everything in `dist/` except `dist/tokens/` (the logos, app icons, avatars,
+social and email images, signatures, folder and infra icons, wallpapers, the brand board and the brand book). They are
+**not** covered by the MIT licence.
+
+The Angle HQ photography (`photography/`, `dist/photography/`) and the owner's brand guidelines
+(`guidelines/Branding Guidelines_Angle.pdf`) are © Angle, all rights reserved.
 
 You may:
 - use `@angleos/ui` under your own brand, with the `neutral` theme or a theme of your own;
