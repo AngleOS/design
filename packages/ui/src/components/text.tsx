@@ -1,7 +1,7 @@
-import { cva } from "class-variance-authority";
 import type * as React from "react";
 import type { TextOwnProps, TextTone, TextVariant } from "../layout-props.js";
 import { cn } from "../lib/utils.js";
+import { textVariants } from "../recipes/text.js";
 
 // One type scale for app copy (design#75), the six sizes angle-ai's pages already use: a page's h1 (title), a card's
 // or section's heading (headline), body copy and controls (body), a row's name (callout), help and meta text
@@ -9,29 +9,7 @@ import { cn } from "../lib/utils.js";
 // the same sizes (src/native/text.tsx).
 
 export type { TextTone, TextVariant };
-export const textVariants = cva("", {
-  variants: {
-    variant: {
-      title: "font-semibold text-2xl tracking-tight",
-      headline: "font-semibold text-lg",
-      body: "text-sm",
-      callout: "font-medium text-sm",
-      footnote: "text-xs",
-      caption: "font-medium text-xs",
-    } satisfies Record<TextVariant, string>,
-    tone: {
-      default: "",
-      muted: "text-muted-foreground",
-      danger: "text-destructive",
-      success: "text-success",
-    } satisfies Record<TextTone, string>,
-    truncate: {
-      true: "truncate",
-      false: "",
-    },
-  },
-  defaultVariants: { variant: "body", tone: "default", truncate: false },
-});
+export { textVariants };
 
 
 /** The elements Text may render as: a paragraph, a run inside one, or the text-bearing part of a list or form. */
