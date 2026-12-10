@@ -171,12 +171,14 @@ jobs:
   # still points the scope there keeps getting releases; and a canary of each package changed on master,
   # <major>.<minor>.<patch+1>-canary.<time>.g<sha> under the `canary` dist-tag. Until a package's first version is
   # on npmjs (design#92), its release is packed from the workspace here instead, as before npm. Master only: PR
-  # branches never reach the publisher token. On the MacBook's `ci` pool (`mac-docker`): it reaches https://npm.ca-server
-  # over the LAN, while the CI VMs reach none of ca-server's :443 and ca-server runs no CI runner (infra#625).
+  # branches never reach the publisher token. On ca-server's design deploy runner, like deploy.yml: a publish to
+  # ca-server's registry is a deploy there. The CI VMs can't reach https://npm.ca-server, ca-server runs no CI runner,
+  # and no job may need the MacBook, which is often away (infra#625). The deploy runner group admits this workflow
+  # from master only (its Selected workflows).
   verdaccio:
     needs: [release]
     if: github.event_name == 'push'
-    runs-on: [self-hosted, ci, Linux, mac-docker]
+    runs-on: [self-hosted, ca-server, deploy-design]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
