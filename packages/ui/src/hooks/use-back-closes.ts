@@ -105,7 +105,8 @@ function settle() {
 
 function reconcile() {
   settling = undefined;
-  if (stepping !== undefined) return;
+  // A test's page can be torn down before the task comes.
+  if (typeof window === "undefined" || stepping !== undefined) return;
   const state = window.history.state;
   const ids = overlayIds(state);
   for (const overlay of open) if (ids.includes(overlay.id)) overlay.entered = true;
