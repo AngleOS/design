@@ -168,6 +168,7 @@ function Sidebar({
   className,
   children,
   dir,
+  closeOnBack = true,
   ...props
 }: React.ComponentProps<"div"> & {
   side?: "left" | "right";
@@ -175,6 +176,8 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none";
   // On a phone, where a swipe to the right opens the sheet: from the left edge, or anywhere in the main column too.
   swipe?: "edge" | "anywhere";
+  // The phone's sheet closes on back (Sheet's closeOnBack).
+  closeOnBack?: boolean;
 }) {
   const { isMobile, open, openFromLg, state, openMobile, setOpenMobile, id } = useSidebar();
   const container = React.useRef<HTMLDivElement>(null);
@@ -207,7 +210,12 @@ function Sidebar({
 
   if (isMobile) {
     return (
-      <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
+      <Sheet
+        open={openMobile}
+        onOpenChange={setOpenMobile}
+        closeOnBack={closeOnBack}
+        {...props}
+      >
         <SheetContent
           ref={swipeRef}
           id={id}

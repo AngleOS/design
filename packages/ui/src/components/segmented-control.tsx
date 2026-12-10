@@ -3,25 +3,29 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { useScrollEdges } from "../hooks/use-scroll-edges.js";
 import { cn } from "../lib/utils.js";
+import { Haptic } from "./haptic.js";
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group.js";
 
 export type Segment<T extends string> = { value: T; label: ReactNode; disabled?: boolean };
 
 // One choice of a few, all in view: a list's filter (All · Running · Failed) or a view (Grid · List). The picked
 // segment is raised out of a muted track. One is always picked: tapping it again keeps it, where a ToggleGroup of one
-// would clear it. label names the choice for a screen reader, which hears radio buttons.
+// would clear it. label names the choice for a screen reader, which hears radio buttons. haptics gives a tap on another
+// segment a haptic (Haptic); the picked one stays silent, as it doesn't change.
 export function SegmentedControl<T extends string>({
   label,
   value,
   onValueChange,
   segments,
   className,
+  haptics = false,
 }: {
   label: string;
   value: T;
   onValueChange: (value: T) => void;
   segments: readonly Segment<T>[];
   className?: string;
+  haptics?: boolean;
 }) {
   const track = useRef<HTMLDivElement>(null);
   const edges = useScrollEdges(track);
@@ -57,6 +61,7 @@ export function SegmentedControl<T extends string>({
             className="h-full shrink-0 grow rounded-md px-2.5 text-muted-foreground hover:bg-transparent pointer-coarse:min-w-11 data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm"
           >
             {segment.label}
+            {haptics && <Haptic effect="selection" silent={segment.value === value} />}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>

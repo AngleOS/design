@@ -18,6 +18,8 @@ export type MarkupElement = {
   attrs: Map<string, string | true>;
   /** Whether it spreads props (`{...props}`). */
   spread: boolean;
+  /** The `style` attribute's source (`styles.card`, `{ padding: 16 }`): React Native's styling, as `classes` is the web's. */
+  style?: string;
   /** Child elements in source order, through fragments, conditions and `.map()` callbacks. */
   children: MarkupElement[];
   parent?: MarkupElement;
@@ -88,6 +90,7 @@ export function parseJsxElements(source: string, file: string): MarkupElement[] 
       else if (init && ts.isJsxExpression(init) && init.expression && ts.isStringLiteralLike(init.expression))
         value = init.expression.text;
       el.attrs.set(attrName, value);
+      if (attrName === "style" && init) el.style = ts.isJsxExpression(init) && init.expression ? init.expression.getText(sf) : init.getText(sf);
       if ((attrName === "className" || attrName === "class") && init) {
         el.hasClassAttr = true;
         el.classes.push(...literalClasses(init));

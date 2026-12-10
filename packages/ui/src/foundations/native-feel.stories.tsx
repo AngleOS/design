@@ -90,6 +90,30 @@ const deviceChecks = [
     "A level pan to the right on a message opens the sidebar, even with a page to go back to; scrolling the list, a pan on a code block, a table or a field, a long press, and a pan with text selected don't.",
   ],
   ["Any phone, either layer", "Tapping a button twice quickly runs it twice and never zooms; pinch zoom still works."],
+  [
+    "iPhone, iOS 26.5 or later, Components/Haptic",
+    "Tapping the Switch, the Toggle, another segment and Save ticks once each and toggles once; a swipe that starts on one scrolls the page; with Haptics in this app off, nothing ticks.",
+  ],
+  [
+    "Android Chrome, Components/Haptic",
+    "The same taps vibrate, and a double pulse follows Save 0.3 s later; a desktop never vibrates.",
+  ],
+];
+
+const haptics = [
+  [<code key="c">{"<Switch haptics />"}</code>, "Switch, Toggle, SegmentedControl and Button take the prop; it is off by default."],
+  [
+    <code key="c">{"<Haptic />"}</code>,
+    "Last inside any other positioned button, link or ARIA control: a tap on it gets a haptic. On iOS a control holding another (a card with its own button) gets none.",
+  ],
+  [
+    <code key="c">useHaptics().play(effect)</code>,
+    "selection, light, success or error after the tap, when a save comes back. Android only.",
+  ],
+  [
+    <code key="c">{"<HapticsProvider enabled={false}>"}</code>,
+    "The app's off switch, for a setting. prefers-reduced-motion turns haptics off as well.",
+  ],
 ];
 
 /** What the browser computed for each specimen part, the same values the play reads. */
@@ -217,6 +241,17 @@ function NativeFeelGuidelines() {
       </DocSection>
 
       <DocSection
+        title="Haptics"
+        description="Opt in per control. Android Chrome vibrates through navigator.vibrate. iOS has no vibration API, so on an iPhone a transparent label over the control toggles a hidden switch input, which plays the system's tick (Safari 17.4 on). A tap from script doesn't tick since iOS 26.5, so iOS gets one tick per tap and nothing later."
+      >
+        <DataTable headers={["API", "Use"]} rows={haptics} />
+        <DoDont
+          doContent="Give a haptic to a tap that changes a setting or a choice: a switch, a segment, a save."
+          dontContent="Don't put haptics on every button or link, or vibrate for something the user didn't do. A phone that buzzes on every tap gets its haptics turned off."
+        />
+      </DocSection>
+
+      <DocSection
         title="Full-height regions"
         description="100vh (h-screen) on iOS is the height with the toolbars hidden, so a bottom bar sized to it sits under Safari's toolbar. Use the viewport unit that matches the job."
       >
@@ -225,7 +260,7 @@ function NativeFeelGuidelines() {
 
       <DocSection
         title="Check on a device"
-        description="Desktop browsers don't rubber-band, show callouts or pull to refresh. Before a release that changes either layer, check these on real phones."
+        description="Desktop browsers don't rubber-band, show callouts, pull to refresh, tick or vibrate. Before a release that changes either layer or haptics, check these on real phones."
       >
         <DataTable headers={["Device and page", "Expected"]} rows={deviceChecks} />
       </DocSection>
