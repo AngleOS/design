@@ -6,7 +6,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.15.0"`, with React 19 and Tailwind v4 in
+Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.16.0"`, with React 19 and Tailwind v4 in
 the app; bump the range to take a new release. Canary builds from master are at `https://packages.anglehq.net/`
 under the `canary` dist-tag ([how to install one](https://github.com/AngleOS/design#canary-builds)).
 
@@ -242,6 +242,36 @@ npx angleos-ui coverage --base "origin/$GITHUB_BASE_REF" --comment ui-coverage-c
 `raw` elements, the exceptions with what each matched, and the new elements with `--base`. `--latest <version>` names
 the newest `@angleos/ui` release when the app runs an older copy of the CLI. In code, `measureAppCoverage()`,
 `classifyElements()` and `formatCoverageSummary()` from `@angleos/ui/checks` do the same.
+
+### UI candidates: `angleos-ui candidates`
+
+Coverage says how much is left; `angleos-ui candidates` says what to build next. It reads a
+[React Doctor](https://www.npmjs.com/package/react-doctor) report and the source it points at, and ranks the repeated
+JSX worth a component by the lines one shared component saves (lines × (copies − 1)). React Doctor runs as a CLI only,
+never imported:
+
+```sh
+npx -y react-doctor@0.9.23 . --no-score --no-telemetry --no-supply-chain --json --json-out react-doctor.json
+npx angleos-ui candidates --json ui-candidates.json react-doctor.json >> "$GITHUB_STEP_SUMMARY"
+```
+
+From `duplicate-jsx-subtree`, it keeps the families with 6+ nodes (`--min-nodes`) in 3+ copies or in 2+ files, and
+puts each in one of two lists:
+
+- **Use what `@angleos/ui` has**: the tree is one an `@angleos/ui` component already draws, so the copies should use
+  it. An alert dialog with a cancel and a confirm action is `ConfirmDialog`; a bordered `bg-card` box is `Card`; a label
+  over a control is `Field`; a row of a heading and an action is `PageHeader` (with an `h1`) or `SectionHeader`.
+- **New components**: a proposed name, from the containers in the tree (`TableHeaderRow`, `RadioGroupFieldSet`), and
+  the props: the texts, expressions and attributes the copies differ in. Leaves that share a name become a list
+  (`heads`); a `.map()` callback's own parameter name isn't a difference.
+
+From `no-high-complexity-react-function`, the components over cyclomatic or cognitive complexity 15 that have raw
+elements or repeated trees inside are listed to split: their presentational part belongs in `@angleos/ui`.
+
+The Markdown shows the top 10 of each list (`--limit`); `--json <file>` writes every family with its copies, props and
+elements by coverage bucket. React Doctor's paths are relative to the directory it scanned; `--root <dir>` names it when
+that isn't the report's `directory`. It exits 0 on any report and 2 when the input isn't one. In code,
+`triageReactDoctor()` and `formatCandidates()` from `@angleos/ui/checks` do the same.
 
 Runtime UX helpers exported from `@angleos/ui`:
 - `<VisibleViewport />` and `visibleLayout()` publish `--visible-height`, `--keyboard-inset`, and `--sheet-safe-bottom`

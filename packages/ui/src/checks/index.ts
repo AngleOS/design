@@ -18,6 +18,7 @@ export {
   classifyElements,
   coverageJson,
   coverageOf,
+  elementBucket,
   formatCoverageSummary,
   formatNewElements,
   matchesGlob,
@@ -32,6 +33,22 @@ export {
   uiExportNames,
   writeBaseline,
 } from "./coverage.js";
+export {
+  type CandidateCopy,
+  type CandidateFamily,
+  type CandidateOptions,
+  type CandidateProp,
+  type CandidatesReport,
+  type ReactDoctorDiagnostic,
+  type ReactDoctorLocation,
+  type ReactDoctorReport,
+  RECIPES,
+  type SplitCandidate,
+  candidatesJson,
+  formatCandidates,
+  parseReactDoctorReport,
+  triageReactDoctor,
+} from "./candidates.js";
 export { collectSourceFiles } from "./files.js";
 export {
   ARBITRARY_SPACING_PX_PATTERN,
