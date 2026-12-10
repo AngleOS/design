@@ -170,4 +170,18 @@ describe("close on back", () => {
     expect(entries()).toEqual([]);
     expect(window.history.length).toBe(length);
   });
+
+  it("takes no entry for an open it is given with no onOpenChange, which back could not close", async () => {
+    render(
+      <Dialog open>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Pinned</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+    await tasks();
+
+    expect(dialog("Pinned")).not.toBeNull();
+    expect(entries()).toEqual([]);
+  });
 });

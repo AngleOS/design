@@ -2,8 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  carryOver,
   guardKey,
+  guardStep,
   isOverlayEntry,
+  keepMarks,
   leavingLink,
   overlayDepth,
   overlayDepthKey,
@@ -70,6 +73,8 @@ export function useOverlayOpen(
 ) {
   const [uncontrolled, setUncontrolled] = useState(defaultOpen ?? false);
   const isOpen = open ?? uncontrolled;
+  // An open it is given with no onOpenChange is one back could not close: it takes no entry.
+  const closable = open === undefined || onOpenChange !== undefined;
   const setOpen = useCallback(
     (next: boolean) => {
       if (open === undefined) setUncontrolled(next);
@@ -77,13 +82,14 @@ export function useOverlayOpen(
     },
     [open, onOpenChange],
   );
-  useBackCloses(kind, closeOnBack && isOpen, () => setOpen(false));
+  useBackCloses(kind, closeOnBack && closable && isOpen, () => setOpen(false));
   return { open: isOpen, onOpenChange: setOpen };
 }
 
 function listen() {
   if (listening) return;
   listening = true;
+  keepMarks();
   // Capturing, so a step of ours is stopped before the router's listener sees it.
   window.addEventListener("popstate", onPopState, true);
   document.addEventListener("click", onClick, true);
@@ -114,7 +120,8 @@ function reconcile() {
   const closed = closedOnTop(state);
   const reuse = entering.length > 0 && closed > 0 ? 1 : 0;
   if (closed > reuse) {
-    stepOff(closed - reuse);
+    const href = window.location.href;
+    stepOff(closed - reuse, () => carryOver(state, href));
     return;
   }
   entering.forEach((overlay, index) => enter(overlay, index < reuse));
@@ -165,10 +172,12 @@ function onPopState(event: PopStateEvent) {
     if (overlay.entered && !ids.includes(overlay.id)) overlay.close();
   }
   // Onto an entry whose overlay has closed, which a navigation left under its own: on past it, so each back press
-  // reaches a page. The router sees both steps, each to the same page.
+  // reaches a page. The router sees both steps, each to the same page, unless it never saw the first: the step off the
+  // unsaved-changes guard, over an overlay closed with its guard on top.
   const closed = closedOnTop(event.state);
   if (closed > 0) {
-    if (wentForward()) window.history.forward();
+    if (guardStep.underWay) stepOff(closed);
+    else if (wentForward()) window.history.forward();
     else window.history.go(-closed);
     return;
   }

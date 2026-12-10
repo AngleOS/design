@@ -472,13 +472,17 @@ Each runs on the server as its first render in the browser does, so hydration ma
   false until the component has hydrated.
 - `useBackCloses(kind, open, close)` gives an open overlay a history entry with the page's URL and the router's state,
   so back (the phone's gesture, iOS Safari's swipe, the browser's button) closes it instead of leaving the page.
-  `Sheet`, `Dialog` and `AlertDialog` call it, and so does everything built on them: `BottomSheet`, `ResponsiveDialog`,
-  `ConfirmDialog`, `CommandDialog` and the phone's `Sidebar`. Pass `closeOnBack={false}` to any of them to leave that
-  one out; it then takes no entry. Back closes the top overlay first. One closed another way (its button, Escape, a
-  tap outside) steps back off its entry before the router (Next's included) sees the step, so opening and closing it
-  leaves history as it was. A link followed from inside one steps off first, so the next page's entry takes its place.
-  Over a `useUnsavedChanges` form, back closes the overlay, and only the next back asks. `kind` labels the entry. An
-  app that gave one of these its own entry (angle-ai's copy of this hook on its image viewer) drops that from 0.17.0.
+  `Sheet`, `Dialog` and `AlertDialog` call it, and so does everything built on them: `BottomSheet`,
+  `ResponsiveDialog`, `ConfirmDialog`, `CommandDialog` and the phone's `Sidebar`. Pass `closeOnBack={false}` to any of
+  them to leave that one out; it then takes no entry, as does one given `open` with no `onOpenChange`, which back
+  couldn't close. Back closes the top overlay first. One closed another way (its button, Escape, a tap outside) steps
+  back off its entry before the router (Next's included) sees the step, so opening and closing it leaves history as it
+  was. That holds when the router replaces the entry's state while the overlay is open (Next's `router.refresh()`,
+  `router.replace()`, a server action): the entry keeps its marks, and the state and URL the router left there move
+  down with the step, so a query a filter set stays. A link followed from inside one steps off first, so the next
+  page's entry takes its place. Over a `useUnsavedChanges` form, back closes the overlay, and only the next back asks.
+  `kind` labels the entry. An app that gave one of these its own entry (angle-ai's copy of this hook on its image
+  viewer) drops that from 0.17.0.
 - `useUnsavedChanges(dirty)` asks before a form with changes is left: the tab closing, an in-app link or the back
   button. It returns `leave(then)`, for a page that moves on by itself once saved.
 - `useSave(failure?)` runs one setting's save and holds `saving`, `saved` and `error`; `useActionTransition(showError)`

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { guardKey, isGuard, isOverlayEntry, leavingLink } from "../lib/page-history.js";
+import { guardKey, guardStep, isGuard, isOverlayEntry, keepMarks, leavingLink } from "../lib/page-history.js";
 
 const leaveQuestion = "Leave this page? Your changes aren't saved.";
 
@@ -43,6 +43,7 @@ function holdChanges() {
   formsWithChanges.add(form);
   if (formsWithChanges.size === 1) {
     answered = false;
+    keepMarks();
     window.addEventListener("beforeunload", warn);
     document.addEventListener("click", askOnLink, true);
     raiseGuard();
@@ -135,12 +136,14 @@ function stepOffGuard(then?: () => void) {
   }
   guarded = undefined;
   steppingOff = then ? [then] : [];
+  guardStep.underWay = true;
   window.addEventListener(
     "popstate",
     (event) => {
       event.stopImmediatePropagation();
       const done = steppingOff ?? [];
       steppingOff = undefined;
+      guardStep.underWay = false;
       // Another form took changes while the step was under way.
       if (formsWithChanges.size > 0 && done.length === 0) raiseGuard();
       for (const next of done) next();

@@ -246,4 +246,69 @@ describe("useBackCloses", () => {
     await vi.waitFor(() => expect(isOpen("strict")).toBe(false));
     expect(entries()).toEqual([]);
   });
+
+  it("still steps off its entry when a router has replaced its state, as Next's does on router.refresh()", async () => {
+    render(<Overlay name="confirm" />);
+    openOne("confirm");
+    await settled(1);
+    const length = window.history.length;
+
+    // Next's HistoryUpdater, after a refresh while the dialog waits on its action: a state of its own, nothing kept.
+    act(() => window.history.replaceState({ __NA: true, tree: "refreshed" }, ""));
+    expect(entries()).toHaveLength(1);
+    closeOne("confirm");
+    await settled(0);
+    await tasks();
+
+    // Off the entry, onto the page's, with what the router last put there.
+    expect(window.history.state).toEqual({ __NA: true, tree: "refreshed" });
+    expect(router).not.toHaveBeenCalled();
+    // Opening again pushes where the stepped-off entry was: no stray entry under it.
+    openOne("confirm");
+    await settled(1);
+    expect(window.history.length).toBe(length);
+  });
+
+  it("keeps a URL a router replaced while it was open, as a filter in a sheet sets with router.replace()", async () => {
+    render(<Overlay name="filters" />);
+    openOne("filters");
+    await settled(1);
+
+    act(() => window.history.replaceState({ __NA: true, tree: "filtered" }, "", "/page?status=open"));
+    closeOne("filters");
+    await settled(0);
+    await tasks();
+
+    expect(window.location.search).toBe("?status=open");
+    expect(window.history.state).toEqual({ __NA: true, tree: "filtered" });
+    expect(router).not.toHaveBeenCalled();
+  });
+
+  it("steps over its closed entry out of the router's sight when the guard of a form in it steps off", async () => {
+    function Form() {
+      const [dirty, setDirty] = useState(false);
+      useUnsavedChanges(dirty);
+      return (
+        <button type="button" onClick={() => setDirty(true)}>
+          Edit
+        </button>
+      );
+    }
+    render(
+      <Overlay name="editor">
+        <Form />
+      </Overlay>,
+    );
+    openOne("editor");
+    await settled(1);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    await vi.waitFor(() => expect(window.history.state?.[guardKey]).toBe(true));
+
+    closeOne("editor");
+
+    await settled(0);
+    await vi.waitFor(() => expect(window.history.state?.[guardKey]).toBeUndefined());
+    await tasks();
+    expect(router).not.toHaveBeenCalled();
+  });
 });

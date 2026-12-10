@@ -10,6 +10,9 @@ export const guardKey = "__unsavedChanges";
 export const overlaysKey = "__overlays";
 export const overlayDepthKey = "__overlayDepth";
 
+// A step back off the guard's entry that useUnsavedChanges has under way, which the router never sees.
+export const guardStep = { underWay: false };
+
 export function stateObject(state: unknown): Record<string, unknown> {
   return typeof state === "object" && state !== null ? (state as Record<string, unknown>) : {};
 }
@@ -31,6 +34,48 @@ export function overlayIds(state: unknown): string[] {
 export function overlayDepth(state: unknown): number {
   const depth = stateObject(state)[overlayDepthKey];
   return typeof depth === "number" ? depth : 0;
+}
+
+// Our marks on an entry, and the entry's state without them.
+function marks(state: unknown): Record<string, unknown> {
+  const all = stateObject(state);
+  return Object.fromEntries(
+    [guardKey, overlaysKey, overlayDepthKey].filter((key) => key in all).map((key) => [key, all[key]]),
+  );
+}
+
+export function withoutMarks(state: unknown): Record<string, unknown> {
+  const { [guardKey]: _guard, [overlaysKey]: _ids, [overlayDepthKey]: _depth, ...rest } = stateObject(state);
+  return rest;
+}
+
+let keeping = false;
+
+/**
+ * A router replaces the state of the entry it is on, ours included: Next's does it with a state of its own on every
+ * router.refresh(), router.replace() and server action that revalidates. Our marks go on to the new state, so an entry
+ * of ours is still known as ours once it has been replaced, and closing its overlay still steps off it. A state that
+ * carries marks of its own, as one of ours does, is left as it is.
+ */
+export function keepMarks() {
+  if (keeping) return;
+  keeping = true;
+  const replaceState = window.history.replaceState;
+  window.history.replaceState = function (this: History, data: unknown, unused: string, url?: string | URL | null) {
+    const kept = marks(this.state);
+    const keep = Object.keys(kept).length > 0 && Object.keys(marks(data)).length === 0;
+    return replaceState.call(this, keep ? { ...stateObject(data), ...kept } : data, unused, url);
+  };
+}
+
+/**
+ * Puts the state and URL of the entry we stepped off, as a router last left them there, on the entry we landed on,
+ * which keeps its own marks: the router never saw the step, so it still shows what it showed there, such as a query
+ * that a filter in a closed sheet set with router.replace().
+ */
+export function carryOver(from: unknown, href: string) {
+  const state = { ...withoutMarks(from), ...marks(window.history.state) };
+  window.history.replaceState(state, "", href);
 }
 
 // A plain click on a link to another page of this site, which the app's router (or the browser) is about to follow.
