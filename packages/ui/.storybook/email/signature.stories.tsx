@@ -64,7 +64,7 @@ export const Html: Story = {
     await waitFor(() => {
       doc = canvasElement.querySelector("iframe")?.contentDocument ?? undefined;
       expect(doc?.querySelector("table")).toBeTruthy();
-    });
+    }, { timeout: 10_000 });
     await expect(doc!.querySelector(`a[href="mailto:${args.email}"]`)?.textContent).toBe(args.email);
     await expect(doc!.querySelector("img")?.getAttribute("src")).toBe(SIGNATURE.cdn + SIGNATURE.logos[args.logo].file);
   },

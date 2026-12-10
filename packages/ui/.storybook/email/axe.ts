@@ -46,7 +46,7 @@ export function expectAccessibleEmail({ piece = false } = {}) {
       // A plain-text or HTML view has no email frame; a component story's frame comes once render() resolves.
       if (canvasElement.querySelector("pre")) return;
       expect(srcdoc).toBeTruthy();
-    });
+    }, { timeout: 10_000 });
     if (!srcdoc) return;
     await expect(await emailViolations(srcdoc, { piece })).toEqual([]);
   };

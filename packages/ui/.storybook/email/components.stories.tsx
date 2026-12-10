@@ -72,13 +72,14 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-/** The email's document, once the iframe has loaded it. */
+/** The email's document, once the iframe has loaded it: render() is async, and on a cold CI runner the first one takes
+ * longer than waitFor's default second. */
 async function emailDocument(canvasElement: HTMLElement): Promise<Document> {
   let doc: Document | undefined;
   await waitFor(() => {
     doc = canvasElement.querySelector("iframe")?.contentDocument ?? undefined;
     expect(doc?.body?.childElementCount).toBeGreaterThan(0);
-  });
+  }, { timeout: 10_000 });
   return doc!;
 }
 

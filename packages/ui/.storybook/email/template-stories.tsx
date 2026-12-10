@@ -50,14 +50,15 @@ export function templateMeta(template: string) {
 
 type Story = StoryObj<typeof TemplateViewer>;
 
-/** The email's document, once the iframe has loaded it. */
+/** The email's document, once the iframe has loaded it: render() is async, and on a cold CI runner the first one takes
+ * longer than waitFor's default second. */
 async function emailDocument(canvasElement: HTMLElement): Promise<Document> {
   let doc: Document | undefined;
   await waitFor(() => {
     const frame = canvasElement.querySelector("iframe");
     doc = frame?.contentDocument ?? undefined;
     expect(doc?.body?.childElementCount).toBeGreaterThan(0);
-  });
+  }, { timeout: 10_000 });
   return doc!;
 }
 
