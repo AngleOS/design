@@ -116,7 +116,9 @@ Off until an app or site opts in (Storybook: **Foundations/Page transitions**, a
 - **An app:** wrap what changes with the route in `PageTransition`, inside the frame that stays. A navigation carrying
   `pageTransitionTypes.forward` fades the old page out over 90 ms as it moves 2 rem toward the start, then the new one
   in over 210 ms from the end; `back` mirrors it, and so does `<html dir="rtl">`. Under reduced motion the page only
-  fades. It needs React 19.3 and Chrome 125, Safari 18.2 or Firefox 147; elsewhere the page changes at once.
+  fades. It needs React 19.3 and Chrome 125, Safari 18.2 or Firefox 147; elsewhere the page changes at once. The
+  animations come with `styles.css`; an app that sets its theme without it imports
+  `@angleos/ui/transitions/page.css` after Tailwind.
 - **Back gestures:** the browser's back and forward, iOS Safari's edge swipe and Android's back gesture arrive as
   `popstate`, which React and Next.js don't animate, so the browser's own animation is the only one. A router on the
   Navigation API gets the direction from `pageTransitionDirection(event)` in its `navigate` listener, before
