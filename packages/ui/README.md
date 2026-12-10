@@ -716,4 +716,5 @@ their browser. An Angle colourway (Night, Jet, …) still forces its own scheme 
 - The toolbar's backgrounds tool has an 8 px grid, and measure and outline are on.
 
 A new component: its source in `src/components/`, its export in `src/index.ts`, and a `*.stories.tsx` beside it with
-a `play` test. Bump `version` in `package.json` to release it as `ui-v<version>`.
+a `play` test. Add a change file, `.changes/<branch>.md` with `ui: minor` and a one-line summary, and never edit
+`version`: CI numbers the release `ui-v<version>` at merge ([`.changes/README.md`](https://github.com/AngleOS/design/blob/master/.changes/README.md)).
