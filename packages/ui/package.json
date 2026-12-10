@@ -36,6 +36,14 @@
       "types": "./dist/checks/index.d.ts",
       "default": "./dist/checks/index.js"
     },
+    "./recipes": {
+      "types": "./dist/recipes/index.d.ts",
+      "default": "./dist/recipes/index.js"
+    },
+    "./email": {
+      "types": "./dist/email/index.d.ts",
+      "default": "./dist/email/index.js"
+    },
     "./marketing": {
       "types": "./dist/marketing/index.d.ts",
       "default": "./dist/marketing/index.js"
@@ -84,10 +92,11 @@
     "@shadcn/react": "^0.3.1",
     "react": ">=19",
     "react-dom": ">=19",
+    "tailwindcss": ">=4",
     "react-native": ">=0.80",
     "react-native-safe-area-context": ">=5",
-    "streamdown": "^2.8.2",
-    "tailwindcss": ">=4"
+    "react-email": ">=6",
+    "streamdown": "^2.8.2"
   },
   "peerDependenciesMeta": {
     "@shadcn/react": {
@@ -97,6 +106,9 @@
       "optional": true
     },
     "react-native-safe-area-context": {
+      "optional": true
+    },
+    "react-email": {
       "optional": true
     },
     "streamdown": {
@@ -130,6 +142,7 @@
     "playwright": "1.65.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-email": "^6.11.19",
     "react-native": "^0.88.1",
     "react-native-safe-area-context": "^5.11.1",
     "react-native-web": "^0.21.4",
