@@ -16,7 +16,7 @@ const layers = [
   [
     "Hover and press",
     "Default",
-    "Tailwind v4's hover: applies only where (hover: hover), so a tap never leaves a stuck hover. Button presses down 1 px, and shrinks to 97% on touch.",
+    "Tailwind v4's hover: applies only where (hover: hover), so a tap never leaves a stuck hover. Button presses down 1 px. On touch every control shrinks to 97% and every row takes its hover colour (Foundations/Motion); data-press=\"off\" turns that off.",
   ],
   [
     <code key="c">--safe-*, p-safe-*, px-safe-*</code>,

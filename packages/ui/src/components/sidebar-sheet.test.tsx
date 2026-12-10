@@ -97,8 +97,8 @@ describe("the sidebar on a phone", () => {
     await userEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "Menu" });
     const overlay = document.querySelector('[data-slot="sheet-overlay"]');
-    expect(overlay).toHaveClass("duration-200");
-    expect(dialog).toHaveClass("duration-200");
+    expect(overlay).toHaveClass("duration-(--duration-base)");
+    expect(dialog).toHaveClass("duration-(--duration-base)");
   });
 
   it("stays open when the trigger is tapped while the closing animation is still running", async () => {

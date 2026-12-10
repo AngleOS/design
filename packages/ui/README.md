@@ -108,6 +108,29 @@ Safari applies `overscroll-behavior` only to a container that overflows (MDN's c
 full-height frames with `h-dvh` or `min-h-svh`, never `h-screen`: on iOS `100vh` is the height with the toolbars
 hidden, so a bottom bar sized to it sits under Safari's toolbar.
 
+### Press and motion
+
+Every component a finger can press answers it. The press happens on a touch screen only (`pointer: coarse`). A mouse
+or trackpad still gets the hover colour and nothing scales.
+
+- A control (`Button`, `Toggle`, `TabsTrigger`, `Switch`, `Checkbox`, `RadioGroupItem`, the sidebar's actions)
+  shrinks to `--press-scale` (0.97) at the moment of touch and settles back over `--duration-fast` (150 ms) with
+  `ease-out`.
+- A row (`Item`, menu and command items, sidebar and section-nav links, `BottomSheetRow`, `DocsCard`) takes its hover
+  colour instead of shrinking. It waits `--press-delay` (60 ms) first, so a finger that starts a scroll on it doesn't
+  flash it.
+- `data-press="off"` on an element or any ancestor turns the press off. `<html data-press="off">` turns it off for a
+  whole site.
+- iOS Safari shows `:active`, and so the press, only on a page that listens for `touchstart`. A React app does at its
+  root. A page with no script adds `document.addEventListener("touchstart", () => {}, { passive: true })`.
+- Your own component gets the same press from `pressControl` or `pressRow`. A row also gives its colour through the
+  `press:` variant: `cn(pressRow, "hover:bg-muted press:bg-muted")`.
+
+`styles.css` sets the motion tokens: `--duration-fast` (150 ms), `--duration-base` (200 ms) and `--duration-slow`
+(250 ms), used as `duration-(--duration-base)`, plus `ease-spring`, a spring that settles without overshoot. A
+dialog's backdrop fades over `--duration-fast`, a `Sheet` slides over `--duration-base` on the spring, and the desktop
+sidebar collapses over `--duration-slow`. Under `prefers-reduced-motion: reduce`, all of them finish at once.
+
 ### Page transitions
 
 Off until an app or site opts in (Storybook: **Foundations/Page transitions**, and the static example in
@@ -277,6 +300,7 @@ lets through. An app that has finished moving onto the layout layer can name a r
 | `idle-animation` | `animate-pulse`, `animate-ping` or `animate-bounce` outside `Spinner` and `Skeleton`. |
 | `gradient-text` | `bg-clip-text` over a gradient. |
 | `badge-over-hero` | A `Badge` or pill as the first child of a centred `Hero`. |
+| `layout-transition` | `transition-all`, or a `transition-[…]` naming width, height, an inset (`top`, `left`), margin or padding: the browser lays the page out again on every frame. Animate `translate`, `scale` and `opacity`. |
 | `credential-field` | A password, username or one-time-code field with no label (`FieldLabel` `htmlFor`, a wrapping `Label` or `aria-label`), or a password field without `preset` or `autoComplete`. |
 
 ```ts

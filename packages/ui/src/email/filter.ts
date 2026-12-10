@@ -7,6 +7,7 @@
 export const droppedVariants: readonly { match: RegExp; reason: string }[] = [
   { match: /^(hover|focus|focus-visible|focus-within|active|visited)$/, reason: "Gmail and Outlook strip :hover and :focus rules, and nothing in an email takes focus" },
   { match: /^disabled$/, reason: "an email has no disabled controls" },
+  { match: /^press$/, reason: "a press is a finger's :active (src/lib/press.ts), which email strips with :hover" },
   { match: /^(not-)?aria-/, reason: "ARIA state belongs to interactive widgets; an email has none" },
   { match: /^dark$/, reason: "dark mode comes from the theme's dark colours (dark.ts), not .dark" },
   { match: /^pointer-(coarse|fine)$/, reason: "email controls always take the touch size (--control is 44 px, tokens.ts)" },
@@ -24,7 +25,7 @@ export const appliedVariants: readonly { match: RegExp; reason: string }[] = [
 
 /** Utilities left out wherever they appear. */
 export const droppedUtilities: readonly { match: RegExp; reason: string }[] = [
-  { match: /^transition(-.*)?$/, reason: "nothing in an email animates" },
+  { match: /^(transition(-.*)?|duration-.+|ease-.+|delay-.+)$/, reason: "nothing in an email animates" },
   { match: /^(outline-none|select-none)$/, reason: "nothing in an email takes focus, and its text stays selectable" },
   { match: /^(group|peer)(\/.*)?$/, reason: "a marker for relational variants, which email leaves out" },
   { match: /^(relative|absolute|static)$/, reason: "Gmail strips position" },
