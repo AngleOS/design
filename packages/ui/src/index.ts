@@ -106,6 +106,7 @@ export {
 } from "./components/field.js";
 export { FormActions } from "./components/form-actions.js";
 export { Grid, type GridProps } from "./components/grid.js";
+export { Haptic } from "./components/haptic.js";
 export {
   Heading,
   type HeadingLevel,
@@ -270,6 +271,7 @@ export { VisibleViewport } from "./components/visible-viewport.js";
 export { useActionTransition } from "./hooks/use-action-transition.js";
 export { useBackCloses } from "./hooks/use-back-closes.js";
 export { pointerIsCoarse, useCoarsePointer } from "./hooks/use-coarse-pointer.js";
+export { HapticsProvider, useHaptics } from "./hooks/use-haptics.js";
 export { useHydrated } from "./hooks/use-hydrated.js";
 export { LONG_PRESS_MS, useLongPress } from "./hooks/use-long-press.js";
 export { useMainColumnAtLeast } from "./hooks/use-main-column.js";
@@ -298,6 +300,7 @@ export {
   type ColorSchemeDefault,
   colorSchemeScript,
 } from "./lib/color-scheme.js";
+export { type HapticEffect, type HapticMode, hapticPatterns } from "./lib/haptics.js";
 export { MAIN_COLUMN_ID } from "./lib/main-column.js";
 export { focusAfterRow, useFocusAfterRow } from "./lib/row-focus.js";
 export type {
