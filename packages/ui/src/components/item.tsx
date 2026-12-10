@@ -4,6 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { type ComponentProps, createContext, useContext } from "react";
 import { useFocusAfterRow } from "../lib/row-focus.js";
 import type { LinkComponent } from "../marketing/types.js";
+import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 
 // shadcn's Item, as one shape for every list of things. An ItemGroup is the list: outline is one bordered box with a
@@ -40,7 +41,10 @@ function ItemGroup({
 }
 
 const itemVariants = cva(
-  "group/item relative flex min-w-0 flex-wrap items-center text-sm transition-colors data-[link]:hover:bg-muted/50",
+  [
+    pressRow,
+    "group/item relative flex min-w-0 flex-wrap items-center text-sm transition-colors data-[link]:hover:bg-muted/50 data-[link]:press:bg-muted/50",
+  ],
   {
     variants: {
       size: {

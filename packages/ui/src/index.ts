@@ -299,6 +299,7 @@ export {
   colorSchemeScript,
 } from "./lib/color-scheme.js";
 export { MAIN_COLUMN_ID } from "./lib/main-column.js";
+export { pressControl, pressRow } from "./lib/press.js";
 export { focusAfterRow, useFocusAfterRow } from "./lib/row-focus.js";
 export type {
   Align,

@@ -162,6 +162,26 @@ test("badge-over-hero flags a Badge or pill opening a centred Hero only", () => 
   assert.deepEqual(found(source, "a.tsx", ["badge-over-hero"]), ["badge-over-hero:4", "badge-over-hero:8"]);
 });
 
+test("layout-transition flags transition-all and a transition on a layout property, in markup or a cva() string", () => {
+  const source = [
+    'export const A = () => <div className="transition-all duration-200" />;',
+    'const row = cva("pointer-coarse:transition-[width,opacity] ease-out");',
+    'export const B = () => <div className="transition-[opacity,scale] transition-transform transition-colors" />;',
+    'const c = cn(open && "md:transition-[margin-left]", "transition-[grid-template-rows]");',
+    'export const D = () => <div className="transition-[top] data-[state=open]:transition-[translate]" />;',
+  ].join("\n");
+  assert.deepEqual(found(source, "a.tsx", ["layout-transition"]), [
+    "layout-transition:1",
+    "layout-transition:2",
+    "layout-transition:4",
+    "layout-transition:4",
+    "layout-transition:5",
+  ]);
+  const [all, width] = findAdvisoryIssues(source, "a.tsx", ["layout-transition"]);
+  assert.match(all.message, /"transition-all" transitions every property/);
+  assert.match(width.message, /"pointer-coarse:transition-\[width,opacity\]" transitions width:/);
+});
+
 test("advisory findings warn by default, fail when opted into failOn, and respect ruleAllow and disable", () => {
   const dir = tempApp({
     "app/page.tsx": 'export const P = () => <div className="flex gap-2"><span className="animate-ping" /></div>;',

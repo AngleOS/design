@@ -297,14 +297,17 @@ test("@angleos/ui's own source passes all static UX guideline checks", () => {
   const designMdExamplesAllow = ["design-md/index.ts"];
   // BottomSheetRow is a full-width thumb-sized phone action row (44 px), not a --control toolbar button.
   const bottomSheetRowAllow = ["components/bottom-sheet.tsx"];
+  // The desktop sidebar's width, offset and labels follow its collapse, and the page's width has to follow it.
+  const sidebarLayoutAllow = ["components/sidebar.tsx"];
   // A component library is made of raw elements and spacing classes, so those advisory rules only warn here; the
   // no-slop ones fail.
   const errors = runUiChecks(join(root, "src"), {
     ruleAllow: {
       "arbitrary-scale-values": [...tabsPillInsetAllow, ...designMdExamplesAllow],
       "control-size-overrides": bottomSheetRowAllow,
+      "layout-transition": sidebarLayoutAllow,
     },
-    failOn: ["eyebrow-label", "idle-animation", "gradient-text", "badge-over-hero"],
+    failOn: ["eyebrow-label", "idle-animation", "gradient-text", "badge-over-hero", "layout-transition"],
   }).filter((v) => v.severity !== "warning");
   assert.deepEqual(errors, []);
   assert.deepEqual(

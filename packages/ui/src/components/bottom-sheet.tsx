@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
+import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
 import {
@@ -101,13 +102,15 @@ export function BottomSheet({
   );
 }
 
-// A row of a bottom sheet: an icon and a label, tall enough for a thumb.
+// A row of a bottom sheet: an icon and a label, tall enough for a thumb. A press lights it rather than shrinking it,
+// as for any row (pressRow, src/lib/press.ts).
 export function BottomSheetRow({ className, ...props }: ComponentProps<typeof Button>) {
   return (
     <Button
       variant="ghost"
       className={cn(
-        "h-11 justify-start gap-3 px-3 font-normal [&_svg]:text-muted-foreground",
+        pressRow,
+        "h-11 justify-start gap-3 px-3 font-normal press:scale-100 press:bg-muted [&_svg]:text-muted-foreground",
         className,
       )}
       {...props}

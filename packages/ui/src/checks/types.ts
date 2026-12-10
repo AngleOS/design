@@ -10,7 +10,8 @@ export type CheckRuleId =
   | "eyebrow-label"
   | "idle-animation"
   | "gradient-text"
-  | "badge-over-hero";
+  | "badge-over-hero"
+  | "layout-transition";
 
 export type CheckViolation = {
   rule: CheckRuleId;

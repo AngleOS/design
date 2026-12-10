@@ -1,15 +1,19 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import type * as React from "react";
+import { pressControl } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 
 // On a touch screen every button takes taps across at least 44 × 44 px: an invisible ::after hit area grows a smaller
-// one without changing how it looks. A press shrinks it a little, as a finger hides the hover state a mouse would
-// show. The default, icon and lg sizes take the layout grid's --control height (styles.css), the same for every
-// variant, so buttons side by side always line up. A <label> rendered as a button around a visually hidden file
-// input never has focus itself: it shows the ring while its input has it.
+// one without changing how it looks. A press shrinks it a little (pressControl, src/lib/press.ts), as a finger hides
+// the hover state a mouse would show. The default, icon and lg sizes take the layout grid's --control height
+// (styles.css), the same for every variant, so buttons side by side always line up. A <label> rendered as a button
+// around a visually hidden file input never has focus itself: it shows the ring while its input has it.
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,opacity,transform,box-shadow] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/50 active:not-aria-[haspopup]:translate-y-px pointer-coarse:active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 pointer-coarse:after:absolute pointer-coarse:after:inset-[min(0px,calc((100%-2.75rem)/2))]",
+  [
+    pressControl,
+    "group/button relative inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 pointer-coarse:after:absolute pointer-coarse:after:inset-[min(0px,calc((100%-2.75rem)/2))]",
+  ],
   {
     variants: {
       variant: {

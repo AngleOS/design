@@ -12,6 +12,7 @@ export const ADVISORY_RULES = [
   "idle-animation",
   "gradient-text",
   "badge-over-hero",
+  "layout-transition",
 ] as const;
 export type AdvisoryRuleId = (typeof ADVISORY_RULES)[number];
 
@@ -129,6 +130,23 @@ const SKELETON_OR_SPINNER = /Skeleton|Spinner/i;
 const IDLE_ANIMATION = /^animate-(?:pulse|ping|bounce)$/;
 const GRADIENT = /^(?:bg-gradient-to-|bg-linear-|bg-radial|bg-conic|from-)/;
 
+// A transition class anywhere on a line (a className, a cva or cn() string), with its variants.
+const TRANSITION_CLASS = /(?<![\w-])(?:[\w-]+(?:-\[[^\]\s]*\])?:)*transition-(?:all|\[[^\]\s]+\])(?![\w-])/g;
+// Properties a browser lays out again on every frame they move.
+const LAYOUT_PROPERTY =
+  /^(?:width|height|(?:min|max)-(?:width|height)|inline-size|block-size|(?:min|max)-(?:inline|block)-size|top|right|bottom|left|inset(?:-.+)?|margin(?:-.+)?|padding(?:-.+)?|grid-template-(?:columns|rows))$/;
+
+/**
+ * The layout properties a `transition-all` or `transition-[…]` class moves: `all` for `transition-all`, none for a
+ * transform, opacity or colour transition.
+ */
+export function transitionedLayout(token: string): string[] {
+  const base = baseUtility(token);
+  if (base === "transition-all") return ["all"];
+  const list = base.match(/^transition-\[(.+)\]$/)?.[1];
+  return list ? list.split(",").filter((p) => LAYOUT_PROPERTY.test(p.trim())) : [];
+}
+
 /**
  * Runs the advisory rules over one source file (`.tsx`, `.jsx` or `.astro`) and returns their findings as warnings.
  * `rules` limits which run (all by default).
@@ -144,6 +162,25 @@ export function findAdvisoryIssues(
   const report = (rule: AdvisoryRuleId, el: MarkupElement, message: string) =>
     out.push({ rule, severity: "warning", file, line: el.line, message, snippet: (lines[el.line - 1] ?? "").trim() });
   const exemptFromAnimation = SKELETON_OR_SPINNER.test(basename(file));
+
+  if (on.has("layout-transition")) {
+    // Line by line rather than by element, so a class in a cva() or cn() string outside JSX counts too.
+    lines.forEach((text, i) => {
+      for (const [token] of text.matchAll(TRANSITION_CLASS)) {
+        const moved = transitionedLayout(token);
+        if (moved.length === 0) continue;
+        const what = moved[0] === "all" ? "every property, layout too" : moved.join(", ");
+        out.push({
+          rule: "layout-transition",
+          severity: "warning",
+          file,
+          line: i + 1,
+          message: `"${token}" transitions ${what}: animate transform and opacity (translate, scale), and name the properties.`,
+          snippet: text.trim(),
+        });
+      }
+    });
+  }
 
   for (const el of parseElements(source, file)) {
     const utilities = el.classes.map(baseUtility);

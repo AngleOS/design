@@ -1,0 +1,78 @@
+// The press treatment and the motion tokens in the CSS Tailwind builds from styles.css (design#139): a press is touch
+// only, so a mouse or trackpad never scales a thing, and data-press="off" turns it off.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { compile } from "@tailwindcss/node";
+import { pressControl, pressRow } from "../dist/lib/press.js";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const PRESSED = ':active:not(:where([data-press="off"], [data-press="off"] *))';
+
+// Every declaration in the CSS with the selector and at-rules it sits in, innermost last.
+function declarations(css) {
+  const out = [];
+  const stack = [];
+  let text = "";
+  for (const ch of css.replace(/\/\*[\s\S]*?\*\//g, "")) {
+    if (ch === "{") {
+      stack.push(text.trim());
+      text = "";
+    } else if (ch === "}") {
+      if (text.trim()) out.push({ context: [...stack], declaration: text.trim() });
+      stack.pop();
+      text = "";
+    } else if (ch === ";") {
+      out.push({ context: [...stack], declaration: text.trim() });
+      text = "";
+    } else text += ch;
+  }
+  return out;
+}
+
+async function build(classes) {
+  const compiler = await compile(`@import "tailwindcss";\n@import "./styles.css";\n`, { base: root, onDependency: () => {} });
+  return compiler.build(classes);
+}
+
+test("a press lands only on a touch screen, and only outside data-press=off", async () => {
+  const classes = [...pressControl.split(" "), ...pressRow.split(" "), "press:bg-muted", "hover:bg-muted"];
+  const css = await build(classes);
+  const pressed = declarations(css).filter(({ context }) => context.some((c) => c.includes("press\\:")));
+  assert.ok(pressed.length >= 5, "the press classes build");
+  for (const { context, declaration } of pressed) {
+    assert.ok(context.includes("@media (pointer: coarse)"), `${declaration} is under pointer: coarse`);
+    assert.ok(context.at(-1).endsWith(PRESSED), `${context.at(-1)} is pressed and not off`);
+  }
+  // A mouse never scales anything: the one scale in the build is the press's.
+  const scales = declarations(css).filter(({ declaration }) => /^scale\s*:/.test(declaration));
+  assert.deepEqual(
+    scales.map(({ context }) => context.at(-1)),
+    [`.press\\:scale-\\(--press-scale\\)${PRESSED}`],
+  );
+  // A press lands at once and lets go over --duration-fast.
+  assert.ok(pressed.some(({ declaration }) => declaration === "transition-duration: 0ms"));
+  assert.ok(declarations(css).some(({ declaration }) => declaration === "transition-duration: var(--duration-fast)"));
+});
+
+test("styles.css sets the motion and press tokens, and the spring settles without overshoot", async () => {
+  const css = await build(["ease-spring", "duration-(--duration-base)"]);
+  const rootVars = declarations(css).filter(({ context }) => context.at(-1) === ":root");
+  const token = (name) => rootVars.find(({ declaration }) => declaration.startsWith(`${name}:`))?.declaration.split(":")[1].trim();
+  assert.equal(token("--duration-fast"), "150ms");
+  assert.equal(token("--duration-base"), "200ms");
+  assert.equal(token("--duration-slow"), "250ms");
+  assert.equal(token("--press-scale"), "0.97");
+  assert.equal(token("--press-delay"), "60ms");
+
+  const spring = declarations(css).find(({ declaration }) => declaration.startsWith("--ease-spring:"));
+  assert.ok(spring, "--ease-spring is emitted where ease-spring is used");
+  const stops = spring.declaration.match(/linear\(([^)]*)\)/)[1].split(",").map(Number);
+  assert.equal(stops[0], 0);
+  assert.equal(stops.at(-1), 1);
+  assert.ok(stops.every((v, i) => i === 0 || v >= stops[i - 1]), "never turns back");
+  assert.ok(stops.every((v) => v <= 1), "never overshoots");
+  // Tailwind's own --ease-out is left as it is, so a site's ease-out doesn't change.
+  const built = await build(["ease-out"]);
+  assert.ok(built.includes("--ease-out: cubic-bezier(0, 0, 0.2, 1)"));
+});
