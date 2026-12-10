@@ -1,5 +1,7 @@
 import { createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pretendHapticDevice } from "../../.storybook/haptic-device.js";
+import { HapticsProvider } from "./use-haptics.js";
 import { useLongPress } from "./use-long-press.js";
 
 function Pressable({ onPress }: { onPress: () => void }) {
@@ -13,9 +15,13 @@ function Pressable({ onPress }: { onPress: () => void }) {
 
 const at = { clientX: 50, clientY: 20 };
 
-function setUp() {
+function setUp({ haptics = true }: { haptics?: boolean } = {}) {
   const onPress = vi.fn();
-  render(<Pressable onPress={onPress} />);
+  render(
+    <HapticsProvider enabled={haptics}>
+      <Pressable onPress={onPress} />
+    </HapticsProvider>,
+  );
   return { onPress, message: screen.getByTestId("message") };
 }
 
@@ -36,13 +42,14 @@ function select(text: Node, box: { left: number; top: number; right: number; bot
 }
 
 describe("useLongPress", () => {
+  let android: ReturnType<typeof pretendHapticDevice>;
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.stubGlobal("navigator", { ...navigator, vibrate: vi.fn() });
+    android = pretendHapticDevice("android");
   });
   afterEach(() => {
     vi.useRealTimers();
-    vi.unstubAllGlobals();
+    android.undo();
     document.getSelection()?.removeAllRanges();
   });
 
@@ -55,8 +62,18 @@ describe("useLongPress", () => {
     vi.advanceTimersByTime(1);
 
     expect(onPress).toHaveBeenCalledOnce();
-    expect(navigator.vibrate).toHaveBeenCalledWith(10);
+    expect(android.vibrations).toEqual([10]);
     expect(lift(message)).toBe(true);
+  });
+
+  it("presses without the buzz when the app turns haptics off", () => {
+    const { onPress, message } = setUp({ haptics: false });
+
+    fireEvent.touchStart(message, { touches: [at] });
+    vi.advanceTimersByTime(500);
+
+    expect(onPress).toHaveBeenCalledOnce();
+    expect(android.vibrations).toEqual([]);
   });
 
   it("makes no click from the lift when the pressed text was replaced while the finger rested", () => {
@@ -84,7 +101,7 @@ describe("useLongPress", () => {
     vi.advanceTimersByTime(1000);
 
     expect(onPress).not.toHaveBeenCalled();
-    expect(navigator.vibrate).not.toHaveBeenCalled();
+    expect(android.vibrations).toEqual([]);
   });
 
   it("presses on Android's long-press menu before the timer, and keeps the browser's menu from opening", () => {
