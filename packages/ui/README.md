@@ -6,7 +6,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.20.0"`, with React 19 and Tailwind v4 in
+Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.23.0"`, with React 19 and Tailwind v4 in
 the app; bump the range to take a new release. Canary builds from master are at `https://packages.anglehq.net/`
 under the `canary` dist-tag ([how to install one](https://github.com/AngleOS/design#canary-builds)).
 
@@ -113,6 +113,37 @@ Safari applies `overscroll-behavior` only to a container that overflows (MDN's c
 full-height frames with `h-dvh` or `min-h-svh`, never `h-screen`: on iOS `100vh` is the height with the toolbars
 hidden, so a bottom bar sized to it sits under Safari's toolbar.
 
+### Page transitions
+
+Off until an app or site opts in (Storybook: **Foundations/Page transitions**, and the static example in
+`examples/cross-document/`).
+
+- **An app:** wrap what changes with the route in `PageTransition`, inside the frame that stays. A navigation carrying
+  `pageTransitionTypes.forward` fades the old page out over 90 ms as it moves 2 rem toward the start, then the new one
+  in over 210 ms from the end; `back` mirrors it, and so does `<html dir="rtl">`. Under reduced motion the page only
+  fades. It needs React 19.3 and Chrome 125, Safari 18.2 or Firefox 147; elsewhere the page changes at once. The
+  animations come with `styles.css`; an app that sets its theme without it imports
+  `@angleos/ui/transitions/page.css` after Tailwind.
+- **Back gestures:** the browser's back and forward, iOS Safari's edge swipe and Android's back gesture arrive as
+  `popstate`, which React and Next.js don't animate, so the browser's own animation is the only one. A router on the
+  Navigation API gets the direction from `pageTransitionDirection(event)` in its `navigate` listener, before
+  `intercept()`'s handler runs; it is `null` when `hasUAVisualTransition` says the browser has animated the navigation
+  already.
+- **A multi-page site:** `@import "@angleos/ui/transitions/cross-document.css"` after `styles.css` fades same-origin
+  page loads (Chrome 126, Safari 18.2, Firefox 162), only without reduced motion. A sticky header marked
+  `data-page-transition="header"` stays still. Without the import nothing changes.
+
+```tsx
+<PageTransition>{children}</PageTransition>                                       {/* app/(app)/layout.tsx */}
+<Link href={`/jobs/${id}`} transitionTypes={[pageTransitionTypes.forward]}>…</Link> {/* Next.js 16.2 */}
+startPageTransition("back", () => navigate("/jobs"));                             {/* any other router */}
+```
+
+Speculation rules prerender the next page before the click, so a site's fade doesn't wait on the network; the
+Foundations page has the recipe. Under a Content-Security-Policy, an inline `<script type="speculationrules">` needs
+`'inline-speculation-rules'` or its hash in `script-src` (checked in Chrome 159), or serve the rules in a
+`Speculation-Rules` header instead.
+
 ### Haptics
 
 A component vibrates or ticks only when the app asks (Storybook: **Components/Haptic**). `haptics` on `Switch`,
@@ -200,9 +231,9 @@ one stylesheet with only the classes it uses and its own Tailwind version. Why t
 
 The library's brand-neutral UX guidelines live as Storybook docs pages under **Foundations** (`src/foundations/*.stories.tsx`):
 **Colour**, **Type**, **Spacing**, **Motion**, **Voice and Copy**, **Errors and Empty States**, **Accessibility**,
-**Layout** and **Native feel**. Each page adapts live to the active toolbar theme and the 🌙 scheme and is tested in
-headless Chromium with axe-core, its colour contrast under every theme. Brand-specific voice and identity rules stay
-with each brand's own package (e.g. `@angleos/brand`).
+**Layout**, **Native feel** and **Page transitions**. Each page adapts live to the active toolbar theme and the 🌙
+scheme and is tested in headless Chromium with axe-core, its colour contrast under every theme. Brand-specific voice
+and identity rules stay with each brand's own package (e.g. `@angleos/brand`).
 
 Where a guideline can be checked automatically, `@angleos/ui/checks` ships Node test helpers for consumers:
 
@@ -235,6 +266,7 @@ lets through. An app that has finished moving onto the layout layer can name a r
 | `idle-animation` | `animate-pulse`, `animate-ping` or `animate-bounce` outside `Spinner` and `Skeleton`. |
 | `gradient-text` | `bg-clip-text` over a gradient. |
 | `badge-over-hero` | A `Badge` or pill as the first child of a centred `Hero`. |
+| `credential-field` | A password, username or one-time-code field with no label (`FieldLabel` `htmlFor`, a wrapping `Label` or `aria-label`), or a password field without `preset` or `autoComplete`. |
 
 ```ts
 assertNoViolations(runUiChecks("src", { failOn: ["gradient-text", "idle-animation"] }));
@@ -357,8 +389,17 @@ Runtime UX helpers exported from `@angleos/ui`:
   inline `<script>` in `<head>`. `collapsible="icon"` collapses it to a 3rem rail of icons that clips whatever is wider:
   put a header's name in a `SidebarMenuButton` (`size="lg"`, after a mark) so it hides behind the mark, as the menu's
   labels do; plain text there is cut at the rail's edge.
-- `<Toaster />` once in the root layout and `toast()` anywhere (Sonner, re-exported). It follows the `.dark` class and
-  shows at the top on a phone, below a 4rem top bar (pass `offset`/`mobileOffset` for another height).
+- `<Toaster />` once in the root layout and `toast()` anywhere, both from `@angleos/ui`: `toast("Saved")`,
+  `toast.success`, `.error`, `.info`, `.warning`, `.loading`, `toast.promise(work, { loading, success, error })` and
+  `toast.dismiss(id?)`, with sonner's options (`id` updates a toast in place, `description`, `action`, `cancel`,
+  `duration: Infinity`). The region is a `popover="manual"` in the top layer, shown again for each new toast, so a toast
+  sits above an open dialog or menu. Toasts stack in a deck of 3 that opens on hover, tap or focus, pause while it is
+  open, and swipe away sideways or toward the screen edge; Alt+T moves focus to them and Escape returns it. Each is
+  read once in a polite status. Its CSS is in `styles.css` and it writes no `<style>` element, so it works under a CSP
+  without `'unsafe-inline'` styles. At the bottom right, or at the top on a phone below a 4rem top bar: set
+  `--toaster-top` for another height. Coming from 0.21 (sonner): import `toast` from `@angleos/ui` in place of
+  `sonner`, and drop `theme`, `position` and `offset` from `<Toaster>`, which follows the `.dark` class through the
+  theme's tokens.
 - `ItemGroup` / `Item` (shadcn's) for any list of things: an `Item` with `href` is a link from edge to edge, named by its
   `ItemTitle`, and its `ItemActions` stay buttons. The link is an `<a>`; pass `linkComponent={Link}` for Next's.
 - `CopyButton` (an icon named in a tooltip, or `variant="labelled"`), over `useCopy` and `writeText`, which fall back to
@@ -413,6 +454,52 @@ In `@angleos/ui/ai`:
   `Queue`, `Confirmation` (a tool waiting on the user's approval), `Sources` and `InlineCitation`.
 - Around the composer: `ModelPicker` (a searchable list of models in a `CommandPopover`), `Suggestions`, and
   `Context` (the context window used, from `tokensOfWindow` and `percentUsed`).
+
+## Forms: fields that autofill
+
+Give an `Input` (or an `InputGroupInput`) a `preset` that says what it holds, and it sets the type, the `autocomplete`
+token, the keyboard and the capitalisation that browsers, password managers and the iOS and Android keyboards read
+before they offer a saved value. `inputPresets` has the same table for a field that isn't an `Input`.
+
+| `preset` | Sets |
+|---|---|
+| `email` | `type="email"`, `autocomplete="email"`, no capitals, autocorrect or spellcheck |
+| `username` | `type="text"`, `autocomplete="username"`, no capitals, autocorrect or spellcheck |
+| `current-password` | `type="password"`, `autocomplete="current-password"`: a sign-in |
+| `new-password` | `type="password"`, `autocomplete="new-password"`: a sign-up, a reset, and its "confirm" field |
+| `one-time-code` | `type="text"`, `inputmode="numeric"`, `autocomplete="one-time-code"`: text, so a leading 0 stays |
+| `tel` | `type="tel"`, `autocomplete="tel"` |
+| `name` | `type="text"`, `autocomplete="name"`, capital initials, no autocorrect or spellcheck |
+| `street-address` | `type="text"`, `autocomplete="street-address"`, capital initials |
+| `postal-code` | `type="text"`, `autocomplete="postal-code"`, capitals, no autocorrect or spellcheck (SW1A 1AA has letters) |
+
+A prop given beside a preset wins: a sign-in that takes an email address is `preset="email" autoComplete="username"`.
+An `Input` without a preset renders what it did before.
+
+```tsx
+<form action="/sign-in" method="post">
+  <Field>
+    <FieldLabel htmlFor="email">Email</FieldLabel>
+    <Input id="email" name="email" preset="email" autoComplete="username" />
+  </Field>
+  <Field>
+    <FieldLabel htmlFor="password">Password</FieldLabel>
+    <Input id="password" name="password" preset="current-password" />
+  </Field>
+  <Button type="submit">Sign in</Button>
+</form>
+```
+
+Autofill also needs what a preset can't set (MDN, `autocomplete`): a `name` or `id` on the field, a `<form>` around
+it and a submit button in that form. A preset never sets `name` or `id`, so a form posts the same fields with or
+without one, and it renders on the server, so the attributes are there before the page hydrates. Label every field
+with a `FieldLabel` (`htmlFor` its `id`); a placeholder is no label. Ask for a code in one field, not one box per digit:
+the keyboard fills one field. iOS offers a code from Messages (and from Apple Mail, iOS 17 on) above the keyboard; Chrome on
+Android fills one through the WebOTP API (`navigator.credentials.get({ otp })`) when the text message's last line is
+`@your.host #123456` (Chrome for Developers, *SMS OTP form*).
+
+The `credential-field` check (below) warns on a password, username or code field with no label, and on a password
+field that doesn't say whether it is the current password or a new one.
 
 ## Pages: the frame, headers, sections and empty states
 

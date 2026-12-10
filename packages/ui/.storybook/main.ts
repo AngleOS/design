@@ -25,7 +25,15 @@ const config: StorybookConfig = {
     "@storybook/addon-vitest",
     "@storybook-community/storybook-dark-mode",
   ],
-  staticDirs: [...brandStatic.map(({ from, to }) => ({ from: join(brandDir, from), to })), { from: lockupDir, to: lockupStatic }],
+  // The cross-document example (Foundations/Page transitions) is a static multi-page site, served beside Storybook with
+  // the ui stylesheets its pages link.
+  staticDirs: [
+    ...brandStatic.map(({ from, to }) => ({ from: join(brandDir, from), to })),
+    { from: lockupDir, to: lockupStatic },
+    { from: "../examples/cross-document", to: "/examples/cross-document" },
+    { from: "../themes", to: "/ui/themes" },
+    { from: "../transitions", to: "/ui/transitions" },
+  ],
   managerHead: (head) => `${head ?? ""}
 <title>${title}</title>
 <meta name="theme-color" content="${palette.night.hex}">

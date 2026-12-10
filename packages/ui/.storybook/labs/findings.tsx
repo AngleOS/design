@@ -4,8 +4,7 @@
 import { useEffect } from "react";
 import { DataTable, DocPage, DocSection, RuleCard } from "../doc-page.js";
 import { Button } from "../../src/components/button.js";
-import { Toaster, toast } from "../../src/components/sonner.js";
-import { clearLabToasts, LabToaster, labToast } from "./css-toaster.js";
+import { Toaster, toast } from "../../src/components/toast.js";
 import { LabTooltip } from "./lab-tooltip.js";
 
 const kb = (bytes: number) => `${(bytes / 1000).toFixed(1)} KB`;
@@ -19,7 +18,7 @@ const bundles: [string, number, number, number][] = [
   ["Popover + DropdownMenu (Radix)", 115484, 37764, 0],
   ["Popover + DropdownMenu + Tooltip (Radix)", 125029, 40296, 0],
   ["Toaster + toast (sonner)", 39187, 11487, 0],
-  ["CSS toaster + toast", 1616, 862, 480],
+  ["CSS toaster + toast (the prototype)", 1616, 862, 480],
 ];
 
 // probe-engines.mjs, 2026-12-10, against this Storybook's static build.
@@ -60,12 +59,12 @@ const deviceChecks = [
 ];
 
 export function CssOverlaysFindings() {
-  useEffect(() => clearLabToasts, []);
+  useEffect(() => () => void toast.dismiss(), []);
   return (
     <DocPage
       eyebrow="Labs"
       title="CSS-first overlays"
-      summary="Can Tooltip and toasts run on the Popover API, CSS anchor positioning and @starting-style in place of Radix Tooltip and sonner? Measured on 2026-12-10 with the two prototypes on this page, in Chromium 159, Firefox 159 and WebKit 27.2. Nothing here ships in @angleos/ui."
+      summary="Can Tooltip and toasts run on the Popover API, CSS anchor positioning and @starting-style in place of Radix Tooltip and sonner? Measured on 2026-12-10 with two prototypes, in Chromium 159, Firefox 159 and WebKit 27.2. The toast prototype became Toaster in @angleos/ui 0.22.0 (design#174); the tooltip ships nowhere."
     >
       <DocSection title="Recommendation">
         <div className="grid gap-4 md:grid-cols-2">
@@ -77,12 +76,12 @@ export function CssOverlaysFindings() {
             parse the anchored container query that would flip one. In its favour, it opens above a native popover or
             dialog, where Radix's opens underneath. Look again when Firefox and Lightning CSS catch up.
           </RuleCard>
-          <RuleCard title="Toasts: adopt, in their own issue">
+          <RuleCard title="Toasts: adopted in design#174">
             sonner is 11.5 KB gzip of JavaScript; the prototype is 0.9 KB of JavaScript and 0.5 KB of CSS. It writes no
             &lt;style&gt; element at runtime, so it works under a Content-Security-Policy without 'unsafe-inline' styles
             (CopyButton shows no toast for that reason). It opens above dialogs and menus in the top layer. Still to
             build: swipe to dismiss, the stacked deck, promise toasts, the Alt+T shortcut, and success and error types.
-            Ship it after the phone checks below.
+            design#174 built them into Toaster; the phone checks below run on it.
           </RuleCard>
           <RuleCard title="NativeSelect: no base-select">
             <code>appearance: base-select</code> is in Chrome 135 and Safari 27, and behind a flag in Firefox. On a
@@ -98,13 +97,9 @@ export function CssOverlaysFindings() {
 
       <DocSection
         title="Try them"
-        description="Hover or Tab to the first button. The toasts appear bottom right, or at the top on a phone."
+        description="Hover or Tab to the first button. The toast appears bottom right, or at the top on a phone."
       >
-        {/* Out of the column's flow: sonner's region is an in-flow element that would take a gap. */}
-        <div className="absolute">
-          <LabToaster />
-          <Toaster />
-        </div>
+        <Toaster />
         <div className="flex flex-wrap items-center gap-3">
           <LabTooltip content="Saved 2 minutes ago">
             <Button variant="outline">CSS tooltip</Button>
@@ -114,16 +109,9 @@ export function CssOverlaysFindings() {
           </LabTooltip>
           <Button
             variant="outline"
-            onClick={() =>
-              labToast("Moved 3 files to Archive", {
-                action: { label: "Undo", onClick: () => {} },
-              })
-            }
+            onClick={() => toast("Moved 3 files to Archive", { action: { label: "Undo", onClick: () => {} } })}
           >
-            CSS toast
-          </Button>
-          <Button variant="outline" onClick={() => toast("Moved 3 files to Archive")}>
-            sonner toast
+            Show a toast
           </Button>
         </div>
       </DocSection>

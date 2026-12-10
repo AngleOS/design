@@ -103,7 +103,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
     components: [
       { module: "field", names: ["Field", "FieldLabel", "FieldDescription", "FieldError", "FieldSet"], use: "Every form control's label, help text and error, laid out one way. `FieldSet` and `FieldLegend` group related fields." },
       { module: "label", names: ["Label"], use: "A control's name where a `Field` doesn't fit." },
-      { module: "input", names: ["Input"], use: "One line of text." },
+      { module: "input", names: ["Input"], use: "One line of text. `preset` says what it holds (`email`, `username`, `current-password`, `new-password`, `one-time-code`, `tel`, `name`, `street-address`, `postal-code`) and sets its type, autofill and keyboard; give it a `FieldLabel` and a `name`." },
       { module: "textarea", names: ["Textarea"], use: "Several lines of text." },
       { module: "composer", names: ["Composer", "ComposerInput", "ComposerSubmit"], use: "A message to write and send: a chat's box, a comment, a reply. Enter sends (⌘/Ctrl+Enter with `submitOn=\"mod-enter\"`), Send turns into Stop while `busy`. A chat's, with commands, mentions and files, is `AIComposer` from `@angleos/ui/ai`." },
       { module: "input-group", names: ["InputGroup"], use: "An input with an icon, a prefix or a button inside its edge." },
@@ -145,7 +145,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
     group: "Feedback and status",
     components: [
       { module: "alert", names: ["Alert"], use: "A message in the page: `info`, `caution` or `destructive`. A banner shown above every page of an area passes `role=\"status\"`." },
-      { module: "sonner", names: ["Toaster", "toast"], use: "A short confirmation or error after an action, clear of the top bar and the composer; an error's words come from `formatUserError()`." },
+      { module: "toast", names: ["Toaster", "toast"], use: "A short confirmation or error after an action, clear of the top bar and the composer, and above an open dialog; an error's words come from `formatUserError()`. Import `toast` from `@angleos/ui`, never from a toast library." },
       { module: "status-badge", names: ["StatusBadge", "PlanBadge"], use: "What a thing is doing, said one way in every list: `failed`, `attention`, `running`, `done` or `neutral`, each with its own icon so it doesn't rest on colour." },
       { module: "badge", names: ["Badge"], use: "A label or a count." },
       { module: "progress", names: ["Progress"], use: "Progress whose end is known." },
@@ -159,6 +159,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
       { module: "sidebar", names: ["SidebarProvider", "Sidebar"], use: "The app's navigation: collapsed below `lg`, a sheet on a phone." },
       { module: "visible-viewport", names: ["VisibleViewport"], use: "Once at the root of an app with a fixed composer or bottom sheet: it keeps them above a phone's keyboard." },
       { module: "shell", names: ["ShellProvider"], use: "Once at the app's root: the router's link, the brand's mark and the current path, so no page passes them." },
+      { module: "page-transition", names: ["PageTransition", "startPageTransition"], use: "Around the part of the layout that changes with the route: a link or push carrying `pageTransitionTypes.forward` or `.back` moves the page, the browser's back gesture doesn't." },
     ],
   },
   {
@@ -471,6 +472,9 @@ export function designMd({ theme, brand = {}, themeImport = "./theme.css" }: Des
           "  `transition-all` or `transition: all`), runs `duration-150` to `duration-250` with `ease-out`, and prefers",
           "  `transform`, `opacity` and `clip-path`, which don't lay the page out again. Nothing loops while idle but a",
           "  `Spinner` or `Skeleton` for work in progress. Motion honours `prefers-reduced-motion`.",
+          "- A route change in an app moves only through `PageTransition`: a link or push carries",
+          "  `pageTransitionTypes.forward`, the app's own back `pageTransitionTypes.back`, and the browser's back gesture",
+          "  gets no second animation. A multi-page site opts in with `@angleos/ui/transitions/cross-document.css`.",
           "- Loading: a `Skeleton` in the shape of the content, a `Spinner` inside the control that started it, `Progress`",
           "  when the end is known. Keep the layout still as it fills in.",
           "- Empty: short copy that says why it's empty and one concrete next action, as a `Button`.",

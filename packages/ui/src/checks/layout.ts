@@ -1,6 +1,7 @@
 // Advisory rules (design#77): an app lays its pages out with @angleos/ui's layout layer rather than raw elements and
-// spacing classes, and steers clear of the no-slop skill's visual tells. They report as warnings and never fail a run
-// unless the app opts a rule into `failOn` (runUiChecks).
+// spacing classes, steers clear of the no-slop skill's visual tells, and labels its credential fields (design#144) so
+// password managers and screen readers find them. They report as warnings and never fail a run unless the app opts a
+// rule into `failOn` (runUiChecks).
 import { basename } from "node:path";
 import { type MarkupElement, parseElements } from "./markup.js";
 import type { CheckViolation } from "./types.js";
@@ -12,6 +13,7 @@ export const ADVISORY_RULES = [
   "idle-animation",
   "gradient-text",
   "badge-over-hero",
+  "credential-field",
 ] as const;
 export type AdvisoryRuleId = (typeof ADVISORY_RULES)[number];
 
@@ -129,6 +131,46 @@ const SKELETON_OR_SPINNER = /Skeleton|Spinner/i;
 const IDLE_ANIMATION = /^animate-(?:pulse|ping|bounce)$/;
 const GRADIENT = /^(?:bg-gradient-to-|bg-linear-|bg-radial|bg-conic|from-)/;
 
+// A sign-in or sign-up field: a password, a username or a one-time code, by type, preset or autocomplete token.
+const INPUTS = new Set(["input", "Input", "InputGroupInput"]);
+const CREDENTIAL_TOKENS = new Set(["username", "current-password", "new-password", "one-time-code"]);
+const LABELS = new Set(["label", "Label", "FieldLabel"]);
+const attr = (el: MarkupElement, ...names: string[]) => names.map((n) => el.attrs.get(n)).find((v) => v !== undefined);
+
+function credentialKind(el: MarkupElement): string | undefined {
+  if (!INPUTS.has(el.name)) return undefined;
+  const type = attr(el, "type");
+  // A hidden username beside a new-password field tells the password manager whose it is; nobody reads or types it.
+  if (type === "hidden") return undefined;
+  const preset = attr(el, "preset");
+  const tokens = [preset, attr(el, "autoComplete", "autocomplete")].flatMap((v) =>
+    typeof v === "string" ? v.split(/\s+/) : [],
+  );
+  const token = tokens.find((t) => CREDENTIAL_TOKENS.has(t));
+  if (token) return token;
+  return type === "password" ? "password" : undefined;
+}
+
+/** What a credential field lacks for a password manager and a screen reader: its label, or which password it is. */
+function credentialIssue(el: MarkupElement, labelled: Set<string>, dynamicFor: boolean): string | undefined {
+  const kind = credentialKind(el);
+  // Spread props may carry the label and the autocomplete: nothing to say about what can't be read.
+  if (!kind || el.spread) return undefined;
+  const id = attr(el, "id");
+  const hasLabel =
+    el.attrs.has("aria-label") ||
+    el.attrs.has("aria-labelledby") ||
+    ancestors(el).some((a) => LABELS.has(a.name)) ||
+    (typeof id === "string" ? labelled.has(id) : id === true && dynamicFor);
+  if (!hasLabel) {
+    return `A ${kind} field with no label: give it a FieldLabel with htmlFor (or aria-label), which screen readers read and password managers match.`;
+  }
+  if (kind === "password" && attr(el, "preset", "autoComplete", "autocomplete") === undefined) {
+    return 'A password field without autocomplete: set preset="current-password" to sign in or preset="new-password" to sign up, so the password manager fills or suggests one.';
+  }
+  return undefined;
+}
+
 /**
  * Runs the advisory rules over one source file (`.tsx`, `.jsx` or `.astro`) and returns their findings as warnings.
  * `rules` limits which run (all by default).
@@ -144,8 +186,18 @@ export function findAdvisoryIssues(
   const report = (rule: AdvisoryRuleId, el: MarkupElement, message: string) =>
     out.push({ rule, severity: "warning", file, line: el.line, message, snippet: (lines[el.line - 1] ?? "").trim() });
   const exemptFromAnimation = SKELETON_OR_SPINNER.test(basename(file));
+  const elements = parseElements(source, file);
+  // The ids a label in this file points at; a label pointing at an expression may point at any field's.
+  const labelled = new Set<string>();
+  let dynamicFor = false;
+  for (const el of elements) {
+    if (!LABELS.has(el.name)) continue;
+    const target = attr(el, "htmlFor", "for");
+    if (typeof target === "string") labelled.add(target);
+    else if (target === true) dynamicFor = true;
+  }
 
-  for (const el of parseElements(source, file)) {
+  for (const el of elements) {
     const utilities = el.classes.map(baseUtility);
 
     if (on.has("raw-element") && el.intrinsic && !rawElementAllowed(el)) {
@@ -191,6 +243,11 @@ export function findAdvisoryIssues(
       if (first && pill(first)) {
         report("badge-over-hero", first, `A <${first.name}> pill over a centred Hero: open with the headline.`);
       }
+    }
+
+    if (on.has("credential-field")) {
+      const issue = credentialIssue(el, labelled, dynamicFor);
+      if (issue) report("credential-field", el, issue);
     }
   }
   return out;

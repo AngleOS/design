@@ -143,7 +143,7 @@ export {
   useHeadingLevel,
 } from "./components/heading.js";
 export { IconAction } from "./components/icon-action.js";
-export { Input } from "./components/input.js";
+export { Input, type InputPreset, type InputProps, inputPresets } from "./components/input.js";
 export {
   InputGroup,
   InputGroupAddon,
@@ -189,6 +189,7 @@ export {
   TableSkeleton,
   TranscriptSkeleton,
 } from "./components/page-skeletons.js";
+export { PageTransition } from "./components/page-transition.js";
 export {
   NativeSelect,
   NativeSelectOptGroup,
@@ -265,7 +266,6 @@ export {
   useSidebar,
 } from "./components/sidebar.js";
 export { Skeleton } from "./components/skeleton.js";
-export { Toaster, toast } from "./components/sonner.js";
 export { Spinner } from "./components/spinner.js";
 export {
   type FlexProps,
@@ -291,6 +291,16 @@ export {
   textVariants,
 } from "./components/text.js";
 export { Textarea } from "./components/textarea.js";
+export {
+  type Toast,
+  type ToastAction,
+  Toaster,
+  type ToasterProps,
+  type ToastOptions,
+  type ToastPromiseOptions,
+  type ToastType,
+  toast,
+} from "./components/toast.js";
 export { Toggle, toggleVariants } from "./components/toggle.js";
 export { ToggleGroup, ToggleGroupItem } from "./components/toggle-group.js";
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./components/tooltip.js";
@@ -330,6 +340,13 @@ export {
 } from "./lib/color-scheme.js";
 export { type HapticEffect, type HapticMode, hapticPatterns } from "./lib/haptics.js";
 export { MAIN_COLUMN_ID } from "./lib/main-column.js";
+export {
+  type NavigationLike,
+  type PageTransitionDirection,
+  pageTransitionDirection,
+  pageTransitionTypes,
+  startPageTransition,
+} from "./lib/page-transition.js";
 export { focusAfterRow, useFocusAfterRow } from "./lib/row-focus.js";
 export type {
   Align,
