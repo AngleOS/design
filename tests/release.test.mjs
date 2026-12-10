@@ -295,6 +295,7 @@ function seedFirstPublish(npm, { brand = "1.0.0", ui = "0.0.1" } = {}) {
 const npmOpts = (gh, npm, extra = {}) => ({
   githubApiUrl: gh.url,
   repository: "AngleOS/design",
+  sha: "", // the fixture's HEAD, never the runner's GITHUB_SHA
   ghToken: "test-gh-token",
   registry: npm.url,
   registries: [npm.url],
