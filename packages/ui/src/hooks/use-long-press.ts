@@ -1,28 +1,30 @@
 "use client";
 
 import { type MouseEvent, type TouchEvent, useEffect, useRef } from "react";
+import { useHaptics } from "./use-haptics.js";
 
 export const LONG_PRESS_MS = 500;
 // A finger that moves further than this is scrolling, not pressing.
 const slop = 10;
-// A short buzz where the browser can (Android's; iOS Safari has no vibrate), as a native long-press gives.
-const buzzMs = 10;
 
 // useLongPress returns the touch handlers that call onPress when a finger rests on the element for half a second.
 // Lifting the finger after a long-press makes no click: what onPress opened is under the finger by then (a menu's
 // item), and the link the finger rested on isn't followed. The browser's own long-press menu (Android's contextmenu)
 // is swallowed too; a mouse's right click keeps the browser's menu. A press on selected text or in a text field is
-// left to the browser, whose menu there copies and pastes.
+// left to the browser, whose menu there copies and pastes. The press gives a short buzz where the browser can, as a
+// native long-press does: Android's, unless HapticsProvider turns haptics off or motion is reduced. iOS has no haptic a
+// timer can play.
 export function useLongPress(onPress: () => void) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const origin = useRef<{ x: number; y: number } | null>(null);
   const pressed = useRef(false);
+  const haptics = useHaptics();
   useEffect(() => () => clearTimeout(timer.current), []);
 
   function press() {
     clearTimeout(timer.current);
     pressed.current = true;
-    navigator.vibrate?.(buzzMs);
+    haptics.play("selection");
     onPress();
   }
 
