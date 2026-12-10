@@ -187,6 +187,7 @@ One component per job: reach for the one below before building another, and keep
 | `Toggle` | One on/off button in a toolbar (bold, pin). |
 | `ToggleGroup` | A row of on/off buttons, or one pick of a few that can be cleared. |
 | `SegmentedControl` | One choice of a few, all in view, always one picked: a list's filter (All · Running · Failed) or a view (Grid · List). |
+| `Haptic` | A haptic on a tap, opt in: `haptics` on `Switch`, `Toggle`, `SegmentedControl` or `Button`, or `<Haptic />` last inside another positioned control (on iOS, one that holds a control of its own doesn't tick). A tick on an iPhone, a vibration on Android, nothing on a desktop or under reduced motion; `HapticsProvider enabled={false}` is the app's off switch. Only for taps that change a setting or a choice, never on every button. |
 | `DropdownMenu` | A thing's secondary actions behind a "More" button. On a phone, a `BottomSheet`. |
 | `Command`, `CommandDialog`, `CommandPopover`, `useCommandPages` | A searchable list of commands or things. `CommandPopover` anchors one to its button (a bottom sheet on a phone); `useCommandPages` steps into a page of choices, Backspace stepping back; `CommandLoading` and `CommandError` for results the server finds. |
 | `CommandPaletteProvider`, `usePaletteCommands`, `CommandPaletteGroups` | The app's one ⌘K palette: the provider at the root, each page adding its commands while mounted, a CommandDialog rendering them. |
