@@ -47,8 +47,8 @@ const cases = [
     "Popover + DropdownMenu + Tooltip (Radix)",
     ui(["Popover", "PopoverContent", "DropdownMenu", "DropdownMenuContent", "Tooltip", "TooltipContent", "TooltipProvider"]),
   ],
-  ["Toaster + toast (sonner, @angleos/ui)", ui(["Toaster", "toast"])],
-  ["LabToaster + labToast (popover)", lab("css-toaster.tsx", ["LabToaster", "labToast"])],
+  // The prototype measured here became Toaster (design#174); findings.tsx keeps its and sonner's 2026-12-10 numbers.
+  ["Toaster + toast (popover, @angleos/ui)", ui(["Toaster", "toast"])],
 ];
 
 console.log("| Bundle | JS min | JS gzip | JS brotli | CSS min | CSS gzip |");
