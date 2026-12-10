@@ -265,6 +265,13 @@ puts each in one of two lists:
   the props: the texts, expressions and attributes the copies differ in. Leaves that share a name become a list
   (`heads`); a `.map()` callback's own parameter name isn't a difference.
 
+A family whose file imports `react-native` is **native** (`"platform": "native"` in the JSON): React Native markup, for
+the build an Expo app resolves ([React Native](#react-native)). Its recipes name what that build exports: a `View` with
+a card's style (`styles.card`, or a radius with a fill or border) titled by its first `Text` is `SectionCard`. Web
+recipes never name a native family. A new one is listed under **New native components**, named as a raw root is
+(`Panel`, and `Action` for a `Pressable`); the native build exports only names the web build has, so it is built in
+both.
+
 From `no-high-complexity-react-function`, the components over cyclomatic or cognitive complexity 15 that have raw
 elements or repeated trees inside are listed to split: their presentational part belongs in `@angleos/ui`.
 
