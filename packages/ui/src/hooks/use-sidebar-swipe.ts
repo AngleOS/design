@@ -2,8 +2,7 @@
 
 import * as React from "react";
 
-// A swipe that starts this close to the left edge opens the sidebar. iOS Safari's own back swipe starts at the very
-// edge, so the zone is wider than that.
+// A swipe that starts this close to the left edge opens the sidebar.
 //
 // The browser's back gesture wins where the two overlap, and no page can keep the touch from it: WebKit exempts edge
 // swipes from touch handlers (r255456, 2020: "edge swipes, which are not allowed to be blocked by touch events"), so
@@ -11,6 +10,12 @@ import * as React from "react";
 // gesture is out of a page's reach. When the browser takes the touch, the page gets touchcancel or, as it leaves,
 // pagehide: the swipe gives way and the sheet goes back to where the swipe found it (design#136).
 const edgeWidth = 24;
+// On iOS, a touch that starts in a strip at the left edge is the back swipe's whenever there's a page to go back to:
+// in Safari, every other iOS browser (all WebKit) and the Home Screen app, which has had one since iOS 12.2. Safari
+// takes it only after the page has seen it move, so a sheet that followed the finger peeked in behind Safari's back
+// transition (design#182). There the opening zone starts past the strip, and the edge is Safari's alone. UIKit doesn't
+// publish the strip's width (UIScreenEdgePanGestureRecognizer); developers measure about 20 pt.
+const backSwipeStrip = 24;
 // How far a finger moves before the gesture decides whether it is a sideways swipe or a scroll.
 const slop = 10;
 // A release faster than this (px/ms) settles the sheet in the swipe's direction, however far it got.
@@ -56,7 +61,7 @@ export function useSidebarSwipe(
       if (!finger || event.touches.length !== 1) return;
       const { clientX: x, clientY: y } = finger;
       const opening = !isOpen.current;
-      if (opening ? x > edgeWidth : !onSheet(event.target)) return;
+      if (opening ? !inOpeningZone(x) : !onSheet(event.target)) return;
       drag.current = { opening, startX: x, startY: y, x, at: event.timeStamp, speed: 0, sideways: false };
       // A non-passive touchmove holds every scroll for the main thread, so it listens only while a swipe may start.
       document.addEventListener("touchmove", move, { passive: false });
@@ -126,6 +131,33 @@ export function useSidebarSwipe(
   }, [enabled, setOpen]);
 
   return ref;
+}
+
+// inOpeningZone is whether an opening swipe may start x px from the left edge: from the edge itself, or just past iOS's
+// back-swipe strip while iOS can go back.
+function inOpeningZone(x: number): boolean {
+  const from = iosCanGoBack() ? backSwipeStrip : 0;
+  return x >= from && x <= from + edgeWidth;
+}
+
+// iosCanGoBack is whether iOS's back swipe can start: on iOS, with an entry behind this one in the tab (WebKit's
+// canSwipeInDirection). history.length also counts entries ahead, such as the one useBackCloses steps back off as an
+// overlay closes; the Navigation API (Safari 26.2 on) says how many of those are the page's own. It doesn't list
+// another site's, so a page it puts first may still have one behind it.
+function iosCanGoBack(): boolean {
+  if (!onIOS()) return false;
+  const navigation = "navigation" in window ? window.navigation : undefined;
+  const index = navigation?.currentEntry?.index ?? -1;
+  if (!navigation || index < 0) return history.length > 1;
+  if (navigation.canGoBack) return true;
+  const ahead = navigation.entries().length - 1 - index;
+  return history.length - ahead > 1;
+}
+
+// iPadOS asks for desktop pages as a Mac, so a Mac's user agent with a touch screen is an iPad.
+function onIOS(): boolean {
+  const agent = navigator.userAgent;
+  return /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 0);
 }
 
 // offset is how far left of its open place the sheet sits under the finger: 0 open, -width hidden.
