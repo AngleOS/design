@@ -7,53 +7,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { compile } from "@tailwindcss/node";
-import { transform } from "lightningcss";
+import { rules, selectors } from "./css-rules.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const OPT_IN = ':root[data-app-shell]:not([data-app-shell="false"])';
-
-/** A selector list's selectors: its commas outside parentheses. */
-function selectors(list) {
-  const parts = [""];
-  let depth = 0;
-  for (const c of list) {
-    depth += c === "(" ? 1 : c === ")" ? -1 : 0;
-    if (c === "," && depth === 0) parts.push("");
-    else parts[parts.length - 1] += c;
-  }
-  return parts.map((p) => p.trim());
-}
-
-/** Every style rule as { selector, at (its @-rule wrappers), declarations: [[property, value]] }, nesting flattened. */
-function rules(css) {
-  // Safari 15 has no CSS nesting, so Lightning CSS writes each nested rule out in full.
-  const flat = transform({ filename: "styles.css", code: Buffer.from(css), targets: { safari: 15 << 16 } }).code.toString();
-  const found = [];
-  const walk = (text, at) => {
-    let i = 0;
-    while (i < text.length) {
-      const open = text.indexOf("{", i);
-      if (open < 0) break;
-      const prelude = text.slice(i, open).replace(/\/\*[\s\S]*?\*\//g, "").trim().split(";").at(-1).trim();
-      let depth = 1;
-      let close = open + 1;
-      for (; depth > 0; close++) depth += text[close] === "{" ? 1 : text[close] === "}" ? -1 : 0;
-      const body = text.slice(open + 1, close - 1);
-      if (prelude.startsWith("@")) walk(body, [...at, prelude]);
-      else {
-        const declarations = body
-          .split(";")
-          .map((d) => d.trim())
-          .filter(Boolean)
-          .map((d) => [d.slice(0, d.indexOf(":")).trim(), d.slice(d.indexOf(":") + 1).replace("!important", "").trim()]);
-        found.push({ selector: prelude, at, declarations });
-      }
-      i = close;
-    }
-  };
-  walk(flat, []);
-  return found;
-}
 
 // What a plain page's base styles never touch: selection, the long-press callout, scrolling and overscroll, and any
 // touch-action beyond manipulation (which keeps panning and pinch zoom).
