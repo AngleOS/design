@@ -1,15 +1,17 @@
-// The web fonts on the CDN (src/fonts.mjs, design#127): the font reader, the fallback metrics, the hashed files and
-// fonts.css in dist/fonts/, the headers the CDN gives them, the bucket's CORS policy, and the README's list of URLs.
+// The web fonts (src/fonts.mjs, design#127, design#146): the font reader, the fallback metrics and the self-hosted
+// lib/fonts.css's copy of them, the token stacks that name them, the CDN's hashed files and fonts.css in dist/fonts/,
+// the headers the CDN gives them, the bucket's CORS policy, and the README's list of URLs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CDN_FACES, CDN_FONTS_URL, SYSTEM_FONTS, avgWidth, cdnFonts, fallbackOverrides, ttfMetrics } from "../src/fonts.mjs";
+import { CDN_FACES, CDN_FONTS_URL, FALLBACKS, LATIN, SYSTEM_FONTS, avgWidth, cdnFonts, fallbackFaces, fallbackOverrides, ttfMetrics } from "../src/fonts.mjs";
 import { CACHE, cdnPlan, distFiles } from "../src/cdn.mjs";
+import { stacks } from "../src/tokens.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
-const metrics = (file) => ttfMetrics(readFileSync(join(root, "fonts/geist", file)));
+const metrics = (file) => ttfMetrics(readFileSync(join(root, file.startsWith("Michroma") ? "fonts/michroma" : "fonts/geist", file)));
 
 test("ttfMetrics reads Geist's em, typo metrics and advance widths", () => {
   const sans = metrics("Geist-Regular.ttf"), mono = metrics("GeistMono-Regular.ttf");
@@ -30,13 +32,47 @@ test("the fallbacks take Geist's space: size-adjust from the width ratio, vertic
   assert.equal(sans["ascent-override"], `${(100.5 / adjust).toFixed(2)}%`);
 });
 
-test("SYSTEM_FONTS widths match Liberation Sans and Mono (Arial's and Courier New's widths) where installed", (t) => {
-  const dir = "/usr/share/fonts/truetype/liberation";
-  if (!existsSync(join(dir, "LiberationSans-Regular.ttf"))) return t.skip("Liberation fonts not installed");
-  for (const [key, file] of [["sans", "LiberationSans-Regular.ttf"], ["mono", "LiberationMono-Regular.ttf"]]) {
+test("Michroma's fallback matches its capitals: a far wider Arial, its tall ascent scaled down to fit", () => {
+  const caps = fallbackOverrides(metrics("Michroma-Regular.ttf"), SYSTEM_FONTS.sans, { caps: true });
+  assert.deepEqual(caps, { "size-adjust": "142.74%", "ascent-override": "81.00%", "descent-override": "18.61%", "line-gap-override": "0.00%" });
+  // Lower case would give nearly the same size (Michroma's capitals and Arial's are in about the same ratio).
+  const lower = parseFloat(fallbackOverrides(metrics("Michroma-Regular.ttf"), SYSTEM_FONTS.sans)["size-adjust"]);
+  assert.ok(Math.abs(lower - 142.74) < 2, `${lower}`);
+});
+
+test("SYSTEM_FONTS widths match Liberation Sans and Mono, or Arial and Courier New, where installed", (t) => {
+  const found = [
+    ["/usr/share/fonts/truetype/liberation", "LiberationSans-Regular.ttf", "LiberationMono-Regular.ttf"],
+    ["/System/Library/Fonts/Supplemental", "Arial.ttf", "Courier New.ttf"],
+  ].find(([dir, sans]) => existsSync(join(dir, sans)));
+  if (!found) return t.skip("neither Liberation nor Arial installed");
+  const [dir, ...files] = found;
+  for (const [key, file] of [["sans", files[0]], ["mono", files[1]]]) {
     const m = ttfMetrics(readFileSync(join(dir, file)));
     assert.equal(m.unitsPerEm, SYSTEM_FONTS[key].unitsPerEm);
     assert.equal(avgWidth(m).toFixed(2), SYSTEM_FONTS[key].width.toFixed(2), file);
+    assert.equal(avgWidth(m, { caps: true }).toFixed(1), SYSTEM_FONTS[key].capsWidth.toFixed(1), `${file} in capitals`);
+  }
+});
+
+test("lib/fonts.css declares every fallback face, as fallbackFaces() generates it from the fonts' metrics", () => {
+  const css = readFileSync(join(root, "lib/fonts.css"), "utf8");
+  const declared = css.split("\n").filter((l) => /^@font-face \{ font-family: "[^"]+ Fallback";/.test(l)).join("\n");
+  assert.equal(declared, fallbackFaces(), "lib/fonts.css's Fallback faces are stale: paste in fallbackFaces()'s output (src/fonts.mjs)");
+  assert.deepEqual(FALLBACKS.map((f) => f.family), ["Geist", "Geist Mono", "Michroma"]);
+  // Every Latin subset there covers LATIN, the range Michroma Fallback is limited to.
+  const ranges = [...css.matchAll(/unicode-range: ([^;]+);/g)].map(([, r]) => r);
+  assert.ok(ranges.length >= 7);
+  for (const r of ranges) assert.equal(r, LATIN);
+});
+
+test("the token stacks put each brand font's Fallback face right after it", () => {
+  assert.match(stacks.display, /^"Michroma", "Michroma Fallback", "Geist", /);
+  assert.match(stacks.sans, /^"Geist", "Geist Fallback", /);
+  assert.match(stacks.mono, /^"Geist Mono", "Geist Mono Fallback", /);
+  for (const file of ["theme.css", "angle.css", "tailwind.css", "angle.scss"]) {
+    const css = readFileSync(join(root, "dist/tokens", file), "utf8");
+    for (const stack of Object.values(stacks)) assert.ok(css.includes(stack), `dist/tokens/${file} is stale: npm run build`);
   }
 });
 
