@@ -10,5 +10,5 @@
     "types": ["node"]
   },
   "include": ["src"],
-  "exclude": ["src/native", "src/**/*.stories.tsx", "src/**/*.test.ts", "src/**/*.test.tsx", "src/test-setup.ts"]
+  "exclude": ["src/native", "src/foundations", "src/**/*.stories.tsx", "src/**/*.test.ts", "src/**/*.test.tsx", "src/test-setup.ts"]
 }

@@ -352,6 +352,54 @@ export function findControlSizeOverrides(source: string, file: string): CheckVio
   return violations;
 }
 
+// The viewport an app declares: Next's `export const viewport = {…}` (App Router), or a `<meta name="viewport">`.
+const NEXT_VIEWPORT_PATTERN = /\bexport\s+const\s+viewport\b[^=]*=\s*\{/g;
+const VIEWPORT_META_PATTERN = /<meta\b[^>]*\bname\s*=\s*\{?\s*["']viewport["'][^>]*>/gi;
+
+/**
+ * Checks a single source string's viewport declaration for what the keyboard engine needs on a phone:
+ * `viewport-fit=cover` (the safe-area insets are real, so the home-indicator padding is right) and
+ * `interactive-widget=resizes-content` (Android Chrome shrinks the page to what its keyboard leaves, as iOS shrinks the
+ * visual viewport). A file that declares no viewport has nothing to check.
+ */
+export function findKeyboardViewport(source: string, file: string): CheckViolation[] {
+  if (!/viewport/i.test(source)) return [];
+  const masked = maskComments(source);
+  const lines = source.split("\n");
+  const violations: CheckViolation[] = [];
+  const report = (index: number, missing: string[]) => {
+    const line = lineNumberAt(source, index);
+    violations.push({
+      rule: "keyboard-viewport",
+      file,
+      line,
+      message: `The viewport lacks ${missing.join(" and ")}: without them a phone's keyboard covers fixed footers, sheets and the home indicator's inset (README, "Phones and the keyboard").`,
+      snippet: (lines[line - 1] ?? "").trim(),
+    });
+  };
+
+  for (const match of masked.matchAll(NEXT_VIEWPORT_PATTERN)) {
+    const start = match.index ?? 0;
+    const open = start + match[0].length - 1;
+    const body = masked.slice(open, skipBalanced(masked, open, "{", "}"));
+    const missing = [
+      !/\bviewportFit\s*:\s*["'`]cover["'`]/.test(body) && 'viewportFit: "cover"',
+      !/\binteractiveWidget\s*:\s*["'`]resizes-content["'`]/.test(body) && 'interactiveWidget: "resizes-content"',
+    ].filter((m): m is string => Boolean(m));
+    if (missing.length > 0) report(start, missing);
+  }
+
+  for (const match of masked.matchAll(VIEWPORT_META_PATTERN)) {
+    const tag = match[0];
+    const missing = [
+      !/viewport-fit\s*=\s*cover/i.test(tag) && "viewport-fit=cover",
+      !/interactive-widget\s*=\s*resizes-content/i.test(tag) && "interactive-widget=resizes-content",
+    ].filter((m): m is string => Boolean(m));
+    if (missing.length > 0) report(match.index ?? 0, missing);
+  }
+  return violations;
+}
+
 function scanDirectory(
   rootDir: string,
   finder: (source: string, file: string) => CheckViolation[],
@@ -382,6 +430,10 @@ export function checkControlSizeOverrides(rootDir: string, options?: SourceCheck
   return scanDirectory(rootDir, findControlSizeOverrides, options);
 }
 
+export function checkKeyboardViewport(rootDir: string, options?: SourceCheckOptions): CheckViolation[] {
+  return scanDirectory(rootDir, findKeyboardViewport, options);
+}
+
 /** Raw elements in markup (`.tsx`, `.jsx`, `.astro`) beyond the document shell, SVG and rendered content; warnings. */
 export function checkRawElements(rootDir: string, options?: SourceCheckOptions): CheckViolation[] {
   return scanDirectory(rootDir, (source, file) => findAdvisoryIssues(source, file, ["raw-element"]), {
@@ -399,7 +451,10 @@ export function checkSpacingClasses(rootDir: string, options?: SourceCheckOption
 }
 
 export type SourceRuleId =
-  | Extract<CheckRuleId, "hard-coded-colours" | "no-raw-error-toasts" | "arbitrary-scale-values" | "control-size-overrides">
+  | Extract<
+      CheckRuleId,
+      "hard-coded-colours" | "no-raw-error-toasts" | "arbitrary-scale-values" | "control-size-overrides" | "keyboard-viewport"
+    >
   | AdvisoryRuleId;
 
 export type RunUiChecksOptions = SourceCheckOptions & {
@@ -416,6 +471,7 @@ const SOURCE_RULES: Record<Exclude<SourceRuleId, AdvisoryRuleId>, (source: strin
   "no-raw-error-toasts": findRawErrorToasts,
   "arbitrary-scale-values": findArbitraryScaleValues,
   "control-size-overrides": findControlSizeOverrides,
+  "keyboard-viewport": findKeyboardViewport,
 };
 
 function mergeAllow(options: RunUiChecksOptions, ruleId: SourceRuleId): SourceCheckOptions["allow"] {

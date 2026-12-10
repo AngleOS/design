@@ -20,6 +20,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { pointerIsCoarse } from "../hooks/use-coarse-pointer.js";
+import { useKeyboardEngine } from "../hooks/use-keyboard.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
 import { Spinner } from "./spinner.js";
@@ -263,6 +264,8 @@ export function ComposerInput({
   "aria-label": label = "Message",
   ...props
 }: ComposerInputProps) {
+  // As Textarea: the keyboard engine keeps the box in view above a phone's keyboard (design#131).
+  useKeyboardEngine();
   const composer = useComposer();
   const { text, setWrapped, textarea } = composer;
   // The composer keeps its own ref to the box (its handle, wrap detection), and a caller's ref reaches it too.
@@ -315,7 +318,7 @@ export function ComposerInput({
       className={cn(
         // One line is exactly one control tall, so it shares a centre line with the buttons beside it. Its width of 0
         // keeps field-sizing from widening the composer to a long placeholder; flex-1 grows it to the row.
-        "field-sizing-content min-h-(--control) w-0 min-w-14 flex-1 resize-none bg-transparent px-2 py-[calc((var(--control)-1lh)/2)] text-base outline-none placeholder:truncate placeholder:text-muted-foreground md:pointer-fine:text-sm",
+        "field-sizing-content min-h-(--control) scroll-my-4 w-0 min-w-14 flex-1 resize-none bg-transparent px-2 py-[calc((var(--control)-1lh)/2)] text-base outline-none placeholder:truncate placeholder:text-muted-foreground md:pointer-fine:text-sm",
         !maxRows && "max-h-[calc(var(--visible-height,100dvh)*0.4)] md:max-h-96",
         // On a row of its own, first, above the actions.
         "group-data-[stack=always]/composer:order-[-1] group-data-[stack=always]/composer:basis-full",

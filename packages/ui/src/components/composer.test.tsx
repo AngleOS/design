@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -141,6 +141,21 @@ describe("Composer", () => {
     await userEvent.type(screen.getByRole("textbox"), "Pick{Enter}");
 
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("runs the keyboard engine while the box is mounted", () => {
+    vi.stubGlobal("visualViewport", Object.assign(new EventTarget(), { height: 800, offsetTop: 0, scale: 1 }));
+    vi.stubGlobal("innerHeight", 800);
+    const published = (property: string) => document.documentElement.style.getPropertyValue(property);
+    try {
+      composer();
+      expect(published("--visible-height")).toBe("800px");
+      expect(published("--keyboard-inset")).toBe("0px");
+      cleanup();
+      expect(published("--visible-height")).toBe("");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("gives a ref on ComposerInput the box, and keeps its own", () => {

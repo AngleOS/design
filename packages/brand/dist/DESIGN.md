@@ -252,7 +252,8 @@ One component per job: reach for the one below before building another, and keep
 | Component | Use it for |
 | --- | --- |
 | `SidebarProvider`, `Sidebar` | The app's navigation: collapsed below `lg`, a sheet on a phone. |
-| `VisibleViewport` | Once at the root of an app with a fixed composer or bottom sheet: it keeps them above a phone's keyboard. |
+| `KeyboardFrame`, `KeyboardFrameBody`, `KeyboardFrameFooter` | A screen whose footer stays on a phone's keyboard: a chat and its composer, a reply box, a form's action bar. The header stays in view and the body's latest line above the footer. |
+| `VisibleViewport` | Not needed: text fields, dialogs and sheets keep themselves above a phone's keyboard. A fixed footer of the app's own reads `--keyboard-inset` from `useKeyboardEngine()`. |
 | `ShellProvider` | Once at the app's root: the router's link, the brand's mark and the current path, so no page passes them. |
 | `PageTransition`, `startPageTransition` | Around the part of the layout that changes with the route: a link or push carrying `pageTransitionTypes.forward` or `.back` moves the page, the browser's back gesture doesn't. |
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { cva, type VariantProps } from "class-variance-authority";
-import { Toggle as TogglePrimitive } from "radix-ui";
+import { Slot, Toggle as TogglePrimitive } from "radix-ui";
 import type * as React from "react";
 import { cn } from "../lib/utils.js";
 import { Haptic } from "./haptic.js";
@@ -40,17 +40,26 @@ function Toggle({
   ...props
 }: React.ComponentProps<typeof TogglePrimitive.Root> &
   VariantProps<typeof toggleVariants> & {
-    // A haptic as it turns on or off (Haptic). Off unless asked for; not with asChild, whose element is the caller's.
+    // A haptic as it turns on or off (Haptic). Off unless asked for; with asChild, inside the element given.
     haptics?: boolean;
   }) {
+  const haptic = haptics && <Haptic key="haptic" effect="selection" className={hitArea} />;
   return (
     <TogglePrimitive.Root
       data-slot="toggle"
       className={cn(toggleVariants({ variant, size, className }))}
       {...props}
     >
-      {children}
-      {haptics && !props.asChild && <Haptic effect="selection" className={hitArea} />}
+      {!haptic ? (
+        children
+      ) : props.asChild ? (
+        [<Slot.Slottable key="children">{children}</Slot.Slottable>, haptic]
+      ) : (
+        <>
+          {children}
+          {haptic}
+        </>
+      )}
     </TogglePrimitive.Root>
   );
 }
