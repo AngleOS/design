@@ -143,7 +143,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
     group: "Feedback and status",
     components: [
       { module: "alert", names: ["Alert"], use: "A message in the page: `info`, `caution` or `destructive`. A banner shown above every page of an area passes `role=\"status\"`." },
-      { module: "sonner", names: ["Toaster", "toast"], use: "A short confirmation or error after an action, clear of the top bar and the composer; an error's words come from `formatUserError()`." },
+      { module: "toast", names: ["Toaster", "toast"], use: "A short confirmation or error after an action, clear of the top bar and the composer, and above an open dialog; an error's words come from `formatUserError()`. Import `toast` from `@angleos/ui`, never from a toast library." },
       { module: "status-badge", names: ["StatusBadge", "PlanBadge"], use: "What a thing is doing, said one way in every list: `failed`, `attention`, `running`, `done` or `neutral`, each with its own icon so it doesn't rest on colour." },
       { module: "badge", names: ["Badge"], use: "A label or a count." },
       { module: "progress", names: ["Progress"], use: "Progress whose end is known." },

@@ -238,7 +238,6 @@ export {
   useSidebar,
 } from "./components/sidebar.js";
 export { Skeleton } from "./components/skeleton.js";
-export { Toaster, toast } from "./components/sonner.js";
 export { Spinner } from "./components/spinner.js";
 export {
   type FlexProps,
@@ -264,6 +263,16 @@ export {
   textVariants,
 } from "./components/text.js";
 export { Textarea } from "./components/textarea.js";
+export {
+  type Toast,
+  type ToastAction,
+  Toaster,
+  type ToasterProps,
+  type ToastOptions,
+  type ToastPromiseOptions,
+  type ToastType,
+  toast,
+} from "./components/toast.js";
 export { Toggle, toggleVariants } from "./components/toggle.js";
 export { ToggleGroup, ToggleGroupItem } from "./components/toggle-group.js";
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./components/tooltip.js";

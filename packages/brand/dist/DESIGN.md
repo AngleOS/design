@@ -238,7 +238,7 @@ One component per job: reach for the one below before building another, and keep
 | Component | Use it for |
 | --- | --- |
 | `Alert` | A message in the page: `info`, `caution` or `destructive`. A banner shown above every page of an area passes `role="status"`. |
-| `Toaster`, `toast` | A short confirmation or error after an action, clear of the top bar and the composer; an error's words come from `formatUserError()`. |
+| `Toaster`, `toast` | A short confirmation or error after an action, clear of the top bar and the composer, and above an open dialog; an error's words come from `formatUserError()`. Import `toast` from `@angleos/ui`, never from a toast library. |
 | `StatusBadge`, `PlanBadge` | What a thing is doing, said one way in every list: `failed`, `attention`, `running`, `done` or `neutral`, each with its own icon so it doesn't rest on colour. |
 | `Badge` | A label or a count. |
 | `Progress` | Progress whose end is known. |

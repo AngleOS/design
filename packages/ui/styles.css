@@ -302,3 +302,131 @@
     }
   }
 }
+
+/* Toaster (src/components/toast.tsx): one popover="manual" region in the top layer, so it sits above a dialog or a
+   native popover that opened before it, with no z-index. Where the Popover API is missing the region is an ordinary
+   fixed box (z-index 50): it still works. Plain CSS in the app's own stylesheet, so a CSP without 'unsafe-inline'
+   styles leaves it styled. The toaster sets each toast's place in the deck (--toast-index), the heights of the
+   toasts in front of it (--toast-before) and its own (--toast-height); this lays them out. */
+@layer components {
+  [data-slot="toaster"] {
+    /* -1 stacks the deck upward from the bottom edge; 1 downward from the top. */
+    --toast-dir: -1;
+    --toaster-gap: 0.5rem;
+    --toaster-peek: 0.875rem;
+    position: fixed;
+    inset: auto calc(var(--safe-right, 0px) + 1.5rem) calc(var(--safe-bottom, 0px) + 1.5rem) auto;
+    z-index: 50;
+    width: min(22rem, calc(100vw - 2rem));
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
+    /* A transparent box over the page: only the toasts take the pointer. */
+    pointer-events: none;
+  }
+  [data-slot="toaster"]:not(:popover-open):not(:has(li)) {
+    display: none;
+  }
+  /* On a phone, at the top below a 4rem top bar, clear of a composer or a form's Save at the bottom (angle-ai#4899).
+     A page whose top row is another height sets --toaster-top. */
+  @media (max-width: 767px), (max-height: 499px) {
+    [data-slot="toaster"] {
+      --toast-dir: 1;
+      inset: var(--toaster-top, calc(var(--safe-top, 0px) + 4rem)) calc(var(--safe-right, 0px) + 1rem) auto
+        calc(var(--safe-left, 0px) + 1rem);
+      width: auto;
+    }
+  }
+  [data-slot="toaster"] > ol {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    outline: none;
+    /* The deck's own box, so the pointer stays over it between the toasts: the front toast and a peek of each one
+       behind, or every toast and the gaps between them. */
+    height: calc(var(--toaster-front, 0px) + (var(--toaster-count, 1) - 1) * var(--toaster-peek));
+  }
+  [data-slot="toaster"][data-expanded] > ol {
+    height: calc(var(--toaster-total, 0px) + (var(--toaster-count, 1) - 1) * var(--toaster-gap));
+  }
+  [data-slot="toast"] {
+    --toast-offset: calc(var(--toast-index) * var(--toaster-peek));
+    position: absolute;
+    inset: auto 0 0 0;
+    box-sizing: border-box;
+    /* Behind the front of a closed deck, each is the front one's height, its content hidden. */
+    height: var(--toaster-front, auto);
+    translate: var(--swipe-x, 0px) calc(var(--toast-offset) * var(--toast-dir) + var(--swipe-y, 0px));
+    scale: calc(1 - var(--toast-index) * 0.05);
+    /* Newest first in the list, so each later (older) one would paint over it: the front is on top. */
+    z-index: calc(1000 - var(--toast-index));
+    transform-origin: top center;
+    pointer-events: auto;
+    touch-action: none;
+    transition:
+      opacity 250ms ease-out,
+      translate 250ms ease-out,
+      scale 250ms ease-out,
+      height 250ms ease-out;
+  }
+  @media (max-width: 767px), (max-height: 499px) {
+    [data-slot="toast"] {
+      inset: 0 0 auto 0;
+      transform-origin: bottom center;
+    }
+  }
+  [data-slot="toast"][data-front],
+  [data-expanded] [data-slot="toast"] {
+    height: var(--toast-height, auto);
+  }
+  [data-expanded] [data-slot="toast"] {
+    --toast-offset: calc(var(--toast-before) + var(--toast-index) * var(--toaster-gap));
+    scale: 1;
+  }
+  [data-slot="toast"] > [data-slot="toast-body"] {
+    transition: opacity 250ms ease-out;
+  }
+  [data-slot="toaster"]:not([data-expanded]) [data-slot="toast"]:not([data-front]) > [data-slot="toast-body"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* Bridges the gap to the next toast, so the pointer leaving one for another keeps the deck open. */
+  [data-slot="toast"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: calc(var(--toaster-gap) + 1px);
+  }
+  @media (max-width: 767px), (max-height: 499px) {
+    [data-slot="toast"]::after {
+      top: auto;
+      bottom: 100%;
+    }
+  }
+  @starting-style {
+    [data-slot="toast"] {
+      opacity: 0;
+      translate: 0 calc(var(--toast-dir) * -100%);
+    }
+  }
+  [data-slot="toast"][data-beyond] {
+    opacity: 0;
+  }
+  [data-slot="toast"][data-leaving] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  [data-slot="toast"][data-leaving="fade"] {
+    translate: 0 calc(var(--toast-offset) * var(--toast-dir) - var(--toast-dir) * 0.5rem);
+  }
+  [data-slot="toast"][data-swiping] {
+    transition: none;
+    user-select: none;
+  }
+}
