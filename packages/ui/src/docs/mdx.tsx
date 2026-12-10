@@ -1,5 +1,6 @@
 import type * as React from "react";
 import { cn } from "../lib/utils.js";
+import { linkVariants } from "../recipes/link.js";
 
 // Semantic-token MDX typography components (Tailwind v4's preflight unstyles headings, lists and tables, so sites
 // don't need @tailwindcss/typography to render crisp long-form posts and documentation).
@@ -23,10 +24,7 @@ export const mdxComponents = {
   ),
   a: ({ className, ...props }: React.ComponentPropsWithoutRef<"a">) => (
     <a
-      className={cn(
-        "font-medium text-foreground underline decoration-primary/70 underline-offset-4 transition-colors hover:decoration-primary",
-        className,
-      )}
+      className={cn(linkVariants(), className)}
       {...props}
     />
   ),

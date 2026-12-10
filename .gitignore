@@ -1,7 +1,8 @@
 node_modules/
 .DS_Store
-# @angleos/ui builds into the release tarball, not git (packages/brand/dist/ is committed: D-002).
+# @angleos/ui and @angleos/email build into the release tarball, not git (packages/brand/dist/ is committed: D-002).
 packages/ui/dist/
+packages/email/dist/
 packages/ui/storybook-static/
 *.tgz
 __pycache__/
