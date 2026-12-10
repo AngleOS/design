@@ -156,6 +156,24 @@ describe("Haptic on Android", () => {
     expect(vibrations).toEqual([15]);
   });
 
+  it("does nothing on an aria-disabled host, and vibrates again once it isn't", () => {
+    const vibrations = on("android");
+    function Card({ off }: { off: boolean }) {
+      return (
+        // biome-ignore lint/a11y/useSemanticElements: a clickable card, as an app might make
+        <div role="group" aria-disabled={off} className="relative">
+          <Haptic />
+        </div>
+      );
+    }
+    const { rerender } = render(<Card off />);
+    fireEvent.click(screen.getByRole("group"));
+    expect(vibrations).toEqual([]);
+    rerender(<Card off={false} />);
+    fireEvent.click(screen.getByRole("group"));
+    expect(vibrations).toEqual([15]);
+  });
+
   it("does nothing on a component that wasn't asked for it", () => {
     const vibrations = on("android");
     render(<Switch aria-label="Alerts" />);
@@ -268,26 +286,140 @@ describe("Haptic on an iPhone", () => {
     expect(label.style.pointerEvents).toBe("none");
   });
 
-  it("steps aside while the host holds a control of its own, as it would cover that control", async () => {
+  it("lifts a control inside the host above the label, and keeps the label for the rest of the host", async () => {
     on("iphone");
-    function Card({ archive }: { archive: boolean }) {
+    function Card({ more }: { more: boolean }) {
       return (
         // biome-ignore lint/a11y/useSemanticElements: a clickable card with a button in it, as an app might make
         <div role="group" className="relative">
-          {archive && <button type="button">Archive</button>}
+          <button type="button">Archive</button>
+          <a href="#pinned" style={{ position: "absolute", top: 0 }}>
+            Pin
+          </a>
+          <button type="button" style={{ zIndex: 5 }}>
+            Share
+          </button>
+          {more && <button type="button">More</button>}
           <Haptic />
         </div>
       );
     }
-    const { rerender } = render(<Card archive />);
+    const { rerender, unmount } = render(<Card more={false} />);
     const label = overlay(screen.getByRole("group")) as HTMLLabelElement;
-    expect(label.hidden).toBe(true);
-    // The same label, as the app takes the button away and puts it back.
-    rerender(<Card archive={false} />);
-    await waitFor(() => expect(label.hidden).toBe(false));
-    rerender(<Card archive />);
-    await waitFor(() => expect(label.hidden).toBe(true));
+    expect(label).toBeVisible();
+    const archive = screen.getByRole("button", { name: "Archive" });
+    expect(archive.style.position).toBe("relative");
+    expect(archive.style.zIndex).toBe("2");
+    // An absolutely positioned control keeps its layout, and one already above the label keeps its z-index.
+    const pin = screen.getByRole("link", { name: "Pin" });
+    expect(pin.style.position).toBe("absolute");
+    expect(pin.style.zIndex).toBe("2");
+    expect(screen.getByRole("button", { name: "Share" }).style.zIndex).toBe("5");
+    // The label's own switch stays under it.
+    expect(label.querySelector("input")?.style.zIndex).toBe("");
+
+    // The host keeps those z-indexes to itself.
+    expect(screen.getByRole("group").style.isolation).toBe("isolate");
+
+    // A control the app adds later is lifted too.
+    rerender(<Card more />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "More" }).style.zIndex).toBe("2"));
     expect(overlay(screen.getByRole("group"))).toBe(label);
+
+    // Without the Haptic, the controls are as the app left them.
+    rerender(
+      // biome-ignore lint/a11y/useSemanticElements: as above
+      <div role="group" className="relative">
+        <button type="button">Archive</button>
+      </div>,
+    );
+    expect(archive.getAttribute("style")).toBe("");
+    expect(screen.getByRole("group").getAttribute("style")).toBeNull();
+    unmount();
+  });
+
+  it("leaves another Haptic's switch inside the host alone, and the control it sits in lifted", () => {
+    on("iphone");
+    render(
+      // biome-ignore lint/a11y/useSemanticElements: a clickable card with a button in it, as an app might make
+      <div role="group" className="relative">
+        <Button haptics>Archive</Button>
+        <Haptic />
+      </div>,
+    );
+    const archive = screen.getByRole("button", { name: "Archive" });
+    expect(archive.style.zIndex).toBe("2");
+    expect(overlay(archive)?.querySelector("input")?.style.zIndex).toBe("");
+  });
+
+  it("presses the host once from its label, and the control inside the host once from that control's", () => {
+    on("iphone");
+    const onCard = vi.fn();
+    const onArchive = vi.fn((event: React.MouseEvent) => event.stopPropagation());
+    render(
+      // biome-ignore lint/a11y/useSemanticElements: a clickable card with a button in it, as an app might make
+      // biome-ignore lint/a11y/useKeyWithClickEvents: the test taps it
+      <div role="group" className="relative" onClick={onCard}>
+        <Button haptics onClick={onArchive}>
+          Archive
+        </Button>
+        <Haptic />
+      </div>,
+    );
+    const archive = screen.getByRole("button", { name: "Archive" });
+    fireEvent.click(overlay(archive) as HTMLLabelElement);
+    expect(onArchive).toHaveBeenCalledOnce();
+    expect(onCard).not.toHaveBeenCalled();
+    expect(overlay(archive)?.querySelector("input")).toBeChecked();
+    fireEvent.click(overlay(screen.getByRole("group")) as HTMLLabelElement);
+    expect(onCard).toHaveBeenCalledOnce();
+    expect(overlay(screen.getByRole("group"))?.querySelector("input")).toBeChecked();
+  });
+
+  it("keeps the same label when the host re-renders during the tap", () => {
+    on("iphone");
+    const onClick = vi.fn();
+    function Hold() {
+      const [pressed, setPressed] = useState(false);
+      return (
+        <Button haptics onPointerDown={() => setPressed(true)} onClick={onClick}>
+          {pressed ? <strong>Holding</strong> : "Hold"}
+        </Button>
+      );
+    }
+    render(<Hold />);
+    const label = overlay(screen.getByRole("button")) as HTMLLabelElement;
+    fireEvent.pointerDown(label, { pointerType: "touch" });
+    expect(screen.getByRole("button")).toHaveTextContent("Holding");
+    expect(overlay(screen.getByRole("button"))).toBe(label);
+    fireEvent.click(label);
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(label.querySelector("input")).toBeChecked();
+  });
+
+  it("hides the label on a host that is disabled or aria-disabled, and shows it again when it isn't", () => {
+    on("iphone");
+    // jsdom has no stylesheet, so the label's hidden variants are checked as the selectors Chromium matches them by.
+    const hidden = (label: HTMLLabelElement) => label.matches(":disabled>*, [aria-disabled=true]>*");
+    const { rerender } = render(<Button haptics>Save</Button>);
+    const label = overlay(screen.getByRole("button")) as HTMLLabelElement;
+    expect(label.className).toContain("[:disabled>&]:hidden");
+    expect(label.className).toContain("[[aria-disabled=true]>&]:hidden");
+    expect(hidden(label)).toBe(false);
+    rerender(
+      <Button haptics disabled>
+        Save
+      </Button>,
+    );
+    expect(hidden(label)).toBe(true);
+    rerender(
+      <Button haptics aria-disabled>
+        Save
+      </Button>,
+    );
+    expect(hidden(label)).toBe(true);
+    rerender(<Button haptics>Save</Button>);
+    expect(hidden(label)).toBe(false);
   });
 
   it("goes inside the link a Button asChild renders", () => {
@@ -310,6 +442,36 @@ describe("Haptic on an iPhone", () => {
       </Button>,
     );
     expect(screen.getByRole("link").innerHTML).toBe("Settings");
+  });
+
+  it("follows a link once from its overlay", () => {
+    on("iphone");
+    const onClick = vi.fn((event: React.MouseEvent) => event.preventDefault());
+    render(
+      <Button asChild haptics>
+        <a href="#settings" onClick={onClick}>
+          Settings
+        </a>
+      </Button>,
+    );
+    fireEvent.click(overlay(screen.getByRole("link")) as HTMLLabelElement);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("goes inside the element a Toggle asChild renders, and presses it once", () => {
+    on("iphone");
+    render(
+      <Toggle asChild haptics aria-label="Pin">
+        <button type="button" data-own="">
+          Pin
+        </button>
+      </Toggle>,
+    );
+    const toggle = screen.getByRole("button", { name: "Pin" });
+    expect(toggle).toHaveAttribute("data-own");
+    expect(toggle).toHaveAttribute("data-slot", "toggle");
+    fireEvent.click(overlay(toggle) as HTMLLabelElement);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
   });
 
   it("presses a Toggle once from its overlay", () => {

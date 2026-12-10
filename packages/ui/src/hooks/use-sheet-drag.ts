@@ -37,9 +37,10 @@ type Drag = {
 
 // useSheetDrag moves a bottom sheet with the finger: down its header, or down its body once the body is scrolled to the
 // top, between `detents`, and closes it past the lowest. Past the tallest detent the sheet rubber-bands, and a release
-// is projected ahead by its speed before it snaps. The drag is the --sheet-drag offset, which BottomSheet's translate
-// reads, so it stays on the compositor (will-change only while it moves) and the enter and exit animations, on
-// transform, start from wherever the finger left the sheet. At rest the sheet takes its detent's height, so every row
+// is projected ahead by its speed before it snaps. The drag is the --sheet-drag offset, which SheetContent adds to its
+// lift above the keyboard, so it stays on the compositor (will-change only while it moves), a drag starts from wherever
+// the keyboard holds the sheet, and the enter and exit animations, on transform, start from wherever the finger left
+// it. While it drags or settles, the sheet's own transition stands in for keyboard-follow's, then hands it back. At rest the sheet takes its detent's height, so every row
 // can be scrolled to at any detent.
 //
 // The header takes pointer events (a mouse can drag it too); the body takes touch events, as only a non-passive

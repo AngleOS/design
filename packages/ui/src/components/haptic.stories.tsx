@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Bold } from "lucide-react";
 import { useEffect, useState } from "react";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { DataTable } from "../../.storybook/doc-page.js";
 import { type HapticDevice, pretendHapticDevice } from "../../.storybook/haptic-device.js";
 import { HapticsProvider, useHaptics } from "../hooks/use-haptics.js";
+import { hapticMode } from "../lib/haptics.js";
+import { BottomSheet, BottomSheetRow } from "./bottom-sheet.js";
 import { Button } from "./button.js";
 import { Haptic } from "./haptic.js";
 import { Label } from "./label.js";
@@ -118,23 +121,47 @@ type Story = StoryObj<typeof meta>;
 
 const label = (host: HTMLElement) => host.querySelector<HTMLLabelElement>(":scope > label[data-haptic=tick]");
 
+// On an iPhone a Haptic is a <label> wrapping a hidden switch input (tabindex -1, aria-hidden) inside the control,
+// which axe reads as a control in a control. Neither reaches the tab order or the accessibility tree, and it is the one
+// structure a real tap ticks through (WebKit PR 65327).
+const tickOverlay = { a11y: { config: { rules: [{ id: "nested-interactive", enabled: false }] } } };
+
+// The stories below are for a finger: on a phone each is the phone's own, and anywhere else (the test's Chromium) it
+// pretends to be an iPhone, and the play checks the page as a finger would meet it. The play only runs then.
+let pretending = false;
+function pretendIPhone() {
+  if (hapticMode()) return;
+  const pretend = pretendHapticDevice("iphone");
+  pretending = true;
+  return () => {
+    pretend.undo();
+    pretending = false;
+  };
+}
+
+// Chromium's own hit test, as a finger's: what is under the middle of el.
+function under(el: Element) {
+  const box = el.getBoundingClientRect();
+  return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+}
+
+// A finger on at (the host, or text inside it) lands on the host's label, which flips its hidden switch: Safari's tick.
+async function tap(host: HTMLElement, at: Element = host) {
+  const overlay = label(host);
+  await expect(overlay).toBeVisible();
+  await expect(under(at)).toBe(overlay);
+  const input = overlay?.querySelector("input") as HTMLInputElement;
+  const was = input.checked;
+  await userEvent.pointer({ keys: "[TouchA]", target: overlay as HTMLLabelElement });
+  await expect(input.checked).toBe(!was);
+}
+
 // Chromium plays neither haptic, so the play pretends to be each phone (.storybook/haptic-device.ts) and checks what
 // the page does: the iPhone's overlay takes a finger's tap and presses the control once, Android vibrates the
 // effect's pattern, and the app's off switch silences both.
 export const OnAPhone: Story = {
   render: () => <Specimen />,
-  parameters: {
-    a11y: {
-      config: {
-        rules: [
-          // On an iPhone a Haptic is a <label> wrapping a hidden switch input (tabindex -1, aria-hidden) inside the
-          // control, which axe reads as a control in a control. Neither reaches the tab order or the accessibility
-          // tree, and it is the one structure a real tap ticks through (WebKit PR 65327).
-          { id: "nested-interactive", enabled: false },
-        ],
-      },
-    },
-  },
+  parameters: tickOverlay,
   play: async ({ canvas, canvasElement }) => {
     // Picking a device mounts the controls again, so each is found afresh.
     const haptic = () => canvas.getByRole("status", { name: "Haptic" });
@@ -196,6 +223,7 @@ function Invoice() {
         <Button
           size="sm"
           variant="outline"
+          haptics
           onClick={(event) => {
             event.stopPropagation();
             setTapped("Archive");
@@ -212,11 +240,11 @@ function Invoice() {
   );
 }
 
-// A card with its own button: on an iPhone the overlay would cover Archive and press the card, so the card has none
-// (and no tick), and a finger on Archive is Archive's.
+// A card with its own button. The card's overlay covers the card, and Archive is lifted above it: a finger on the card
+// ticks and opens the invoice, and a finger on Archive is Archive's, which ticks with its own.
 export const AroundAnotherControl: Story = {
   render: () => <Invoice />,
-  beforeEach: () => pretendHapticDevice("iphone").undo,
+  beforeEach: pretendIPhone,
   parameters: {
     a11y: {
       config: {
@@ -226,15 +254,291 @@ export const AroundAnotherControl: Story = {
     },
   },
   play: async ({ canvas }) => {
+    if (!pretending) return;
     const card = canvas.getByRole("button", { name: "Invoice 2026-114 Archive" });
     const archive = canvas.getByRole("button", { name: "Archive" });
-    await expect(label(card)).not.toBeVisible();
-    // Chromium's own hit test, as a finger's: the middle of Archive is Archive.
-    const box = archive.getBoundingClientRect();
-    await expect(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)).toBe(archive);
-    await userEvent.pointer({ keys: "[TouchA]", target: archive });
-    await expect(canvas.getByRole("status", { name: "Tapped" })).toHaveTextContent("Archive");
-    await userEvent.pointer({ keys: "[TouchA]", target: canvas.getByText("Invoice 2026-114") });
-    await expect(canvas.getByRole("status", { name: "Tapped" })).toHaveTextContent("Invoice");
+    const tapped = canvas.getByRole("status", { name: "Tapped" });
+    const cardSwitch = label(card)?.querySelector("input");
+
+    await tap(card, canvas.getByText("Invoice 2026-114"));
+    await expect(tapped).toHaveTextContent("Invoice");
+    await expect(getComputedStyle(archive).zIndex).toBe("2");
+    await tap(archive);
+    await expect(tapped).toHaveTextContent("Archive");
+    // The card's tick was the card's: Archive's tap didn't flip it.
+    await expect(cardSwitch).toBeChecked();
   },
+};
+
+function Links() {
+  const [opened, setOpened] = useState("nothing");
+  const open = (name: string) => (event: React.MouseEvent) => {
+    event.preventDefault();
+    setOpened(name);
+  };
+  return (
+    <div className="flex max-w-sm flex-col items-start gap-3">
+      <Button asChild haptics variant="outline">
+        <a href="#haptic-settings" onClick={open("Settings")}>
+          Settings
+        </a>
+      </Button>
+      <a href="#haptic-north-pier" onClick={open("North pier")} className="relative block rounded-lg border p-4 text-sm">
+        North pier, a walk from the ferry terminal
+        <Haptic />
+      </a>
+      <p className="text-sm text-muted-foreground">
+        Opened: <output aria-label="Opened">{opened}</output>
+      </p>
+    </div>
+  );
+}
+
+// A link ticks and opens once. A tap with a keyboard's Cmd held goes through to the link, so it opens a new tab without
+// a tick. On a phone a long press should still open the link's preview, as the label is inside the link: the device
+// matrix (On each device) checks it.
+export const OnALink: Story = {
+  render: () => <Links />,
+  beforeEach: pretendIPhone,
+  parameters: tickOverlay,
+  play: async ({ canvas }) => {
+    if (!pretending) return;
+    const opened = canvas.getByRole("status", { name: "Opened" });
+    await tap(canvas.getByRole("link", { name: "Settings" }));
+    await expect(opened).toHaveTextContent("Settings");
+    const card = canvas.getByRole("link", { name: /North pier/ });
+    await tap(card, canvas.getByText(/North pier/));
+    await expect(opened).toHaveTextContent("North pier");
+    // A tap with Cmd held takes the label out of the way until it lifts.
+    const press = (type: string, target: Element) =>
+      target.dispatchEvent(new PointerEvent(type, { pointerType: "touch", metaKey: true, bubbles: true }));
+    press("pointerdown", label(card) as HTMLLabelElement);
+    await expect(label(card)).toHaveStyle({ pointerEvents: "none" });
+    await expect(under(card)).not.toBe(label(card));
+    press("pointerup", card);
+    await waitFor(() => expect(label(card)).not.toHaveStyle({ pointerEvents: "none" }));
+  },
+};
+
+function Form() {
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(0);
+  return (
+    <form
+      aria-label="Rename"
+      className="flex max-w-sm flex-col items-start gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSaved((count) => count + 1);
+        setSaving(false);
+      }}
+    >
+      {/* Re-renders as the finger lands, as a button that shows it is pressed might. */}
+      <Button type="submit" haptics onPointerDown={() => setSaving(true)}>
+        {saving ? "Saving…" : "Save"}
+      </Button>
+      <p className="text-sm text-muted-foreground">
+        Submitted: <output aria-label="Submitted">{saved}</output>
+      </p>
+    </form>
+  );
+}
+
+// A submit button ticks and submits its form once, though it re-renders while the finger is down.
+export const InAForm: Story = {
+  render: () => <Form />,
+  beforeEach: pretendIPhone,
+  parameters: tickOverlay,
+  play: async ({ canvas }) => {
+    if (!pretending) return;
+    const save = canvas.getByRole("button", { name: "Save" });
+    const overlay = label(save);
+    await tap(save);
+    await expect(canvas.getByRole("status", { name: "Submitted" })).toHaveTextContent("1");
+    await expect(label(save)).toBe(overlay);
+  },
+};
+
+function Lockable() {
+  const [locked, setLocked] = useState(false);
+  const [deleted, setDeleted] = useState(0);
+  return (
+    <div className="flex max-w-sm flex-col items-start gap-3">
+      <div className="flex items-center gap-2">
+        <Switch id="haptic-lock" checked={locked} onCheckedChange={setLocked} />
+        <Label htmlFor="haptic-lock">Locked</Label>
+      </div>
+      <Button variant="destructive" haptics disabled={locked} onClick={() => setDeleted((count) => count + 1)}>
+        Delete
+      </Button>
+      <p className="text-sm text-muted-foreground">
+        Deleted: <output aria-label="Deleted">{deleted}</output>
+      </p>
+    </div>
+  );
+}
+
+// A control disabled while it is on the page neither ticks nor acts, and ticks again once it is enabled.
+export const DisabledWhileMounted: Story = {
+  render: () => <Lockable />,
+  beforeEach: pretendIPhone,
+  parameters: tickOverlay,
+  play: async ({ canvas }) => {
+    if (!pretending) return;
+    const remove = canvas.getByRole("button", { name: "Delete" });
+    const deleted = canvas.getByRole("status", { name: "Deleted" });
+    await tap(remove);
+    await expect(deleted).toHaveTextContent("1");
+
+    await userEvent.click(canvas.getByRole("switch", { name: "Locked" }));
+    await expect(remove).toBeDisabled();
+    await expect(label(remove)).not.toBeVisible();
+    await expect(under(remove)).not.toBe(label(remove));
+
+    await userEvent.click(canvas.getByRole("switch", { name: "Locked" }));
+    await expect(remove).toBeEnabled();
+    await tap(remove);
+    await expect(deleted).toHaveTextContent("2");
+  },
+};
+
+function Share() {
+  const [open, setOpen] = useState(false);
+  const [shared, setShared] = useState("nothing");
+  const share = (how: string) => () => {
+    setShared(how);
+    setOpen(false);
+  };
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <BottomSheet open={open} onOpenChange={setOpen} title="Share" trigger={<Button haptics>Share</Button>}>
+        <BottomSheetRow haptics onClick={share("Copy link")}>
+          Copy link
+        </BottomSheetRow>
+        <BottomSheetRow haptics onClick={share("Email")}>
+          Email
+        </BottomSheetRow>
+      </BottomSheet>
+      <p className="text-sm text-muted-foreground">
+        Shared: <output aria-label="Shared">{shared}</output>
+      </p>
+    </div>
+  );
+}
+
+// A row in a sheet ticks as the sheet rises, while it is still moving: the label moves with the row.
+export const InASheet: Story = {
+  render: () => <Share />,
+  beforeEach: pretendIPhone,
+  parameters: tickOverlay,
+  play: async ({ canvas, canvasElement }) => {
+    if (!pretending) return;
+    // Found now, as the open sheet hides the page from the accessibility tree.
+    const shared = canvas.getByRole("status", { name: "Shared" });
+    await tap(canvas.getByRole("button", { name: "Share" }));
+    const sheet = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Share" });
+    // Held three quarters of the way up, still moving.
+    const rising = sheet.getAnimations();
+    await expect(rising.length).toBeGreaterThan(0);
+    for (const animation of rising) {
+      animation.pause();
+      animation.currentTime = Number(animation.effect?.getTiming().duration) * 0.75;
+    }
+    await tap(within(sheet).getByRole("button", { name: "Copy link" }));
+    for (const animation of rising) animation.play();
+    await expect(shared).toHaveTextContent("Copy link");
+  },
+};
+
+function Inbox() {
+  const [opened, setOpened] = useState("nothing");
+  const subjects = ["Ferry times", "Invoice 2026-114", "North pier", "Tide tables", "Harbour dues", "Mooring", "Fuel"];
+  return (
+    <div className="flex max-w-sm flex-col gap-3">
+      <div data-testid="inbox" className="flex h-48 flex-col overflow-y-auto overscroll-contain rounded-lg border p-1">
+        <h3 className="sticky top-0 z-1 shrink-0 bg-background px-3 py-2 text-sm font-medium">Today</h3>
+        {subjects.map((subject) => (
+          <Button
+            key={subject}
+            variant="ghost"
+            haptics
+            className="h-11 shrink-0 justify-start"
+            onClick={() => setOpened(subject)}
+          >
+            {subject}
+          </Button>
+        ))}
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Opened: <output aria-label="Opened">{opened}</output>
+      </p>
+    </div>
+  );
+}
+
+// A list of controls that scrolls. A swipe that starts on one scrolls the list, with no tick and no tap: the label is
+// nothing to drag, and the browser cancels a tap that moves. A tap on one ticks. A row scrolled under the sticky
+// heading (z-index 1) stays under it, label and all.
+export const InAScrollingList: Story = {
+  render: () => <Inbox />,
+  beforeEach: pretendIPhone,
+  parameters: tickOverlay,
+  play: async ({ canvas }) => {
+    if (!pretending) return;
+    const row = canvas.getByRole("button", { name: "North pier" });
+    // Nothing on the label or the list keeps a finger from panning (manipulation only drops double-tap zoom).
+    const pans = ["auto", "manipulation"];
+    await expect(pans).toContain(getComputedStyle(label(row) as HTMLLabelElement).touchAction);
+    await expect(pans).toContain(getComputedStyle(canvas.getByTestId("inbox")).touchAction);
+    await tap(row);
+    await expect(canvas.getByRole("status", { name: "Opened" })).toHaveTextContent("North pier");
+
+    const heading = canvas.getByRole("heading", { name: "Today" });
+    canvas.getByTestId("inbox").scrollTop = 20;
+    const box = heading.getBoundingClientRect();
+    const stack = () => document.elementsFromPoint(box.x + box.width / 2, box.bottom - 4);
+    // A row's label is there, under the heading.
+    await waitFor(() => expect(stack().some((el) => el.matches("label[data-haptic]"))).toBe(true));
+    await expect(stack()[0]).toBe(heading);
+  },
+};
+
+// What each story does on each phone, expected from how each platform plays a haptic. On Android a tick is a short
+// vibration. The real-device lane (angle-ai#6390) runs each row on the phones; a cell it finds silent where it should
+// tick becomes "silent (bug)" until it is fixed.
+const devices = ["iPhone Safari (iOS 26.x)", "iOS Home Screen app", "Android Chrome"] as const;
+const matrix: [story: string, tap: string, cells: [string, string, string]][] = [
+  ["On a phone", "Switch, Toggle, another segment, Save", ["ticks", "ticks", "ticks"]],
+  ["On a phone", "The segment already picked", ["silent (expected)", "silent (expected)", "silent (expected)"]],
+  [
+    "On a phone",
+    "Save's success, 300 ms later",
+    ["silent (expected): no tap to tick", "silent (expected): no tap to tick", "ticks"],
+  ],
+  ["On a phone", "The first tap after the page loads", ["ticks", "ticks", "ticks"]],
+  ["Around another control", "The card", ["ticks", "ticks", "ticks"]],
+  ["Around another control", "Archive, inside the card", ["ticks", "ticks", "ticks"]],
+  ["On a link", "Settings, the North pier card", ["ticks", "ticks", "ticks"]],
+  ["On a link", "A long press: the link's preview", ["silent (expected)", "silent (expected)", "silent (expected)"]],
+  ["In a form", "Save: submits once", ["ticks", "ticks", "ticks"]],
+  ["Disabled while mounted", "Delete, locked", ["silent (expected)", "silent (expected)", "silent (expected)"]],
+  ["Disabled while mounted", "Delete, unlocked again", ["ticks", "ticks", "ticks"]],
+  ["In a sheet", "Copy link as the sheet rises", ["ticks", "ticks", "ticks"]],
+  ["In a scrolling list", "A swipe that scrolls the list", ["silent (expected)", "silent (expected)", "silent (expected)"]],
+  ["In a scrolling list", "A tap on a row", ["ticks", "ticks", "ticks"]],
+];
+
+export const OnEachDevice: Story = {
+  render: () => (
+    <div className="flex max-w-4xl flex-col gap-3">
+      <p className="text-sm text-muted-foreground">
+        What each story should do on a phone. A real-device run confirms each cell; one that stays silent where it should
+        tick is a bug. On Android a tick is a short vibration.
+      </p>
+      <DataTable
+        headers={["Story", "Tap", ...devices]}
+        rows={matrix.map(([story, what, cells]) => [story, what, ...cells])}
+      />
+    </div>
+  ),
 };

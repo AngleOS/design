@@ -97,9 +97,9 @@ export function BottomSheet({
         // Radix warns about a dialog without a description unless it is told there is none.
         {...(description ? {} : { "aria-describedby": undefined })}
         // Focus rests on the sheet itself when no control inside takes it; the sheet is no control, so it has no ring.
-        // Below it, its own colour fills the gap a drag past its top opens. The drag's translate is BottomSheet's alone:
-        // any translate makes the sheet the containing block of a fixed element inside it, which other sheets don't want.
-        className="translate-y-(--sheet-drag,0px) gap-0 rounded-t-2xl outline-none after:pointer-events-none after:absolute after:inset-x-0 after:top-[calc(100%-1px)] after:h-dvh after:bg-popover"
+        // Below it, its own colour fills the gap a drag past its top opens. The drag is --sheet-drag, which SheetContent
+        // adds to its lift above the keyboard.
+        className="gap-0 rounded-t-2xl outline-none after:pointer-events-none after:absolute after:inset-x-0 after:top-[calc(100%-1px)] after:h-dvh after:bg-popover"
       >
         <SheetHeader
           className="shrink-0 cursor-grab touch-none pt-2 select-none"
@@ -174,8 +174,9 @@ export function useRowFocus() {
 const fitOnly: readonly SheetDetent[] = ["fit"];
 
 // useSwipeDown closes a sheet with a drag down one element, a handle, and springs it back otherwise; BottomSheet itself
-// now moves with useSheetDrag. The sheet follows the finger directly via DOM transform (zero React re-renders per frame) without the open
-// animation's transition lagging behind it.
+// moves with useSheetDrag. The sheet follows the finger directly (zero React re-renders per frame) without the
+// keyboard's transition lagging behind it: the drag is --sheet-drag, which SheetContent adds to the lift above the
+// keyboard, so dragging a sheet that rests on the keyboard starts from where it is.
 export function useSwipeDown(close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startY: number; startAt: number } | null>(null);
@@ -183,7 +184,7 @@ export function useSwipeDown(close: () => void) {
     drag.current = null;
     const el = ref.current;
     if (!el) return;
-    el.style.translate = "";
+    el.style.removeProperty("--sheet-drag");
     el.style.transition = "";
   };
   const handlers = {
@@ -195,7 +196,8 @@ export function useSwipeDown(close: () => void) {
       if (!drag.current || !ref.current) return;
       const dy = Math.max(0, event.clientY - drag.current.startY);
       ref.current.style.transition = "none";
-      ref.current.style.translate = dy > 0 ? `0 ${dy}px` : "";
+      if (dy > 0) ref.current.style.setProperty("--sheet-drag", `${dy}px`);
+      else ref.current.style.removeProperty("--sheet-drag");
     },
     onPointerUp(event: PointerEvent<HTMLElement>) {
       if (!drag.current) return;
