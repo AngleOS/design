@@ -2,6 +2,7 @@
 
 import { CheckIcon, ChevronsUpDown } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
+import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 import { BottomSheet, BottomSheetRow } from "./bottom-sheet.js";
 import { Button } from "./button.js";
@@ -116,7 +117,10 @@ export function SectionNav<Page extends SectionPage>({
           <div className="border-t pt-2">
             <Link
               href={footer.href}
-              className="flex items-center rounded-md px-3 py-1.5 text-muted-foreground text-sm hover:bg-muted/50 hover:text-foreground pointer-coarse:min-h-11 pointer-coarse:py-3"
+              className={cn(
+                pressRow,
+                "flex items-center rounded-md px-3 py-1.5 text-muted-foreground text-sm hover:bg-muted/50 hover:text-foreground press:bg-muted/50 press:text-foreground pointer-coarse:min-h-11 pointer-coarse:py-3",
+              )}
             >
               {footer.label}
             </Link>
@@ -145,8 +149,11 @@ function RailLink({ page, current }: { page: SectionPage; current: boolean }) {
       href={page.href}
       aria-current={current ? "page" : undefined}
       className={cn(
+        pressRow,
         "flex items-center gap-2 rounded-md px-3 py-1.5 text-sm pointer-coarse:py-3 has-data-[link-pending]:bg-muted has-data-[link-pending]:font-medium has-data-[link-pending]:text-foreground",
-        current ? "bg-muted font-medium" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+        current
+          ? "bg-muted font-medium"
+          : "text-muted-foreground hover:bg-muted/50 hover:text-foreground press:bg-muted/50 press:text-foreground",
       )}
     >
       <span className="min-w-0 flex-1 truncate">{page.label}</span>
