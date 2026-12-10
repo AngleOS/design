@@ -56,6 +56,16 @@ import { Logo, Mark, Wordmark, Motif } from "@angleos/brand/react";
 @import "@angleos/brand/css";            /* --angle-* variables and the .angle-<colourway> classes */
 ```
 
+`fonts.css` also declares a metric-matched fallback for each font: Arial resized to Michroma's and Geist's letter
+widths and line height, and Courier New to Geist Mono's, so a heading or paragraph keeps its size when the web font
+swaps in. The token stacks name each one right after its font; a stack you write yourself should too:
+
+```css
+font-family: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
+font-family: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
+font-family: "Michroma", "Michroma Fallback", "Geist", sans-serif;
+```
+
 With [`@angleos/ui`](../ui/README.md), Angle's apps take the Angle theme: Paper when light, Night under `.dark`, and
 each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The values are angle-ai's, in `lib/theme.js`.
 
@@ -73,7 +83,7 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 | `@angleos/brand/og` | `ogPreset`, `ogTheme`, `ogLogo`, `ogMotif`, `ogFonts`: Angle presets for `@angleos/ui/og` and `next/og` |
 | `@angleos/brand/css` · `/tailwind.css` · `/scss` · `/tokens.json` | the tokens |
 | `@angleos/brand/theme.css` | the Angle theme for `@angleos/ui`; as data: `themes` in `@angleos/brand` |
-| `@angleos/brand/fonts.css` · `/fonts/*` | the fonts |
+| `@angleos/brand/fonts.css` · `/fonts/*` | the fonts, self-hosted, with their metric-matched fallbacks |
 | `@angleos/brand/cdn-fonts.css` | `@font-face` for Geist and Geist Mono from `cdn.anglehq.net`, with size-matched Arial and Courier New fallbacks: for email templates, which can't load the package's files |
 | `@angleos/brand/DESIGN.md` | the design system for coding agents (`dist/DESIGN.md`): point the app's AGENTS.md at it |
 | `@angleos/brand/assets/*` | `dist/` files: `assets/logo/svg/angle-icon.svg`, `assets/app-icon/favicon.ico`, … |
