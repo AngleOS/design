@@ -39,6 +39,21 @@ describe("pageTransitionDirection", () => {
     // jsdom has no Navigation API: a traverse has no direction.
     expect(pageTransitionDirection(navigate("traverse", 4))).toBe(null);
   });
+
+  // In intercept()'s handler the navigation has committed: the current entry is the destination, and the entry it
+  // left is the transition's `from` (design#161 review).
+  it("reads the entry left from the transition once the navigation has committed", () => {
+    vi.stubGlobal("navigation", { currentEntry: { index: 1 }, transition: { from: { index: 2 } } });
+    try {
+      expect(pageTransitionDirection(navigate("traverse", 1))).toBe("back");
+      vi.stubGlobal("navigation", { currentEntry: { index: 3 }, transition: { from: { index: 2 } } });
+      expect(pageTransitionDirection(navigate("traverse", 3))).toBe("forward");
+      vi.stubGlobal("navigation", { currentEntry: { index: 1 }, transition: null });
+      expect(pageTransitionDirection(navigate("traverse", 1))).toBe(null);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe("startPageTransition", () => {

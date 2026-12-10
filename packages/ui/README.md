@@ -119,8 +119,9 @@ Off until an app or site opts in (Storybook: **Foundations/Page transitions**, a
   fades. It needs React 19.3 and Chrome 125, Safari 18.2 or Firefox 147; elsewhere the page changes at once.
 - **Back gestures:** the browser's back and forward, iOS Safari's edge swipe and Android's back gesture arrive as
   `popstate`, which React and Next.js don't animate, so the browser's own animation is the only one. A router on the
-  Navigation API gets the direction from `pageTransitionDirection(event)`, which is `null` when `hasUAVisualTransition`
-  says the browser has animated the navigation already.
+  Navigation API gets the direction from `pageTransitionDirection(event)` in its `navigate` listener, before
+  `intercept()`'s handler runs; it is `null` when `hasUAVisualTransition` says the browser has animated the navigation
+  already.
 - **A multi-page site:** `@import "@angleos/ui/transitions/cross-document.css"` after `styles.css` fades same-origin
   page loads (Chrome 126, Safari 18.2, Firefox 162), only without reduced motion. A sticky header marked
   `data-page-transition="header"` stays still. Without the import nothing changes.

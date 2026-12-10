@@ -115,8 +115,10 @@ startPageTransition("back", () => navigate("/jobs"));`}
 
 navigation.addEventListener("navigate", (event) => {
   if (!event.canIntercept) return;
+  // Before intercept()'s handler runs: by then the destination is the current entry.
+  const direction = pageTransitionDirection(event);
   event.intercept({
-    handler: () => startPageTransition(pageTransitionDirection(event), () => show(event.destination.url)),
+    handler: () => startPageTransition(direction, () => show(event.destination.url)),
   });
 });`}
         />

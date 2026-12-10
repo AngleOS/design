@@ -41,15 +41,17 @@ export type NavigationLike = Pick<NavigateEvent, "navigationType" | "hasUAVisual
  * Which way a Navigation API `navigate` event moves through the app, for a router that intercepts it: a push goes
  * forward, a traverse goes back or forward by the history index. `null`, so no slide, for a replace or a reload, and
  * whenever the browser has already animated the navigation itself (`hasUAVisualTransition`: iOS Safari's edge swipe,
- * Android's predictive back), where a second slide would play the same move twice.
+ * Android's predictive back), where a second slide would play the same move twice. Call it in the `navigate` listener,
+ * before `intercept()`'s handler runs: by then the navigation has committed, and the current entry is the destination.
  *
  *   navigation.addEventListener("navigate", (event) => {
- *     event.intercept({ handler: () => startPageTransition(pageTransitionDirection(event), () => show(event.destination.url)) });
+ *     const direction = pageTransitionDirection(event);
+ *     event.intercept({ handler: () => startPageTransition(direction, () => show(event.destination.url)) });
  *   });
  */
 export function pageTransitionDirection(
   event: NavigationLike,
-  currentIndex: number = globalThis.navigation?.currentEntry?.index ?? -1,
+  currentIndex: number = navigationSourceIndex(event.destination.index),
 ): PageTransitionDirection | null {
   if (event.hasUAVisualTransition) return null;
   if (event.navigationType === "push") return "forward";
@@ -57,4 +59,13 @@ export function pageTransitionDirection(
   const to = event.destination.index;
   if (to < 0 || currentIndex < 0 || to === currentIndex) return null;
   return to < currentIndex ? "back" : "forward";
+}
+
+// The index the navigation leaves: the current entry's in the `navigate` listener, the transition's `from` once it has
+// committed (in `intercept()`'s handler), where the current entry is already the destination.
+function navigationSourceIndex(destinationIndex: number): number {
+  const navigation = globalThis.navigation;
+  const current = navigation?.currentEntry?.index ?? -1;
+  if (current >= 0 && current === destinationIndex) return navigation?.transition?.from?.index ?? -1;
+  return current;
 }
