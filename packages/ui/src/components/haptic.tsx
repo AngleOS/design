@@ -108,6 +108,11 @@ function overlay(label: HTMLLabelElement | null) {
       lifted.set(control, was);
     }
   };
+  // The label's z-index and the lifted controls' stay inside the host: otherwise they stack with the page, and a sticky
+  // header at z-index 1 scrolled over the host would lose its taps to the label.
+  const isolated = getComputedStyle(host).isolation === "isolate";
+  if (!isolated) host.style.isolation = "isolate";
+
   liftControls();
   const watch = new MutationObserver(liftControls);
   watch.observe(host, { childList: true, subtree: true });
@@ -145,6 +150,7 @@ function overlay(label: HTMLLabelElement | null) {
   return () => {
     watch.disconnect();
     for (const control of lifted.keys()) putBack(control);
+    if (!isolated) host.style.removeProperty("isolation");
     restore?.();
     label.style.removeProperty("pointer-events");
     label.removeEventListener("pointerdown", onPointerDown);

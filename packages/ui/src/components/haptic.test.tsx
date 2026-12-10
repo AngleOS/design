@@ -318,6 +318,9 @@ describe("Haptic on an iPhone", () => {
     // The label's own switch stays under it.
     expect(label.querySelector("input")?.style.zIndex).toBe("");
 
+    // The host keeps those z-indexes to itself.
+    expect(screen.getByRole("group").style.isolation).toBe("isolate");
+
     // A control the app adds later is lifted too.
     rerender(<Card more />);
     await waitFor(() => expect(screen.getByRole("button", { name: "More" }).style.zIndex).toBe("2"));
@@ -331,6 +334,7 @@ describe("Haptic on an iPhone", () => {
       </div>,
     );
     expect(archive.getAttribute("style")).toBe("");
+    expect(screen.getByRole("group").getAttribute("style")).toBeNull();
     unmount();
   });
 

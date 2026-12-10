@@ -172,7 +172,8 @@ What doesn't tick, by design or because the platform can't:
 - **A swipe that scrolls, or a long press** (a link's preview): the browser makes no tap of it, so there is nothing to
   tick or vibrate.
 - **A control inside a stacking context of its own.** On iOS `Haptic` lifts each control inside the host above its
-  overlay (`z-index: 2`, and `position: relative` if it was `static`). A wrapper between the two that makes its own
+  overlay (`z-index: 2`, and `position: relative` if it was `static`), and isolates the host (`isolation: isolate`) so
+  those z-indexes stay inside it and a sticky header scrolled over it keeps its taps. A wrapper between the two that makes its own
   stacking context (`transform`, `opacity` below 1, `isolate`, a `z-index` of its own) keeps the inner control under
   the overlay, so a tap on it presses the outer control. Give that wrapper `relative z-2`. A control whose position
   only changes later (a breakpoint's `absolute`) keeps the `relative` it was given.

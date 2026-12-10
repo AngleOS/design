@@ -456,6 +456,7 @@ function Inbox() {
   return (
     <div className="flex max-w-sm flex-col gap-3">
       <div data-testid="inbox" className="flex h-48 flex-col overflow-y-auto overscroll-contain rounded-lg border p-1">
+        <h3 className="sticky top-0 z-1 shrink-0 bg-background px-3 py-2 text-sm font-medium">Today</h3>
         {subjects.map((subject) => (
           <Button
             key={subject}
@@ -476,7 +477,8 @@ function Inbox() {
 }
 
 // A list of controls that scrolls. A swipe that starts on one scrolls the list, with no tick and no tap: the label is
-// nothing to drag, and the browser cancels a tap that moves. A tap on one ticks.
+// nothing to drag, and the browser cancels a tap that moves. A tap on one ticks. A row scrolled under the sticky
+// heading (z-index 1) stays under it, label and all.
 export const InAScrollingList: Story = {
   render: () => <Inbox />,
   beforeEach: pretendIPhone,
@@ -490,6 +492,14 @@ export const InAScrollingList: Story = {
     await expect(pans).toContain(getComputedStyle(canvas.getByTestId("inbox")).touchAction);
     await tap(row);
     await expect(canvas.getByRole("status", { name: "Opened" })).toHaveTextContent("North pier");
+
+    const heading = canvas.getByRole("heading", { name: "Today" });
+    canvas.getByTestId("inbox").scrollTop = 20;
+    const box = heading.getBoundingClientRect();
+    const stack = () => document.elementsFromPoint(box.x + box.width / 2, box.bottom - 4);
+    // A row's label is there, under the heading.
+    await waitFor(() => expect(stack().some((el) => el.matches("label[data-haptic]"))).toBe(true));
+    await expect(stack()[0]).toBe(heading);
   },
 };
 
