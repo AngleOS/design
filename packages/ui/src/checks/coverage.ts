@@ -80,13 +80,24 @@ const inModules = (from: string, modules: readonly string[]) =>
   modules.some((m) => (m.endsWith("/") ? from.startsWith(m) : from === m || from.startsWith(`${m}/`)));
 
 let defaultUiExports: Set<string> | undefined;
+let defaultNativeExports: Set<string> | undefined;
 
 /**
  * The component names this package's entry points export (`.`, `/marketing`, `/docs`), read from their built `.d.ts`
  * export lists without a type checker (which would load React's and Radix's types).
  */
 export function uiExportNames(): Set<string> {
-  if (defaultUiExports) return defaultUiExports;
+  defaultUiExports ??= exportedComponents(["../index.d.ts", "../marketing/index.d.ts", "../docs/index.d.ts"]);
+  return defaultUiExports;
+}
+
+/** The component names the React Native build exports (`react-native` condition, design#78): a subset of the web's. */
+export function nativeExportNames(): Set<string> {
+  defaultNativeExports ??= exportedComponents(["../native/index.d.ts"]);
+  return defaultNativeExports;
+}
+
+function exportedComponents(entries: string[]): Set<string> {
   const ts = loadTs();
   const names = new Set<string>();
   const seen = new Set<string>();
@@ -110,10 +121,8 @@ export function uiExportNames(): Set<string> {
       }
     }
   };
-  for (const entry of ["../index.d.ts", "../marketing/index.d.ts", "../docs/index.d.ts"])
-    read(fileURLToPath(new URL(entry, import.meta.url)));
-  defaultUiExports = new Set([...names].filter((n) => /^[A-Z]/.test(n)));
-  return defaultUiExports;
+  for (const entry of entries) read(fileURLToPath(new URL(entry, import.meta.url)));
+  return new Set([...names].filter((n) => /^[A-Z]/.test(n)));
 }
 
 /**
