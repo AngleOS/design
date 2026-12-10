@@ -375,8 +375,10 @@ Runtime UX helpers exported from `@angleos/ui`:
 ## App shell: sidebar, toasts, lists, copy and code
 
 - `SidebarProvider` / `Sidebar` (shadcn's, with parts) dock on a wide screen and are a sheet below 768 px, swiped open
-  from the left edge. Where the browser has a back gesture on that edge (Safari with a page to go back to, Android's
-  gesture navigation) it wins and no page can stop it, so the swipe gives way: the sheet goes back to how it was.
+  from the left edge. On iOS with a page to go back to (Safari, any other iOS browser, the Home Screen app), the
+  24 px at the edge belong to the back swipe, and the sheet opens from 24 to 48 px in instead, so it never shows
+  behind the back transition. Android's gesture navigation wins at the edge too and no page can stop it, so the swipe
+  gives way there: the sheet goes back to how it was.
   Collapsed, the sidebar peeks back on the pointer at the window's edge or focus inside it; `SidebarRail` resizes it by
   drag or arrow keys. Its open state is the `sidebar_state` cookie (`SIDEBAR_COOKIE_NAME`; read it on the server with
   `sidebarDefaultFromCookie` into `defaultOpen`, or pass `"from-lg"` to dock it only from 1024 px), and its width is
