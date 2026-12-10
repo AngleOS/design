@@ -6,7 +6,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.16.0"`, with React 19 and Tailwind v4 in
+Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.16.1"`, with React 19 and Tailwind v4 in
 the app; bump the range to take a new release. Canary builds from master are at `https://packages.anglehq.net/`
 under the `canary` dist-tag ([how to install one](https://github.com/AngleOS/design#canary-builds)).
 
@@ -400,7 +400,8 @@ An Expo app imports the same layout layer from `@angleos/ui`: Metro resolves the
 condition to a build on `View`, `Text`, `ScrollView` and `react-native-safe-area-context`'s `SafeAreaView`. `Page`,
 `Stack`, `VStack`, `HStack`, `Wrap`, `Spacer`, `Grid`, `Text`, `Heading`, `HeadingLevelProvider`, `SectionCard` and
 `EmptyState` take the web build's props (`src/layout-props.ts`), less `as` and `className`, plus their host's (a
-`View`'s `style`, a `Text`'s `numberOfLines`). The rest of the library is web only.
+`View`'s `style`, a `Text`'s `numberOfLines`). The rest of the library is web only. It ships from 0.16.1:
+0.16.0 was published without it.
 
 ```tsx
 import { themes } from "@angleos/brand";
