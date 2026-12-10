@@ -147,7 +147,8 @@ test("every module that calls a React client hook says \"use client\"", () => {
   const hook = /\b(?:React\.)?use(?:State|Effect|LayoutEffect|Ref|Callback|Memo|Reducer|Context|SyncExternalStore|Id|Transition)\s*[<(]/;
   const missing = files(join(root, "src"))
     .map((f) => relative(root, f))
-    .filter((f) => /\.tsx?$/.test(f) && !/\.(test|stories)\.tsx?$/.test(f) && f !== "src/test-setup.ts")
+    // src/native is React Native's, which has no react-server graph.
+    .filter((f) => /\.tsx?$/.test(f) && !/\.(test|stories)\.tsx?$/.test(f) && f !== "src/test-setup.ts" && !f.startsWith("src/native/"))
     .filter((f) => {
       const source = readFileSync(join(root, f), "utf8");
       return hook.test(source) && !/^"use client";/.test(source);
@@ -157,8 +158,11 @@ test("every module that calls a React client hook says \"use client\"", () => {
 
 test("every export resolves, and the tarball ships the build and the CSS, not the sources", () => {
   const { exports } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  // A condition's target is a path, or conditions of its own (`.`'s react-native: its types and its code).
+  const targets = (target) => (typeof target === "string" ? [target] : Object.values(target).flatMap(targets));
   for (const [key, target] of Object.entries(exports))
-    for (const f of typeof target === "string" ? [target] : Object.values(target)) assert.ok(existsSync(join(root, f)), `${key} → ${f}`);
+    for (const f of targets(target)) assert.ok(existsSync(join(root, f)), `${key} → ${f}`);
+  assert.deepEqual(Object.keys(exports["."]), ["react-native", "types", "default"], "react-native resolves before the web build");
   const [{ files: packed }] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: root, encoding: "utf8" }));
   const paths = packed.map((f) => f.path);
   for (const f of [
@@ -176,6 +180,8 @@ test("every export resolves, and the tarball ships the build and the CSS, not th
     "dist/docs/index.d.ts",
     "dist/og/index.js",
     "dist/og/index.d.ts",
+    "dist/native/index.js",
+    "dist/native/index.d.ts",
     "styles.css",
     "themes/neutral.css",
   ]) {

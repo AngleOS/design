@@ -1,15 +1,12 @@
 import type { ComponentProps } from "react";
+import type { PageLayout, PageOwnProps, PageWidth } from "../layout-props.js";
 import { MAIN_COLUMN_ID } from "../lib/main-column.js";
 import { cn } from "../lib/utils.js";
 import { PageSidebarTriggers } from "./page-sidebar-trigger.js";
 
-/**
- * The page widths, in place of a width picked by hand per page: slim for a sign-in card or one form on its own, narrow
- * for lists and forms, reading for detail pages and chat, wide for galleries and studios, full for an area with its own
- * nav (SectionFrame).
- */
-export type PageWidth = "slim" | "narrow" | "reading" | "wide" | "full";
+export type { PageLayout, PageWidth };
 
+// Each is pageMaxWidths's px (src/layout-props.ts), which the React Native Page sets; tests/layout.test.mjs checks.
 export const pageWidths: Record<PageWidth, string> = {
   slim: "max-w-sm",
   narrow: "max-w-2xl",
@@ -17,15 +14,6 @@ export const pageWidths: Record<PageWidth, string> = {
   wide: "max-w-5xl",
   full: "max-w-6xl",
 };
-
-/**
- * column: a page in an app's frame, whose PageColumn gives it the gutters and whose SidebarInset is the main landmark.
- * center: a page of its own with one thing in the middle of the screen, as a sign-in card, a welcome step or a status
- * screen. document: a page of its own read top to bottom, as a legal page or a shared chat. The last two are the main
- * landmark, as tall as the screen at least, and keep their content clear of the notch, the rounded corners and the
- * home indicator.
- */
-export type PageLayout = "column" | "center" | "document";
 
 const defaultWidths: Record<PageLayout, PageWidth> = { column: "narrow", center: "narrow", document: "reading" };
 
@@ -36,13 +24,15 @@ const gutters = "p-safe-4 sm:p-safe-6";
  * A page's container: its width, its gutters where it stands on its own, and the vertical rhythm between its
  * blocks, so a page never sets its own.
  */
+export type PageProps = ComponentProps<"div"> & PageOwnProps;
+
 export function Page({
   width,
   layout = "column",
   className,
   children,
   ...props
-}: ComponentProps<"div"> & { width?: PageWidth; layout?: PageLayout }) {
+}: PageProps) {
   const size = width ?? defaultWidths[layout];
   if (layout === "column") {
     return (

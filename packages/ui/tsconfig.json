@@ -1,6 +1,7 @@
 {
   // Type-checks everything: the library, its stories and the Storybook and Vitest config. tsconfig.build.json emits
-  // the library alone into dist/. The codemod's fixtures are an app's code, with imports only an app resolves.
+  // the library alone into dist/. The codemod's fixtures are an app's code, with imports only an app resolves. The
+  // React Native build is tsconfig.native.json's: React Native's types declare globals the DOM's disagree with.
   "compilerOptions": {
     "target": "es2022",
     "lib": ["es2023", "dom", "dom.iterable"],
@@ -16,5 +17,5 @@
     "types": ["vite/client", "node"]
   },
   "include": ["src", "tests", ".storybook", "vitest.config.ts"],
-  "exclude": ["tests/fixtures"]
+  "exclude": ["tests/fixtures", "src/native", "tests/native.typecheck.tsx"]
 }

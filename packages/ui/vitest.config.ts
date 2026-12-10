@@ -1,9 +1,10 @@
-// Unit tests (jsdom), then every story in headless Chromium: in the neutral light theme with its play function and
-// every axe rule (`storybook`), and in each other theme, scheme and Angle colourway with only axe's colour rules and no
-// play function (`themes`, .storybook/colour-contrast.test.tsx): behaviour doesn't change with the theme, its colours
-// do. maxWorkers: 1 keeps memory bounded in CI. @storybook/addon-vitest sizes the page to 1200×900 for each story (a
-// story's `viewport` global can change it), so a play plays the desktop layout. Nothing compares screenshots: a story
-// whose layout can break (the sidebar's collapsed rail) measures it in its play. A failed play fails `vitest run`.
+// Unit tests (jsdom) and the React Native build on react-native-web (`native`), then every story in headless Chromium:
+// in the neutral light theme with its play function and every axe rule (`storybook`), and in each other theme, scheme
+// and Angle colourway with only axe's colour rules and no play function (`themes`, .storybook/colour-contrast.test.tsx):
+// behaviour doesn't change with the theme, its colours do. maxWorkers: 1 keeps memory bounded in CI.
+// @storybook/addon-vitest sizes the page to 1200×900 for each story (a story's `viewport` global can change it), so a
+// play plays the desktop layout. Nothing compares screenshots: a story whose layout can break (the sidebar's collapsed
+// rail) measures it in its play. A failed play fails `vitest run`.
 import path from "node:path";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import tailwindcss from "@tailwindcss/vite";
@@ -30,8 +31,27 @@ export default defineConfig({
           name: "unit",
           environment: "jsdom",
           include: ["src/**/*.test.{ts,tsx}"],
+          exclude: ["src/native/**"],
           setupFiles: ["./src/test-setup.ts"],
           // A busy CI or agent host takes seconds over a first Radix render or a lazily loaded grammar.
+          testTimeout: 15_000,
+        },
+      },
+      {
+        // The React Native build (src/native) on react-native-web, which renders View and Text to the DOM with their
+        // styles inline, so a test reads the style a component gave them. `.web.js` first, as Metro's web build does.
+        plugins: [react()],
+        resolve: {
+          alias: { "react-native": "react-native-web" },
+          mainFields: ["module", "main"],
+          extensions: [".web.js", ".web.ts", ".web.tsx", ".mjs", ".js", ".mts", ".ts", ".jsx", ".tsx", ".json"],
+        },
+        test: {
+          name: "native",
+          environment: "jsdom",
+          include: ["src/native/**/*.test.tsx"],
+          setupFiles: ["./src/test-setup.ts"],
+          server: { deps: { inline: [/react-native-safe-area-context/] } },
           testTimeout: 15_000,
         },
       },

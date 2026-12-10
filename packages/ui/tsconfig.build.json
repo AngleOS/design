@@ -1,6 +1,6 @@
 {
   // dist/: one ES module and one .d.ts per source file, so each keeps its own "use client" for React Server
-  // Components (README.md, "Shipping").
+  // Components (README.md, "Shipping"). tsconfig.native.build.json adds dist/native/.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
@@ -10,5 +10,5 @@
     "types": ["node"]
   },
   "include": ["src"],
-  "exclude": ["src/**/*.stories.tsx", "src/**/*.test.ts", "src/**/*.test.tsx", "src/test-setup.ts"]
+  "exclude": ["src/native", "src/**/*.stories.tsx", "src/**/*.test.ts", "src/**/*.test.tsx", "src/test-setup.ts"]
 }
