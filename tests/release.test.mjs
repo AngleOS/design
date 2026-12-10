@@ -1078,7 +1078,7 @@ test("packages publish publicly to npm, and ci.yml wires trusted publishing and 
   assert.doesNotMatch(release, /NPM_TOKEN|NODE_AUTH_TOKEN|secrets\./, "no stored npm token");
   const verdaccio = job("verdaccio");
   assert.match(verdaccio, /needs: \[release\]/);
-  assert.match(verdaccio, /runs-on:\s*\[self-hosted,\s*ci-light,\s*Linux,\s*X64\]/);
+  assert.match(verdaccio, /runs-on:\s*\[self-hosted,\s*ci,\s*Linux,\s*mac-docker\]/, "the LAN reaches npm.ca-server, the CI VMs don't (infra#625)");
   assert.match(verdaccio, /fetch-depth: 0/);
   assert.match(verdaccio, /VERDACCIO_PUBLISH_TOKEN:\s*\$\{\{\s*secrets\.VERDACCIO_PUBLISH_TOKEN\s*\}\}/);
   assert.match(verdaccio, /VERDACCIO_REGISTRY:\s*https:\/\/npm\.ca-server\//);
