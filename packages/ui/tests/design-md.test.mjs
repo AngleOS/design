@@ -163,7 +163,12 @@ test("it sets the motion, prose-measure and rendered-check rules (adapted from g
   const section = (title) => md.split(/^## \d+\. /m).find((s) => s.startsWith(title));
   const motion = section("States and accessibility");
   assert.match(motion, /never\n?\s*`transition-all` or `transition: all`/);
-  assert.match(motion, /`duration-150` to `duration-250` with `ease-out`/);
+  assert.match(motion, /`duration-\(--duration-fast\)` \(150 ms\) to\n?\s*`duration-\(--duration-slow\)` \(250 ms\) with `ease-out`/);
+  assert.match(motion, /the `layout-transition` check/);
+  // The old rule, before the motion tokens, is gone, and the rule is said once.
+  assert.doesNotMatch(motion, /`duration-150` to `duration-250`/);
+  assert.equal(motion.match(/Nothing loops while idle/g)?.length, 1);
+  assert.match(motion, /`pressControl` or `pressRow`\. `data-press="off"`/);
   assert.match(motion, /`transform`, `opacity` and `clip-path`/);
   assert.match(motion, /Nothing loops while idle/);
   assert.match(motion, /`prefers-reduced-motion`/);

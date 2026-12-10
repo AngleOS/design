@@ -113,6 +113,29 @@ Safari applies `overscroll-behavior` only to a container that overflows (MDN's c
 full-height frames with `h-dvh` or `min-h-svh`, never `h-screen`: on iOS `100vh` is the height with the toolbars
 hidden, so a bottom bar sized to it sits under Safari's toolbar.
 
+### Press and motion
+
+Every component a finger can press answers it. The press happens on a touch screen only (`pointer: coarse`). A mouse
+or trackpad still gets the hover colour and nothing scales.
+
+- A control (`Button`, `Toggle`, `TabsTrigger`, `Switch`, `Checkbox`, `RadioGroupItem`, the sidebar's actions)
+  shrinks to `--press-scale` (0.97) at the moment of touch and settles back over `--duration-fast` (150 ms) with
+  `ease-out`.
+- A row (`Item`, menu and command items, sidebar and section-nav links, `BottomSheetRow`, `DocsCard`) takes its hover
+  colour instead of shrinking. It waits `--press-delay` (60 ms) first, so a finger that starts a scroll on it doesn't
+  flash it.
+- `data-press="off"` on an element or any ancestor turns the press off. `<html data-press="off">` turns it off for a
+  whole site.
+- iOS Safari shows `:active`, and so the press, only on a page that listens for `touchstart`. A React app does at its
+  root. A page with no script adds `document.addEventListener("touchstart", () => {}, { passive: true })`.
+- Your own component gets the same press from `pressControl` or `pressRow`. A row also gives its colour through the
+  `press:` variant: `cn(pressRow, "hover:bg-muted press:bg-muted")`.
+
+`styles.css` sets the motion tokens: `--duration-fast` (150 ms), `--duration-base` (200 ms) and `--duration-slow`
+(250 ms), used as `duration-(--duration-base)`, plus `ease-spring`, a spring that settles without overshoot. A
+dialog's backdrop fades over `--duration-fast`, a `Sheet` slides over `--duration-base` on the spring, and the desktop
+sidebar collapses over `--duration-slow`. Under `prefers-reduced-motion: reduce`, all of them finish at once.
+
 ### Page transitions
 
 Off until an app or site opts in (Storybook: **Foundations/Page transitions**, and the static example in
@@ -184,6 +207,10 @@ What doesn't tick, by design or because the platform can't:
   only changes later (a breakpoint's `absolute`) keeps the `relative` it was given.
 - **A host React mounts afresh while the finger is down** (a new `key`): the overlay under the finger is gone by the
   release, so the tap reaches the new host without a tick. A re-render that keeps the host keeps its overlay.
+
+On iOS the host is its own stacking context, so a menu or popover drawn inside it, rather than portaled to the body,
+stays under whatever comes after the host on the page, whatever its `z-index`. The library's menus, popovers and
+tooltips portal already; portal one of your own too.
 
 On an iPhone axe reports `nested-interactive` on a control with a tick overlay (the hidden switch is focusable, with
 `tabindex="-1"`); screen readers and the tab order still see one control.
@@ -282,6 +309,7 @@ lets through. An app that has finished moving onto the layout layer can name a r
 | `idle-animation` | `animate-pulse`, `animate-ping` or `animate-bounce` outside `Spinner` and `Skeleton`. |
 | `gradient-text` | `bg-clip-text` over a gradient. |
 | `badge-over-hero` | A `Badge` or pill as the first child of a centred `Hero`. |
+| `layout-transition` | `transition-all`, or a `transition-[…]` naming width, height, an inset (`top`, `left`), margin or padding: the browser lays the page out again on every frame. Animate `translate`, `scale` and `opacity`. |
 | `credential-field` | A password, username or one-time-code field with no label (`FieldLabel` `htmlFor`, a wrapping `Label` or `aria-label`), or a password field without `preset` or `autoComplete`. |
 
 ```ts
@@ -400,7 +428,13 @@ Runtime UX helpers exported from `@angleos/ui`:
   from the left edge. On iOS with a page to go back to (Safari, any other iOS browser, the Home Screen app), the
   24 px at the edge belong to the back swipe, and the sheet opens from 24 to 48 px in instead, so it never shows
   behind the back transition. Android's gesture navigation wins at the edge too and no page can stop it, so the swipe
-  gives way there: the sheet goes back to how it was.
+  gives way there: the sheet goes back to how it was. In an app shell's chat or inbox, `swipe="anywhere"` opens it too
+  with a pan to the right from anywhere in the main column, within 30° of level (not on a page people read). The pan
+  stays the page's when it starts in a field, a slider, a code block or table that scrolls sideways, or anything marked
+  `data-sidebar-swipe-area="false"` (a carousel, a row that swipes to delete), and when text is selected, the finger
+  rested first or the page is pinch-zoomed. Mark a list that scrolls on its own inside `SidebarInset` with
+  `data-sidebar-swipe-area`: the column's `touch-action: pan-y` keeps iOS 26 Safari's back swipe from the middle of the
+  page off the pan, and a scroll container starts `touch-action` afresh.
   Collapsed, the sidebar peeks back on the pointer at the window's edge or focus inside it; `SidebarRail` resizes it by
   drag or arrow keys. Its open state is the `sidebar_state` cookie (`SIDEBAR_COOKIE_NAME`; read it on the server with
   `sidebarDefaultFromCookie` into `defaultOpen`, or pass `"from-lg"` to dock it only from 1024 px), and its width is

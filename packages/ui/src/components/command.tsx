@@ -5,6 +5,7 @@ import { CheckIcon, ChevronLeft, SearchIcon } from "lucide-react";
 import * as React from "react";
 import { useKeyboardEngine } from "../hooks/use-keyboard.js";
 import { useIsPhone } from "../hooks/use-mobile.js";
+import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 import { BottomSheet } from "./bottom-sheet.js";
 import { Button } from "./button.js";
@@ -165,7 +166,8 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "group/command-item relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 pointer-coarse:min-h-11 text-sm outline-hidden select-none in-data-[slot=dialog-content]:rounded-lg! data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-muted data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground",
+        pressRow,
+        "group/command-item relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 pointer-coarse:min-h-11 text-sm outline-hidden select-none in-data-[slot=dialog-content]:rounded-lg! data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-muted data-selected:text-foreground press:bg-muted press:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground",
         className,
       )}
       {...props}
