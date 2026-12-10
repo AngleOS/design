@@ -1,24 +1,9 @@
-import { cva, type VariantProps } from "class-variance-authority";
+import type { VariantProps } from "class-variance-authority";
 import { X } from "lucide-react";
 import type * as React from "react";
 import { cn } from "../lib/utils.js";
+import { alertDescriptionVariants, alertTitleVariants, alertVariants } from "../recipes/alert.js";
 import { Button } from "./button.js";
-
-const alertVariants = cva(
-  "grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border p-3 text-left text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-2 [&>svg]:size-4 [&>svg]:translate-y-0.5",
-  {
-    variants: {
-      variant: {
-        destructive: "border-destructive/50 [&>svg]:text-destructive",
-        caution: "border-caution/50 [&>svg]:text-caution",
-        info: "[&>svg]:text-muted-foreground",
-      },
-    },
-    defaultVariants: {
-      variant: "info",
-    },
-  },
-);
 
 // Banners shown above every page of an area pass role="status": an alert re-announces on every navigation.
 function Alert({
@@ -65,7 +50,7 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-title"
-      className={cn("col-start-2 font-medium", className)}
+      className={cn(alertTitleVariants(), className)}
       {...props}
     />
   );
@@ -75,10 +60,7 @@ function AlertDescription({ className, ...props }: React.ComponentProps<"div">) 
   return (
     <div
       data-slot="alert-description"
-      className={cn(
-        "col-start-2 grid justify-items-start gap-2 [&_a]:underline [&_a]:underline-offset-4",
-        className,
-      )}
+      className={cn(alertDescriptionVariants(), className)}
       {...props}
     />
   );
