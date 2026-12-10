@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createTheme, renderEmail, templates } from "@angleos/email";
+import { angleTheme, createTheme, renderEmail, templates } from "@angleos/email";
 
 const dir = new URL("./__snapshots__/", import.meta.url);
 const update = process.env.UPDATE_SNAPSHOTS === "1";
@@ -91,4 +91,13 @@ test("a template in a client's theme carries the client's name, colours and logo
   assert.match(email.html, /src="https:\/\/acme.example\/logo.png"/);
   assert.match(email.text, /Acme, 1 Main Street, Springfield/);
   assert.doesNotMatch(email.html, /Angle|anglehq/);
+});
+
+test("Angle's theme has no address of its own: an app adds one from its config, as the README shows", async () => {
+  const signIn = templates["sign-in"];
+  const plain = await renderEmail(signIn, signIn.sample);
+  assert.doesNotMatch(plain.text, /^Angle, /m);
+  const email = await renderEmail(signIn, signIn.sample, { ...angleTheme, address: "1 Main Street, Springfield" });
+  assert.match(email.text, /Angle, 1 Main Street, Springfield/);
+  assert.match(email.html, /Angle, 1 Main Street, Springfield/);
 });

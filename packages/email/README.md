@@ -64,6 +64,13 @@ A colour the theme leaves out takes `safeLight`'s or `safeDark`'s, which are bla
 under 4.5:1 (WCAG AA) on its surface is replaced with black or white, and `acme.warnings` says which colours were
 replaced and why. The logo must be https PNG or JPEG at twice its shown size; `darkSrc` replaces it in dark mode.
 
+Angle's theme has no postal address, so its footer ends with the name. An app that wants one passes it from its own
+config, never a committed value; for Angle that is the value of `ANGLE_LEGAL_ADDRESS`:
+
+```ts
+const email = await renderEmail(signIn, props, { ...angleTheme, address: process.env.ANGLE_LEGAL_ADDRESS });
+```
+
 ## Checks
 
 `@angleos/email/checks` holds the checks every template passes in CI (`tests/checks.test.mjs`), and you can run
