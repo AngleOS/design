@@ -836,6 +836,9 @@ on a class that neither resolves nor is on the filter list, and on a colour, typ
 isn't the theme token's value, in light and in dark. A new variant with a utility email can't handle fails there,
 in `npm test`, before it ships.
 
+Storybook's Email section shows each component and each `@angleos/email` template as sent ([Storybook:
+Email](#storybook-email)).
+
 ## Hooks
 
 Each runs on the server as its first render in the browser does, so hydration matches.
@@ -898,12 +901,35 @@ the chrome and the canvas between dark (Night, the default) and light (Paper); a
 their browser. An Angle colourway (Night, Jet, …) still forces its own scheme on the canvas.
 
 - **Welcome** (`.storybook/Welcome.mdx`) is the landing page: a card per section with a live render of each.
-- The sidebar runs Welcome, Foundations, Components, then the blocks (Marketing, Docs, OG), set in `main.ts`
+- The sidebar runs Welcome, Foundations, Components, the blocks (Marketing, Docs, OG), then Email, set in `main.ts`
   (`storySorts`).
 - Every component is `stable`. One still settling says so in its stories' meta,
   `tags: ["!stable", "experimental"]` (or `"deprecated"`), and the sidebar badges it; the package tests check each
   component has exactly one status.
 - The toolbar's backgrounds tool has an 8 px grid, and measure and outline are on.
+
+### Storybook: Email
+
+The Email section shows the email kit as it is sent, each email in a sandboxed iframe (`.storybook/email/`):
+
+- **Email/Components**: one story per export of `@angleos/ui/email`, each prop a control, rendered by React Email's
+  `render()` in the theme `@angleos/email`'s templates use. Light or dark follows the 🌙.
+- **Email/Templates/\<name\>**: every entry in `@angleos/email`'s `templates`, rendered in Node by its own
+  `renderEmail()` with the template's `sample` props and checked by its `checkEmail()` (`.storybook/email/kit.ts`,
+  served as `virtual:email-kit`). Each has Light, Dark, Mobile (375 px) and Plain text stories, switches for the
+  colour scheme, the width (600 or 375 px) and the part (email, plain text or HTML), its subject and preview text, and
+  a Copy HTML button. Its docs page lists the checks; a failed one shows above the email too.
+- **Email/Signature**: the signature from `@angleos/brand/signature`, as HTML and plain text.
+
+Storybook writes one stories file per template into `.storybook/email/templates/` (git-ignored) before it indexes
+them, so a template added to `templates` shows up with no story to write. Both packages load from source: nothing is
+built first, and in `npm run storybook` an edit to a template or an email component reloads the page. Dark is the
+email's own `prefers-color-scheme` CSS, forced on or off, whatever your system's setting.
+
+Storybook's a11y check stops at an iframe that runs no script, so after each Email story plays, `.storybook/email/axe.ts`
+runs axe-core on the email's own document in the scheme it's shown in, leaving out the rules for a whole page's
+landmarks (a mail client supplies those). `tests/email-kit.test.mjs` checks that each template's HTML and text match
+`@angleos/email`'s snapshots.
 
 A new component: its source in `src/components/`, its export in `src/index.ts`, and a `*.stories.tsx` beside it with
 a `play` test. Add a change file, `.changes/<branch>.md` with `ui: minor` and a one-line summary, and never edit
