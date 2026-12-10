@@ -65,8 +65,10 @@ const guarded = (property, value) =>
   // The reduced-motion clamp turns smooth scrolling off for those who asked for less motion; that's all it may do.
   (property === "scroll-behavior" && value !== "auto");
 
-// Rules ui itself scopes to a state it sets: the sidebar's resize drag selects nothing while it lasts.
-const scopedByUi = ["html[data-sidebar-resizing]"];
+// Rules ui itself scopes to a state it sets: the sidebar's resize drag selects nothing while it lasts, and a Sidebar
+// with swipe="anywhere" gives the main column's sideways pans to the page while it's a phone's sheet.
+const SWIPE_ANYWHERE = '[data-sidebar-swipe="anywhere"]';
+const scopedByUi = ["html[data-sidebar-resizing]", SWIPE_ANYWHERE];
 
 const built = (async () => {
   const compiler = await compile(`@import "tailwindcss";\n@import "./styles.css";\n`, { base: root, onDependency: () => {} });
@@ -84,7 +86,10 @@ test("the default layer changes no selection, scrolling or overscroll on a plain
 });
 
 test("the default layer gives controls touch-action: manipulation, at zero specificity, and nothing else", async () => {
-  const manipulation = (await built).filter(({ declarations }) => declarations.some(([p]) => p === "touch-action"));
+  const manipulation = (await built).filter(
+    ({ selector, declarations }) =>
+      !selector.startsWith(SWIPE_ANYWHERE) && declarations.some(([p]) => p === "touch-action"),
+  );
   assert.equal(manipulation.length, 1, manipulation.map((r) => r.selector).join("\n"));
   const [rule] = manipulation;
   assert.deepEqual(rule.declarations, [["touch-action", "manipulation"]]);
@@ -128,4 +133,14 @@ test("every app-shell rule is under <html data-app-shell>, and data-app-shell=fa
     ["caret-color", "var(--primary)"],
   ]);
   assert.ok(shell.every(({ selector }) => !/[\s(,]a[\s),]/.test(selector)), "no app-shell rule names a link");
+});
+
+test("swipe=anywhere gives the main column and the lists marked in it pan-y and pinch zoom, nothing else", async () => {
+  const swipe = (await built).filter(({ selector }) => selector.includes("data-sidebar-swipe"));
+  assert.equal(swipe.length, 1, swipe.map((r) => r.selector).join("\n"));
+  const [rule] = swipe;
+  for (const part of selectors(rule.selector)) assert.ok(part.startsWith(`${SWIPE_ANYWHERE} `), part);
+  assert.ok(rule.selector.includes('[data-slot="sidebar-inset"]'));
+  assert.ok(rule.selector.includes('[data-sidebar-swipe-area]:not([data-sidebar-swipe-area="false"])'));
+  assert.deepEqual(rule.declarations, [["touch-action", "pan-y pinch-zoom"]]);
 });

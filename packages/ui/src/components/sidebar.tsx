@@ -15,7 +15,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tool
 import { useIsMobile, useIsWide } from "../hooks/use-mobile.js";
 import { useSidebarPeek } from "../hooks/use-sidebar-peek.js";
 import { useSidebarResize } from "../hooks/use-sidebar-resize.js";
-import { useSidebarSwipe } from "../hooks/use-sidebar-swipe.js";
+import { usePinchZoomed, useSidebarSwipe } from "../hooks/use-sidebar-swipe.js";
 import { SIDEBAR_COOKIE_NAME, type SidebarDefault } from "../lib/sidebar.js";
 import { SIDEBAR_WIDTH_REM } from "../lib/sidebar.js";
 
@@ -39,6 +39,9 @@ type SidebarContextProps = {
 };
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null);
+
+// How a Sidebar with swipe="anywhere" tells the wrapper to give the main column's sideways pans to the page.
+const SidebarSwipeAreaContext = React.createContext<(on: boolean) => void>(() => {});
 
 function useSidebar() {
   const context = React.useContext(SidebarContext);
@@ -64,6 +67,7 @@ function SidebarProvider({
 }) {
   const isMobile = useIsMobile();
   const [openMobile, setOpenMobile] = React.useState(false);
+  const [swipeAnywhere, setSwipeAnywhere] = React.useState(false);
   const id = React.useId();
 
   // This is the internal state of the sidebar.
@@ -133,6 +137,8 @@ function SidebarProvider({
     <SidebarContext.Provider value={contextValue}>
       <div
         data-slot="sidebar-wrapper"
+        // styles.css gives the main column touch-action: pan-y pinch-zoom under it (Sidebar's swipe="anywhere").
+        data-sidebar-swipe={swipeAnywhere ? "anywhere" : undefined}
         style={
           {
             "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
@@ -146,7 +152,9 @@ function SidebarProvider({
         {...props}
       >
         {/* Its own provider for the menu buttons' tooltips, so it works wherever it renders, as IconAction does. */}
-        <TooltipProvider>{children}</TooltipProvider>
+        <SidebarSwipeAreaContext.Provider value={setSwipeAnywhere}>
+          <TooltipProvider>{children}</TooltipProvider>
+        </SidebarSwipeAreaContext.Provider>
       </div>
     </SidebarContext.Provider>
   );
@@ -156,6 +164,7 @@ function Sidebar({
   side = "left",
   variant = "sidebar",
   collapsible = "offcanvas",
+  swipe = "edge",
   className,
   children,
   dir,
@@ -164,16 +173,22 @@ function Sidebar({
   side?: "left" | "right";
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
+  // On a phone, where a swipe to the right opens the sheet: from the left edge, or anywhere in the main column too.
+  swipe?: "edge" | "anywhere";
 }) {
   const { isMobile, open, openFromLg, state, openMobile, setOpenMobile, id } = useSidebar();
   const container = React.useRef<HTMLDivElement>(null);
   const opener = React.useRef<Element | null>(null);
   const peek = useSidebarPeek(open, container);
-  const swipeRef = useSidebarSwipe(
-    isMobile && collapsible !== "none" && side === "left",
-    openMobile,
-    setOpenMobile,
-  );
+  const swipes = isMobile && collapsible !== "none" && side === "left";
+  const zoomed = usePinchZoomed(swipes && swipe === "anywhere");
+  const anywhere = swipes && swipe === "anywhere" && !zoomed;
+  const swipeRef = useSidebarSwipe(swipes, openMobile, setOpenMobile, anywhere);
+  const setSwipeAnywhere = React.useContext(SidebarSwipeAreaContext);
+  React.useEffect(() => {
+    setSwipeAnywhere(anywhere);
+    return () => setSwipeAnywhere(false);
+  }, [anywhere, setSwipeAnywhere]);
 
   if (collapsible === "none") {
     return (

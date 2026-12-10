@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileText, Home, Inbox, Layers, Plus, Settings } from "lucide-react";
+import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
+import { Input } from "./input.js";
+import { Label } from "./label.js";
 import {
   Sidebar,
   SidebarContent,
@@ -19,6 +22,7 @@ import {
   SidebarRail,
   SidebarTrigger,
 } from "./sidebar.js";
+import { Switch } from "./switch.js";
 
 const meta = {
   title: "Components/Sidebar",
@@ -144,6 +148,144 @@ export const Icon: Story = {
     await expect(await within(document.body).findByRole("tooltip", { name: "Inbox" })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Open sidebar" }));
     await expect(sidebar).toHaveAttribute("data-collapsible", "");
+  },
+};
+
+// A phone's chat with swipe="anywhere": a pan to the right that starts anywhere in the column opens the sidebar, as
+// Slack's and Discord's do. The message list scrolls on its own, so it is marked data-sidebar-swipe-area; the code
+// block and the table scroll sideways and keep their pans, and so does the field. The switch is the prop.
+function ChatDemo() {
+  const [anywhere, setAnywhere] = useState(true);
+  return (
+    <SidebarProvider className="h-svh min-h-0">
+      <Sidebar swipe={anywhere ? "anywhere" : "edge"}>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>Chats</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {["Site survey", "Quarterly numbers", "Onboarding"].map((title, i) => (
+                  <SidebarMenuItem key={title}>
+                    <SidebarMenuButton asChild isActive={i === 0}>
+                      <a href={`#chat-${i}`}>
+                        <span>{title}</span>
+                      </a>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset className="min-h-0">
+        <header className="flex h-12 shrink-0 items-center gap-2 border-b px-3">
+          <SidebarTrigger />
+          <h1 className="flex-1 truncate font-medium text-sm">Site survey</h1>
+          <Switch id="sidebar-swipe-anywhere" checked={anywhere} onCheckedChange={setAnywhere} />
+          <Label htmlFor="sidebar-swipe-anywhere" className="text-xs">
+            Open from anywhere
+          </Label>
+        </header>
+        <div data-sidebar-swipe-area className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 text-sm">
+          <p>The survey is booked for Thursday at 09:00, gate B. Swipe right on this message to open your chats.</p>
+          <pre
+            tabIndex={0}
+            aria-label="Build command"
+            className="overflow-x-auto rounded-md bg-muted p-3 font-mono text-xs"
+          >
+            <code>npm run build --workspace packages/ui -- --filter=@angleos/ui --reporter=verbose --out-dir dist</code>
+          </pre>
+          <div tabIndex={0} role="region" aria-label="Readings" className="overflow-x-auto rounded-md border">
+            <table className="w-max text-xs">
+              <thead>
+                <tr>
+                  {["Point", "Easting", "Northing", "Level", "Surveyor", "Time"].map((cell) => (
+                    <th key={cell} className="px-3 py-2 text-left font-medium">
+                      {cell}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  {["B1", "531 204.18", "181 662.40", "12.06 m", "R. Okafor", "09:42"].map((cell) => (
+                    <td key={cell} className="px-3 py-2">
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Reply here if the time doesn't work.</p>
+        </div>
+        <div className="shrink-0 border-t p-3">
+          <Input aria-label="Message" placeholder="Message" />
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}
+
+// pan drags one finger to the right across an element, from 40 px into it or from x, as a phone's touch events, 30 ms
+// a step.
+async function pan(on: Element, x = on.getBoundingClientRect().left + 40, dx = 200) {
+  const box = on.getBoundingClientRect();
+  const y = box.top + box.height / 2;
+  const touch = (clientX: number) => [new Touch({ identifier: 1, target: on, clientX, clientY: y })];
+  const fire = (type: string, touches: Touch[], changed = touches) =>
+    on.dispatchEvent(
+      new TouchEvent(type, { bubbles: true, cancelable: true, touches, targetTouches: touches, changedTouches: changed }),
+    );
+  fire("touchstart", touch(x));
+  for (const step of [0.25, 0.5, 1]) {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    fire("touchmove", touch(x + dx * step));
+  }
+  fire("touchend", [], touch(x + dx));
+}
+
+export const SwipeFromAnywhere: Story = {
+  globals: { viewport: { value: "phone", isRotated: false } },
+  render: () => <ChatDemo />,
+  play: async ({ canvas, canvasElement }) => {
+    const wrapper = canvasElement.querySelector('[data-slot="sidebar-wrapper"]');
+    const list = canvasElement.querySelector("[data-sidebar-swipe-area]");
+    if (!wrapper || !list) throw new Error("no chat");
+    const message = canvas.getByText(/Swipe right on this message/);
+    const sheet = () => within(document.body).queryByRole("dialog");
+    const touchAction = (el: Element) => getComputedStyle(el).touchAction;
+
+    // On: the column and its list leave sideways pans to the page; the code block and table keep theirs.
+    await waitFor(() => expect(wrapper).toHaveAttribute("data-sidebar-swipe", "anywhere"));
+    await expect(touchAction(canvas.getByRole("main"))).toBe("pan-y pinch-zoom");
+    await expect(touchAction(list)).toBe("pan-y pinch-zoom");
+    await expect(touchAction(canvas.getByLabelText("Build command"))).toBe("auto");
+
+    for (const own of [canvas.getByLabelText("Build command"), canvas.getByRole("table"), canvas.getByLabelText("Message")]) {
+      await pan(own);
+      await expect(sheet()).toBeNull();
+    }
+    await pan(message);
+    await expect(await within(document.body).findByRole("dialog", { name: "Menu" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(sheet()).toBeNull());
+
+    // Off: the column is the browser's again and a pan from the middle does nothing; the edge still opens it.
+    await userEvent.click(canvas.getByRole("switch", { name: "Open from anywhere" }));
+    await waitFor(() => expect(wrapper).not.toHaveAttribute("data-sidebar-swipe"));
+    await expect(touchAction(canvas.getByRole("main"))).toBe("auto");
+    await pan(message);
+    await expect(sheet()).toBeNull();
+    await pan(message, 5);
+    await expect(await within(document.body).findByRole("dialog", { name: "Menu" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(sheet()).toBeNull());
+
+    // Back on, as the story opens.
+    await userEvent.click(canvas.getByRole("switch", { name: "Open from anywhere" }));
+    await waitFor(() => expect(wrapper).toHaveAttribute("data-sidebar-swipe", "anywhere"));
   },
 };
 

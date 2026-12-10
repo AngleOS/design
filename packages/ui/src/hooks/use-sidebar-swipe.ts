@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { LONG_PRESS_MS } from "./use-long-press.js";
 
 // A swipe that starts this close to the left edge opens the sidebar. iOS Safari's own back swipe starts at the very
 // edge, so the zone is wider than that.
@@ -15,11 +16,25 @@ const edgeWidth = 24;
 const slop = 10;
 // A release faster than this (px/ms) settles the sheet in the swipe's direction, however far it got.
 const flickSpeed = 0.4;
+// A pan from inside the main column (Sidebar's swipe="anywhere") opens the sidebar only if it runs within 30° of level.
+// A thumb scrolling the column moves in an arc, and the edge's 45° would take some of those for a swipe.
+const level = Math.tan(Math.PI / 6);
+
+// Where a pan may open the sidebar from anywhere: the main column, and any list in it that scrolls on its own (a scroll
+// container resets touch-action for what's inside it, so styles.css can only give it pan-y if it's marked).
+const swipeArea = '[data-slot="sidebar-inset"], [data-sidebar-swipe-area]:not([data-sidebar-swipe-area="false"])';
+// What takes a sideways drag itself: a field (moving its caret or selection), a slider, and whatever an app unmarks, such
+// as a carousel or a row that swipes to delete.
+const ownsSidewaysDrag =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="slider"], [data-sidebar-swipe-area="false"]';
 
 type Drag = {
   opening: boolean;
+  // It started inside the column rather than at the edge.
+  inArea: boolean;
   startX: number;
   startY: number;
+  startedAt: number;
   x: number;
   at: number;
   speed: number;
@@ -30,10 +45,16 @@ type Drag = {
 // the left, the sheet following the finger. It returns the ref for the sheet. The finger's offset goes in the CSS
 // translate property, which the sheet's enter and exit animations (on transform) leave alone, so a released sheet
 // slides on from where the finger let go.
+//
+// With anywhere, a pan to the right that starts in the main column opens it too, as Slack's and Discord's do. It
+// leaves a pan that starts in a field, a slider, something that scrolls sideways (a code block, a table) or an area
+// marked data-sidebar-swipe-area="false", and any pan while text is selected, held still for a long press first, or
+// steeper than 30°.
 export function useSidebarSwipe(
   enabled: boolean,
   open: boolean,
   setOpen: (open: boolean) => void,
+  anywhere = false,
 ): React.RefCallback<HTMLElement> {
   const sheet = React.useRef<HTMLElement | null>(null);
   const drag = React.useRef<Drag | null>(null);
@@ -56,8 +77,10 @@ export function useSidebarSwipe(
       if (!finger || event.touches.length !== 1) return;
       const { clientX: x, clientY: y } = finger;
       const opening = !isOpen.current;
-      if (opening ? x > edgeWidth : !onSheet(event.target)) return;
-      drag.current = { opening, startX: x, startY: y, x, at: event.timeStamp, speed: 0, sideways: false };
+      const inArea = opening && x > edgeWidth;
+      if (opening ? inArea && !(anywhere && pansFrom(event.target)) : !onSheet(event.target)) return;
+      const at = event.timeStamp;
+      drag.current = { opening, inArea, startX: x, startY: y, startedAt: at, x, at, speed: 0, sideways: false };
       // A non-passive touchmove holds every scroll for the main thread, so it listens only while a swipe may start.
       document.addEventListener("touchmove", move, { passive: false });
     }
@@ -78,7 +101,10 @@ export function useSidebarSwipe(
         const dy = y - current.startY;
         if (Math.hypot(dx, dy) < slop) return;
         const towardsSettled = current.opening ? dx > 0 : dx < 0;
-        if (Math.abs(dx) <= Math.abs(dy) || !towardsSettled) {
+        const sideways = current.inArea ? Math.abs(dy) < Math.abs(dx) * level : Math.abs(dx) > Math.abs(dy);
+        // A finger that rested before it moved was pressing: selecting text, or opening a link's menu.
+        const pressed = current.inArea && (event.timeStamp - current.startedAt > LONG_PRESS_MS || hasSelection());
+        if (!sideways || !towardsSettled || pressed) {
           drag.current = null;
           document.removeEventListener("touchmove", move);
           return;
@@ -123,9 +149,49 @@ export function useSidebarSwipe(
       document.removeEventListener("touchcancel", end);
       window.removeEventListener("pagehide", end);
     };
-  }, [enabled, setOpen]);
+  }, [enabled, anywhere, setOpen]);
 
   return ref;
+}
+
+// usePinchZoomed says whether the page is pinch-zoomed in. Zoomed, a one-finger pan sideways moves the zoomed page, so
+// the column gives sideways pans back to the browser and the sidebar opens only from the edge.
+export function usePinchZoomed(enabled: boolean): boolean {
+  const [zoomed, setZoomed] = React.useState(false);
+  React.useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!enabled || !viewport) {
+      setZoomed(false);
+      return;
+    }
+    const check = () => setZoomed(viewport.scale > 1.01);
+    check();
+    viewport.addEventListener("resize", check);
+    return () => viewport.removeEventListener("resize", check);
+  }, [enabled]);
+  return zoomed;
+}
+
+// pansFrom says whether a touch on target may open the sidebar from inside the main column.
+function pansFrom(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  const area = target.closest(swipeArea);
+  if (!area || target.closest(ownsSidewaysDrag)) return false;
+  for (let element: Element | null = target; element; element = element.parentElement) {
+    if (scrollsSideways(element)) return false;
+    if (element === area) break;
+  }
+  return true;
+}
+
+function scrollsSideways(element: Element): boolean {
+  if (element.scrollWidth <= element.clientWidth) return false;
+  const { overflowX } = getComputedStyle(element);
+  return overflowX === "auto" || overflowX === "scroll";
+}
+
+function hasSelection(): boolean {
+  return document.getSelection()?.isCollapsed === false;
 }
 
 // offset is how far left of its open place the sheet sits under the finger: 0 open, -width hidden.

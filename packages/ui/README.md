@@ -309,7 +309,13 @@ Runtime UX helpers exported from `@angleos/ui`:
 
 - `SidebarProvider` / `Sidebar` (shadcn's, with parts) dock on a wide screen and are a sheet below 768 px, swiped open
   from the left edge. Where the browser has a back gesture on that edge (Safari with a page to go back to, Android's
-  gesture navigation) it wins and no page can stop it, so the swipe gives way: the sheet goes back to how it was.
+  gesture navigation) it wins and no page can stop it, so the swipe gives way: the sheet goes back to how it was. In an
+  app shell's chat or inbox, `swipe="anywhere"` opens it too with a pan to the right from anywhere in the main column,
+  within 30° of level (not on a page people read). The pan stays the page's when it starts in a field, a slider, a code
+  block or table that scrolls sideways, or anything marked `data-sidebar-swipe-area="false"` (a carousel, a row that
+  swipes to delete), and when text is selected, the finger rested first or the page is pinch-zoomed. Mark a list that
+  scrolls on its own inside `SidebarInset` with `data-sidebar-swipe-area`: the column's `touch-action: pan-y` keeps iOS
+  26 Safari's back swipe from the middle of the page off the pan, and a scroll container starts `touch-action` afresh.
   Collapsed, the sidebar peeks back on the pointer at the window's edge or focus inside it; `SidebarRail` resizes it by
   drag or arrow keys. Its open state is the `sidebar_state` cookie (`SIDEBAR_COOKIE_NAME`; read it on the server with
   `sidebarDefaultFromCookie` into `defaultOpen`, or pass `"from-lg"` to dock it only from 1024 px), and its width is

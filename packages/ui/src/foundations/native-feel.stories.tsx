@@ -85,6 +85,10 @@ const deviceChecks = [
     "Android Chrome, with data-app-shell",
     "Pulling down at the top doesn't refresh; chrome doesn't select; fields and content do.",
   ],
+  [
+    'iPhone Safari, the Home Screen app and Android Chrome, Sidebar swipe="anywhere"',
+    "A level pan to the right on a message opens the sidebar, even with a page to go back to; scrolling the list, a pan on a code block, a table or a field, a long press, and a pan with text selected don't.",
+  ],
   ["Any phone, either layer", "Tapping a button twice quickly runs it twice and never zooms; pinch zoom still works."],
 ];
 
@@ -183,7 +187,7 @@ function NativeFeelGuidelines() {
           </RuleCard>
           <RuleCard title="Keep the edge swipe">
             iOS's swipe from the left edge is the system's, and the app-shell layer doesn't take it. useSidebarSwipe
-            opens the Sidebar from that edge.
+            opens the Sidebar from that edge, and Sidebar's swipe="anywhere" from anywhere in the main column too.
           </RuleCard>
         </div>
       </DocSection>

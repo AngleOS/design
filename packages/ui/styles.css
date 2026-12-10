@@ -288,6 +288,18 @@
       caret-color: var(--primary);
     }
   }
+
+  /* Sidebar swipe="anywhere": on a phone, a pan to the right that starts in the main column opens the sidebar. The
+     wrapper carries data-sidebar-swipe only while that is on (not zoomed in, not wider than a phone). pan-y leaves the
+     column's vertical scroll and pinch zoom to the browser and gives its sideways pans to the page, so iOS 26
+     Safari's swipe back from mid-page doesn't take them: WebKit starts that only where touch-action allows a sideways
+     pan (WKContentViewInteraction's _canStartNavigationSwipeAtLastInteractionLocation). A scroll container starts
+     touch-action afresh for what's in it, so a code block or table that scrolls sideways keeps its pan, and a list
+     that scrolls on its own in the column has to be marked data-sidebar-swipe-area to take pan-y. */
+  [data-sidebar-swipe="anywhere"]
+    :where([data-slot="sidebar-inset"], [data-sidebar-swipe-area]:not([data-sidebar-swipe-area="false"])) {
+    touch-action: pan-y pinch-zoom;
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
