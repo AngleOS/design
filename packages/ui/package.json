@@ -55,6 +55,7 @@
     "./styles.css": "./styles.css",
     "./themes/neutral.css": "./themes/neutral.css",
     "./transitions/cross-document.css": "./transitions/cross-document.css",
+    "./transitions/page.css": "./transitions/page.css",
     "./package.json": "./package.json"
   },
   "files": [
