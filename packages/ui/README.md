@@ -6,7 +6,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.19.0"`, with React 19 and Tailwind v4 in
+Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.20.0"`, with React 19 and Tailwind v4 in
 the app; bump the range to take a new release. Canary builds from master are at `https://packages.anglehq.net/`
 under the `canary` dist-tag ([how to install one](https://github.com/AngleOS/design#canary-builds)).
 
@@ -107,6 +107,34 @@ Lists in an app shell scroll in their own `overscroll-contain` container (Sheet,
 Safari applies `overscroll-behavior` only to a container that overflows (MDN's compatibility data, Safari 16 on). Size
 full-height frames with `h-dvh` or `min-h-svh`, never `h-screen`: on iOS `100vh` is the height with the toolbars
 hidden, so a bottom bar sized to it sits under Safari's toolbar.
+
+### Haptics
+
+A component vibrates or ticks only when the app asks (Storybook: **Components/Haptic**). `haptics` on `Switch`,
+`Toggle`, `SegmentedControl` or `Button` gives a tap a haptic. `<Haptic />` adds one to another control: put it last
+inside a positioned (`relative`) button, link or ARIA control. In a control that holds another (a card with its own
+button) it never covers the inner one: a tap on that is the inner control's, with no haptic, and on iOS the outer
+control doesn't tick either. `useHaptics().play(effect)` plays `selection`, `light`, `success` or `error` later, after
+a save returns.
+
+- **Android Chrome:** `navigator.vibrate`, a 10 to 25 ms pulse or short pattern (`hapticPatterns`), once the page has
+  had a tap. Firefox for Android has the API but doesn't vibrate.
+- **iPhone and iPad (Safari 17.4 on):** iOS has no vibration API, but toggling an `<input type="checkbox" switch>`
+  plays the system's tick. `Haptic` lays a transparent `<label>` for a hidden switch over the control, so a finger
+  that taps the control ticks, and a swipe that starts on it still scrolls. A tap from script doesn't tick (WebKit
+  PR 65327, iOS 26.5), so iOS has one tick per tap and nothing later: `play()` does nothing there, and a Sheet
+  detent's snap can't tick after a drag. A mouse, trackpad or modifier-key tap passes through to the control.
+- **Off:** on the server, on desktops, under `prefers-reduced-motion: reduce`, when the phone's system haptics are
+  off, and under `<HapticsProvider enabled={false}>`, an app setting's off switch.
+
+```tsx
+<Switch haptics checked={alerts} onCheckedChange={setAlerts} />
+<HapticsProvider enabled={settings.haptics}>{children}</HapticsProvider>
+```
+
+A tap on a Switch's label text (`Label` or `FieldLabel`) toggles it without a tick: only the control itself ticks.
+On an iPhone axe reports `nested-interactive` on a control with a tick overlay (the hidden switch is focusable, with
+`tabindex="-1"`); screen readers and the tab order still see one control.
 
 ## Theming
 
@@ -549,11 +577,23 @@ npx angleos-ui codemod layout --dry-run src/app src/components
 Each runs on the server as its first render in the browser does, so hydration matches.
 
 - `useLongPress(onPress)` returns the touch handlers for a finger resting `LONG_PRESS_MS` (500 ms) on an element, with a
-  short buzz; the lift makes no click. Selected text, text fields and a mouse's right click keep the browser's menu.
+  short buzz on Android (`useHaptics`); the lift makes no click. Selected text, text fields and a mouse's right click keep the browser's menu.
+- `useHaptics()` returns `mode` (`"tick"`, `"vibrate"` or `null`) and `play(effect)`: see [Haptics](#haptics).
 - `useCoarsePointer()` (and `pointerIsCoarse()` outside React) is whether the pointer is a finger. `useHydrated()` is
   false until the component has hydrated.
-- `useBackCloses(kind, open, close)` gives an open full-screen overlay a history entry, so the phone's back gesture
-  closes it instead of leaving the page.
+- `useBackCloses(kind, open, close)` gives an open overlay a history entry with the page's URL and the router's state,
+  so back (the phone's gesture, iOS Safari's swipe, the browser's button) closes it instead of leaving the page.
+  `Sheet`, `Dialog` and `AlertDialog` call it, and so does everything built on them: `BottomSheet`,
+  `ResponsiveDialog`, `ConfirmDialog`, `CommandDialog` and the phone's `Sidebar`. Pass `closeOnBack={false}` to any of
+  them to leave that one out; it then takes no entry, as does one given `open` with no `onOpenChange`, which back
+  couldn't close. Back closes the top overlay first. One closed another way (its button, Escape, a tap outside) steps
+  back off its entry before the router (Next's included) sees the step, so opening and closing it leaves history as it
+  was. That holds when the router replaces the entry's state while the overlay is open (Next's `router.refresh()`,
+  `router.replace()`, a server action): the entry keeps its marks, and the state and URL the router left there move
+  down with the step, so a query a filter set stays. A link followed from inside one steps off first, so the next
+  page's entry takes its place. Over a `useUnsavedChanges` form, back closes the overlay, and only the next back asks.
+  `kind` labels the entry. An app that gave one of these its own entry (angle-ai's copy of this hook on its image
+  viewer) drops that from 0.18.0.
 - `useUnsavedChanges(dirty)` asks before a form with changes is left: the tab closing, an in-app link or the back
   button. It returns `leave(then)`, for a page that moves on by itself once saved.
 - `useSave(failure?)` runs one setting's save and holds `saving`, `saved` and `error`; `useActionTransition(showError)`

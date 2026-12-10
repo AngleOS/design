@@ -1,0 +1,60 @@
+/* design#147's tooltip prototype (css-tooltip.tsx), Storybook only: nothing here ships in @angleos/ui.
+ *
+ * A popover="hint" (or "manual") in the top layer, placed on its trigger by position-area and flipped by the browser
+ * when it would leave the viewport. The UA's popover defaults (inset: 0, margin: auto, a border) are reset first.
+ * No arrow: one that follows a flip needs @container anchored(fallback: …), which is Chrome 143+ only and which
+ * Lightning CSS 1.33 can't parse (Vite's CSS minify fails; Tailwind's optimizer drops the rule). */
+.lab-tooltip {
+  --lab-gap: 0.5rem;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  overflow: visible;
+  position-area: top;
+  margin-bottom: var(--lab-gap);
+  position-try-fallbacks: flip-block, flip-inline;
+
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 1rem));
+  border-radius: var(--radius-md, 0.375rem);
+  background: var(--foreground);
+  color: var(--background);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+
+  opacity: 0;
+  scale: 0.95;
+  transition:
+    opacity 150ms ease-out,
+    scale 150ms ease-out,
+    display 150ms allow-discrete,
+    overlay 150ms allow-discrete;
+}
+.lab-tooltip:popover-open {
+  opacity: 1;
+  scale: 1;
+}
+@starting-style {
+  .lab-tooltip:popover-open {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+.lab-tooltip[data-side="bottom"] {
+  position-area: bottom;
+  margin-bottom: 0;
+  margin-top: var(--lab-gap);
+}
+.lab-tooltip[data-side="left"] {
+  position-area: left;
+  margin-bottom: 0;
+  margin-right: var(--lab-gap);
+  position-try-fallbacks: flip-inline, flip-block;
+}
+.lab-tooltip[data-side="right"] {
+  position-area: right;
+  margin-bottom: 0;
+  margin-left: var(--lab-gap);
+  position-try-fallbacks: flip-inline, flip-block;
+}
