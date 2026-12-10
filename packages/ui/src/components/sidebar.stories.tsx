@@ -107,6 +107,9 @@ function Demo({ collapsible }: { collapsible?: "offcanvas" | "icon" }) {
 
 // Below 768px the sidebar is a sheet the trigger opens, whatever its `collapsible`; wider, it's docked and the trigger
 // collapses it. The tests run at 1200×900 (@storybook/addon-vitest's viewport), so CI plays the docked one.
+// On a phone the sheet also opens with a swipe from the left edge. On iOS with a page to go back to, the first 24 px
+// are the back swipe's and the sheet opens from 24 to 48 px in: open a story from another page to try both on an
+// iPhone (useSidebarSwipe's tests cover each mode; design#182).
 const phone = () => window.innerWidth < 768;
 
 async function expectSheet(canvas: ReturnType<typeof within>) {

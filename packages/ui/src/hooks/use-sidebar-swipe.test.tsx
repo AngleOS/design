@@ -387,3 +387,118 @@ describe("useSidebarSwipe", () => {
     });
   });
 });
+
+const iPhone =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1";
+const iPad =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15";
+const android =
+  "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36";
+
+// on is a phone: its user agent, its touch points (jsdom has none) and the entries in its tab.
+function on(agent: string, entries: number) {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(agent);
+  Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: 5 });
+  vi.spyOn(History.prototype, "length", "get").mockReturnValue(entries);
+}
+
+// opensFrom is whether a swipe from x opens the sidebar.
+function opensFrom(x: number) {
+  renderSidebar();
+  swipe(x, x + 100, x + 200);
+  const opened = sheet() !== null;
+  cleanup();
+  return opened;
+}
+
+// iOS takes a touch in a strip at the left edge for its back swipe whenever the tab has a page to go back to, and the
+// page only learns it lost the touch after the touch has moved (design#182).
+describe("useSidebarSwipe where iOS's back swipe takes the edge", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "maxTouchPoints");
+  });
+
+  it.each([
+    ["an iPhone, a page behind", iPhone, 2, [false, true, true, false]],
+    ["an iPad, a page behind", iPad, 3, [false, true, true, false]],
+    ["an iPhone, a page opened fresh", iPhone, 1, [true, true, false, false]],
+    ["Android, a page behind", android, 2, [true, true, false, false]],
+  ] as const)("opens from the zone for %s", (_, agent, entries, expected) => {
+    on(agent, entries);
+
+    expect([5, 24, 40, 60].map(opensFrom)).toEqual(expected);
+  });
+
+  // The Home Screen app has a back swipe of its own (since iOS 12.2), so it is no different from Safari.
+  it("opens from the edge in a Home Screen app's fresh page, and from past the strip once it has history", () => {
+    const matchMedia = window.matchMedia.bind(window);
+    vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+      const list = matchMedia(query);
+      if (query === "(display-mode: standalone)") Object.defineProperty(list, "matches", { value: true });
+      return list;
+    });
+    on(iPhone, 1);
+    expect(opensFrom(5)).toBe(true);
+
+    on(iPhone, 2);
+    expect(opensFrom(5)).toBe(false);
+    expect(opensFrom(30)).toBe(true);
+  });
+
+  // An overlay's history entry (useBackCloses) stays ahead of the page once it closes: nothing to go back to.
+  it("opens from the edge when the only other entries are ahead, as the Navigation API counts them", () => {
+    on(iPhone, 2);
+    const entries = [{ index: 0 }, { index: 1 }];
+    vi.stubGlobal("navigation", { currentEntry: entries[0], canGoBack: false, entries: () => entries });
+    expect(opensFrom(5)).toBe(true);
+
+    vi.stubGlobal("navigation", { currentEntry: entries[1], canGoBack: true, entries: () => entries });
+    expect(opensFrom(5)).toBe(false);
+  });
+
+  // Another site's entries are not the page's to list, so one behind the first entry it lists still counts.
+  it("leaves the edge to iOS when history has an entry behind the first one the Navigation API lists", () => {
+    on(iPhone, 2);
+    const entries = [{ index: 0 }];
+    vi.stubGlobal("navigation", { currentEntry: entries[0], canGoBack: false, entries: () => entries });
+
+    expect(opensFrom(5)).toBe(false);
+  });
+
+  it("never shows the sheet when Safari takes an edge swipe partway through", () => {
+    on(iPhone, 2);
+    renderSidebar();
+    const shown: Node[] = [];
+    const watch = new MutationObserver((records) => {
+      for (const record of records) shown.push(...[...record.addedNodes].filter((node) => node.textContent?.includes("A chat")));
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+
+    touch("touchstart", 5);
+    const moves = [25, 45, 85].map((x) => {
+      clock += 16;
+      return touch("touchmove", x);
+    });
+    touch("touchcancel", 85);
+    watch.disconnect();
+
+    expect(moves.map((move) => move.defaultPrevented)).toEqual([false, false, false]);
+    expect(shown).toEqual([]);
+    expect(sheet()).not.toBeInTheDocument();
+  });
+
+  // swipe="anywhere" opens from the column past the strip, never from inside it.
+  it('leaves the strip to iOS with swipe="anywhere", and opens from the column past it', () => {
+    on(iPhone, 2);
+    renderChat();
+    const column = screen.getByRole("main");
+
+    pan(column, 5, 200);
+    expect(sheet()).not.toBeInTheDocument();
+    for (const x of [30, 150]) {
+      pan(column, x, 200);
+      expect(sheet()).toBeInTheDocument();
+      act(() => screen.getByRole("button", { name: /^close$/i }).click());
+    }
+  });
+});

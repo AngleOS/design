@@ -141,15 +141,17 @@ Foundations page has the recipe. Under a Content-Security-Policy, an inline `<sc
 
 ### Haptics
 
-A component vibrates or ticks only when the app asks (Storybook: **Components/Haptic**). `haptics` on `Switch`,
-`Toggle`, `SegmentedControl` or `Button` gives a tap a haptic. `<Haptic />` adds one to another control: put it last
-inside a positioned (`relative`) button, link or ARIA control. In a control that holds another (a card with its own
-button) it never covers the inner one: a tap on that is the inner control's, with no haptic, and on iOS the outer
-control doesn't tick either. `useHaptics().play(effect)` plays `selection`, `light`, `success` or `error` later, after
-a save returns.
+A component vibrates or ticks only when the app asks (Storybook: **Components/Haptic**, whose **On each device** story
+is the device matrix). `haptics` on `Switch`, `Toggle`, `SegmentedControl` or `Button` (with or without `asChild`)
+gives a tap a haptic. `<Haptic />` adds one to another control: put it last inside a positioned (`relative`) button,
+link or ARIA control. In a control that holds another (a card with its own button), a tap on the card ticks and a tap
+on the inner control is that control's, which ticks if it has `haptics` of its own. A disabled control
+(`disabled` or `aria-disabled="true"`, set at any time) has none. `useHaptics().play(effect)` plays `selection`,
+`light`, `success` or `error` later, after a save returns.
 
-- **Android Chrome:** `navigator.vibrate`, a 10 to 25 ms pulse or short pattern (`hapticPatterns`), once the page has
-  had a tap. Firefox for Android has the API but doesn't vibrate.
+- **Android Chrome:** `navigator.vibrate`, a 10 to 25 ms pulse or short pattern (`hapticPatterns`), from the page's
+  first tap on (a touch's `pointerup` activates the page before its click). `play()` before any tap does nothing.
+  Firefox for Android has the API but doesn't vibrate.
 - **iPhone and iPad (Safari 17.4 on):** iOS has no vibration API, but toggling an `<input type="checkbox" switch>`
   plays the system's tick. `Haptic` lays a transparent `<label>` for a hidden switch over the control, so a finger
   that taps the control ticks, and a swipe that starts on it still scrolls. A tap from script doesn't tick (WebKit
@@ -164,6 +166,20 @@ a save returns.
 ```
 
 A tap on a Switch's label text (`Label` or `FieldLabel`) toggles it without a tick: only the control itself ticks.
+
+What doesn't tick, by design or because the platform can't:
+
+- **A swipe that scrolls, or a long press** (a link's preview): the browser makes no tap of it, so there is nothing to
+  tick or vibrate.
+- **A control inside a stacking context of its own.** On iOS `Haptic` lifts each control inside the host above its
+  overlay (`z-index: 2`, and `position: relative` if it was `static`), and isolates the host (`isolation: isolate`) so
+  those z-indexes stay inside it and a sticky header scrolled over it keeps its taps. A wrapper between the two that makes its own
+  stacking context (`transform`, `opacity` below 1, `isolate`, a `z-index` of its own) keeps the inner control under
+  the overlay, so a tap on it presses the outer control. Give that wrapper `relative z-2`. A control whose position
+  only changes later (a breakpoint's `absolute`) keeps the `relative` it was given.
+- **A host React mounts afresh while the finger is down** (a new `key`): the overlay under the finger is gone by the
+  release, so the tap reaches the new host without a tick. A re-render that keeps the host keeps its overlay.
+
 On an iPhone axe reports `nested-interactive` on a control with a tick overlay (the hidden switch is focusable, with
 `tabindex="-1"`); screen readers and the tab order still see one control.
 
@@ -375,14 +391,16 @@ Runtime UX helpers exported from `@angleos/ui`:
 ## App shell: sidebar, toasts, lists, copy and code
 
 - `SidebarProvider` / `Sidebar` (shadcn's, with parts) dock on a wide screen and are a sheet below 768 px, swiped open
-  from the left edge. Where the browser has a back gesture on that edge (Safari with a page to go back to, Android's
-  gesture navigation) it wins and no page can stop it, so the swipe gives way: the sheet goes back to how it was. In an
-  app shell's chat or inbox, `swipe="anywhere"` opens it too with a pan to the right from anywhere in the main column,
-  within 30° of level (not on a page people read). The pan stays the page's when it starts in a field, a slider, a code
-  block or table that scrolls sideways, or anything marked `data-sidebar-swipe-area="false"` (a carousel, a row that
-  swipes to delete), and when text is selected, the finger rested first or the page is pinch-zoomed. Mark a list that
-  scrolls on its own inside `SidebarInset` with `data-sidebar-swipe-area`: the column's `touch-action: pan-y` keeps iOS
-  26 Safari's back swipe from the middle of the page off the pan, and a scroll container starts `touch-action` afresh.
+  from the left edge. On iOS with a page to go back to (Safari, any other iOS browser, the Home Screen app), the
+  24 px at the edge belong to the back swipe, and the sheet opens from 24 to 48 px in instead, so it never shows
+  behind the back transition. Android's gesture navigation wins at the edge too and no page can stop it, so the swipe
+  gives way there: the sheet goes back to how it was. In an app shell's chat or inbox, `swipe="anywhere"` opens it too
+  with a pan to the right from anywhere in the main column, within 30° of level (not on a page people read). The pan
+  stays the page's when it starts in a field, a slider, a code block or table that scrolls sideways, or anything marked
+  `data-sidebar-swipe-area="false"` (a carousel, a row that swipes to delete), and when text is selected, the finger
+  rested first or the page is pinch-zoomed. Mark a list that scrolls on its own inside `SidebarInset` with
+  `data-sidebar-swipe-area`: the column's `touch-action: pan-y` keeps iOS 26 Safari's back swipe from the middle of the
+  page off the pan, and a scroll container starts `touch-action` afresh.
   Collapsed, the sidebar peeks back on the pointer at the window's edge or focus inside it; `SidebarRail` resizes it by
   drag or arrow keys. Its open state is the `sidebar_state` cookie (`SIDEBAR_COOKIE_NAME`; read it on the server with
   `sidebarDefaultFromCookie` into `defaultOpen`, or pass `"from-lg"` to dock it only from 1024 px), and its width is
@@ -617,6 +635,41 @@ npx angleos-ui codemod layout --dry-run src/app src/components
   import.
 - `@angleos/ui/codemod` exports the same steps (`transformLayout`, `runLayoutCodemod`, `formatCodemodReport`) for a
   script of your own.
+
+## Email: the components as email
+
+`@angleos/ui/recipes` exports the class recipes the components are styled with (`buttonVariants`, `textVariants`,
+`alertVariants`, `linkVariants`, `separatorVariants`) in a module with no DOM or React. `@angleos/ui/email` renders the
+same recipes for React Email (`react-email`): `EmailDocument`, `Logo`, `Heading`, `Text`, `Button`, `Link`, `Code`,
+`Callout`, `Divider`, `EmailSection` and `Footer`. A change to a variant reaches the web component and its email
+together. [`@angleos/email`](../email/README.md) builds Angle's sign-in and invite emails from them.
+
+```tsx
+import { Button, EmailDocument, Heading, Text } from "@angleos/ui/email";
+
+<EmailDocument tokens={tokens} title="Sign in" preview="The link works once, for 10 minutes." lang="en">
+  <Heading>Sign in</Heading>
+  <Text tone="muted">This link signs you in as ada@example.com.</Text>
+  <Button href={url}>Sign in</Button>
+</EmailDocument>;
+```
+
+`tokens` (`EmailTokens`) is the theme as literal values: `light` and `dark` colours as `#RRGGBB` for each name in
+`emailColors`, `fontSans`, `fontMono`, an optional `fontFaceCss` and `radius`. Like the rest of the package, nothing
+here names a brand. Each component resolves its recipe's classes to inline styles with React Email's Tailwind compiler
+(`createEmailStyles`) and draws its layout with tables, at 16 px body text and a 44 px button. Dark mode is a
+`prefers-color-scheme` block plus Outlook's `[data-ogsc]` rules, and classic Outlook gets a VML button.
+
+Email leaves out a class it can't carry or has no use for, by rule and never per component: `src/email/filter.ts`
+lists each rule with its reason. It drops `hover:`, `focus:`, `aria-*`, `dark:`, `has-*` and pseudo-element variants,
+transitions, positioning, and flex and grid (Outlook and Gmail's apps ignore them). Every other class must resolve to
+literal values of the properties in `emailProperties`: no `var()`, `calc()` or `color-mix()` survives, and a `/alpha`
+colour is mixed with the background into a solid one.
+
+`tests/email.test.mjs` is the guardrail. It renders every variant of every recipe through the email path and fails
+on a class that neither resolves nor is on the filter list, and on a colour, type size, radius, spacing or font that
+isn't the theme token's value, in light and in dark. A new variant with a utility email can't handle fails there,
+in `npm test`, before it ships.
 
 ## Hooks
 

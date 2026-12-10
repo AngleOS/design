@@ -1,12 +1,13 @@
 # Angle design
 
-Angle's design system, one npm workspace of two packages. Every project takes them from here, never from its own
+Angle's design system, one npm workspace of three packages. Every project takes them from here, never from its own
 copies.
 
 | Package | What |
 |---|---|
 | [`@angleos/brand`](packages/brand/README.md) | Angle's identity: marks, palette, type, line motif, every asset rendered from them (logos, app icons, social cards, wallpapers, tokens), the brand book, and the Angle theme for `@angleos/ui` |
 | [`@angleos/ui`](packages/ui/README.md) | a themeable React component library (Radix, Tailwind v4) for Angle's apps and for client apps under their own brands; it names no brand, a theme styles it |
+| [`@angleos/email`](packages/email/README.md) | Angle's transactional emails (sign-in, invite), built from `@angleos/ui`'s components and rendered to HTML and plain text, in Angle's theme or a client's |
 
 ![Angle brand board](packages/brand/dist/angle-brand-board.png)
 
@@ -18,10 +19,11 @@ with its own theme generates its own with `npx angleos-design-md` ([Theming](pac
 ## Work on it
 
 ```sh
-npm ci              # Node 22; installs both packages
-npm test            # both packages' tests (@angleos/ui's run its stories in headless Chromium)
-npm run build       # brand: packages/brand/dist/ · ui: packages/ui/dist/
+npm ci              # Node 22; installs every package
+npm test            # every package's tests (@angleos/ui's run its stories in headless Chromium)
+npm run build       # brand: packages/brand/dist/ · ui: packages/ui/dist/ · email: packages/email/dist/
 npm run storybook   # @angleos/ui's workshop, "Angle Design", with a theme switcher and 🌙 light/dark, on :6006
+npm run dev -w @angleos/email   # React Email's preview of every template, on :3030
 ```
 
 A PR or push to master that changes JS or TS also runs React Doctor (https://react.doctor) on `packages/ui`
@@ -31,9 +33,10 @@ never fails; AngleOS/angle-ai's `kb/React Doctor.md` says how to read it.
 
 ## Use it in a project
 
-Both packages are on npm ([`@angleos/brand`](https://www.npmjs.com/package/@angleos/brand),
+Brand and ui are on npm ([`@angleos/brand`](https://www.npmjs.com/package/@angleos/brand),
 [`@angleos/ui`](https://www.npmjs.com/package/@angleos/ui)), each release with provenance. Install them like any
-package and depend on a semver range:
+package and depend on a semver range. `@angleos/email` releases to `https://packages.anglehq.net/` alone until its
+first version is on npm ([Canary builds](#canary-builds) says how to point the scope there).
 
 ```sh
 npm install @angleos/brand @angleos/ui
