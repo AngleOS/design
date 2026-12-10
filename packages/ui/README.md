@@ -334,13 +334,15 @@ Runtime UX helpers exported from `@angleos/ui`:
 ## App shell: sidebar, toasts, lists, copy and code
 
 - `SidebarProvider` / `Sidebar` (shadcn's, with parts) dock on a wide screen and are a sheet below 768 px, swiped open
-  from the left edge. Collapsed, the sidebar peeks back on the pointer at the window's edge or focus inside it;
-  `SidebarRail` resizes it by drag or arrow keys. Its open state is the `sidebar_state` cookie (`SIDEBAR_COOKIE_NAME`;
-  read it on the server with `sidebarDefaultFromCookie` into `defaultOpen`, or pass `"from-lg"` to dock it only from
-  1024 px), and its width is `localStorage[SIDEBAR_WIDTH_STORAGE_KEY]`. To show a stored width from the first paint,
-  put `sidebarWidthScript` in an inline `<script>` in `<head>`. `collapsible="icon"` collapses it to a 3rem rail of
-  icons that clips whatever is wider: put a header's name in a `SidebarMenuButton` (`size="lg"`, after a mark) so it
-  hides behind the mark, as the menu's labels do; plain text there is cut at the rail's edge.
+  from the left edge. Where the browser has a back gesture on that edge (Safari with a page to go back to, Android's
+  gesture navigation) it wins and no page can stop it, so the swipe gives way: the sheet goes back to how it was.
+  Collapsed, the sidebar peeks back on the pointer at the window's edge or focus inside it; `SidebarRail` resizes it by
+  drag or arrow keys. Its open state is the `sidebar_state` cookie (`SIDEBAR_COOKIE_NAME`; read it on the server with
+  `sidebarDefaultFromCookie` into `defaultOpen`, or pass `"from-lg"` to dock it only from 1024 px), and its width is
+  `localStorage[SIDEBAR_WIDTH_STORAGE_KEY]`. To show a stored width from the first paint, put `sidebarWidthScript` in an
+  inline `<script>` in `<head>`. `collapsible="icon"` collapses it to a 3rem rail of icons that clips whatever is wider:
+  put a header's name in a `SidebarMenuButton` (`size="lg"`, after a mark) so it hides behind the mark, as the menu's
+  labels do; plain text there is cut at the rail's edge.
 - `<Toaster />` once in the root layout and `toast()` anywhere (Sonner, re-exported). It follows the `.dark` class and
   shows at the top on a phone, below a 4rem top bar (pass `offset`/`mobileOffset` for another height).
 - `ItemGroup` / `Item` (shadcn's) for any list of things: an `Item` with `href` is a link from edge to edge, named by its

@@ -155,6 +155,39 @@ describe("useSidebarSwipe", () => {
     otherOverlay.remove();
   });
 
+  // Safari's back swipe and Android's back gesture take an edge swipe from the page however it listens (WebKit
+  // r255456), which then gets touchcancel, or pagehide as it leaves.
+  it.each(["touchcancel", "pagehide"])(
+    "shuts the sheet when the browser takes an opening swipe (%s)",
+    (type) => {
+      renderSidebar();
+
+      touch("touchstart", 5);
+      clock += 10;
+      touch("touchmove", 205);
+      expect(sheet()).toBeInTheDocument();
+      act(() => {
+        if (type === "pagehide") window.dispatchEvent(new Event("pagehide"));
+        else touch("touchcancel", 205);
+      });
+
+      expect(sheet()).not.toBeInTheDocument();
+    },
+  );
+
+  it("leaves the sidebar open when the browser takes a closing swipe", () => {
+    renderSidebar();
+    act(() => screen.getByRole("button", { name: /^(open|close) sidebar$/i }).click());
+
+    touch("touchstart", 250);
+    clock += 10;
+    touch("touchmove", 50);
+    touch("touchcancel", 50);
+
+    expect(sheet()).toBeInTheDocument();
+    expect(sheet()?.style.translate).toBe("");
+  });
+
   it("holds no scroll for the main thread while no swipe can start", () => {
     const listen = vi.spyOn(document, "addEventListener");
     renderSidebar();
