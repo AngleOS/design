@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
+import { type SheetDetent, useSheetDrag } from "../hooks/use-sheet-drag.js";
 import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
@@ -36,8 +37,12 @@ export function SheetDragHandle() {
 }
 
 // BottomSheet is what a phone shows instead of a popover or menu: it rises from the bottom edge, so nothing clips at
-// 375 px, keeps focus inside while open and hands it back to its trigger, and closes with a swipe down its handle, a
-// tap outside, its close button or Escape. trigger is the button that opens it, which gets focus back as it closes.
+// 375 px, keeps focus inside while open and hands it back to its trigger, and closes with a swipe down, a tap outside,
+// its close button or Escape. It moves as a native sheet does (useSheetDrag): it follows a drag down its header, or down
+// its body once the body is scrolled to the top (bodyDrag={false} keeps the body to scrolling), stretches with
+// resistance past its top, and on release snaps to where its speed would carry it. detents lets it rest at
+// more than its content's height: ["medium", "large"] opens at half the screen and drags up to 85% of it; the first
+// listed (or defaultDetent) is where it opens. trigger is the button that opens it, which gets focus back as it closes.
 // A sheet a gesture opens has none: focus stays where its action put it (an edit box, a dialog) rather than going
 // back to what had it before, which on a phone may be a composer, raising the keyboard. onOpenAutoFocus, as Radix's,
 // lets a sheet whose first control is a text field focus something else, keeping the keyboard down.
@@ -50,6 +55,10 @@ export function BottomSheet({
   onOpenAutoFocus,
   onCloseAutoFocus,
   bodyClassName,
+  detents = fitOnly,
+  defaultDetent,
+  onDetentChange,
+  bodyDrag = true,
   closeOnBack,
   children,
 }: {
@@ -61,16 +70,26 @@ export function BottomSheet({
   onOpenAutoFocus?: (event: Event) => void;
   onCloseAutoFocus?: (event: Event) => void;
   bodyClassName?: string;
+  detents?: readonly SheetDetent[];
+  defaultDetent?: SheetDetent;
+  onDetentChange?: (detent: SheetDetent) => void;
+  bodyDrag?: boolean;
   // On unless false: back closes it rather than leaving the page (Sheet's closeOnBack).
   closeOnBack?: boolean;
   children: ReactNode;
 }) {
-  const swipe = useSwipeDown(() => onOpenChange(false));
+  const sheet = useSheetDrag({
+    detents: detents.length > 0 ? detents : fitOnly,
+    defaultDetent,
+    onDetentChange,
+    bodyDrag,
+    close: () => onOpenChange(false),
+  });
   return (
     <Sheet open={open} onOpenChange={onOpenChange} closeOnBack={closeOnBack}>
       {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
       <SheetContent
-        ref={swipe.ref}
+        ref={sheet.ref}
         side="bottom"
         onOpenAutoFocus={onOpenAutoFocus}
         onCloseAutoFocus={
@@ -79,11 +98,13 @@ export function BottomSheet({
         // Radix warns about a dialog without a description unless it is told there is none.
         {...(description ? {} : { "aria-describedby": undefined })}
         // Focus rests on the sheet itself when no control inside takes it; the sheet is no control, so it has no ring.
-        className="gap-0 rounded-t-2xl outline-none"
+        // Below it, its own colour fills the gap a drag past its top opens. The drag is --sheet-drag, which SheetContent
+        // adds to its lift above the keyboard.
+        className="gap-0 rounded-t-2xl outline-none after:pointer-events-none after:absolute after:inset-x-0 after:top-[calc(100%-1px)] after:h-dvh after:bg-popover"
       >
         <SheetHeader
           className="shrink-0 cursor-grab touch-none pt-2 select-none"
-          {...swipe.handlers}
+          {...sheet.header}
         >
           <SheetDragHandle />
           {/* A long name or address with no break, an email say, wraps rather than running under the close button. */}
@@ -93,6 +114,7 @@ export function BottomSheet({
           )}
         </SheetHeader>
         <div
+          ref={sheet.bodyRef}
           className={cn(
             "min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4",
             bodyClassName,
@@ -152,9 +174,12 @@ export function useRowFocus() {
   };
 }
 
-// The sheet follows the finger directly (zero React re-renders per frame) without the keyboard's transition lagging
-// behind it: the drag is --sheet-drag, which SheetContent adds to the lift above the keyboard, so dragging a sheet
-// that rests on the keyboard starts from where it is.
+const fitOnly: readonly SheetDetent[] = ["fit"];
+
+// useSwipeDown closes a sheet with a drag down one element, a handle, and springs it back otherwise; BottomSheet itself
+// moves with useSheetDrag. The sheet follows the finger directly (zero React re-renders per frame) without the
+// keyboard's transition lagging behind it: the drag is --sheet-drag, which SheetContent adds to the lift above the
+// keyboard, so dragging a sheet that rests on the keyboard starts from where it is.
 export function useSwipeDown(close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startY: number; startAt: number } | null>(null);
