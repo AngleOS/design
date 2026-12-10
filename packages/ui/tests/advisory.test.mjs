@@ -162,6 +162,40 @@ test("badge-over-hero flags a Badge or pill opening a centred Hero only", () => 
   assert.deepEqual(found(source, "a.tsx", ["badge-over-hero"]), ["badge-over-hero:4", "badge-over-hero:8"]);
 });
 
+test("credential-field flags an unlabelled credential field and a password field without autocomplete", () => {
+  const source = [
+    "export const SignIn = ({ id, rest }) => (",
+    "  <form>",
+    '    <Input type="password" placeholder="Password" />',
+    '    <Input preset="one-time-code" />',
+    '    <input autoComplete="section-login username" />',
+    '    <FieldLabel htmlFor="pw">Password</FieldLabel>',
+    '    <Input id="pw" type="password" />',
+    '    <Input aria-label="Password" preset="current-password" />',
+    '    <Label>New password <Input type="password" autoComplete="new-password" /></Label>',
+    '    <FieldLabel htmlFor={id}>Code</FieldLabel>',
+    '    <InputGroupInput id={id} preset="one-time-code" />',
+    '    <Input type="password" {...rest} />',
+    '    <Input preset="email" />',
+    '    <Input type="text" />',
+    '    <input type="hidden" autoComplete="username" value="ada@example.com" />',
+    "  </form>",
+    ");",
+  ].join("\n");
+  assert.deepEqual(found(source, "a.tsx", ["credential-field"]), [
+    "credential-field:3",
+    "credential-field:4",
+    "credential-field:5",
+    "credential-field:7",
+  ]);
+  const [unlabelled, , , noAutocomplete] = findAdvisoryIssues(source, "a.tsx", ["credential-field"]);
+  assert.match(unlabelled.message, /password field with no label/);
+  assert.match(noAutocomplete.message, /preset="current-password"/);
+
+  const astro = '<label for="otp">Code</label>\n<input id="otp" autocomplete="one-time-code">\n<input type="password">\n';
+  assert.deepEqual(found(astro, "page.astro", ["credential-field"]), ["credential-field:3"]);
+});
+
 test("advisory findings warn by default, fail when opted into failOn, and respect ruleAllow and disable", () => {
   const dir = tempApp({
     "app/page.tsx": 'export const P = () => <div className="flex gap-2"><span className="animate-ping" /></div>;',

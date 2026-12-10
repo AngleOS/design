@@ -58,6 +58,7 @@ export function BottomSheet({
   defaultDetent,
   onDetentChange,
   bodyDrag = true,
+  closeOnBack,
   children,
 }: {
   trigger?: ReactNode;
@@ -72,6 +73,8 @@ export function BottomSheet({
   defaultDetent?: SheetDetent;
   onDetentChange?: (detent: SheetDetent) => void;
   bodyDrag?: boolean;
+  // On unless false: back closes it rather than leaving the page (Sheet's closeOnBack).
+  closeOnBack?: boolean;
   children: ReactNode;
 }) {
   const sheet = useSheetDrag({
@@ -82,7 +85,7 @@ export function BottomSheet({
     close: () => onOpenChange(false),
   });
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={onOpenChange} closeOnBack={closeOnBack}>
       {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
       <SheetContent
         ref={sheet.ref}
@@ -94,8 +97,9 @@ export function BottomSheet({
         // Radix warns about a dialog without a description unless it is told there is none.
         {...(description ? {} : { "aria-describedby": undefined })}
         // Focus rests on the sheet itself when no control inside takes it; the sheet is no control, so it has no ring.
-        // Below it, its own colour fills the gap a drag past its top opens.
-        className="gap-0 rounded-t-2xl outline-none after:pointer-events-none after:absolute after:inset-x-0 after:top-[calc(100%-1px)] after:h-dvh after:bg-popover"
+        // Below it, its own colour fills the gap a drag past its top opens. The drag's translate is BottomSheet's alone:
+        // any translate makes the sheet the containing block of a fixed element inside it, which other sheets don't want.
+        className="translate-y-(--sheet-drag,0px) gap-0 rounded-t-2xl outline-none after:pointer-events-none after:absolute after:inset-x-0 after:top-[calc(100%-1px)] after:h-dvh after:bg-popover"
       >
         <SheetHeader
           className="shrink-0 cursor-grab touch-none pt-2 select-none"

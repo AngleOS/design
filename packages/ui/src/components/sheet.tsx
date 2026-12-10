@@ -3,12 +3,19 @@
 import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import * as React from "react";
+import { useOverlayOpen } from "../hooks/use-back-closes.js";
 import { useReturnFocus } from "../hooks/use-return-focus.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
 
-function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+// closeOnBack (on unless false): back (the phone's gesture, iOS Safari's swipe, the browser's button) closes it, the
+// top-most one first, instead of leaving the page (useBackCloses).
+function Sheet({
+  closeOnBack = true,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Root> & { closeOnBack?: boolean }) {
+  const open = useOverlayOpen("sheet", closeOnBack, props);
+  return <SheetPrimitive.Root data-slot="sheet" {...props} {...open} />;
 }
 
 function SheetTrigger({ ...props }: React.ComponentProps<typeof SheetPrimitive.Trigger>) {
@@ -95,7 +102,7 @@ function SheetContent({
         data-slot="sheet-content"
         data-side={side}
         className={cn(
-          "fixed z-50 flex flex-col gap-4 overscroll-contain bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-out data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-[var(--keyboard-inset,0px)] data-[side=bottom]:translate-y-(--sheet-drag,0px) data-[side=bottom]:h-auto data-[side=bottom]:max-h-[calc(var(--visible-height,100dvh)*0.85)] data-[side=bottom]:border-t data-[side=bottom]:pb-(--sheet-safe-bottom,var(--safe-bottom)) data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm data-open:animate-in data-[side=bottom]:data-open:slide-in-from-bottom data-[side=left]:data-open:slide-in-from-left data-[side=right]:data-open:slide-in-from-right data-[side=top]:data-open:slide-in-from-top data-closed:animate-out data-[side=bottom]:data-closed:slide-out-to-bottom data-[side=left]:data-closed:slide-out-to-left data-[side=right]:data-closed:slide-out-to-right data-[side=top]:data-closed:slide-out-to-top",
+          "fixed z-50 flex flex-col gap-4 overscroll-contain bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-out data-[side=bottom]:inset-x-0 data-[side=bottom]:bottom-[var(--keyboard-inset,0px)] data-[side=bottom]:h-auto data-[side=bottom]:max-h-[calc(var(--visible-height,100dvh)*0.85)] data-[side=bottom]:border-t data-[side=bottom]:pb-(--sheet-safe-bottom,var(--safe-bottom)) data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:h-full data-[side=left]:w-3/4 data-[side=left]:border-r data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:h-full data-[side=right]:w-3/4 data-[side=right]:border-l data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:h-auto data-[side=top]:border-b data-[side=left]:sm:max-w-sm data-[side=right]:sm:max-w-sm data-open:animate-in data-[side=bottom]:data-open:slide-in-from-bottom data-[side=left]:data-open:slide-in-from-left data-[side=right]:data-open:slide-in-from-right data-[side=top]:data-open:slide-in-from-top data-closed:animate-out data-[side=bottom]:data-closed:slide-out-to-bottom data-[side=left]:data-closed:slide-out-to-left data-[side=right]:data-closed:slide-out-to-right data-[side=top]:data-closed:slide-out-to-top",
           className,
         )}
         {...props}

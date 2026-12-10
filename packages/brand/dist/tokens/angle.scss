@@ -27,9 +27,9 @@ $angle-castleton-700: #0C3121;
 $angle-castleton-800: #082116;
 $angle-castleton-900: #04100B;
 $angle-castleton-950: #020806;
-$angle-font-display: "Michroma", "Geist", ui-sans-serif, system-ui, sans-serif;
-$angle-font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-$angle-font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+$angle-font-display: "Michroma", "Michroma Fallback", "Geist", ui-sans-serif, system-ui, sans-serif;
+$angle-font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+$angle-font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
 $angle-colourways: (
   "night": (ground: $angle-night, mark: $angle-pear, word: $angle-white, line: $angle-pear),

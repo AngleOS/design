@@ -268,6 +268,25 @@ describe("BottomSheet physics", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it("lets go of a body drag whose touchend never reached the body when the next touch starts", () => {
+    render(<Detents detents={["large"]} onOpenAutoFocus={(event) => event.preventDefault()} />);
+    const scroller = body();
+    scroller.style.overflowY = "auto";
+    Object.defineProperty(scroller, "scrollHeight", { configurable: true, value: 2_000 });
+    Object.defineProperty(scroller, "clientHeight", { configurable: true, value: 600 });
+    const row = screen.getByRole("button", { name: "Home" });
+    fireEvent.touchStart(row, touch(300));
+    expect(fireEvent.touchMove(row, touch(340))).toBe(false);
+    expect(offset()).toBe("40px");
+
+    // The row unmounted mid-drag, so its touchend went nowhere; the next gesture, scrolled down, is the body's.
+    scroller.scrollTop = 120;
+    fireEvent.touchStart(row, touch(300));
+    settled();
+    expect(fireEvent.touchMove(row, touch(340))).toBe(true);
+    expect(offset()).toBe("");
+  });
+
   it("raises a sheet below its tallest detent with an upward drag before its body scrolls", () => {
     render(<Detents onOpenAutoFocus={(event) => event.preventDefault()} />);
     const scroller = body();

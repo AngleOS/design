@@ -1,0 +1,61 @@
+/* @angleos/ui/transitions/page.css: PageTransition's animations on their own. styles.css imports it; an app that sets
+   its theme without styles.css imports it after Tailwind instead:
+
+     @import "tailwindcss";
+     @import "@angleos/ui/transitions/page.css";
+*/
+
+@layer base {
+  /* Page transitions (PageTransition, design#142): React names these classes only for a Transition carrying
+     pageTransitionTypes, so no other page or update animates. A shared-axis fade-through, not iOS's full-width cover:
+     the snapshots have no ground of their own, so two pages sliding over each other would show both pages' text. The
+     old page fades out in the first 90 ms as it moves 2 rem toward the start (forward) or the end (back); the new one
+     fades in over the rest as it arrives from the other side. Mirrored under <html dir="rtl"> (an attribute selector:
+     Lightning CSS rewrites :dir() as a list of languages). */
+  :root[dir="rtl" i] {
+    --page-transition-dir: -1;
+  }
+  ::view-transition-group(.page-forward),
+  ::view-transition-group(.page-back) {
+    animation-duration: 300ms;
+    animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+  ::view-transition-old(.page-forward),
+  ::view-transition-old(.page-back) {
+    animation: 90ms cubic-bezier(0.4, 0, 1, 1) both page-transition-out;
+  }
+  ::view-transition-new(.page-forward),
+  ::view-transition-new(.page-back) {
+    animation: 210ms cubic-bezier(0, 0, 0.2, 1) 90ms both page-transition-in;
+  }
+  ::view-transition-old(.page-forward),
+  ::view-transition-new(.page-back) {
+    --page-transition-shift: calc(-2rem * var(--page-transition-dir, 1));
+  }
+  ::view-transition-new(.page-forward),
+  ::view-transition-old(.page-back) {
+    --page-transition-shift: calc(2rem * var(--page-transition-dir, 1));
+  }
+  /* The reduced-motion clamp below matches elements, not the view-transition pseudo-elements, so these say it
+     themselves: the same fade, nothing moves. */
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(.page-forward),
+    ::view-transition-old(.page-back),
+    ::view-transition-new(.page-forward),
+    ::view-transition-new(.page-back) {
+      --page-transition-shift: 0px;
+    }
+  }
+  @keyframes page-transition-out {
+    to {
+      opacity: 0;
+      translate: var(--page-transition-shift);
+    }
+  }
+  @keyframes page-transition-in {
+    from {
+      opacity: 0;
+      translate: var(--page-transition-shift);
+    }
+  }
+}

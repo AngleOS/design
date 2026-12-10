@@ -1,0 +1,58 @@
+/* The cross-document example's own page styles: plain CSS on ui's neutral theme, so the pages need no build. */
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 1rem/1.6 var(--font-sans);
+}
+header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+}
+header strong {
+  font-size: 1rem;
+}
+nav {
+  display: flex;
+  gap: 1rem;
+  white-space: nowrap;
+}
+a {
+  color: var(--foreground);
+  text-underline-offset: 0.25em;
+}
+nav a {
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+nav a[aria-current="page"] {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+main {
+  max-width: 38rem;
+  padding: 1.5rem 1.25rem 4rem;
+}
+h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+p,
+li {
+  color: var(--foreground);
+}
+.meta {
+  color: var(--muted-foreground);
+}

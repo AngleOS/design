@@ -37,7 +37,7 @@ type Drag = {
 
 // useSheetDrag moves a bottom sheet with the finger: down its header, or down its body once the body is scrolled to the
 // top, between `detents`, and closes it past the lowest. Past the tallest detent the sheet rubber-bands, and a release
-// is projected ahead by its speed before it snaps. The drag is the --sheet-drag offset, which SheetContent's translate
+// is projected ahead by its speed before it snaps. The drag is the --sheet-drag offset, which BottomSheet's translate
 // reads, so it stays on the compositor (will-change only while it moves) and the enter and exit animations, on
 // transform, start from wherever the finger left the sheet. At rest the sheet takes its detent's height, so every row
 // can be scrolled to at any detent.
@@ -266,6 +266,8 @@ export function useSheetDrag({
       let dragging = false;
       function onStart(event: TouchEvent) {
         const finger = event.touches[0];
+        // One finger down while a drag is on: the drag's own touchend never reached the body (its target unmounted).
+        if (dragging && event.touches.length === 1) onEnd();
         if (!latest.current.bodyDrag || !finger || event.touches.length !== 1 || dragging) {
           start = null;
           return;
