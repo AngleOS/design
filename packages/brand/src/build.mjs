@@ -9,6 +9,7 @@ import { tokens } from "./tokens.mjs";
 import { book } from "./book.mjs";
 import { designMd } from "./design.mjs";
 import { installerScript, signaturePage } from "./signature.mjs";
+import { cdnFonts } from "./fonts.mjs";
 
 const DIST = new URL("../dist/", import.meta.url).pathname;
 const manifest = [];
@@ -127,6 +128,9 @@ out("email/angle-email-logo-chip.png", await png(C.emailChip(), 384), "email", "
 // emails load the logo from.
 out("signature/index.html", signaturePage(), "signature", "the signature page: fill in, preview, copy or install");
 out("signature/install-mac.sh", installerScript(), "signature", "the Apple Mail installer the page's Mac command runs");
+
+// The web fonts emails and other sites load from https://cdn.anglehq.net/brand/fonts/ (src/fonts.mjs).
+for (const f of cdnFonts()) out(f.path, f.data, "fonts", f.note);
 
 // Wallpapers.
 for (const g of ["night", "castleton"]) {

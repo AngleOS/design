@@ -9,15 +9,18 @@
 //   node src/cdn.mjs <list dir>   writes one <n>.files list per group and prints "<list>\t<cache-control>\t<type>"
 //
 // Cache-Control: the signature page and installer change with each release under the same URL, so 5 minutes;
-// versioned or content-hashed files (name-v2.png, name.3f9a1c2e.css) never change, so a year and immutable; the rest
-// (logos, the email images emails link to) a day, which is what the bucket's first uploads used, so a release
-// overwrites them in place.
+// versioned or content-hashed files (name-v2.png, name.3f9a1c2e.css, the fonts) never change, so a year and immutable;
+// the rest (logos, the email images emails link to, fonts/fonts.css) a day, which is what the bucket's first uploads
+// used, so a release overwrites them in place.
+//
+// CORS: browsers load a cross-origin @font-face only with Access-Control-Allow-Origin, which R2 sends from the
+// bucket's CORS policy (cdn-cors.json), not from per-file headers: see README.md, "On the CDN".
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** The dist/ directories published to the CDN. */
-export const PUBLIC = ["email/", "logo/", "signature/"];
+export const PUBLIC = ["email/", "fonts/", "logo/", "signature/"];
 
 export const CACHE = {
   short: "public, max-age=300",
@@ -43,8 +46,10 @@ const TYPES = {
   // text/plain, not a shell type: browsers show the installer instead of downloading it; curl doesn't care.
   sh: "text/plain; charset=utf-8",
   svg: "image/svg+xml",
+  txt: "text/plain; charset=utf-8",
   webmanifest: "application/manifest+json",
   webp: "image/webp",
+  woff2: "font/woff2",
 };
 
 /** The Cache-Control header for a path relative to dist/. */

@@ -1,6 +1,6 @@
 {
   "name": "@angleos/brand",
-  "version": "1.10.7",
+  "version": "1.11.0",
   "publishConfig": {
     "access": "public"
   },
@@ -39,6 +39,7 @@
     "./tokens.json": "./dist/tokens/angle.tokens.json",
     "./DESIGN.md": "./dist/DESIGN.md",
     "./fonts.css": "./lib/fonts.css",
+    "./cdn-fonts.css": "./dist/fonts/fonts.css",
     "./fonts/*": "./fonts/*",
     "./assets/*": "./dist/*",
     "./package.json": "./package.json"
@@ -54,6 +55,7 @@
     "!dist/app-icon/options/",
     "dist/avatar/",
     "dist/email/",
+    "dist/fonts/fonts.css",
     "dist/social/",
     "dist/tokens/",
     "dist/DESIGN.md",

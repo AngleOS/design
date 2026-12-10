@@ -454,7 +454,7 @@
    "path": "DESIGN.md",
    "group": "tokens",
    "note": "the design system for coding agents: read it before writing UI",
-   "bytes": 27076
+   "bytes": 27455
   },
   {
    "path": "email/angle-email-logo-chip.png",
@@ -563,6 +563,54 @@
    "group": "folder",
    "note": "night: a folder's PNG",
    "bytes": 4634
+  },
+  {
+   "path": "fonts/fonts.css",
+   "group": "fonts",
+   "note": "@font-face rules for the CDN fonts, with metric-matched fallbacks",
+   "bytes": 2441
+  },
+  {
+   "path": "fonts/geist/Geist-Bold-latin.55324046.woff2",
+   "group": "fonts",
+   "note": "Geist 700, Latin subset",
+   "bytes": 23200
+  },
+  {
+   "path": "fonts/geist/Geist-Medium-latin.fc3a9f23.woff2",
+   "group": "fonts",
+   "note": "Geist 500, Latin subset",
+   "bytes": 23164
+  },
+  {
+   "path": "fonts/geist/Geist-Regular-latin.14954b4a.woff2",
+   "group": "fonts",
+   "note": "Geist 400, Latin subset",
+   "bytes": 22456
+  },
+  {
+   "path": "fonts/geist/Geist-SemiBold-latin.d990d3d5.woff2",
+   "group": "fonts",
+   "note": "Geist 600, Latin subset",
+   "bytes": 23096
+  },
+  {
+   "path": "fonts/geist/GeistMono-Medium-latin.46f2eaa5.woff2",
+   "group": "fonts",
+   "note": "Geist Mono 500, Latin subset",
+   "bytes": 26204
+  },
+  {
+   "path": "fonts/geist/GeistMono-Regular-latin.956ef7ec.woff2",
+   "group": "fonts",
+   "note": "Geist Mono 400, Latin subset",
+   "bytes": 25528
+  },
+  {
+   "path": "fonts/geist/OFL.txt",
+   "group": "fonts",
+   "note": "the fonts' licence (SIL Open Font License 1.1)",
+   "bytes": 4368
   },
   {
    "path": "index.html",

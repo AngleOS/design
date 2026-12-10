@@ -1,5 +1,6 @@
 // The email signature: the renderer's HTML and text (against a snapshot), its colours and size, the clipboard payload,
-// the installer config, the built page (CSP, no network but the logo), the logo chip, and the CDN upload plan.
+// the installer config, the built page (CSP, no network but the logo), the logo chip, and the CDN upload plan (the
+// fonts' own checks are in fonts.test.mjs).
 // Fake data only: 555 numbers and example.com addresses.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -203,6 +204,8 @@ test("CDN plan: short cache for the page and installer, immutable for versioned 
   assert.equal(cacheControl("photography/angle-hq-1.jpg"), "public, max-age=86400");
   assert.equal(contentType("signature/install-mac.sh"), "text/plain; charset=utf-8");
   assert.equal(contentType("email/angle-email-logo-chip.png"), "image/png");
+  assert.equal(contentType("fonts/geist/Geist-Regular-latin.14954b4a.woff2"), "font/woff2");
+  assert.equal(cacheControl("fonts/geist/Geist-Regular-latin.14954b4a.woff2"), CACHE.immutable);
   assert.throws(() => contentType("x/unknown.bin"), /no Content-Type/);
   const files = distFiles(join(root, "dist"));
   assert.ok(!files.some((f) => f.split("/").some((p) => p.startsWith("."))), "no dotfiles");
@@ -213,13 +216,14 @@ test("CDN plan: short cache for the page and installer, immutable for versioned 
     { cacheControl: CACHE.short, contentType: "text/plain; charset=utf-8", files: ["signature/install-mac.sh"] });
 });
 
-test("CDN allow-list: only email/, logo/ and signature/ are published; the rest of dist/ stays off the CDN", () => {
+test("CDN allow-list: only email/, fonts/, logo/ and signature/ are published; the rest of dist/ stays off the CDN", () => {
   // Changing this list publishes (or withdraws) files on https://cdn.anglehq.net/brand/: decide it, then update here.
-  assert.deepEqual(PUBLIC, ["email/", "logo/", "signature/"]);
+  // fonts/: Geist and Geist Mono for emails' @font-face (design#127).
+  assert.deepEqual(PUBLIC, ["email/", "fonts/", "logo/", "signature/"]);
   const published = cdnPlan(distFiles(join(root, "dist"))).flatMap((g) => g.files);
   assert.deepEqual([...new Set(published.map((f) => f.split("/")[0] + "/"))].sort(), PUBLIC);
   for (const f of ["email/angle-email-logo-chip.png", "email/angle-email-logo-night.png", "email/angle-email-logo-light.png",
-    "signature/index.html", "signature/install-mac.sh"]) assert.ok(published.includes(f), f);
+    "signature/index.html", "signature/install-mac.sh", "fonts/fonts.css", "fonts/geist/OFL.txt"]) assert.ok(published.includes(f), f);
   for (const kept of ["DESIGN.md", "manifest.json", "index.html", "photography/", "tokens/", "app-icon/", "wallpaper/", "social/"]) {
     assert.ok(!published.some((f) => f === kept || f.startsWith(kept)), `${kept} must not be published`);
   }

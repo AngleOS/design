@@ -25,6 +25,7 @@ Angle's marks, colour, type and line motif, and every asset rendered from them. 
 | Colours and fonts in code | [`dist/tokens/`](dist/tokens): CSS variables, Tailwind v4 theme, Sass, W3C design tokens JSON |
 | Colours in a design app | [`dist/tokens/angle.ase`](dist/tokens/angle.ase) (Adobe, Affinity), [`angle.gpl`](dist/tokens/angle.gpl) (GIMP, Inkscape, Krita) |
 | Fonts | [`fonts/`](fonts): Geist, Geist Mono, Michroma; woff2 for the web, ttf to install |
+| Fonts in an email, or a site without the package | [`dist/fonts/fonts.css`](dist/fonts/fonts.css), served at https://cdn.anglehq.net/brand/fonts/fonts.css: paste it into the email's `<style>` or link it; Geist and Geist Mono from the CDN ([On the CDN](#on-the-cdn)) |
 | The original guidelines | [`guidelines/Branding Guidelines_Angle.pdf`](guidelines/Branding%20Guidelines_Angle.pdf) |
 
 ## Use it in a project
@@ -73,6 +74,7 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 | `@angleos/brand/css` · `/tailwind.css` · `/scss` · `/tokens.json` | the tokens |
 | `@angleos/brand/theme.css` | the Angle theme for `@angleos/ui`; as data: `themes` in `@angleos/brand` |
 | `@angleos/brand/fonts.css` · `/fonts/*` | the fonts |
+| `@angleos/brand/cdn-fonts.css` | `@font-face` for Geist and Geist Mono from `cdn.anglehq.net`, with size-matched Arial and Courier New fallbacks: for email templates, which can't load the package's files |
 | `@angleos/brand/DESIGN.md` | the design system for coding agents (`dist/DESIGN.md`): point the app's AGENTS.md at it |
 | `@angleos/brand/assets/*` | `dist/` files: `assets/logo/svg/angle-icon.svg`, `assets/app-icon/favicon.ico`, … |
 | `angle-brand <web\|logos\|app-icons\|email\|fonts> <dir>` | copies files where a tool needs real files (a web app's `public/`, Electron, Expo); run it in a build script and gitignore the output |
@@ -101,6 +103,8 @@ src/tokens.mjs      design tokens in each format
 src/book.mjs        the brand book (dist/index.html)
 src/design.mjs      DESIGN.md for coding agents (dist/DESIGN.md): Angle's brand file for @angleos/ui/design-md
 src/formats.mjs     PNG (resvg), ICO, ICNS, ASE, GPL writers
+src/fonts.mjs       the CDN fonts (dist/fonts/): hashed Latin subsets, OFL.txt, fonts.css with fallback metrics
+src/cdn.mjs         what the CDN publishes from dist/, with which headers; cdn-cors.json, the bucket's CORS policy
 photography/        photo masters and the script that crops and encodes them
 guidelines/         the owner's guidelines PDF, page renders, original exports
 fonts/              Geist, Geist Mono, Michroma (OFL)
@@ -124,9 +128,27 @@ CI fails when `dist/` doesn't match `src/`. The Angle name and marks are tradema
 
 ## On the CDN
 
-On every master push that changes this package, `.github/workflows/cdn.yml` copies `dist/email/`, `dist/logo/` and
-`dist/signature/` (the allow-list `PUBLIC` in `src/cdn.mjs`; nothing else in `dist/`) to
+On every master push that changes this package, `.github/workflows/cdn.yml` copies `dist/email/`, `dist/fonts/`,
+`dist/logo/` and `dist/signature/` (the allow-list `PUBLIC` in `src/cdn.mjs`; nothing else in `dist/`) to
 `https://cdn.anglehq.net/brand/` (Cloudflare R2 bucket `angle-cdn`), with the headers `src/cdn.mjs` gives each file.
-It never deletes: sent emails link to `brand/email/` forever, so keep those names. The email signature renderer is
-`@angleos/brand/signature` (`renderSignature`, `clipboardPayload`, `macInstallCommand`) and `angle-brand signature`;
-see `kb/Email signature.md` in this repo.
+It never deletes: sent emails link to `brand/email/` and `brand/fonts/` forever, so keep those names. The email
+signature renderer is `@angleos/brand/signature` (`renderSignature`, `clipboardPayload`, `macInstallCommand`) and
+`angle-brand signature`; see `kb/Email signature.md` in this repo.
+
+The fonts, the Latin subsets of `fonts/geist/` named by a hash of their bytes (a changed font is a new URL, so each is
+cached for a year as immutable), and their licence:
+
+- https://cdn.anglehq.net/brand/fonts/fonts.css (`@font-face` for all six, cached a day)
+- https://cdn.anglehq.net/brand/fonts/geist/Geist-Regular-latin.14954b4a.woff2 (Geist 400)
+- https://cdn.anglehq.net/brand/fonts/geist/Geist-Medium-latin.fc3a9f23.woff2 (Geist 500)
+- https://cdn.anglehq.net/brand/fonts/geist/Geist-SemiBold-latin.d990d3d5.woff2 (Geist 600)
+- https://cdn.anglehq.net/brand/fonts/geist/Geist-Bold-latin.55324046.woff2 (Geist 700)
+- https://cdn.anglehq.net/brand/fonts/geist/GeistMono-Regular-latin.956ef7ec.woff2 (Geist Mono 400)
+- https://cdn.anglehq.net/brand/fonts/geist/GeistMono-Medium-latin.46f2eaa5.woff2 (Geist Mono 500)
+- https://cdn.anglehq.net/brand/fonts/geist/OFL.txt
+
+Browsers load a font from another origin only when the response carries `Access-Control-Allow-Origin`. R2 sends it
+from the bucket's CORS policy, [`src/cdn-cors.json`](src/cdn-cors.json) (any origin, `GET` and `HEAD`), and only to a
+request with an `Origin` header; the publishing token can't change it, so it's applied once by someone with the
+Cloudflare account: `npx wrangler r2 bucket cors set angle-cdn --file packages/brand/src/cdn-cors.json`. `cdn.yml`'s
+smoke test fails while it's missing.
