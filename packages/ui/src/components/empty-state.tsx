@@ -2,15 +2,12 @@
 
 import { type LucideIcon, SearchX } from "lucide-react";
 import type { ReactNode } from "react";
+import type { EmptyAction, EmptyStateProps } from "../layout-props.js";
 import { Button } from "./button.js";
 import { useShell, useShellLink } from "./shell.js";
 import { StateTitle } from "./state-title.js";
 
-/**
- * The next step from an empty state: a page to go to, or something to do on this one (run it now, show the whole
- * list). One without it says why there is none.
- */
-export type EmptyAction = { label: string } & ({ href: string } | { onClick: () => void; disabled?: boolean });
+export type { EmptyAction };
 
 /** A page with nothing on it yet, or a section of one: its title, why it's empty, and the next step. */
 export function EmptyState({
@@ -20,17 +17,7 @@ export function EmptyState({
   byClock = false,
   action,
   children,
-}: {
-  title: string;
-  /** The title is by the clock, as a greeting by the time of day. */
-  byClock?: boolean;
-  /** 2 inside a page that has its own h1. */
-  level?: 1 | 2;
-  /** Show the ShellProvider's mark above the title, where nothing else on the page names the product. */
-  mark?: boolean;
-  action?: EmptyAction;
-  children: ReactNode;
-}) {
+}: EmptyStateProps) {
   const { mark: Mark } = useShell();
   return (
     <section data-slot="empty-state" className="m-auto max-w-md space-y-2 text-center">

@@ -1,10 +1,10 @@
 // Every class the layout components set, written out in full: Tailwind finds a class only as a literal string in the
 // built package (styles.css, `@source "./dist"`), never one assembled at runtime. tests/layout.test.mjs renders every
 // value and checks Tailwind sees and builds each class.
-import { type Breakpoint, type Responsive, responsive, type Space } from "./space.js";
+import type { Align, BoxProps, Columns, Direction, Justify, JustifyItems } from "../layout-props.js";
+import { type Breakpoint, responsive, type Space } from "./space.js";
 
-export type Direction = "row" | "column";
-export type Columns = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+export type { Align, BoxProps, Columns, Direction, Justify, JustifyItems };
 
 export const gapClasses: Record<Breakpoint, Record<Space, string>> = {
   base: { none: "gap-(--space-none)", "2xs": "gap-(--space-2xs)", xs: "gap-(--space-xs)", sm: "gap-(--space-sm)", md: "gap-(--space-md)", lg: "gap-(--space-lg)", xl: "gap-(--space-xl)", "2xl": "gap-(--space-2xl)", "3xl": "gap-(--space-3xl)" },
@@ -50,7 +50,6 @@ export const columnsClasses: Record<Breakpoint, Record<Columns, string>> = {
 };
 
 
-export type Align = "start" | "center" | "end" | "stretch" | "baseline";
 export const alignClasses: Record<Align, string> = {
   start: "items-start",
   center: "items-center",
@@ -59,7 +58,6 @@ export const alignClasses: Record<Align, string> = {
   baseline: "items-baseline",
 };
 
-export type Justify = "start" | "center" | "end" | "between" | "around" | "evenly";
 export const justifyClasses: Record<Justify, string> = {
   start: "justify-start",
   center: "justify-center",
@@ -69,7 +67,6 @@ export const justifyClasses: Record<Justify, string> = {
   evenly: "justify-evenly",
 };
 
-export type JustifyItems = "start" | "center" | "end" | "stretch";
 export const justifyItemsClasses: Record<JustifyItems, string> = {
   start: "justify-items-start",
   center: "justify-items-center",
@@ -94,20 +91,6 @@ export type LayoutElement =
   | "form"
   | "fieldset"
   | "figure";
-
-/** The props every layout component takes: spacing from the scale, and whether it grows to fill its row or column. */
-export interface BoxProps {
-  /** Space between children. */
-  gap?: Responsive<Space>;
-  /** Space inside every edge. */
-  padding?: Responsive<Space>;
-  /** Space inside the left and right edges, over `padding`. */
-  paddingX?: Responsive<Space>;
-  /** Space inside the top and bottom edges, over `padding`. */
-  paddingY?: Responsive<Space>;
-  /** Fill the space left in the parent stack (and let its content shrink, so text can truncate). */
-  grow?: boolean;
-}
 
 export function boxClasses({ gap, padding, paddingX, paddingY, grow }: BoxProps): string[] {
   return [

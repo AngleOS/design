@@ -1,0 +1,6 @@
+{
+  // dist/native/: the React Native build, which the package's `react-native` export condition resolves to.
+  "extends": "./tsconfig.build.json",
+  "include": ["src/native"],
+  "exclude": ["src/native/**/*.test.tsx"]
+}

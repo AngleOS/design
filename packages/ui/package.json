@@ -21,6 +21,10 @@
   },
   "exports": {
     ".": {
+      "react-native": {
+        "types": "./dist/native/index.d.ts",
+        "default": "./dist/native/index.js"
+      },
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
@@ -59,9 +63,9 @@
     "README.md"
   ],
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.native.build.json",
     "prepack": "npm run build",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
     "test": "npm run typecheck && npm run build && node --experimental-strip-types --test tests/*.test.mjs && vitest run",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build"
@@ -72,7 +76,17 @@
   "peerDependencies": {
     "react": ">=19",
     "react-dom": ">=19",
-    "tailwindcss": ">=4"
+    "tailwindcss": ">=4",
+    "react-native": ">=0.80",
+    "react-native-safe-area-context": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "react-native": {
+      "optional": true
+    },
+    "react-native-safe-area-context": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@angleos/brand": "^1.4.0",
@@ -99,6 +113,9 @@
     "playwright": "1.65.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-native": "^0.88.1",
+    "react-native-safe-area-context": "^5.11.1",
+    "react-native-web": "^0.21.4",
     "storybook": "11.0.2",
     "tailwindcss": "4.3.5",
     "vite": "8.4.1",

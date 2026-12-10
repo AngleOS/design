@@ -1,38 +1,19 @@
 import type * as React from "react";
-import {
-  type Align,
-  alignClasses,
-  type BoxProps,
-  boxClasses,
-  type Direction,
-  directionClasses,
-  type Justify,
-  justifyClasses,
-  type LayoutElement,
-} from "../lib/layout-classes.js";
-import { type Responsive, responsive } from "../lib/space.js";
+import type { FlexProps, StackOwnProps } from "../layout-props.js";
+import { alignClasses, boxClasses, directionClasses, justifyClasses, type LayoutElement } from "../lib/layout-classes.js";
+import { responsive } from "../lib/space.js";
 import { cn } from "../lib/utils.js";
 
 // The layout layer (design#75): an app composes a page from these and the spacing scale, and never writes flex, gap or
-// padding classes itself. Server components: no hooks, no "use client", and every class comes from a literal map.
+// padding classes itself. Server components: no hooks, no "use client", and every class comes from a literal map. Their
+// own props are src/layout-props.ts's, which the React Native build (src/native/stack.tsx) shares.
 
-export interface FlexProps extends BoxProps {
-  /** Where children sit across the stack: `items-*`. */
-  align?: Align;
-  /** How children share the space along the stack: `justify-*`. */
-  justify?: Justify;
-}
+export type { FlexProps };
 
 /** A layout component's props: its own, then those of the element it renders as (`as`, a `div` unless set). */
 export type LayoutProps<T extends LayoutElement, Own> = Own & { as?: T } & Omit<React.ComponentProps<T>, keyof Own | "as">;
 
-export type StackProps<T extends LayoutElement = "div"> = LayoutProps<
-  T,
-  FlexProps & {
-    /** `column` (the default) or `row`, or one per breakpoint: `{ base: "column", md: "row" }`. */
-    direction?: Responsive<Direction>;
-  }
->;
+export type StackProps<T extends LayoutElement = "div"> = LayoutProps<T, StackOwnProps>;
 
 /** Children in a column or a row, `gap` apart; `direction` can change at a breakpoint. */
 export function Stack<T extends LayoutElement = "div">({

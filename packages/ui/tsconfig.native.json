@@ -1,0 +1,8 @@
+{
+  // Type-checks the React Native build (src/native) and tests/native.typecheck.tsx, which holds its props to the web
+  // build's. Apart from tsconfig.json because React Native's types declare globals (requestAnimationFrame, fetch) that
+  // differ from the DOM's.
+  "extends": "./tsconfig.json",
+  "include": ["src/native", "src/test-setup.ts", "tests/native.typecheck.tsx"],
+  "exclude": []
+}

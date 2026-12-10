@@ -15,6 +15,8 @@ import {
   Heading,
   HeadingLevelProvider,
   HStack,
+  pageMaxWidths,
+  pageWidths,
   Spacer,
   space,
   Stack,
@@ -61,6 +63,18 @@ test("every class the layout components set is a literal Tailwind finds in dist/
   assert.ok(!candidates.has("gap-(--space-4xl)"), "the scanner sees only what's written in dist/");
   assert.deepEqual(classes.filter((c) => !candidates.has(c)), [], "not a literal in dist/");
   assert.deepEqual(classes.filter((c) => !css.includes(selector(c))), [], "no CSS built for it");
+});
+
+test("each Page width's class is as wide as the React Native Page's, pageMaxWidths", async () => {
+  // The web Page sets Tailwind's max-w-* (src/components/page.tsx), the React Native one these points (design#78).
+  const compiler = await compile(`@import "tailwindcss";\n`, { base: root, onDependency: () => {} });
+  const css = compiler.build(Object.values(pageWidths));
+  assert.deepEqual(Object.keys(pageWidths), Object.keys(pageMaxWidths));
+  for (const [width, cls] of Object.entries(pageWidths)) {
+    const variable = css.match(new RegExp(`\\.${cls}\\s*\\{\\s*max-width:\\s*var\\((--[\\w-]+)\\)`))?.[1];
+    const rem = variable && css.match(new RegExp(`${variable}:\\s*([\\d.]+)rem`))?.[1];
+    assert.equal(Number(rem) * 16, pageMaxWidths[width], `${width}: ${cls}`);
+  }
 });
 
 test("styles.css sets the scale src/lib/space.ts names, and every theme leaves it alone", () => {

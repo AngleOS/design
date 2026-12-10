@@ -1,14 +1,15 @@
 "use client";
 
 import * as React from "react";
+import type { HeadingLevel, HeadingOwnProps } from "../layout-props.js";
 import { cn } from "../lib/utils.js";
-import { type TextTone, type TextVariant, textVariants } from "./text.js";
+import { textVariants } from "./text.js";
 
 // A heading's level comes from where it sits, so moving a section doesn't break the outline: a Page provides level 1,
 // each Section the level below its parent's. Context needs a client module, so this is the layout layer's one client
 // leaf (design#75); a server page renders it and passes its server children through unchanged.
 
-export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
+export type { HeadingLevel };
 
 const HeadingLevelContext = React.createContext<HeadingLevel | undefined>(undefined);
 
@@ -29,14 +30,8 @@ export function HeadingLevelProvider({ level, children }: { level?: HeadingLevel
 
 const tags = { 1: "h1", 2: "h2", 3: "h3", 4: "h4", 5: "h5", 6: "h6" } as const;
 
-export type HeadingProps = Omit<React.ComponentProps<"h2">, "color"> & {
-  /** The level, over the one its place gives it. An escape hatch: let the page and its sections set it. */
-  level?: HeadingLevel;
-  /** The size, separate from the level: `title` for an h1, `headline` for the rest, unless set. */
-  variant?: TextVariant;
-  tone?: TextTone;
-  truncate?: boolean;
-};
+/** `variant` is the size, separate from the level: `title` for an h1, `headline` for the rest, unless set. */
+export type HeadingProps = Omit<React.ComponentProps<"h2">, "color"> & HeadingOwnProps;
 
 /** A heading at the level its place in the page gives it (`h2` outside any), sized by `variant`. */
 export function Heading({ level, variant, tone, truncate, className, ...props }: HeadingProps) {

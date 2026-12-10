@@ -138,6 +138,7 @@ export {
   Page,
   PageColumn,
   type PageLayout,
+  type PageProps,
   type PageWidth,
   pageWidths,
 } from "./components/page.js";
@@ -308,6 +309,16 @@ export type {
   JustifyItems,
   LayoutElement,
 } from "./lib/layout-classes.js";
+export {
+  type EmptyStateProps,
+  type GridOwnProps,
+  type HeadingOwnProps,
+  type PageOwnProps,
+  pageMaxWidths,
+  type SectionCardProps,
+  type StackOwnProps,
+  type TextOwnProps,
+} from "./layout-props.js";
 export {
   clampSidebarWidth,
   maxSidebarWidth,
