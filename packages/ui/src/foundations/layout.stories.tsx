@@ -2,8 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { CodeSnippet, DataTable, DoDont, DocPage, DocSection, RuleCard } from "../../.storybook/doc-page.js";
 import { Button } from "../components/button.js";
-import { VisibleViewport } from "../components/visible-viewport.js";
-import { visibleLayout } from "../lib/visible-layout.js";
+import { keyboardLayout } from "../lib/keyboard.js";
 
 type ViewportPreset = {
   id: string;
@@ -19,18 +18,21 @@ const VIEWPORT_PRESETS: readonly ViewportPreset[] = [
   { id: "zoomed", label: "Pinch zoomed (2×)", innerHeight: 844, visible: { height: 422, offsetTop: 80, scale: 2 } },
 ];
 
+// Pinch zoom keeps what was published before it.
+const px = (value: number | undefined) => (value === undefined ? "unchanged" : `${value}px`);
+
 function LayoutGuidelines() {
   const [presetId, setPresetId] = useState<string>("closed");
   const preset = VIEWPORT_PRESETS.find((p) => p.id === presetId) ?? VIEWPORT_PRESETS[0];
-  const computed = preset ? visibleLayout(preset.innerHeight, preset.visible) : undefined;
+  const computed = preset
+    ? keyboardLayout({ layoutHeight: preset.innerHeight, viewport: preset.visible, editing: preset.id !== "closed" })
+    : undefined;
 
   return (
     <DocPage
       title="Layout"
       summary="Phone-first responsive layout, keyboard-safe viewports, and one consistent shell frame so every route looks and behaves like one application."
     >
-      <VisibleViewport />
-
       <DocSection
         title="Mobile-first rules (iOS Safari and Android Chrome)"
         description="Design for the phone first, then expand for tablet and desktop—never shrink a desktop popover into a clipped phone overlay."
@@ -41,8 +43,9 @@ function LayoutGuidelines() {
             filter chips immediately above them.
           </RuleCard>
           <RuleCard title="2. Keyboard-safe viewport">
-            Set interactiveWidget: &quot;resizes-content&quot; for Android Chrome and mount &lt;VisibleViewport /&gt;
-            for iOS Safari so composers and bottom sheets sit above the software keyboard without jumping on pinch zoom.
+            Declare viewportFit: &quot;cover&quot; and interactiveWidget: &quot;resizes-content&quot;. Every text field,
+            dialog and sheet then runs the keyboard engine itself, so sheets and composers sit on the keyboard on iOS
+            Safari and Android Chrome and stay put on pinch zoom.
           </RuleCard>
           <RuleCard title="3. Sheets, not dropdowns">
             Below sm / md, render menus, pickers, and compact 1–3 field dialogs as bottom sheets rather than floating
@@ -57,10 +60,10 @@ function LayoutGuidelines() {
 
         <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
           <div className="flex flex-col gap-1">
-            <h3 className="text-sm font-semibold text-foreground">Interactive visibleLayout() simulator</h3>
+            <h3 className="text-sm font-semibold text-foreground">What the keyboard engine publishes</h3>
             <p className="text-xs text-muted-foreground">
-              See what <code className="font-mono">&lt;VisibleViewport /&gt;</code> publishes on{" "}
-              <code className="font-mono">:root</code> for each mobile viewport state (layout height 844 px).
+              On <code className="font-mono">:root</code>, for each state of an 844 px tall phone with a text field in
+              focus (<code className="font-mono">keyboardLayout()</code>).
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2" data-slot="toolbar">
@@ -77,37 +80,39 @@ function LayoutGuidelines() {
           </div>
           <div
             data-testid="viewport-output"
-            className="grid gap-3 rounded-md border border-border bg-muted p-3 font-mono text-xs sm:grid-cols-3"
+            className="grid gap-3 rounded-md border border-border bg-muted p-3 font-mono text-xs sm:grid-cols-4"
           >
             <div>
               <span className="block text-muted-foreground">--visible-height</span>
-              <span className="font-semibold text-foreground">{computed?.visibleHeight ?? "(cleared)"}</span>
+              <span className="font-semibold text-foreground">{px(computed?.visibleHeight)}</span>
+            </div>
+            <div>
+              <span className="block text-muted-foreground">--visible-top</span>
+              <span className="font-semibold text-foreground">{px(computed?.visibleTop)}</span>
             </div>
             <div>
               <span className="block text-muted-foreground">--keyboard-inset</span>
-              <span className="font-semibold text-foreground">{computed?.keyboardInset ?? "(cleared)"}</span>
+              <span className="font-semibold text-foreground">{px(computed?.inset)}</span>
             </div>
             <div>
               <span className="block text-muted-foreground">--sheet-safe-bottom</span>
-              <span className="font-semibold text-foreground">{computed?.sheetSafeBottom ?? "(cleared)"}</span>
+              <span className="font-semibold text-foreground">
+                {computed ? (computed.open ? "0px" : "the home indicator's inset") : "unchanged"}
+              </span>
             </div>
           </div>
         </div>
 
         <CodeSnippet
-          label="Mount VisibleViewport once in your root layout"
-          code={`import { VisibleViewport } from "@angleos/ui";
+          label="Declare the viewport in your root layout (Next.js)"
+          code={`import type { Viewport } from "next";
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en">
-      <body>
-        <VisibleViewport />
-        {children}
-      </body>
-    </html>
-  );
-}`}
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};`}
         />
       </DocSection>
 

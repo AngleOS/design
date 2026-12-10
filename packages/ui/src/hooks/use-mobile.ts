@@ -77,19 +77,21 @@ function isShortViewport() {
 }
 
 // A phone either way up, for what opens as a sheet rather than a popover or a centred dialog: narrower than the phone
-// layout, or a touch screen as short as a phone on its side (844×390), where a popover's search box sits under a
+// layout, or a touch screen as small as a phone's (844×390 on its side), where a popover's search box sits under a
 // keyboard that covers most of the screen. The layout itself follows the width alone, as md: does, so the sidebar and
 // the top bar keep useIsMobile. The server can't know and assumes it isn't.
+//
+// It reads the screen, not the window's height, so a keyboard never changes the answer: Android Chrome shrinks the
+// window when the keyboard opens (interactive-widget=resizes-content), and a tablet's 800 px would read as a phone's
+// mid-sentence, swapping a ResponsiveDialog for a sheet under the fingers.
 export function useIsPhone() {
   return React.useSyncExternalStore(subscribeToPhone, isPhoneViewport, () => false);
 }
 
-const SHORT_TOUCH = `(pointer: coarse) and (max-height: ${SHORT_BREAKPOINT - 1}px)`;
+const COARSE = "(pointer: coarse)";
 
 function subscribeToPhone(onChange: () => void) {
-  const queries = [`(max-width: ${MOBILE_BREAKPOINT - 1}px)`, SHORT_TOUCH].map((query) =>
-    window.matchMedia(query),
-  );
+  const queries = [`(max-width: ${MOBILE_BREAKPOINT - 1}px)`, COARSE].map((query) => window.matchMedia(query));
   for (const query of queries) query.addEventListener("change", onChange);
   return () => {
     for (const query of queries) query.removeEventListener("change", onChange);
@@ -97,5 +99,9 @@ function subscribeToPhone(onChange: () => void) {
 }
 
 function isPhoneViewport() {
-  return isMobileViewport() || window.matchMedia(SHORT_TOUCH).matches;
+  return isMobileViewport() || (window.matchMedia(COARSE).matches && isPhoneScreen());
+}
+
+function isPhoneScreen() {
+  return Math.min(window.screen.width, window.screen.height) < SHORT_BREAKPOINT;
 }

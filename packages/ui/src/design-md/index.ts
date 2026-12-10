@@ -155,7 +155,8 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
     group: "App shell",
     components: [
       { module: "sidebar", names: ["SidebarProvider", "Sidebar"], use: "The app's navigation: collapsed below `lg`, a sheet on a phone." },
-      { module: "visible-viewport", names: ["VisibleViewport"], use: "Once at the root of an app with a fixed composer or bottom sheet: it keeps them above a phone's keyboard." },
+      { module: "keyboard-frame", names: ["KeyboardFrame", "KeyboardFrameBody", "KeyboardFrameFooter"], use: "A screen whose footer stays on a phone's keyboard: a chat and its composer, a reply box, a form's action bar. The header stays in view and the body's latest line above the footer." },
+      { module: "visible-viewport", names: ["VisibleViewport"], use: "Not needed: text fields, dialogs and sheets keep themselves above a phone's keyboard. A fixed footer of the app's own reads `--keyboard-inset` from `useKeyboardEngine()`." },
       { module: "shell", names: ["ShellProvider"], use: "Once at the app's root: the router's link, the brand's mark and the current path, so no page passes them." },
       { module: "page-transition", names: ["PageTransition", "startPageTransition"], use: "Around the part of the layout that changes with the route: a link or push carrying `pageTransitionTypes.forward` or `.back` moves the page, the browser's back gesture doesn't." },
     ],

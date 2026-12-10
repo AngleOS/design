@@ -152,8 +152,9 @@ export function useRowFocus() {
   };
 }
 
-// The sheet follows the finger directly via DOM transform (zero React re-renders per frame) without the open
-// animation's transition lagging behind it.
+// The sheet follows the finger directly (zero React re-renders per frame) without the keyboard's transition lagging
+// behind it: the drag is --sheet-drag, which SheetContent adds to the lift above the keyboard, so dragging a sheet
+// that rests on the keyboard starts from where it is.
 export function useSwipeDown(close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startY: number; startAt: number } | null>(null);
@@ -161,7 +162,7 @@ export function useSwipeDown(close: () => void) {
     drag.current = null;
     const el = ref.current;
     if (!el) return;
-    el.style.translate = "";
+    el.style.removeProperty("--sheet-drag");
     el.style.transition = "";
   };
   const handlers = {
@@ -173,7 +174,8 @@ export function useSwipeDown(close: () => void) {
       if (!drag.current || !ref.current) return;
       const dy = Math.max(0, event.clientY - drag.current.startY);
       ref.current.style.transition = "none";
-      ref.current.style.translate = dy > 0 ? `0 ${dy}px` : "";
+      if (dy > 0) ref.current.style.setProperty("--sheet-drag", `${dy}px`);
+      else ref.current.style.removeProperty("--sheet-drag");
     },
     onPointerUp(event: PointerEvent<HTMLElement>) {
       if (!drag.current) return;

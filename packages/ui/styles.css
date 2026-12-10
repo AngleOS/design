@@ -112,6 +112,15 @@
   padding-right: max(var(--safe-padding), var(--safe-right));
 }
 
+/* What moves with a phone's keyboard (a bottom sheet, a dialog, a pinned composer) moves on the compositor, by
+   translate, in the keyboard's own time and curve rather than snapping once it is up; a bottom sheet's home-indicator
+   padding eases away with it. Reduced motion makes it instant, as every transition (@layer base). */
+@utility keyboard-follow {
+  transition-property: translate, padding-bottom;
+  transition-duration: var(--keyboard-duration);
+  transition-timing-function: var(--keyboard-ease);
+}
+
 @utility no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -201,6 +210,9 @@
     /* The sidebar's floating bar, three small icon buttons in a bordered pill: sidebar-room keeps a page clear of it. */
     --sidebar-bar-width: calc(3 * 1.75rem + 0.25rem + 2px);
     --sidebar-bar-height: calc(1.75rem + 0.25rem + 2px);
+    /* iOS's keyboard rises in about a quarter of a second on a curve close to this one: keyboard-follow. */
+    --keyboard-duration: 250ms;
+    --keyboard-ease: cubic-bezier(0.32, 0.72, 0, 1);
     /* The spacing scale the layout components read (src/lib/space.ts): VStack's gap="md" is gap-(--space-md). Not a
        theme token: every theme lays out on one rhythm, and a test fails if a theme sets one. */
     --space-none: 0px;
@@ -245,6 +257,11 @@
     }
   }
 
+  /* Scrolling a field into view (the keyboard engine's reveal, the browser's own) keeps it above the keyboard, which
+     covers the bottom of the page on iOS: the keyboard engine publishes --keyboard-inset (src/lib/keyboard.ts). */
+  html {
+    scroll-padding-bottom: var(--keyboard-inset, 0px);
+  }
   * {
     @apply border-border outline-ring/50;
   }

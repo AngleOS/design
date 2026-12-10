@@ -3,6 +3,7 @@
 import { Command as CommandPrimitive } from "cmdk";
 import { CheckIcon, SearchIcon } from "lucide-react";
 import type * as React from "react";
+import { useKeyboardEngine } from "../hooks/use-keyboard.js";
 import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 import {
@@ -43,7 +44,7 @@ function CommandDialog({
     <Dialog {...props}>
       <DialogContent
         className={cn(
-          "top-[calc(var(--safe-top)+1rem)] flex translate-y-0 flex-col overflow-hidden rounded-xl! p-0 sm:top-1/3",
+          "flex translate-y-[calc(var(--safe-top)+1rem)] flex-col overflow-hidden rounded-xl! p-0 sm:translate-y-[calc(var(--visible-height,100dvh)/3)]",
           className,
         )}
         showCloseButton={showCloseButton}
@@ -58,10 +59,13 @@ function CommandDialog({
   );
 }
 
+// The command box's search field: a phone's keyboard shows a Search key and leaves the query as typed, and the keyboard
+// engine brings it into view, wherever the box is (a dialog, a popover, a sheet).
 function CommandInput({
   className,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Input>) {
+  useKeyboardEngine();
   return (
     <div
       data-slot="command-input-wrapper"
@@ -70,8 +74,12 @@ function CommandInput({
       <SearchIcon aria-hidden className="size-4 shrink-0 opacity-50" />
       <CommandPrimitive.Input
         data-slot="command-input"
+        enterKeyHint="search"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
         className={cn(
-          "flex h-full w-full bg-transparent text-base outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 md:pointer-fine:text-sm",
+          "flex h-full w-full scroll-my-4 bg-transparent text-base outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 md:pointer-fine:text-sm",
           className,
         )}
         {...props}

@@ -6,6 +6,8 @@ const RULE_HELP: Record<CheckRuleId, string> = {
   "no-raw-error-toasts": "`toast.error()` given a raw error message instead of `formatUserError()`.",
   "arbitrary-scale-values": "Arbitrary pixel spacing or font sizes off the scale.",
   "control-size-overrides": "Hard-coded heights on Button or Input instead of the size variant.",
+  "keyboard-viewport":
+    "A viewport declared without `viewport-fit=cover` and `interactive-widget=resizes-content`, which a phone's keyboard needs.",
   "theme-tokens": "A theme missing required tokens, or setting the spacing scale.",
   "theme-contrast": "Theme colour pairs below WCAG AA contrast.",
   "raw-element":

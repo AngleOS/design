@@ -1,5 +1,6 @@
 // Less than this is no keyboard: a desktop's horizontal scrollbar, which innerHeight counts and the visual viewport
 // doesn't.
+/** @deprecated The keyboard engine counts a keyboard only while a text field has focus: `KEYBOARD_SLACK_PX`. */
 export const SMALLEST_KEYBOARD_PX = 100;
 
 export type VisibleLayout = {
@@ -15,6 +16,9 @@ export type VisibleLayout = {
  *
  * Returns `undefined` while the page is pinch-zoomed (`scale !== 1`), because pinch zoom shrinks `visualViewport`
  * without opening a keyboard and the layout should stay put.
+ *
+ * @deprecated What the keyboard engine publishes is `keyboardLayout` (lib/keyboard.ts), which also reports Safari's
+ * pan and counts a keyboard only while a text field has focus. Kept for apps that call it.
  */
 export function visibleLayout(
   innerHeight: number,

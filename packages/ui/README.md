@@ -164,15 +164,17 @@ Foundations page has the recipe. Under a Content-Security-Policy, an inline `<sc
 
 ### Haptics
 
-A component vibrates or ticks only when the app asks (Storybook: **Components/Haptic**). `haptics` on `Switch`,
-`Toggle`, `SegmentedControl` or `Button` gives a tap a haptic. `<Haptic />` adds one to another control: put it last
-inside a positioned (`relative`) button, link or ARIA control. In a control that holds another (a card with its own
-button) it never covers the inner one: a tap on that is the inner control's, with no haptic, and on iOS the outer
-control doesn't tick either. `useHaptics().play(effect)` plays `selection`, `light`, `success` or `error` later, after
-a save returns.
+A component vibrates or ticks only when the app asks (Storybook: **Components/Haptic**, whose **On each device** story
+is the device matrix). `haptics` on `Switch`, `Toggle`, `SegmentedControl` or `Button` (with or without `asChild`)
+gives a tap a haptic. `<Haptic />` adds one to another control: put it last inside a positioned (`relative`) button,
+link or ARIA control. In a control that holds another (a card with its own button), a tap on the card ticks and a tap
+on the inner control is that control's, which ticks if it has `haptics` of its own. A disabled control
+(`disabled` or `aria-disabled="true"`, set at any time) has none. `useHaptics().play(effect)` plays `selection`,
+`light`, `success` or `error` later, after a save returns.
 
-- **Android Chrome:** `navigator.vibrate`, a 10 to 25 ms pulse or short pattern (`hapticPatterns`), once the page has
-  had a tap. Firefox for Android has the API but doesn't vibrate.
+- **Android Chrome:** `navigator.vibrate`, a 10 to 25 ms pulse or short pattern (`hapticPatterns`), from the page's
+  first tap on (a touch's `pointerup` activates the page before its click). `play()` before any tap does nothing.
+  Firefox for Android has the API but doesn't vibrate.
 - **iPhone and iPad (Safari 17.4 on):** iOS has no vibration API, but toggling an `<input type="checkbox" switch>`
   plays the system's tick. `Haptic` lays a transparent `<label>` for a hidden switch over the control, so a finger
   that taps the control ticks, and a swipe that starts on it still scrolls. A tap from script doesn't tick (WebKit
@@ -187,6 +189,20 @@ a save returns.
 ```
 
 A tap on a Switch's label text (`Label` or `FieldLabel`) toggles it without a tick: only the control itself ticks.
+
+What doesn't tick, by design or because the platform can't:
+
+- **A swipe that scrolls, or a long press** (a link's preview): the browser makes no tap of it, so there is nothing to
+  tick or vibrate.
+- **A control inside a stacking context of its own.** On iOS `Haptic` lifts each control inside the host above its
+  overlay (`z-index: 2`, and `position: relative` if it was `static`), and isolates the host (`isolation: isolate`) so
+  those z-indexes stay inside it and a sticky header scrolled over it keeps its taps. A wrapper between the two that makes its own
+  stacking context (`transform`, `opacity` below 1, `isolate`, a `z-index` of its own) keeps the inner control under
+  the overlay, so a tap on it presses the outer control. Give that wrapper `relative z-2`. A control whose position
+  only changes later (a breakpoint's `absolute`) keeps the `relative` it was given.
+- **A host React mounts afresh while the finger is down** (a new `key`): the overlay under the finger is gone by the
+  release, so the tap reaches the new host without a tick. A re-render that keeps the host keeps its overlay.
+
 On an iPhone axe reports `nested-interactive` on a control with a tick overlay (the hidden switch is focusable, with
 `tabindex="-1"`); screen readers and the tab order still see one control.
 
@@ -264,8 +280,8 @@ import {
   runUiChecks,
 } from "@angleos/ui/checks";
 
-// Scans src/ for hard-coded colours, raw error toasts, arbitrary px scale values, and control size overrides, and
-// warns on the advisory rules below.
+// Scans src/ for hard-coded colours, raw error toasts, arbitrary px scale values, control size overrides and a viewport
+// that lacks what a phone's keyboard needs (keyboard-viewport, below), and warns on the advisory rules below.
 assertNoViolations(runUiChecks("src", { allow: ["components/brand/", "lib/theme.ts"] }));
 
 // Verifies a theme stylesheet defines every required token and meets WCAG AA contrast (>= 4.5:1).
@@ -391,16 +407,19 @@ that isn't the report's `directory`. It exits 0 on any report and 2 when the inp
 `triageReactDoctor()` and `formatCandidates()` from `@angleos/ui/checks` do the same.
 
 Runtime UX helpers exported from `@angleos/ui`:
-- `<VisibleViewport />` and `visibleLayout()` publish `--visible-height`, `--keyboard-inset`, and `--sheet-safe-bottom`
-  so mobile composers and bottom sheets stay above the iOS Safari software keyboard.
+- The keyboard engine keeps dialogs, sheets and text fields above a phone's keyboard: "Phones and the keyboard" below.
+  `<VisibleViewport />` still runs it, for an app that mounted it; `visibleLayout()` is deprecated for
+  `keyboardLayout()`.
 - `formatUserError()` and `isNetworkError()` convert raw browser fetch rejections (`"Failed to fetch"`, `"Load failed"`)
   into plain user-facing recovery copy.
 
 ## App shell: sidebar, toasts, lists, copy and code
 
 - `SidebarProvider` / `Sidebar` (shadcn's, with parts) dock on a wide screen and are a sheet below 768 px, swiped open
-  from the left edge. Where the browser has a back gesture on that edge (Safari with a page to go back to, Android's
-  gesture navigation) it wins and no page can stop it, so the swipe gives way: the sheet goes back to how it was.
+  from the left edge. On iOS with a page to go back to (Safari, any other iOS browser, the Home Screen app), the
+  24 px at the edge belong to the back swipe, and the sheet opens from 24 to 48 px in instead, so it never shows
+  behind the back transition. Android's gesture navigation wins at the edge too and no page can stop it, so the swipe
+  gives way there: the sheet goes back to how it was.
   Collapsed, the sidebar peeks back on the pointer at the window's edge or focus inside it; `SidebarRail` resizes it by
   drag or arrow keys. Its open state is the `sidebar_state` cookie (`SIDEBAR_COOKIE_NAME`; read it on the server with
   `sidebarDefaultFromCookie` into `defaultOpen`, or pass `"from-lg"` to dock it only from 1024 px), and its width is
@@ -636,6 +655,88 @@ npx angleos-ui codemod layout --dry-run src/app src/components
 - `@angleos/ui/codemod` exports the same steps (`transformLayout`, `runLayoutCodemod`, `formatCodemodReport`) for a
   script of your own.
 
+## Phones and the keyboard
+
+A phone's keyboard covers the bottom of the page differently in each browser. iOS Safari, in a tab or an installed web
+app, keeps the page, `position: fixed` and `100dvh` at full height and pans the visible part to the caret. Android
+Chrome shrinks the window. The keyboard engine (`src/lib/keyboard.ts`) measures it and publishes it on `<html>`, once
+per animation frame:
+
+| Variable | What it is |
+|---|---|
+| `--visible-height` | The visible viewport's height: what the keyboard and the browser's bars leave. |
+| `--visible-top` | How far Safari has panned the visible part down the page. |
+| `--keyboard-inset` | How far the keyboard reaches up from the page's bottom; 0 on Android Chrome, whose window shrinks. |
+| `--sheet-safe-bottom` | The home indicator's inset, or 0 while the keyboard covers it. |
+
+It counts a keyboard only while a text field has focus, so a collapsing toolbar never reads as one, and
+`data-keyboard="open"` is on `<html>` while it is up. In Chromium, a page that sets
+`navigator.virtualKeyboard.overlaysContent` gets the keyboard's own size from the browser.
+
+Every `Input`, `Textarea`, `SearchInput`, `Dialog`, `AlertDialog`, `Sheet`, `BottomSheet` and `CommandDialog` starts
+the engine while it is on the page, and it stops when the last one goes. With it:
+
+- A dialog stays centred in what the keyboard leaves, and a bottom sheet rides on top of the keyboard, both moving with
+  it on a 250 ms curve close to iOS's own (`keyboard-follow`, `--keyboard-duration`, `--keyboard-ease`). Reduced
+  motion makes the move instant.
+- The focused field is scrolled into view once the keyboard is up, 16 px clear of it, and the page is never scrolled
+  back. A touch or a scroll wheel cancels it.
+- `useIsPhone()` reads the screen's size, so a `ResponsiveDialog` stays a sheet when Android's window shrinks for the
+  keyboard.
+
+### What the app sets
+
+The page's viewport needs `viewport-fit=cover`, for the home indicator's inset, and
+`interactive-widget=resizes-content`, so Android Chrome shrinks the window rather than covering the page. In Next.js:
+
+```ts
+// app/layout.tsx
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
+```
+
+Elsewhere, the same in the meta tag:
+`<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">`.
+The `keyboard-viewport` check (`runUiChecks`, `angleos-ui check`) fails a Next `viewport` export or a viewport
+`<meta>` that lacks either.
+
+Text fields are 16 px on a touch screen: under that, iOS zooms the page in when one takes focus. Give each field the
+keyboard it needs: `type="email"` or `inputMode="email"`, `inputMode="numeric"` for a code, `autoComplete` for what
+the browser can fill, and `enterKeyHint` (`"send"`, `"search"`, `"done"`) for the return key's label.
+
+### A screen with its footer on the keyboard: `KeyboardFrame`
+
+A chat with its composer, a reply box, or a form with its action bar:
+
+```tsx
+<KeyboardFrame>
+  <header>…</header>
+  <KeyboardFrameBody role="log" aria-label="Messages">…</KeyboardFrameBody>
+  <KeyboardFrameFooter>
+    <Textarea aria-label="Message" rows={1} enterKeyHint="send" />
+  </KeyboardFrameFooter>
+</KeyboardFrame>
+```
+
+It fills what the keyboard leaves and follows Safari's pan, so the header stays in view, the footer sits on the
+keyboard, and a reader at the end of the body stays at the end when the keyboard opens or a message arrives.
+
+### In your own components
+
+`useKeyboard()` returns `{ open, inset, visibleHeight, visibleTop }` and runs the engine while mounted;
+`useKeyboardEngine()` only runs it, for a component that reads the CSS variables. Outside React, `startKeyboard()`
+returns its stop function and `subscribeKeyboard()` / `keyboardSnapshot()` read it. Lift a fixed footer by
+`--keyboard-inset` with `keyboard-follow`; follow `--visible-top` without a transition, since Safari pans frame by
+frame.
+
+To try it on a phone, open Storybook's **Foundations/Keyboard** pages and **Components/KeyboardFrame**: a readout at
+the top shows what the browser reports and what the engine publishes. `npm run test:mobile` plays them on an emulated
+iPhone and Pixel (after `npm run build-storybook`); CI runs it on every pull request.
+
 ## Email: the components as email
 
 `@angleos/ui/recipes` exports the class recipes the components are styled with (`buttonVariants`, `textVariants`,
@@ -708,6 +809,7 @@ Each runs on the server as its first render in the browser does, so hydration ma
 npm run storybook        # http://localhost:6006: "Angle Design", with a theme switcher and the 🌙 light/dark toggle
 npm test                 # typecheck, build, the package tests, then every story in headless Chromium
 npm run build-storybook  # a static Storybook in storybook-static/
+npm run test:mobile      # the keyboard pages on an emulated iPhone and Pixel, against storybook-static/
 ```
 
 Storybook shows every story under three themes: neutral, Angle (`@angleos/brand/theme.css`, plus its colourways:

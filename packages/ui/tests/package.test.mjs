@@ -170,6 +170,8 @@ test("every export resolves, and the tarball ships the build and the CSS, not th
     "dist/index.d.ts",
     "dist/components/button.js",
     "dist/components/visible-viewport.js",
+    "dist/components/keyboard-frame.js",
+    "dist/lib/keyboard.js",
     "dist/lib/user-error.js",
     "dist/lib/visible-layout.js",
     "dist/checks/index.js",
