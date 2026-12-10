@@ -319,6 +319,15 @@ Runtime UX helpers exported from `@angleos/ui`:
   shows at the top on a phone, below a 4rem top bar (pass `offset`/`mobileOffset` for another height).
 - `ItemGroup` / `Item` (shadcn's) for any list of things: an `Item` with `href` is a link from edge to edge, named by its
   `ItemTitle`, and its `ItemActions` stay buttons. The link is an `<a>`; pass `linkComponent={Link}` for Next's.
+- `BottomSheet` is what a phone shows instead of a popover or menu. It follows a drag down its header, and down its
+  body once the body is scrolled to the top; past its top it stretches with resistance, and on release it goes where
+  the finger's speed would carry it in 200 ms: the nearest detent, or closed once that is 80 px past the lowest. By
+  default it rests at its content's height. `detents={["medium", "large"]}` rests it at half the visible height and
+  lets it drag up to 85% (`"fit"` is the content's height); it opens at the first listed or at `defaultDetent`, and
+  `onDetentChange` hears where it settles. Focusing a text field raises it to its tallest detent. Dragging up the body
+  raises the sheet until it is at its tallest, then scrolls. `bodyDrag={false}` leaves the body to scrolling and the
+  header to dragging, and `data-sheet-no-drag` does the same for one element inside (a slider, a horizontal list).
+  Under reduced motion it moves to a detent at once.
 - `CopyButton` (an icon named in a tooltip, or `variant="labelled"`), over `useCopy` and `writeText`, which fall back to
   the copy command where `navigator.clipboard` is missing or refuses. When even that fails, the button shows an alert
   icon, a labelled one reads "Couldn't copy", and a status says so; `onFailed` can show the text to copy by hand. It

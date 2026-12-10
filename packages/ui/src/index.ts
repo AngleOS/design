@@ -286,6 +286,7 @@ export { usePollWhileVisible } from "./hooks/use-poll-while-visible.js";
 export { useReturnFocus } from "./hooks/use-return-focus.js";
 export { type SaveState, type Saving, useSave } from "./hooks/use-save.js";
 export { useScrollEdges } from "./hooks/use-scroll-edges.js";
+export type { SheetDetent } from "./hooks/use-sheet-drag.js";
 export { useSidebarPeek } from "./hooks/use-sidebar-peek.js";
 export { useSidebarResize } from "./hooks/use-sidebar-resize.js";
 export { useSidebarSwipe } from "./hooks/use-sidebar-swipe.js";
