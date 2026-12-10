@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { overlayIds } from "../lib/page-history.js";
 import { Button } from "./button.js";
 import { Input } from "./input.js";
 import { Label } from "./label.js";
@@ -71,4 +72,54 @@ export const Bottom: Story = {
       </SheetContent>
     </Sheet>
   ),
+};
+
+// Back (the phone's gesture, iOS Safari's swipe, the browser's button) closes an open Sheet, Dialog or AlertDialog,
+// the top one first, rather than leaving the page: each takes a history entry while it is open. closeOnBack={false}
+// turns it off for one overlay, which then takes no entry, and back leaves the page as it would without it.
+export const CloseOnBack: Story = {
+  render: () => (
+    <div className="flex gap-2">
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button variant="outline">Open sheet</Button>
+        </SheetTrigger>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>Filters</SheetTitle>
+            <SheetDescription>Back closes this sheet.</SheetDescription>
+          </SheetHeader>
+        </SheetContent>
+      </Sheet>
+      <Sheet closeOnBack={false}>
+        <SheetTrigger asChild>
+          <Button variant="outline">Open sheet that back leaves open</Button>
+        </SheetTrigger>
+        <SheetContent side="right">
+          <SheetHeader>
+            <SheetTitle>Player</SheetTitle>
+            <SheetDescription>Back leaves the page with this sheet open.</SheetDescription>
+          </SheetHeader>
+        </SheetContent>
+      </Sheet>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const body = within(document.body);
+    const entries = () => overlayIds(window.history.state);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Open sheet" }));
+    await body.findByRole("dialog", { name: "Filters" });
+    await waitFor(() => expect(entries()).toHaveLength(1));
+    window.history.back();
+    await waitFor(() => expect(body.queryByRole("dialog", { name: "Filters" })).toBeNull());
+    await expect(entries()).toEqual([]);
+
+    // Off, it takes no entry, so the play never goes back from it, which would leave the story.
+    await userEvent.click(canvas.getByRole("button", { name: "Open sheet that back leaves open" }));
+    await body.findByRole("dialog", { name: "Player" });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await expect(entries()).toEqual([]);
+    await userEvent.keyboard("{Escape}");
+  },
 };

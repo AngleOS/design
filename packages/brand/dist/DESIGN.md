@@ -52,9 +52,9 @@ As tokens: `@angleos/brand/css` (`--angle-<name>`, `--angle-pear-500`), `@angleo
 
 | Role | Family | Use | CSS stack |
 | --- | --- | --- | --- |
-| sans | **Geist** | UI and body text | `"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif` |
-| mono | **Geist Mono** | Code, labels, technical surfaces | `"Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace` |
-| display | **Michroma** | Brand moments, 18 px and up, uppercase; stands in for Mugen Grotesk SemiBold (the guide's display face; needs a licence) (p. 16) | `"Michroma", "Geist", ui-sans-serif, system-ui, sans-serif` |
+| sans | **Geist** | UI and body text | `"Geist", "Geist Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif` |
+| mono | **Geist Mono** | Code, labels, technical surfaces | `"Geist Mono", "Geist Mono Fallback", ui-monospace, "SF Mono", Menlo, Consolas, monospace` |
+| display | **Michroma** | Brand moments, 18 px and up, uppercase; stands in for Mugen Grotesk SemiBold (the guide's display face; needs a licence) (p. 16) | `"Michroma", "Michroma Fallback", "Geist", ui-sans-serif, system-ui, sans-serif` |
 
 - The theme names the families as `--font-sans`, `--font-mono` and `--font-display` (`font-sans`, `font-mono`,
   `font-display`) and loads them itself (`@font-face` or `next/font`); components never name a family.
@@ -70,7 +70,9 @@ As tokens: `@angleos/brand/css` (`--angle-<name>`, `--angle-pear-500`), `@angleo
 - `font-display` only at 18 px and up, for brand moments; never for dense UI, table cells or controls.
 
 - The guide's body face is Roboto (pp. 17–18); the apps keep Geist, tuned for dense UI. Switching is an owner call.
-- Load the fonts with `@import "@angleos/brand/fonts.css"` (self-hosted woff2) or `next/font`.
+- Load the fonts with `@import "@angleos/brand/fonts.css"` (self-hosted woff2) or `next/font`. fonts.css also declares
+  "Geist Fallback", "Geist Mono Fallback" and "Michroma Fallback" (Arial and Courier New resized to each font), so text
+  keeps its size when the font swaps in; a stack you write names each right after its font, as the stacks above do.
 - Angle's `font-display` is set uppercase.
 
 ## 4. Semantic tokens and themes
@@ -185,6 +187,7 @@ One component per job: reach for the one below before building another, and keep
 | `Toggle` | One on/off button in a toolbar (bold, pin). |
 | `ToggleGroup` | A row of on/off buttons, or one pick of a few that can be cleared. |
 | `SegmentedControl` | One choice of a few, all in view, always one picked: a list's filter (All · Running · Failed) or a view (Grid · List). |
+| `Haptic` | A haptic on a tap, opt in: `haptics` on `Switch`, `Toggle`, `SegmentedControl` or `Button`, or `<Haptic />` last inside another positioned control (on iOS, one that holds a control of its own doesn't tick). A tick on an iPhone, a vibration on Android, nothing on a desktop or under reduced motion; `HapticsProvider enabled={false}` is the app's off switch. Only for taps that change a setting or a choice, never on every button. |
 | `DropdownMenu` | A thing's secondary actions behind a "More" button. On a phone, a `BottomSheet`. |
 | `Command`, `CommandDialog` | A searchable list of commands or things (⌘K, a picker with many options). |
 
@@ -194,7 +197,7 @@ One component per job: reach for the one below before building another, and keep
 | --- | --- |
 | `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldSet` | Every form control's label, help text and error, laid out one way. `FieldSet` and `FieldLegend` group related fields. |
 | `Label` | A control's name where a `Field` doesn't fit. |
-| `Input` | One line of text. |
+| `Input` | One line of text. `preset` says what it holds (`email`, `username`, `current-password`, `new-password`, `one-time-code`, `tel`, `name`, `street-address`, `postal-code`) and sets its type, autofill and keyboard; give it a `FieldLabel` and a `name`. |
 | `Textarea` | Several lines of text. |
 | `InputGroup` | An input with an icon, a prefix or a button inside its edge. |
 | `SearchInput` | A list's search field: an icon, the query and a clear button; Escape clears it. |
@@ -235,7 +238,7 @@ One component per job: reach for the one below before building another, and keep
 | Component | Use it for |
 | --- | --- |
 | `Alert` | A message in the page: `info`, `caution` or `destructive`. A banner shown above every page of an area passes `role="status"`. |
-| `Toaster`, `toast` | A short confirmation or error after an action, clear of the top bar and the composer; an error's words come from `formatUserError()`. |
+| `Toaster`, `toast` | A short confirmation or error after an action, clear of the top bar and the composer, and above an open dialog; an error's words come from `formatUserError()`. Import `toast` from `@angleos/ui`, never from a toast library. |
 | `StatusBadge`, `PlanBadge` | What a thing is doing, said one way in every list: `failed`, `attention`, `running`, `done` or `neutral`, each with its own icon so it doesn't rest on colour. |
 | `Badge` | A label or a count. |
 | `Progress` | Progress whose end is known. |
@@ -249,6 +252,7 @@ One component per job: reach for the one below before building another, and keep
 | `SidebarProvider`, `Sidebar` | The app's navigation: collapsed below `lg`, a sheet on a phone. |
 | `VisibleViewport` | Once at the root of an app with a fixed composer or bottom sheet: it keeps them above a phone's keyboard. |
 | `ShellProvider` | Once at the app's root: the router's link, the brand's mark and the current path, so no page passes them. |
+| `PageTransition`, `startPageTransition` | Around the part of the layout that changes with the route: a link or push carrying `pageTransitionTypes.forward` or `.back` moves the page, the browser's back gesture doesn't. |
 
 **Pages**
 
@@ -300,6 +304,9 @@ One component per job: reach for the one below before building another, and keep
   `transition-all` or `transition: all`), runs `duration-150` to `duration-250` with `ease-out`, and prefers
   `transform`, `opacity` and `clip-path`, which don't lay the page out again. Nothing loops while idle but a
   `Spinner` or `Skeleton` for work in progress. Motion honours `prefers-reduced-motion`.
+- A route change in an app moves only through `PageTransition`: a link or push carries
+  `pageTransitionTypes.forward`, the app's own back `pageTransitionTypes.back`, and the browser's back gesture
+  gets no second animation. A multi-page site opts in with `@angleos/ui/transitions/cross-document.css`.
 - Loading: a `Skeleton` in the shape of the content, a `Spinner` inside the control that started it, `Progress`
   when the end is known. Keep the layout still as it fills in.
 - Empty: short copy that says why it's empty and one concrete next action, as a `Button`.

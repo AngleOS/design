@@ -152,9 +152,11 @@ test("every component carries exactly one status tag, and the sidebar badges the
     "Components/Page",
     "Components/PageHeader",
     "Components/PageSkeleton",
+    "Components/PageTransition",
     "Components/SectionCard",
     "Components/SectionNav",
     "Components/Sidebar",
     "Components/Toaster",
+    "Labs/CSS-first overlays",
   ]);
 });

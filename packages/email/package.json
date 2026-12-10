@@ -43,7 +43,7 @@
   },
   "dependencies": {
     "@angleos/brand": "^1.11.0",
-    "@angleos/ui": "^0.18.0",
+    "@angleos/ui": "^0.23.0",
     "caniemail": "^2.0.2",
     "react-email": "^6.11.19"
   },
