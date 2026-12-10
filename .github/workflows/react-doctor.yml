@@ -50,7 +50,8 @@ permissions:
 
 jobs:
   react-doctor:
-    # Not the light pool: a whole scan's lint workers together can pass its 1 GiB.
+    # A private repo: our self-hosted pool, but not ci-light, whose 1 GiB a whole scan's lint workers can pass.
+    # A public repo: GitHub-hosted, so a fork's PR never runs on our runners.
     runs-on: ubuntu-latest   # public repo: never our runners
     timeout-minutes: 10
     steps:
@@ -70,7 +71,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 8
         run: |
-          # the npm cache on the self-hosted runners' shared /cache
+          # the npm cache on the self-hosted runners' shared /cache (GitHub-hosted runners have none)
           if [ -d /cache ] && [ -w /cache ]; then export npm_config_cache=/cache/npm; fi
           base=$(git rev-parse HEAD^1)   # a commit, not HEAD^1: --base takes a ref name only
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || ! git diff --quiet "$base" HEAD -- doctor.config.json \

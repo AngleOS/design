@@ -4,3 +4,4 @@ node_modules/
 packages/ui/dist/
 packages/ui/storybook-static/
 *.tgz
+__pycache__/
