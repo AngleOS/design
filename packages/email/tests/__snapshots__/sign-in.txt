@@ -1,0 +1,24 @@
+Subject: 482913 is your Angle sign-in code
+Preheader: Enter the code where you asked to sign in, or use the link. Both work once, for 10 minutes.
+
+Sign in to Angle
+
+This link signs you in as ada@example.com.
+
+Sign in to Angle https://anglehq.net/auth/verify?token=sample-token
+
+Or, in the app or page where you asked, enter this code:
+
+482913
+
+The link and code work once, for 10 minutes.
+
+Didn't ask to sign in?
+
+You can ignore this email. The request came from Firefox on macOS, near
+Toronto, Canada, at 14:02 UTC on 10 December 2026.
+
+You got this email because someone asked to sign in to Angle as
+ada@example.com.
+
+Angle
