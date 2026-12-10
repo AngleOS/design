@@ -34,7 +34,8 @@ await renderEmail(invite, {
 ```
 
 Send `html` and `text` as the two parts of a `multipart/alternative` message, with `subject` as its subject. The
-plain text has the same words and links, wrapped at 78 characters. Each template's props are typed and documented
+plain text has the same words and links, wrapped at 78 characters. Through Angle Mail, leave the From name and
+Reply-To to the relay, which sets the app's own (AngleOS/angle-mail's `kb/app-mail-identity.md`). Each template's props are typed and documented
 in `src/templates/`. `templates` lists them by name, and each one's `sample` is the props the preview and the
 snapshots use.
 
