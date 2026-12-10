@@ -160,6 +160,7 @@ export {
   TableSkeleton,
   TranscriptSkeleton,
 } from "./components/page-skeletons.js";
+export { PageTransition } from "./components/page-transition.js";
 export {
   NativeSelect,
   NativeSelectOptGroup,
@@ -299,6 +300,13 @@ export {
   colorSchemeScript,
 } from "./lib/color-scheme.js";
 export { MAIN_COLUMN_ID } from "./lib/main-column.js";
+export {
+  type NavigationLike,
+  type PageTransitionDirection,
+  pageTransitionDirection,
+  pageTransitionTypes,
+  startPageTransition,
+} from "./lib/page-transition.js";
 export { focusAfterRow, useFocusAfterRow } from "./lib/row-focus.js";
 export type {
   Align,

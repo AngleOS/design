@@ -249,6 +249,7 @@ One component per job: reach for the one below before building another, and keep
 | `SidebarProvider`, `Sidebar` | The app's navigation: collapsed below `lg`, a sheet on a phone. |
 | `VisibleViewport` | Once at the root of an app with a fixed composer or bottom sheet: it keeps them above a phone's keyboard. |
 | `ShellProvider` | Once at the app's root: the router's link, the brand's mark and the current path, so no page passes them. |
+| `PageTransition`, `startPageTransition` | Around the part of the layout that changes with the route: a link or push carrying `pageTransitionTypes.forward` or `.back` moves the page, the browser's back gesture doesn't. |
 
 **Pages**
 
@@ -300,6 +301,9 @@ One component per job: reach for the one below before building another, and keep
   `transition-all` or `transition: all`), runs `duration-150` to `duration-250` with `ease-out`, and prefers
   `transform`, `opacity` and `clip-path`, which don't lay the page out again. Nothing loops while idle but a
   `Spinner` or `Skeleton` for work in progress. Motion honours `prefers-reduced-motion`.
+- A route change in an app moves only through `PageTransition`: a link or push carries
+  `pageTransitionTypes.forward`, the app's own back `pageTransitionTypes.back`, and the browser's back gesture
+  gets no second animation. A multi-page site opts in with `@angleos/ui/transitions/cross-document.css`.
 - Loading: a `Skeleton` in the shape of the content, a `Spinner` inside the control that started it, `Progress`
   when the end is known. Keep the layout still as it fills in.
 - Empty: short copy that says why it's empty and one concrete next action, as a `Button`.

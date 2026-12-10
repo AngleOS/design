@@ -1,6 +1,6 @@
 {
   "name": "@angleos/ui",
-  "version": "0.17.1",
+  "version": "0.18.0",
   "publishConfig": {
     "access": "public"
   },
@@ -54,12 +54,14 @@
     },
     "./styles.css": "./styles.css",
     "./themes/neutral.css": "./themes/neutral.css",
+    "./transitions/cross-document.css": "./transitions/cross-document.css",
     "./package.json": "./package.json"
   },
   "files": [
     "dist/",
     "styles.css",
     "themes/",
+    "transitions/",
     "README.md"
   ],
   "scripts": {

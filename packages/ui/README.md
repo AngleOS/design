@@ -108,6 +108,34 @@ Safari applies `overscroll-behavior` only to a container that overflows (MDN's c
 full-height frames with `h-dvh` or `min-h-svh`, never `h-screen`: on iOS `100vh` is the height with the toolbars
 hidden, so a bottom bar sized to it sits under Safari's toolbar.
 
+### Page transitions
+
+Off until an app or site opts in (Storybook: **Foundations/Page transitions**, and the static example in
+`examples/cross-document/`).
+
+- **An app:** wrap what changes with the route in `PageTransition`, inside the frame that stays. A navigation carrying
+  `pageTransitionTypes.forward` fades the old page out over 90 ms as it moves 2 rem toward the start, then the new one
+  in over 210 ms from the end; `back` mirrors it, and so does `<html dir="rtl">`. Under reduced motion the page only
+  fades. It needs React 19.3 and Chrome 125, Safari 18.2 or Firefox 147; elsewhere the page changes at once.
+- **Back gestures:** the browser's back and forward, iOS Safari's edge swipe and Android's back gesture arrive as
+  `popstate`, which React and Next.js don't animate, so the browser's own animation is the only one. A router on the
+  Navigation API gets the direction from `pageTransitionDirection(event)`, which is `null` when `hasUAVisualTransition`
+  says the browser has animated the navigation already.
+- **A multi-page site:** `@import "@angleos/ui/transitions/cross-document.css"` after `styles.css` fades same-origin
+  page loads (Chrome 126, Safari 18.2, Firefox 162), only without reduced motion. A sticky header marked
+  `data-page-transition="header"` stays still. Without the import nothing changes.
+
+```tsx
+<PageTransition>{children}</PageTransition>                                       {/* app/(app)/layout.tsx */}
+<Link href={`/jobs/${id}`} transitionTypes={[pageTransitionTypes.forward]}>…</Link> {/* Next.js 16.2 */}
+startPageTransition("back", () => navigate("/jobs"));                             {/* any other router */}
+```
+
+Speculation rules prerender the next page before the click, so a site's fade doesn't wait on the network; the
+Foundations page has the recipe. Under a Content-Security-Policy, an inline `<script type="speculationrules">` needs
+`'inline-speculation-rules'` or its hash in `script-src` (checked in Chrome 159), or serve the rules in a
+`Speculation-Rules` header instead.
+
 ## Theming
 
 A theme is a stylesheet that sets these custom properties on `:root`, and the colours again on `.dark` (whatever
@@ -167,9 +195,9 @@ one stylesheet with only the classes it uses and its own Tailwind version. Why t
 
 The library's brand-neutral UX guidelines live as Storybook docs pages under **Foundations** (`src/foundations/*.stories.tsx`):
 **Colour**, **Type**, **Spacing**, **Motion**, **Voice and Copy**, **Errors and Empty States**, **Accessibility**,
-**Layout** and **Native feel**. Each page adapts live to the active toolbar theme and the 🌙 scheme and is tested in
-headless Chromium with axe-core, its colour contrast under every theme. Brand-specific voice and identity rules stay
-with each brand's own package (e.g. `@angleos/brand`).
+**Layout**, **Native feel** and **Page transitions**. Each page adapts live to the active toolbar theme and the 🌙
+scheme and is tested in headless Chromium with axe-core, its colour contrast under every theme. Brand-specific voice
+and identity rules stay with each brand's own package (e.g. `@angleos/brand`).
 
 Where a guideline can be checked automatically, `@angleos/ui/checks` ships Node test helpers for consumers:
 
