@@ -47,7 +47,7 @@ function SurveyApp() {
   return (
     <div
       data-testid="survey-app"
-      className="mx-auto flex h-112 w-full max-w-sm flex-col overflow-hidden rounded-xl border border-border bg-background"
+      className="mx-auto flex h-112 w-sm max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-background"
     >
       <div data-chrome className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2">
         {job ? (
