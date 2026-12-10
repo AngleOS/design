@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""The `react-doctor` job's summary: React Doctor's JSON report (`--json-out`) as Markdown for $GITHUB_STEP_SUMMARY.
+"""Copied from AngleOS/angle-ai's .github/scripts/react-doctor-summary.py at
+AngleOS/angle-ai@4f883f946 (angle-ai#6360's head).
+
+The `react-doctor` job's summary: React Doctor's JSON report (`--json-out`) as Markdown for $GITHUB_STEP_SUMMARY.
 Advisory: it always exits 0, and says so when the scan wrote no report or failed (angle-ai#6340, #6342).
 
     react-doctor-summary.py <report.json> <scope>     (scope: what the job scanned, e.g. "changed since abc1234")

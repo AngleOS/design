@@ -9,9 +9,10 @@ name: react-doctor
 # the projects whole. The CLI's JSON report is the `react-doctor` artifact (3 days); the job summary lists the findings,
 # errors first. How to read them: AngleOS/angle-ai's kb/React Doctor.md.
 #
-# This workflow and .github/scripts/react-doctor-summary.py (with its test) are the same in every repo that runs the
-# scan; they came from AngleOS/angle-ai's react-doctor job in ci.yml (angle-ai#6340). doctor.config.json is each
-# repo's own. Only CLI flags, no vendor GitHub App, hooks or score API (`--no-score --no-telemetry`).
+# Copied from AngleOS/angle-ai's react-doctor job in .github/workflows/ci.yml at
+# AngleOS/angle-ai@4f883f946 (angle-ai#6360's head), as a standalone workflow. It and .github/scripts/react-doctor-summary.py (with its test) are the same in every repo that
+# runs the scan, but for `runs-on` (GitHub-hosted in a public repo); doctor.config.json is each repo's own. Only CLI
+# flags: no vendor GitHub App, hooks or score API (`--no-score --no-telemetry`).
 on:
   pull_request:
     paths:

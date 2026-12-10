@@ -1,13 +1,13 @@
 // React Doctor (https://react.doctor), run advisory by .github/workflows/react-doctor.yml on packages/ui (@angleos/ui).
 // How to read its report: AngleOS/angle-ai's kb/React Doctor.md.
 //
-// Source: AngleOS/angle-ai's doctor.config.json (angle-ai#6340), copied for angle-ai#6342. Kept from it: the
-// supply-chain scan and design-tagged rules off, and the a11y rules that axe already check off. This repo runs no
-// Biome, so the a11y rules angle-ai leaves to Biome stay on here. Dropped: angle-ai's per-file overrides and auth
-// function names, which name its own files. Everything else is at React Doctor's defaults: correctness, state and
-// effects, performance, maintainability and the framework rules of the apps that use one. Setting `categories` would
-// re-stamp every rule in a bucket to one severity, so it stays unset. A suppression goes in `ignore.overrides`, per
-// file, with its reason next to it.
+// Source: AngleOS/angle-ai's doctor.config.json at AngleOS/angle-ai@4f883f946 (angle-ai#6360's head), copied for
+// angle-ai#6342. Kept from it: the supply-chain scan and design-tagged rules off, and the a11y rules that axe already
+// check off. This repo runs no Biome, so the a11y rules angle-ai leaves to Biome stay on here. Dropped: angle-ai's
+// per-file overrides and auth function names, which name its own files. Everything else is at React Doctor's defaults:
+// correctness, state and effects, performance, maintainability and the framework rules of the apps that use one.
+// Setting `categories` would re-stamp every rule in a bucket to one severity, so it stays unset. A suppression goes in
+// `ignore.overrides`, per file, with its reason next to it.
 {
   "$schema": "https://react.doctor/schema/config.json",
   // What the scan covers; `ignore.overrides` globs are relative to each project directory.

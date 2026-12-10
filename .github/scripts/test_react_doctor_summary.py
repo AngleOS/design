@@ -1,5 +1,7 @@
 """Offline tests for react-doctor-summary.py: recorded shapes of React Doctor 0.9.23's JSON report, and its wiring in
 react-doctor.yml. The same file in every repo that runs the scan (AngleOS/angle-ai#6342); run by that workflow.
+Copied from AngleOS/angle-ai's .github/scripts/test_react_doctor_summary.py at
+AngleOS/angle-ai@4f883f946 (angle-ai#6360's head).
 
     python3 .github/scripts/test_react_doctor_summary.py
 """
