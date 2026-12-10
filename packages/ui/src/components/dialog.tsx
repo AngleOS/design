@@ -3,13 +3,20 @@
 import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import type * as React from "react";
+import { useOverlayOpen } from "../hooks/use-back-closes.js";
 import { useReturnFocus } from "../hooks/use-return-focus.js";
 import { useKeyboardEngine } from "../hooks/use-keyboard.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
 
-function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+// closeOnBack (on unless false): back (the phone's gesture, iOS Safari's swipe, the browser's button) closes it, the
+// top-most one first, instead of leaving the page (useBackCloses).
+function Dialog({
+  closeOnBack = true,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Root> & { closeOnBack?: boolean }) {
+  const open = useOverlayOpen("dialog", closeOnBack, props);
+  return <DialogPrimitive.Root data-slot="dialog" {...props} {...open} />;
 }
 
 function DialogTrigger({ ...props }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {

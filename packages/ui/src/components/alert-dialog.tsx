@@ -2,13 +2,20 @@
 
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 import type * as React from "react";
+import { useOverlayOpen } from "../hooks/use-back-closes.js";
 import { useReturnFocus } from "../hooks/use-return-focus.js";
 import { useKeyboardEngine } from "../hooks/use-keyboard.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
 
-function AlertDialog({ ...props }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+// closeOnBack (on unless false): back (the phone's gesture, iOS Safari's swipe, the browser's button) closes it, the
+// top-most one first, instead of leaving the page (useBackCloses).
+function AlertDialog({
+  closeOnBack = true,
+  ...props
+}: React.ComponentProps<typeof AlertDialogPrimitive.Root> & { closeOnBack?: boolean }) {
+  const open = useOverlayOpen("alert-dialog", closeOnBack, props);
+  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} {...open} />;
 }
 
 function AlertDialogTrigger({
