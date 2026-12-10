@@ -178,6 +178,7 @@ test("credential-field flags an unlabelled credential field and a password field
     '    <Input type="password" {...rest} />',
     '    <Input preset="email" />',
     '    <Input type="text" />',
+    '    <input type="hidden" autoComplete="username" value="ada@example.com" />',
     "  </form>",
     ");",
   ].join("\n");

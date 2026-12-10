@@ -140,6 +140,8 @@ const attr = (el: MarkupElement, ...names: string[]) => names.map((n) => el.attr
 function credentialKind(el: MarkupElement): string | undefined {
   if (!INPUTS.has(el.name)) return undefined;
   const type = attr(el, "type");
+  // A hidden username beside a new-password field tells the password manager whose it is; nobody reads or types it.
+  if (type === "hidden") return undefined;
   const preset = attr(el, "preset");
   const tokens = [preset, attr(el, "autoComplete", "autocomplete")].flatMap((v) =>
     typeof v === "string" ? v.split(/\s+/) : [],
