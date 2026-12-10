@@ -49,15 +49,43 @@ export { CodeBlock, type DiffSign } from "./components/code-block.js";
 export { CodeLine } from "./components/code-line.js";
 export {
   Command,
+  CommandBreadcrumb,
   CommandDialog,
   CommandEmpty,
+  CommandError,
+  CommandFooter,
   CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
+  CommandLoading,
+  CommandPopover,
   CommandSeparator,
   CommandShortcut,
+  commandFilter,
+  useCommandPages,
 } from "./components/command.js";
+export {
+  CommandPaletteGroups,
+  CommandPaletteProvider,
+  type PaletteCommand,
+  useCommandPalette,
+  usePaletteCommands,
+} from "./components/command-palette.js";
+export {
+  Composer,
+  ComposerActions,
+  ComposerAttachments,
+  ComposerBanner,
+  type ComposerHandle,
+  ComposerInput,
+  type ComposerInputProps,
+  type ComposerLayout,
+  type ComposerProps,
+  ComposerSubmit,
+  type ComposerSubmitProps,
+  useComposer,
+} from "./components/composer.js";
 export { ColorSchemeToggle } from "./components/color-scheme-toggle.js";
 export { CopyButton, CopyButtonView } from "./components/copy-button.js";
 export { ConfirmDialog } from "./components/confirm-dialog.js";

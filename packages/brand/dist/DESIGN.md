@@ -186,7 +186,8 @@ One component per job: reach for the one below before building another, and keep
 | `ToggleGroup` | A row of on/off buttons, or one pick of a few that can be cleared. |
 | `SegmentedControl` | One choice of a few, all in view, always one picked: a list's filter (All · Running · Failed) or a view (Grid · List). |
 | `DropdownMenu` | A thing's secondary actions behind a "More" button. On a phone, a `BottomSheet`. |
-| `Command`, `CommandDialog` | A searchable list of commands or things (⌘K, a picker with many options). |
+| `Command`, `CommandDialog`, `CommandPopover`, `useCommandPages` | A searchable list of commands or things. `CommandPopover` anchors one to its button (a bottom sheet on a phone); `useCommandPages` steps into a page of choices, Backspace stepping back; `CommandLoading` and `CommandError` for results the server finds. |
+| `CommandPaletteProvider`, `usePaletteCommands`, `CommandPaletteGroups` | The app's one ⌘K palette: the provider at the root, each page adding its commands while mounted, a CommandDialog rendering them. |
 
 **Forms**
 
@@ -196,6 +197,7 @@ One component per job: reach for the one below before building another, and keep
 | `Label` | A control's name where a `Field` doesn't fit. |
 | `Input` | One line of text. |
 | `Textarea` | Several lines of text. |
+| `Composer`, `ComposerInput`, `ComposerSubmit` | A message to write and send: a chat's box, a comment, a reply. Enter sends (⌘/Ctrl+Enter with `submitOn="mod-enter"`), Send turns into Stop while `busy`. A chat's, with commands, mentions and files, is `AIComposer` from `@angleos/ui/ai`. |
 | `InputGroup` | An input with an icon, a prefix or a button inside its edge. |
 | `SearchInput` | A list's search field: an icon, the query and a clear button; Escape clears it. |
 | `NativeSelect` | One of a list, in a form: the platform's own picker, best on a phone. |
@@ -266,6 +268,7 @@ One component per job: reach for the one below before building another, and keep
 
 - `@angleos/ui/marketing`, for a product's site, built from its blocks rather than from scratch: `SiteHeader`, `Hero`, `Section`, `Steps`, `ThemeScope`, `FeatureGrid`, `Screenshot`, `DeviceFrame`, `PricingGrid`, `ComparisonTable`, `FactList`, `FaqList`, `Cta`, `PostIndex`, `PostArticle`, `SiteFooter`, `JsonLd`.
 - `@angleos/ui/docs`, for documentation pages and MDX: `Callout`, `Steps`, `DocsCardGrid`, `mdxComponents`.
+- `@angleos/ui/ai`, for a chat with a model: its composer, messages, streaming replies, tool calls and reasoning: `AIComposer`, `MessageScroller`, `Message`, `Bubble`, `StreamingMarkdown`, `ToolCall`, `Reasoning`, `ModelPicker`.
 
 ## 6. Layout: spacing, radius, depth
 

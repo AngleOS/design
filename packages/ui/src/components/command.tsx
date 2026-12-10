@@ -1,9 +1,12 @@
 "use client";
 
-import { Command as CommandPrimitive } from "cmdk";
-import { CheckIcon, SearchIcon } from "lucide-react";
-import type * as React from "react";
+import { Command as CommandPrimitive, defaultFilter } from "cmdk";
+import { CheckIcon, ChevronLeft, SearchIcon } from "lucide-react";
+import * as React from "react";
+import { useIsPhone } from "../hooks/use-mobile.js";
 import { cn } from "../lib/utils.js";
+import { BottomSheet } from "./bottom-sheet.js";
+import { Button } from "./button.js";
 import {
   Dialog,
   DialogContent,
@@ -11,6 +14,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "./dialog.js";
+import { Popover, PopoverContent, PopoverTrigger } from "./popover.js";
+import { Spinner } from "./spinner.js";
+
+/**
+ * A Command filter for rows whose value is an id: a row with keywords matches by them alone (its label, its group),
+ * and one without by its value. Pass it as <Command filter={commandFilter}>. Where the server searches, pass
+ * shouldFilter={false} instead and render the rows it returns.
+ */
+function commandFilter(value: string, search: string, keywords?: string[]): number {
+  return defaultFilter(keywords?.length ? keywords.join(" ") : value, search);
+}
 
 function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
   return (
@@ -157,6 +171,210 @@ function CommandItem({
   );
 }
 
+/** Rows still on their way, as a search the server runs: a spinner and what is loading, announced once. */
+function CommandLoading({
+  className,
+  label = "Loading…",
+  ...props
+}: Omit<React.ComponentProps<typeof CommandPrimitive.Loading>, "label"> & { label?: string }) {
+  return (
+    <CommandPrimitive.Loading
+      data-slot="command-loading"
+      label={label}
+      className={cn("flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground", className)}
+      {...props}
+    >
+      <Spinner aria-hidden role={undefined} aria-label={undefined} />
+      {props.children ?? label}
+    </CommandPrimitive.Loading>
+  );
+}
+
+/** Rows that couldn't load: what went wrong, and a way to try again. */
+function CommandError({
+  className,
+  children,
+  onRetry,
+  ...props
+}: React.ComponentProps<"div"> & { onRetry?: () => void }) {
+  return (
+    <div
+      data-slot="command-error"
+      role="alert"
+      className={cn("flex items-center gap-2 px-3 py-3 text-sm text-destructive", className)}
+      {...props}
+    >
+      <span className="min-w-0 flex-1">{children}</span>
+      {onRetry && (
+        <Button variant="outline" size="sm" onClick={onRetry}>
+          Try again
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Pages of a Command, as "Chat with agent…" opening its agents in place: push one to open it, and Backspace in the
+ * empty search goes back a page. Spread commandProps on the Command: they take the Backspace, and move the selection
+ * to the first row of each page, as cmdk would otherwise keep it on a row the page took away.
+ */
+function useCommandPages<Page = string>() {
+  const [pages, setPages] = React.useState<Page[]>([]);
+  const [value, setValue] = React.useState("");
+  const push = React.useCallback((page: Page) => {
+    setPages((open) => [...open, page]);
+    setValue("");
+  }, []);
+  const pop = React.useCallback(() => {
+    setPages((open) => open.slice(0, -1));
+    setValue("");
+  }, []);
+  const reset = React.useCallback(() => {
+    setPages([]);
+    setValue("");
+  }, []);
+  const onKeyDown = React.useCallback(
+    (event: React.KeyboardEvent) => {
+      const target = event.target as HTMLInputElement;
+      if (event.key !== "Backspace" || target.tagName !== "INPUT" || target.value !== "") return;
+      if (pages.length === 0) return;
+      event.preventDefault();
+      pop();
+    },
+    [pages.length, pop],
+  );
+  return {
+    pages,
+    page: pages.at(-1),
+    push,
+    pop,
+    reset,
+    commandProps: { value, onValueChange: setValue, onKeyDown },
+  };
+}
+
+/** Where a Command's pages have gone: a Back button and the open pages' names, above its search. */
+function CommandBreadcrumb({
+  pages,
+  onBack,
+  className,
+  ...props
+}: React.ComponentProps<"nav"> & { pages: string[]; onBack: () => void }) {
+  if (pages.length === 0) return null;
+  return (
+    <nav
+      data-slot="command-breadcrumb"
+      aria-label="Pages"
+      className={cn("-mx-1 flex min-w-0 items-center gap-1 border-b px-1 py-1 text-sm", className)}
+      {...props}
+    >
+      <Button variant="ghost" size="sm" onClick={onBack}>
+        <ChevronLeft aria-hidden />
+        Back
+      </Button>
+      <ol className="flex min-w-0 items-center gap-1 text-muted-foreground">
+        {pages.map((page, i) => (
+          <li
+            key={`${i}-${page}`}
+            aria-current={i === pages.length - 1 ? "page" : undefined}
+            className="truncate before:me-1 before:content-['/'] aria-[current=page]:text-foreground"
+          >
+            {page}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+const defaultHints = [
+  { keys: ["↑", "↓"], label: "Navigate" },
+  { keys: ["↵"], label: "Select" },
+  { keys: ["Esc"], label: "Close" },
+];
+
+/** The keys a Command answers to, under its list. A touch screen has none of them, so it shows only with a mouse. */
+function CommandFooter({
+  hints = defaultHints,
+  className,
+  ...props
+}: React.ComponentProps<"div"> & { hints?: { keys: string[]; label: string }[] }) {
+  return (
+    <div
+      data-slot="command-footer"
+      className={cn(
+        "-mx-1 -mb-1 flex items-center gap-4 border-t px-3 py-2 text-xs text-muted-foreground pointer-coarse:hidden",
+        className,
+      )}
+      {...props}
+    >
+      {hints.map(({ keys, label }) => (
+        <span key={label} className="flex items-center gap-1">
+          {keys.map((key) => (
+            <kbd
+              key={key}
+              className="min-w-5 rounded-sm border bg-muted px-1 text-center font-sans text-muted-foreground"
+            >
+              {key}
+            </kbd>
+          ))}
+          {label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A Command anchored to what opens it: a popover from md, and a bottom sheet on a phone, where a popover's search
+ * would sit under the keyboard. title names it to screen readers, and heads the sheet.
+ */
+function CommandPopover({
+  open,
+  onOpenChange,
+  trigger,
+  title,
+  align = "start",
+  className,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  trigger?: React.ReactNode;
+  title: string;
+  align?: "start" | "center" | "end";
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const phone = useIsPhone();
+  if (phone) {
+    return (
+      <BottomSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        trigger={trigger}
+        title={title}
+        bodyClassName="flex flex-col px-0 pb-0"
+      >
+        {children}
+      </BottomSheet>
+    );
+  }
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      {trigger && <PopoverTrigger asChild>{trigger}</PopoverTrigger>}
+      <PopoverContent
+        aria-label={title}
+        align={align}
+        className={cn("w-80 gap-0 overflow-hidden p-0", className)}
+      >
+        {children}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function CommandShortcut({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
@@ -172,12 +390,19 @@ function CommandShortcut({ className, ...props }: React.ComponentProps<"span">) 
 
 export {
   Command,
+  CommandBreadcrumb,
   CommandDialog,
   CommandEmpty,
+  CommandError,
+  CommandFooter,
   CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
+  CommandLoading,
+  CommandPopover,
   CommandSeparator,
   CommandShortcut,
+  commandFilter,
+  useCommandPages,
 };

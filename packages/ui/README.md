@@ -6,7 +6,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.16.0"`, with React 19 and Tailwind v4 in
+Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.17.0"`, with React 19 and Tailwind v4 in
 the app; bump the range to take a new release. Canary builds from master are at `https://packages.anglehq.net/`
 under the `canary` dist-tag ([how to install one](https://github.com/AngleOS/design#canary-builds)).
 
@@ -22,6 +22,7 @@ import { Button } from "@angleos/ui";
 import { Hero, SiteHeader, SiteFooter, Section, FeatureGrid, FactList, FaqList, PostIndex, PricingGrid, ComparisonTable, Cta, Screenshot, DeviceFrame, JsonLd } from "@angleos/ui/marketing";
 import { mdxComponents, createMdxComponents, Callout, Steps, Step, DocsCard, DocsCardGrid, StaticAwareLink } from "@angleos/ui/docs";
 import { OgCard, createOgCard, OgFramedShot, drawableTitle, OG_SIZE } from "@angleos/ui/og";
+import { AIComposer, MessageScroller, Message, StreamingMarkdown, ToolCall } from "@angleos/ui/ai";
 
 <Button variant="outline" size="sm">Cancel</Button>
 <Button asChild><a href="/start">Start</a></Button>
@@ -51,6 +52,9 @@ Subpaths:
   - `Hero size="lg"` sets the headline a size up for a home page's first screen.
 - `@angleos/ui/docs` — documentation & MDX blocks (`mdxComponents`, `createMdxComponents`, `Callout`, `Steps`/`Step`, `DocsCard`/`DocsCardGrid`, `StaticAwareLink`, `isStaticFileHref`).
 - `@angleos/ui/og` — Satori / `next/og`-compatible Open Graph card and framed-screenshot layouts (`OgCard`, `OgFramedShot`, `drawableTitle`, `svgDataUri`, `OG_SIZE`, `SOCIAL_SIZES`). Pair with `@angleos/brand/og` for Angle presets or pass any client brand's theme, logo and art.
+- `@angleos/ui/ai` — a chat's parts, on the core components: `AIComposer`, `MessageScroller`, `Message`/`Bubble`,
+  `StreamingMarkdown`, `ToolCall`, `Reasoning` and the rest ([Chat](#chat-composer-command-and-ai)). Its own entry, so
+  an app without a chat never loads Streamdown or the scroll primitive.
 
 Dark mode is the `.dark` class on `<html>` (or any ancestor): the theme's dark tokens and Tailwind's `dark:` variants.
 
@@ -305,6 +309,44 @@ Runtime UX helpers exported from `@angleos/ui`:
 
 The site's own `button`, `card` and `tabs` (apps/site) are older copies of these: `card` is the same, and `Button` and
 `Tabs` here keep every variant and size it uses (`variant="outline"`, `size="lg"`), so it can import them as they are.
+
+## Chat: composer, command and AI
+
+In `@angleos/ui`, for any app:
+
+- `Composer` is a box to write a message in, sent with Enter or its `ComposerSubmit`: a chat's composer, a comment box,
+  a one-line reply. Its parts go in order: `ComposerBanner`, `ComposerAttachments`, `ComposerActions side="start"`,
+  `ComposerInput`, `ComposerActions side="end"`. `layout="responsive"` (the default, a chat's) is one row on a phone
+  until the text wraps, and from `md` the text is a row of its own above the actions; `stacked` (a comment box) puts
+  the text above them at every width, and `inline` keeps one row until it wraps. Enter sends (`submitOn="mod-enter"`
+  for ⌘/Ctrl+Enter); `onFiles` takes files pasted or dropped. `onSubmit` returning a promise keeps the text, and the
+  submit button waiting, until it settles, and empties the box only if it resolves `true`.
+  `ComposerSubmit` turns into Stop while `busy`, as one button, so the focus stays on it. The ref reaches the text box
+  (`focus()`, `value`); `useComposer()` gives a part the text and whether it can be sent.
+- `Command` (cmdk) adds `commandFilter` (rows whose value is an id match by their `keywords`), `CommandLoading` and
+  `CommandError` (a server search on its way, or failed with a retry), `useCommandPages` with `CommandBreadcrumb`
+  (pages opened in place; Backspace in the empty search goes back), `CommandFooter` (the keys, shown only with a
+  mouse) and `CommandPopover` (anchored to its trigger from `md`, a bottom sheet on a phone).
+- `CommandPaletteProvider` once at the root opens the app's palette with ⌘K (Ctrl+K off a Mac); each page adds its
+  commands while it is mounted with `usePaletteCommands`, and `CommandPaletteGroups` renders them in the app's
+  `CommandDialog`.
+
+In `@angleos/ui/ai`:
+
+- `AIComposer` is the `Composer` for a chat: files (a "+" button, paste or drop, shown as `Attachment` chips), "/"
+  `commands` and "@" `mentions` in a list over the text, Stop while `streaming`, a voice button while the box is
+  empty, a `tools` menu, and slots for the `model`, `context` and a `banner`.
+- `MessageScrollerProvider` / `MessageScroller` / `MessageScrollerViewport` / `MessageScrollerContent` /
+  `MessageScrollerItem` / `MessageScrollerButton` (shadcn's `@shadcn/react` primitive) hold a conversation's scroll:
+  they follow a streaming reply, stop following when the reader scrolls up, and scroll a sent message
+  (`scrollAnchor`) to the top. Give the viewport an `aria-label`.
+- `Message` and `Bubble` (with their groups, headers, footers and reactions) lay out who said what.
+- `StreamingMarkdown` renders a reply as it streams (Streamdown): fenced code is a `CodeBlock`, links open in a new
+  tab, an image shows as a link to it, and raw HTML shows as text. Its type comes from the theme's tokens.
+- A model's work: `ToolCall` (a tool's input, output and state), `Reasoning` and `ChainOfThought`, `Task`, `Plan`,
+  `Queue`, `Confirmation` (a tool waiting on the user's approval), `Sources` and `InlineCitation`.
+- Around the composer: `ModelPicker` (a searchable list of models in a `CommandPopover`), `Suggestions`, and
+  `Context` (the context window used, from `tokensOfWindow` and `percentUsed`).
 
 ## Pages: the frame, headers, sections and empty states
 
