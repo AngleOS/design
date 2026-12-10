@@ -1,0 +1,101 @@
+name: react-doctor
+# React Doctor (https://react.doctor, AngleOS/angle-ai#6342): React's own rules (effects without cleanup, impure state
+# updaters, refs read in render, re-render and bundle advice, Next.js) over the React apps doctor.config.json's
+# `projects` lists, or the repo root when it lists none. Advisory: `--blocking none`, and continue-on-error on the scan,
+# so it is green whatever it finds or however the CLI breaks, and no required check waits on it.
+#
+# A PR or master push reports only what HEAD^1..HEAD brings into the files it changes (`--scope changed`), so existing
+# findings never come back. A change to doctor.config.json, this workflow or its summary script, or a manual run, scans
+# the projects whole. The CLI's JSON report is the `react-doctor` artifact (3 days); the job summary lists the findings,
+# errors first. How to read them: AngleOS/angle-ai's kb/React Doctor.md.
+#
+# Copied from AngleOS/angle-ai's react-doctor job in .github/workflows/ci.yml at AngleOS/angle-ai@4f883f946
+# (angle-ai#6360's head), as a standalone workflow. It and .github/scripts/react-doctor-summary.py (with its test) are
+# the same in every repo that runs the scan, but for `runs-on` (GitHub-hosted in a public repo); doctor.config.json is
+# each repo's own. Only CLI flags: no vendor GitHub App, hooks or score API (`--no-score --no-telemetry`).
+on:
+  pull_request:
+    paths:
+      - '**.tsx'
+      - '**.jsx'
+      - '**.ts'
+      - '**.js'
+      - '**.mjs'
+      - '**/package.json'
+      - doctor.config.json
+      - .github/workflows/react-doctor.yml
+      - .github/scripts/react-doctor-summary.py
+      - .github/scripts/test_react_doctor_summary.py
+  push:
+    branches: [master]
+    paths:
+      - '**.tsx'
+      - '**.jsx'
+      - '**.ts'
+      - '**.js'
+      - '**.mjs'
+      - '**/package.json'
+      - doctor.config.json
+      - .github/workflows/react-doctor.yml
+      - .github/scripts/react-doctor-summary.py
+      - .github/scripts/test_react_doctor_summary.py
+  workflow_dispatch:
+
+concurrency:
+  group: react-doctor-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  react-doctor:
+    # A private repo: our self-hosted pool, but not ci-light, whose 1 GiB a whole scan's lint workers can pass.
+    # A public repo: GitHub-hosted, so a fork's PR never runs on our runners.
+    runs-on: ubuntu-latest   # public repo: never our runners
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2          # HEAD^1 is a PR's base, or master before a push
+          persist-credentials: false
+      - name: summary script tests
+        run: PYTHONDONTWRITEBYTECODE=1 python3 .github/scripts/test_react_doctor_summary.py
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        continue-on-error: true
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: react doctor
+        id: scan
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          # the npm cache on the self-hosted runners' shared /cache (GitHub-hosted runners have none)
+          if [ -d /cache ] && [ -w /cache ]; then export npm_config_cache=/cache/npm; fi
+          base=$(git rev-parse HEAD^1)   # a commit, not HEAD^1: --base takes a ref name only
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] || ! git diff --quiet "$base" HEAD -- doctor.config.json \
+              .github/workflows/react-doctor.yml .github/scripts/react-doctor-summary.py; then
+            scope=(--scope full) label="whole projects"
+          else
+            scope=(--scope changed --base "$base") label="changed since ${base:0:7}"
+          fi
+          echo "label=$label" >> "$GITHUB_OUTPUT"
+          echo "$label; projects: doctor.config.json's"
+          # No --no-supply-chain needed: doctor.config.json turns that network scan off.
+          npx --yes react-doctor@0.9.23 . "${scope[@]}" --blocking none --no-score --no-telemetry --json \
+            --json-out "$RUNNER_TEMP/react-doctor.json"
+      - name: summary
+        if: ${{ !cancelled() }}
+        env:
+          LABEL: ${{ steps.scan.outputs.label }}
+        run: python3 .github/scripts/react-doctor-summary.py "$RUNNER_TEMP/react-doctor.json" "${LABEL:-not run}" >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # A full artifact quota must not fail the check: the artifact is a convenience.
+        continue-on-error: true
+        with:
+          name: react-doctor
+          path: ${{ runner.temp }}/react-doctor.json
+          retention-days: 3
+          if-no-files-found: ignore

@@ -24,6 +24,11 @@ npm run build       # brand: packages/brand/dist/ · ui: packages/ui/dist/
 npm run storybook   # @angleos/ui's workshop, "Angle Design", with a theme switcher and 🌙 light/dark, on :6006
 ```
 
+A PR or push to master that changes JS or TS also runs React Doctor (https://react.doctor) on `packages/ui`
+(`.github/workflows/react-doctor.yml`, rules in `doctor.config.json`): effects without cleanup, refs read in render,
+missing keys, re-render advice. It lists what the change brings in its job summary and the `react-doctor` artifact, and
+never fails; AngleOS/angle-ai's `kb/React Doctor.md` says how to read it.
+
 ## Use it in a project
 
 Both packages are on npm ([`@angleos/brand`](https://www.npmjs.com/package/@angleos/brand),
