@@ -6,7 +6,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.16.1"`, with React 19 and Tailwind v4 in
+Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.17.0"`, with React 19 and Tailwind v4 in
 the app; bump the range to take a new release. Canary builds from master are at `https://packages.anglehq.net/`
 under the `canary` dist-tag ([how to install one](https://github.com/AngleOS/design#canary-builds)).
 
@@ -470,8 +470,15 @@ Each runs on the server as its first render in the browser does, so hydration ma
   short buzz; the lift makes no click. Selected text, text fields and a mouse's right click keep the browser's menu.
 - `useCoarsePointer()` (and `pointerIsCoarse()` outside React) is whether the pointer is a finger. `useHydrated()` is
   false until the component has hydrated.
-- `useBackCloses(kind, open, close)` gives an open full-screen overlay a history entry, so the phone's back gesture
-  closes it instead of leaving the page.
+- `useBackCloses(kind, open, close)` gives an open overlay a history entry with the page's URL and the router's state,
+  so back (the phone's gesture, iOS Safari's swipe, the browser's button) closes it instead of leaving the page.
+  `Sheet`, `Dialog` and `AlertDialog` call it, and so does everything built on them: `BottomSheet`, `ResponsiveDialog`,
+  `ConfirmDialog`, `CommandDialog` and the phone's `Sidebar`. Pass `closeOnBack={false}` to any of them to leave that
+  one out; it then takes no entry. Back closes the top overlay first. One closed another way (its button, Escape, a
+  tap outside) steps back off its entry before the router (Next's included) sees the step, so opening and closing it
+  leaves history as it was. A link followed from inside one steps off first, so the next page's entry takes its place.
+  Over a `useUnsavedChanges` form, back closes the overlay, and only the next back asks. `kind` labels the entry. An
+  app that gave one of these its own entry (angle-ai's copy of this hook on its image viewer) drops that from 0.17.0.
 - `useUnsavedChanges(dirty)` asks before a form with changes is left: the tab closing, an in-app link or the back
   button. It returns `leave(then)`, for a page that moves on by itself once saved.
 - `useSave(failure?)` runs one setting's save and holds `saving`, `saved` and `error`; `useActionTransition(showError)`

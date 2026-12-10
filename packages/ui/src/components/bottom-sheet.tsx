@@ -49,6 +49,7 @@ export function BottomSheet({
   onOpenAutoFocus,
   onCloseAutoFocus,
   bodyClassName,
+  closeOnBack,
   children,
 }: {
   trigger?: ReactNode;
@@ -59,11 +60,13 @@ export function BottomSheet({
   onOpenAutoFocus?: (event: Event) => void;
   onCloseAutoFocus?: (event: Event) => void;
   bodyClassName?: string;
+  // On unless false: back closes it rather than leaving the page (Sheet's closeOnBack).
+  closeOnBack?: boolean;
   children: ReactNode;
 }) {
   const swipe = useSwipeDown(() => onOpenChange(false));
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={onOpenChange} closeOnBack={closeOnBack}>
       {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
       <SheetContent
         ref={swipe.ref}

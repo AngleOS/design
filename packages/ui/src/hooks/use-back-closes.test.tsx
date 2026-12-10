@@ -1,65 +1,249 @@
-import { render } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { type MouseEvent, type ReactNode, StrictMode, useState } from "react";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { guardKey, overlayIds } from "../lib/page-history.js";
 import { useBackCloses } from "./use-back-closes.js";
+import { useUnsavedChanges } from "./use-unsaved-changes.js";
 
-function Overlay({ kind, open, onClose }: { kind: string; open: boolean; onClose: () => void }) {
-  useBackCloses(kind, open, onClose);
-  return null;
+// An overlay with its own open state, as a Sheet or Dialog root keeps it.
+function Overlay({ name, children }: { name: string; children?: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  useBackCloses(name, open, () => setOpen(false));
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Open {name}
+      </button>
+      {open && (
+        <div role="dialog" aria-label={name}>
+          <button type="button" onClick={() => setOpen(false)}>
+            Close {name}
+          </button>
+          {children}
+        </div>
+      )}
+    </>
+  );
 }
 
-const state = () => (window.history.state ?? {}) as Record<string, unknown>;
+const openOne = (name: string) => fireEvent.click(screen.getByRole("button", { name: `Open ${name}` }));
+const closeOne = (name: string) =>
+  fireEvent.click(screen.getByRole("button", { name: `Close ${name}` }));
+const isOpen = (name: string) => screen.queryByRole("dialog", { name }) !== null;
+const entries = () => overlayIds(window.history.state);
+// Each history step is taken a few tasks on, which a loaded runner can run late (design#93): wait for it, not a time.
+const settled = (count: number) => vi.waitFor(() => expect(entries()).toHaveLength(count));
+// A few tasks, for a step that should not come.
+const tasks = () => new Promise((resolve) => setTimeout(resolve, 50));
 
-// The next history step, once its listeners have run. It waits for the step itself, not until a deadline: jsdom takes
-// each one several timers on, which a loaded runner can run seconds late (design#93).
-const popped = () =>
-  new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }));
+// The app's router, listening as next/navigation does: on window, not capturing.
+const router = vi.fn();
+beforeAll(() => window.addEventListener("popstate", router));
+beforeEach(() => {
+  window.history.replaceState(null, "", "/page");
+  router.mockClear();
+});
+// Closing an overlay steps off its entry a task later, which mustn't land in the next test.
+afterEach(async () => {
+  cleanup();
+  await settled(0);
+  await tasks();
+});
 
-// Each test has overlays of its own kinds: an entry's removal runs a task after the test that left it.
 describe("useBackCloses", () => {
-  it("gives an open overlay a history entry, so going back closes it rather than the page", async () => {
-    const close = vi.fn();
-    const path = window.location.pathname;
-    render(<Overlay kind="viewer" open onClose={close} />);
-    expect(state().viewer).toBe(true);
+  it("gives an open overlay an entry of its own, so back closes it rather than leaving the page", async () => {
+    render(<Overlay name="viewer" />);
+    openOne("viewer");
+    await settled(1);
+    expect(window.location.pathname).toBe("/page");
 
-    const step = popped();
     window.history.back();
 
-    await step;
-    expect(close).toHaveBeenCalledOnce();
-    expect(window.location.pathname).toBe(path);
-  });
-
-  it("takes its entry back off when it closes another way", async () => {
-    const close = vi.fn();
-    const { rerender } = render(<Overlay kind="lightbox" open onClose={close} />);
-    expect(state().lightbox).toBe(true);
-
-    const step = popped();
-    rerender(<Overlay kind="lightbox" open={false} onClose={close} />);
-
-    await step;
-    expect(state().lightbox).toBeUndefined();
-    expect(close).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(isOpen("viewer")).toBe(false));
+    expect(entries()).toEqual([]);
+    expect(window.location.pathname).toBe("/page");
   });
 
   it("closes only the overlay on top when going back from one opened over another", async () => {
-    const closeSheet = vi.fn();
-    const closeImage = vi.fn();
     render(
       <>
-        <Overlay kind="sheet" open onClose={closeSheet} />
-        <Overlay kind="image" open onClose={closeImage} />
+        <Overlay name="sheet" />
+        <Overlay name="dialog" />
       </>,
     );
-    expect(state()).toMatchObject({ sheet: true, image: true });
+    openOne("sheet");
+    await settled(1);
+    openOne("dialog");
+    await settled(2);
 
-    const step = popped();
+    window.history.back();
+    await vi.waitFor(() => expect(isOpen("dialog")).toBe(false));
+    expect(isOpen("sheet")).toBe(true);
+    expect(entries()).toHaveLength(1);
+
+    window.history.back();
+    await vi.waitFor(() => expect(isOpen("sheet")).toBe(false));
+    expect(entries()).toEqual([]);
+  });
+
+  it("steps off its entry when it closes another way, out of the router's sight, leaving no entry behind", async () => {
+    render(<Overlay name="lightbox" />);
+    openOne("lightbox");
+    await settled(1);
+    const length = window.history.length;
+
+    for (let time = 0; time < 5; time++) {
+      closeOne("lightbox");
+      await settled(0);
+      openOne("lightbox");
+      await settled(1);
+    }
+    closeOne("lightbox");
+    await settled(0);
+    await tasks();
+
+    expect(window.history.length).toBe(length);
+    expect(router).not.toHaveBeenCalled();
+  });
+
+  it("hands its entry to an overlay that opens as it closes", async () => {
+    function Menu() {
+      const [menu, setMenu] = useState(true);
+      const [rename, setRename] = useState(false);
+      useBackCloses("menu", menu, () => setMenu(false));
+      useBackCloses("rename", rename, () => setRename(false));
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            setMenu(false);
+            setRename(true);
+          }}
+        >
+          {rename ? "Renaming" : "Rename"}
+        </button>
+      );
+    }
+    render(<Menu />);
+    await settled(1);
+    const [menu] = entries();
+    const length = window.history.length;
+
+    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    await vi.waitFor(() => expect(entries()).not.toEqual([menu]));
+
+    expect(entries()).toHaveLength(1);
+    expect(window.history.length).toBe(length);
+    window.history.back();
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Rename" })).not.toBeNull());
+  });
+
+  it("waits for a step off under way before an overlay opened meanwhile takes an entry", async () => {
+    render(
+      <>
+        <Overlay name="sheet" />
+        <Overlay name="dialog" />
+      </>,
+    );
+    openOne("sheet");
+    await settled(1);
+    const go = window.history.go.bind(window.history);
+    const opening = vi.spyOn(window.history, "go").mockImplementationOnce((delta) => {
+      go(delta);
+      openOne("dialog");
+    });
+
+    closeOne("sheet");
+
+    await vi.waitFor(() => expect(opening).toHaveBeenCalledWith(-1));
+    await settled(1);
+    await tasks();
+    expect(isOpen("dialog")).toBe(true);
+    expect(entries()).toHaveLength(1);
+    window.history.back();
+    await vi.waitFor(() => expect(isOpen("dialog")).toBe(false));
+    opening.mockRestore();
+  });
+
+  it("steps over the entry of an overlay a navigation closed, so one back reaches the page before it", async () => {
+    render(<Overlay name="palette" />);
+    openOne("palette");
+    await settled(1);
+
+    // A button in it pushes the next page, as router.push() does, and the overlay goes with the page it was on.
+    act(() => window.history.pushState({ next: true }, "", "/next"));
+    cleanup();
+    await tasks();
+    expect(window.location.pathname).toBe("/next");
+
     window.history.back();
 
-    await step;
-    expect(closeImage).toHaveBeenCalledOnce();
-    expect(closeSheet).not.toHaveBeenCalled();
-    expect(state().sheet).toBe(true);
+    // The page's own entry, which the router sees.
+    await vi.waitFor(() => expect(window.history.state).toBeNull());
+    expect(window.location.pathname).toBe("/page");
+    expect(router).toHaveBeenLastCalledWith(expect.objectContaining({ state: null }));
+  });
+
+  it("steps off the overlays' entries before a link in one is followed, so the next page's entry takes their place", async () => {
+    // How many overlay entries there were when the router took the click.
+    const followed: number[] = [];
+    const follow = (event: MouseEvent<HTMLDivElement>) => {
+      event.preventDefault();
+      followed.push(entries().length);
+    };
+    render(
+      // Stands in for next/link, which takes the click and pushes the next page.
+      <div onClick={follow}>
+        <Overlay name="menu">
+          <a href="/library">Library</a>
+        </Overlay>
+      </div>,
+    );
+    openOne("menu");
+    await settled(1);
+
+    fireEvent.click(screen.getByRole("link", { name: "Library" }));
+
+    // The router saw the click once, after the overlay's entry was off, and never saw the step off it.
+    await vi.waitFor(() => expect(followed).toEqual([0]));
+    expect(router).not.toHaveBeenCalled();
+  });
+
+  it("leaves the unsaved-changes guard under it: back closes the overlay, and the guard asks only after", async () => {
+    vi.stubGlobal("confirm", vi.fn(() => false));
+    function Form() {
+      useUnsavedChanges(true);
+      return <Overlay name="picker" />;
+    }
+    render(<Form />);
+    await vi.waitFor(() => expect(window.history.state?.[guardKey]).toBe(true));
+    openOne("picker");
+    await settled(1);
+    expect(window.history.state?.[guardKey]).toBeUndefined();
+
+    window.history.back();
+
+    await vi.waitFor(() => expect(isOpen("picker")).toBe(false));
+    expect(window.history.state?.[guardKey]).toBe(true);
+    expect(window.confirm).not.toHaveBeenCalled();
+    cleanup();
+    await vi.waitFor(() => expect(window.history.state?.[guardKey]).toBeUndefined());
+    vi.unstubAllGlobals();
+  });
+
+  it("takes one entry in development mode, whose effects run twice", async () => {
+    render(
+      <StrictMode>
+        <Overlay name="strict" />
+      </StrictMode>,
+    );
+    openOne("strict");
+    await settled(1);
+    await tasks();
+
+    // A second entry would leave the overlay open, on the first.
+    window.history.back();
+    await vi.waitFor(() => expect(isOpen("strict")).toBe(false));
+    expect(entries()).toEqual([]);
   });
 });
