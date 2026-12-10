@@ -6,15 +6,18 @@ import { bundle as chunks } from "./vite-bundle.mjs";
 
 const bundle = async (code) => (await chunks(code)).map((chunk) => chunk.code).join("\n");
 
-// sonner inserts a <style> element as its module loads, which a CSP without 'unsafe-inline' styles blocks and logs
-// (design#71): copying must not bring it in, only the toasts themselves.
-test("CopyButton, CodeLine and CodeBlock leave sonner out of the bundle; Toaster brings it", async () => {
+// A toast library that inserts a <style> element as its module loads (sonner did) breaks a CSP without 'unsafe-inline'
+// styles (design#71, design#174): the toasts' CSS is in styles.css, and nothing in the bundle writes a <style>.
+test("Toaster and CopyButton bundle no toast library and write no <style> element", async () => {
   const copy = await bundle(
     'import { CodeBlock, CodeLine, CopyButton } from "@angleos/ui"; console.log(CodeBlock, CodeLine, CopyButton);',
   );
   assert.ok(copy.includes("navigator.clipboard"), "the bundle holds the copy code");
-  assert.ok(!copy.includes("data-sonner"), "sonner's injected styles are in the bundle");
 
-  const toasts = await bundle('import { Toaster } from "@angleos/ui"; console.log(Toaster);');
-  assert.ok(toasts.includes("data-sonner"), "the check would see sonner if it were there");
+  const toasts = await bundle('import { Toaster, toast } from "@angleos/ui"; console.log(Toaster, toast);');
+  assert.ok(toasts.includes("showPopover"), "the bundle holds the toaster");
+  for (const code of [copy, toasts]) {
+    assert.ok(!code.includes("data-sonner"), "sonner is in the bundle");
+    assert.doesNotMatch(code, /createElement\(\s*["']style["']/, "something creates a <style> element");
+  }
 });

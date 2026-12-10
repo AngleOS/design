@@ -22,8 +22,8 @@ const SKIPPED = [
   // A swipe handler's ref, and the latest-value refs these hooks keep for their effects.
   "components/bottom-sheet.tsx:43 Cannot access refs during render",
   "components/code-block.tsx:250 Cannot access refs during render",
-  "components/responsive-dialog.tsx:41 Cannot access refs during render",
-  "hooks/use-back-closes.ts:16 Cannot access refs during render",
+  "components/responsive-dialog.tsx:43 Cannot access refs during render",
+  "hooks/use-back-closes.ts:47 Cannot access refs during render",
   // Compiler limits, not bugs: an optional chain inside try/catch, and a module-level counter.
   "hooks/use-save.ts:14 Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement",
   "hooks/use-visible-height.ts:14 (BuildHIR::lowerExpression) Support UpdateExpression where argument is a global",

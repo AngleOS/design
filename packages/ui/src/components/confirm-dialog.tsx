@@ -33,6 +33,8 @@ type Props = {
   destructive?: boolean;
   // A returned string, or a thrown error's message, shows inside the dialog, which stays open for another try.
   onConfirm: () => Promise<void | string>;
+  // On unless false: back closes it, as Cancel does, rather than leaving the page (AlertDialog's closeOnBack).
+  closeOnBack?: boolean;
 } & (
   | { trigger: ReactElement; open?: never; onOpenChange?: never; opener?: never }
   // Opened from a menu item, which gives no trigger, so the caller keeps open. opener is the menu's button, to take the
@@ -60,6 +62,7 @@ export function ConfirmDialog({
   dismiss = "Cancel",
   destructive = true,
   onConfirm,
+  closeOnBack,
   children,
 }: Props) {
   const [shown, setShown] = useState(false);
@@ -99,7 +102,7 @@ export function ConfirmDialog({
   }
 
   return (
-    <AlertDialog open={open ?? shown} onOpenChange={change}>
+    <AlertDialog open={open ?? shown} onOpenChange={change} closeOnBack={closeOnBack}>
       {trigger && <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>}
       <AlertDialogContent
         onOpenAutoFocus={() => {

@@ -6,7 +6,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.19.0"`, with React 19 and Tailwind v4 in
+Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.23.0"`, with React 19 and Tailwind v4 in
 the app; bump the range to take a new release. Canary builds from master are at `https://packages.anglehq.net/`
 under the `canary` dist-tag ([how to install one](https://github.com/AngleOS/design#canary-builds)).
 
@@ -107,6 +107,65 @@ Lists in an app shell scroll in their own `overscroll-contain` container (Sheet,
 Safari applies `overscroll-behavior` only to a container that overflows (MDN's compatibility data, Safari 16 on). Size
 full-height frames with `h-dvh` or `min-h-svh`, never `h-screen`: on iOS `100vh` is the height with the toolbars
 hidden, so a bottom bar sized to it sits under Safari's toolbar.
+
+### Page transitions
+
+Off until an app or site opts in (Storybook: **Foundations/Page transitions**, and the static example in
+`examples/cross-document/`).
+
+- **An app:** wrap what changes with the route in `PageTransition`, inside the frame that stays. A navigation carrying
+  `pageTransitionTypes.forward` fades the old page out over 90 ms as it moves 2 rem toward the start, then the new one
+  in over 210 ms from the end; `back` mirrors it, and so does `<html dir="rtl">`. Under reduced motion the page only
+  fades. It needs React 19.3 and Chrome 125, Safari 18.2 or Firefox 147; elsewhere the page changes at once. The
+  animations come with `styles.css`; an app that sets its theme without it imports
+  `@angleos/ui/transitions/page.css` after Tailwind.
+- **Back gestures:** the browser's back and forward, iOS Safari's edge swipe and Android's back gesture arrive as
+  `popstate`, which React and Next.js don't animate, so the browser's own animation is the only one. A router on the
+  Navigation API gets the direction from `pageTransitionDirection(event)` in its `navigate` listener, before
+  `intercept()`'s handler runs; it is `null` when `hasUAVisualTransition` says the browser has animated the navigation
+  already.
+- **A multi-page site:** `@import "@angleos/ui/transitions/cross-document.css"` after `styles.css` fades same-origin
+  page loads (Chrome 126, Safari 18.2, Firefox 162), only without reduced motion. A sticky header marked
+  `data-page-transition="header"` stays still. Without the import nothing changes.
+
+```tsx
+<PageTransition>{children}</PageTransition>                                       {/* app/(app)/layout.tsx */}
+<Link href={`/jobs/${id}`} transitionTypes={[pageTransitionTypes.forward]}>…</Link> {/* Next.js 16.2 */}
+startPageTransition("back", () => navigate("/jobs"));                             {/* any other router */}
+```
+
+Speculation rules prerender the next page before the click, so a site's fade doesn't wait on the network; the
+Foundations page has the recipe. Under a Content-Security-Policy, an inline `<script type="speculationrules">` needs
+`'inline-speculation-rules'` or its hash in `script-src` (checked in Chrome 159), or serve the rules in a
+`Speculation-Rules` header instead.
+
+### Haptics
+
+A component vibrates or ticks only when the app asks (Storybook: **Components/Haptic**). `haptics` on `Switch`,
+`Toggle`, `SegmentedControl` or `Button` gives a tap a haptic. `<Haptic />` adds one to another control: put it last
+inside a positioned (`relative`) button, link or ARIA control. In a control that holds another (a card with its own
+button) it never covers the inner one: a tap on that is the inner control's, with no haptic, and on iOS the outer
+control doesn't tick either. `useHaptics().play(effect)` plays `selection`, `light`, `success` or `error` later, after
+a save returns.
+
+- **Android Chrome:** `navigator.vibrate`, a 10 to 25 ms pulse or short pattern (`hapticPatterns`), once the page has
+  had a tap. Firefox for Android has the API but doesn't vibrate.
+- **iPhone and iPad (Safari 17.4 on):** iOS has no vibration API, but toggling an `<input type="checkbox" switch>`
+  plays the system's tick. `Haptic` lays a transparent `<label>` for a hidden switch over the control, so a finger
+  that taps the control ticks, and a swipe that starts on it still scrolls. A tap from script doesn't tick (WebKit
+  PR 65327, iOS 26.5), so iOS has one tick per tap and nothing later: `play()` does nothing there, and a Sheet
+  detent's snap can't tick after a drag. A mouse, trackpad or modifier-key tap passes through to the control.
+- **Off:** on the server, on desktops, under `prefers-reduced-motion: reduce`, when the phone's system haptics are
+  off, and under `<HapticsProvider enabled={false}>`, an app setting's off switch.
+
+```tsx
+<Switch haptics checked={alerts} onCheckedChange={setAlerts} />
+<HapticsProvider enabled={settings.haptics}>{children}</HapticsProvider>
+```
+
+A tap on a Switch's label text (`Label` or `FieldLabel`) toggles it without a tick: only the control itself ticks.
+On an iPhone axe reports `nested-interactive` on a control with a tick overlay (the hidden switch is focusable, with
+`tabindex="-1"`); screen readers and the tab order still see one control.
 
 ## Theming
 
@@ -218,9 +277,9 @@ a change goes over, make it smaller first. If the bytes are worth it, run `npm r
 
 The library's brand-neutral UX guidelines live as Storybook docs pages under **Foundations** (`src/foundations/*.stories.tsx`):
 **Colour**, **Type**, **Spacing**, **Motion**, **Voice and Copy**, **Errors and Empty States**, **Accessibility**,
-**Layout** and **Native feel**. Each page adapts live to the active toolbar theme and the 🌙 scheme and is tested in
-headless Chromium with axe-core, its colour contrast under every theme. Brand-specific voice and identity rules stay
-with each brand's own package (e.g. `@angleos/brand`).
+**Layout**, **Native feel** and **Page transitions**. Each page adapts live to the active toolbar theme and the 🌙
+scheme and is tested in headless Chromium with axe-core, its colour contrast under every theme. Brand-specific voice
+and identity rules stay with each brand's own package (e.g. `@angleos/brand`).
 
 Where a guideline can be checked automatically, `@angleos/ui/checks` ships Node test helpers for consumers:
 
@@ -253,6 +312,7 @@ lets through. An app that has finished moving onto the layout layer can name a r
 | `idle-animation` | `animate-pulse`, `animate-ping` or `animate-bounce` outside `Spinner` and `Skeleton`. |
 | `gradient-text` | `bg-clip-text` over a gradient. |
 | `badge-over-hero` | A `Badge` or pill as the first child of a centred `Hero`. |
+| `credential-field` | A password, username or one-time-code field with no label (`FieldLabel` `htmlFor`, a wrapping `Label` or `aria-label`), or a password field without `preset` or `autoComplete`. |
 
 ```ts
 assertNoViolations(runUiChecks("src", { failOn: ["gradient-text", "idle-animation"] }));
@@ -375,8 +435,17 @@ Runtime UX helpers exported from `@angleos/ui`:
   inline `<script>` in `<head>`. `collapsible="icon"` collapses it to a 3rem rail of icons that clips whatever is wider:
   put a header's name in a `SidebarMenuButton` (`size="lg"`, after a mark) so it hides behind the mark, as the menu's
   labels do; plain text there is cut at the rail's edge.
-- `<Toaster />` once in the root layout and `toast()` anywhere (Sonner, re-exported). It follows the `.dark` class and
-  shows at the top on a phone, below a 4rem top bar (pass `offset`/`mobileOffset` for another height).
+- `<Toaster />` once in the root layout and `toast()` anywhere, both from `@angleos/ui`: `toast("Saved")`,
+  `toast.success`, `.error`, `.info`, `.warning`, `.loading`, `toast.promise(work, { loading, success, error })` and
+  `toast.dismiss(id?)`, with sonner's options (`id` updates a toast in place, `description`, `action`, `cancel`,
+  `duration: Infinity`). The region is a `popover="manual"` in the top layer, shown again for each new toast, so a toast
+  sits above an open dialog or menu. Toasts stack in a deck of 3 that opens on hover, tap or focus, pause while it is
+  open, and swipe away sideways or toward the screen edge; Alt+T moves focus to them and Escape returns it. Each is
+  read once in a polite status. Its CSS is in `styles.css` and it writes no `<style>` element, so it works under a CSP
+  without `'unsafe-inline'` styles. At the bottom right, or at the top on a phone below a 4rem top bar: set
+  `--toaster-top` for another height. Coming from 0.21 (sonner): import `toast` from `@angleos/ui` in place of
+  `sonner`, and drop `theme`, `position` and `offset` from `<Toaster>`, which follows the `.dark` class through the
+  theme's tokens.
 - `ItemGroup` / `Item` (shadcn's) for any list of things: an `Item` with `href` is a link from edge to edge, named by its
   `ItemTitle`, and its `ItemActions` stay buttons. The link is an `<a>`; pass `linkComponent={Link}` for Next's.
 - `CopyButton` (an icon named in a tooltip, or `variant="labelled"`), over `useCopy` and `writeText`, which fall back to
@@ -391,6 +460,52 @@ Runtime UX helpers exported from `@angleos/ui`:
 
 The site's own `button`, `card` and `tabs` (apps/site) are older copies of these: `card` is the same, and `Button` and
 `Tabs` here keep every variant and size it uses (`variant="outline"`, `size="lg"`), so it can import them as they are.
+
+## Forms: fields that autofill
+
+Give an `Input` (or an `InputGroupInput`) a `preset` that says what it holds, and it sets the type, the `autocomplete`
+token, the keyboard and the capitalisation that browsers, password managers and the iOS and Android keyboards read
+before they offer a saved value. `inputPresets` has the same table for a field that isn't an `Input`.
+
+| `preset` | Sets |
+|---|---|
+| `email` | `type="email"`, `autocomplete="email"`, no capitals, autocorrect or spellcheck |
+| `username` | `type="text"`, `autocomplete="username"`, no capitals, autocorrect or spellcheck |
+| `current-password` | `type="password"`, `autocomplete="current-password"`: a sign-in |
+| `new-password` | `type="password"`, `autocomplete="new-password"`: a sign-up, a reset, and its "confirm" field |
+| `one-time-code` | `type="text"`, `inputmode="numeric"`, `autocomplete="one-time-code"`: text, so a leading 0 stays |
+| `tel` | `type="tel"`, `autocomplete="tel"` |
+| `name` | `type="text"`, `autocomplete="name"`, capital initials, no autocorrect or spellcheck |
+| `street-address` | `type="text"`, `autocomplete="street-address"`, capital initials |
+| `postal-code` | `type="text"`, `autocomplete="postal-code"`, capitals, no autocorrect or spellcheck (SW1A 1AA has letters) |
+
+A prop given beside a preset wins: a sign-in that takes an email address is `preset="email" autoComplete="username"`.
+An `Input` without a preset renders what it did before.
+
+```tsx
+<form action="/sign-in" method="post">
+  <Field>
+    <FieldLabel htmlFor="email">Email</FieldLabel>
+    <Input id="email" name="email" preset="email" autoComplete="username" />
+  </Field>
+  <Field>
+    <FieldLabel htmlFor="password">Password</FieldLabel>
+    <Input id="password" name="password" preset="current-password" />
+  </Field>
+  <Button type="submit">Sign in</Button>
+</form>
+```
+
+Autofill also needs what a preset can't set (MDN, `autocomplete`): a `name` or `id` on the field, a `<form>` around
+it and a submit button in that form. A preset never sets `name` or `id`, so a form posts the same fields with or
+without one, and it renders on the server, so the attributes are there before the page hydrates. Label every field
+with a `FieldLabel` (`htmlFor` its `id`); a placeholder is no label. Ask for a code in one field, not one box per digit:
+the keyboard fills one field. iOS offers a code from Messages (and from Apple Mail, iOS 17 on) above the keyboard; Chrome on
+Android fills one through the WebOTP API (`navigator.credentials.get({ otp })`) when the text message's last line is
+`@your.host #123456` (Chrome for Developers, *SMS OTP form*).
+
+The `credential-field` check (below) warns on a password, username or code field with no label, and on a password
+field that doesn't say whether it is the current password or a new one.
 
 ## Pages: the frame, headers, sections and empty states
 
@@ -553,11 +668,23 @@ npx angleos-ui codemod layout --dry-run src/app src/components
 Each runs on the server as its first render in the browser does, so hydration matches.
 
 - `useLongPress(onPress)` returns the touch handlers for a finger resting `LONG_PRESS_MS` (500 ms) on an element, with a
-  short buzz; the lift makes no click. Selected text, text fields and a mouse's right click keep the browser's menu.
+  short buzz on Android (`useHaptics`); the lift makes no click. Selected text, text fields and a mouse's right click keep the browser's menu.
+- `useHaptics()` returns `mode` (`"tick"`, `"vibrate"` or `null`) and `play(effect)`: see [Haptics](#haptics).
 - `useCoarsePointer()` (and `pointerIsCoarse()` outside React) is whether the pointer is a finger. `useHydrated()` is
   false until the component has hydrated.
-- `useBackCloses(kind, open, close)` gives an open full-screen overlay a history entry, so the phone's back gesture
-  closes it instead of leaving the page.
+- `useBackCloses(kind, open, close)` gives an open overlay a history entry with the page's URL and the router's state,
+  so back (the phone's gesture, iOS Safari's swipe, the browser's button) closes it instead of leaving the page.
+  `Sheet`, `Dialog` and `AlertDialog` call it, and so does everything built on them: `BottomSheet`,
+  `ResponsiveDialog`, `ConfirmDialog`, `CommandDialog` and the phone's `Sidebar`. Pass `closeOnBack={false}` to any of
+  them to leave that one out; it then takes no entry, as does one given `open` with no `onOpenChange`, which back
+  couldn't close. Back closes the top overlay first. One closed another way (its button, Escape, a tap outside) steps
+  back off its entry before the router (Next's included) sees the step, so opening and closing it leaves history as it
+  was. That holds when the router replaces the entry's state while the overlay is open (Next's `router.refresh()`,
+  `router.replace()`, a server action): the entry keeps its marks, and the state and URL the router left there move
+  down with the step, so a query a filter set stays. A link followed from inside one steps off first, so the next
+  page's entry takes its place. Over a `useUnsavedChanges` form, back closes the overlay, and only the next back asks.
+  `kind` labels the entry. An app that gave one of these its own entry (angle-ai's copy of this hook on its image
+  viewer) drops that from 0.18.0.
 - `useUnsavedChanges(dirty)` asks before a form with changes is left: the tab closing, an in-app link or the back
   button. It returns `leave(then)`, for a page that moves on by itself once saved.
 - `useSave(failure?)` runs one setting's save and holds `saving`, `saved` and `error`; `useActionTransition(showError)`

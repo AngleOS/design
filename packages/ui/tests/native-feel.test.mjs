@@ -7,53 +7,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { compile } from "@tailwindcss/node";
-import { transform } from "lightningcss";
+import { rules, selectors } from "./css-rules.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const OPT_IN = ':root[data-app-shell]:not([data-app-shell="false"])';
-
-/** A selector list's selectors: its commas outside parentheses. */
-function selectors(list) {
-  const parts = [""];
-  let depth = 0;
-  for (const c of list) {
-    depth += c === "(" ? 1 : c === ")" ? -1 : 0;
-    if (c === "," && depth === 0) parts.push("");
-    else parts[parts.length - 1] += c;
-  }
-  return parts.map((p) => p.trim());
-}
-
-/** Every style rule as { selector, at (its @-rule wrappers), declarations: [[property, value]] }, nesting flattened. */
-function rules(css) {
-  // Safari 15 has no CSS nesting, so Lightning CSS writes each nested rule out in full.
-  const flat = transform({ filename: "styles.css", code: Buffer.from(css), targets: { safari: 15 << 16 } }).code.toString();
-  const found = [];
-  const walk = (text, at) => {
-    let i = 0;
-    while (i < text.length) {
-      const open = text.indexOf("{", i);
-      if (open < 0) break;
-      const prelude = text.slice(i, open).replace(/\/\*[\s\S]*?\*\//g, "").trim().split(";").at(-1).trim();
-      let depth = 1;
-      let close = open + 1;
-      for (; depth > 0; close++) depth += text[close] === "{" ? 1 : text[close] === "}" ? -1 : 0;
-      const body = text.slice(open + 1, close - 1);
-      if (prelude.startsWith("@")) walk(body, [...at, prelude]);
-      else {
-        const declarations = body
-          .split(";")
-          .map((d) => d.trim())
-          .filter(Boolean)
-          .map((d) => [d.slice(0, d.indexOf(":")).trim(), d.slice(d.indexOf(":") + 1).replace("!important", "").trim()]);
-        found.push({ selector: prelude, at, declarations });
-      }
-      i = close;
-    }
-  };
-  walk(flat, []);
-  return found;
-}
 
 // What a plain page's base styles never touch: selection, the long-press callout, scrolling and overscroll, and any
 // touch-action beyond manipulation (which keeps panning and pinch zoom).
@@ -65,8 +22,10 @@ const guarded = (property, value) =>
   // The reduced-motion clamp turns smooth scrolling off for those who asked for less motion; that's all it may do.
   (property === "scroll-behavior" && value !== "auto");
 
-// Rules ui itself scopes to a state it sets: the sidebar's resize drag selects nothing while it lasts.
-const scopedByUi = ["html[data-sidebar-resizing]"];
+// Rules ui itself scopes to a state it sets or an element it renders: the sidebar's resize drag selects nothing while
+// it lasts, and a toast takes the pointer for its swipe (touch-action: none) and selects nothing while swiped.
+const scopedByUi = ["html[data-sidebar-resizing]", '[data-slot="toaster"]', '[data-slot="toast"]'];
+const ownedByUi = (selector) => selectors(selector).every((s) => scopedByUi.some((u) => s.startsWith(u)));
 
 const built = (async () => {
   const compiler = await compile(`@import "tailwindcss";\n@import "./styles.css";\n`, { base: root, onDependency: () => {} });
@@ -84,7 +43,9 @@ test("the default layer changes no selection, scrolling or overscroll on a plain
 });
 
 test("the default layer gives controls touch-action: manipulation, at zero specificity, and nothing else", async () => {
-  const manipulation = (await built).filter(({ declarations }) => declarations.some(([p]) => p === "touch-action"));
+  const manipulation = (await built).filter(
+    ({ selector, declarations }) => !ownedByUi(selector) && declarations.some(([p]) => p === "touch-action"),
+  );
   assert.equal(manipulation.length, 1, manipulation.map((r) => r.selector).join("\n"));
   const [rule] = manipulation;
   assert.deepEqual(rule.declarations, [["touch-action", "manipulation"]]);

@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import { guardKey, guardStep, isGuard, isOverlayEntry, keepMarks, leavingLink } from "../lib/page-history.js";
 
 const leaveQuestion = "Leave this page? Your changes aren't saved.";
-// Marks the history entry pushed over the page's own, so the back button lands on the page first.
-const guardKey = "__unsavedChanges";
 
 /**
  * Asks before a form with unsaved changes is left (angle-ai#4597): when the tab is closed or reloaded, an in-app link
@@ -44,6 +43,7 @@ function holdChanges() {
   formsWithChanges.add(form);
   if (formsWithChanges.size === 1) {
     answered = false;
+    keepMarks();
     window.addEventListener("beforeunload", warn);
     document.addEventListener("click", askOnLink, true);
     raiseGuard();
@@ -65,9 +65,10 @@ function warn(event: BeforeUnloadEvent) {
 }
 
 // Capturing on the document runs before next/link's handler, which then never sees the click. One the user lets go
-// waits until the guard is off, then is clicked again, so the next page's entry replaces the guard's.
+// waits until the guard is off, then is clicked again, so the next page's entry replaces the guard's. A link in an open
+// overlay is asked about once the overlay's entries over the guard are off (useBackCloses), as it is clicked again.
 function askOnLink(event: MouseEvent) {
-  if (following) return;
+  if (following || isOverlayEntry(window.history.state)) return;
   const link = leavingLink(event);
   if (!link) return;
   answered = window.confirm(leaveQuestion);
@@ -120,10 +121,6 @@ function raiseGuard() {
   guarded = window.location.href;
 }
 
-function isGuard(state: unknown): boolean {
-  return typeof state === "object" && state !== null && guardKey in state;
-}
-
 function onGuard(): boolean {
   return isGuard(window.history.state) && window.location.href === guarded;
 }
@@ -139,12 +136,14 @@ function stepOffGuard(then?: () => void) {
   }
   guarded = undefined;
   steppingOff = then ? [then] : [];
+  guardStep.underWay = true;
   window.addEventListener(
     "popstate",
     (event) => {
       event.stopImmediatePropagation();
       const done = steppingOff ?? [];
       steppingOff = undefined;
+      guardStep.underWay = false;
       // Another form took changes while the step was under way.
       if (formsWithChanges.size > 0 && done.length === 0) raiseGuard();
       for (const next of done) next();
@@ -152,17 +151,4 @@ function stepOffGuard(then?: () => void) {
     { capture: true, once: true },
   );
   window.history.back();
-}
-
-function leavingLink(event: MouseEvent): HTMLAnchorElement | undefined {
-  if (event.defaultPrevented || event.button !== 0) return undefined;
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return undefined;
-  const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
-  if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("download")) return undefined;
-  if (link.target && link.target !== "_self") return undefined;
-  const to = new URL(link.href, window.location.href);
-  const here = window.location;
-  const leaves =
-    to.origin === here.origin && (to.pathname !== here.pathname || to.search !== here.search);
-  return leaves ? link : undefined;
 }
