@@ -663,6 +663,41 @@ npx angleos-ui codemod layout --dry-run src/app src/components
 - `@angleos/ui/codemod` exports the same steps (`transformLayout`, `runLayoutCodemod`, `formatCodemodReport`) for a
   script of your own.
 
+## Email: the components as email
+
+`@angleos/ui/recipes` exports the class recipes the components are styled with (`buttonVariants`, `textVariants`,
+`alertVariants`, `linkVariants`, `separatorVariants`) in a module with no DOM or React. `@angleos/ui/email` renders the
+same recipes for React Email (`react-email`): `EmailDocument`, `Logo`, `Heading`, `Text`, `Button`, `Link`, `Code`,
+`Callout`, `Divider`, `EmailSection` and `Footer`. A change to a variant reaches the web component and its email
+together. [`@angleos/email`](../email/README.md) builds Angle's sign-in and invite emails from them.
+
+```tsx
+import { Button, EmailDocument, Heading, Text } from "@angleos/ui/email";
+
+<EmailDocument tokens={tokens} title="Sign in" preview="The link works once, for 10 minutes." lang="en">
+  <Heading>Sign in</Heading>
+  <Text tone="muted">This link signs you in as ada@example.com.</Text>
+  <Button href={url}>Sign in</Button>
+</EmailDocument>;
+```
+
+`tokens` (`EmailTokens`) is the theme as literal values: `light` and `dark` colours as `#RRGGBB` for each name in
+`emailColors`, `fontSans`, `fontMono`, an optional `fontFaceCss` and `radius`. Like the rest of the package, nothing
+here names a brand. Each component resolves its recipe's classes to inline styles with React Email's Tailwind compiler
+(`createEmailStyles`) and draws its layout with tables, at 16 px body text and a 44 px button. Dark mode is a
+`prefers-color-scheme` block plus Outlook's `[data-ogsc]` rules, and classic Outlook gets a VML button.
+
+Email leaves out a class it can't carry or has no use for, by rule and never per component: `src/email/filter.ts`
+lists each rule with its reason. It drops `hover:`, `focus:`, `aria-*`, `dark:`, `has-*` and pseudo-element variants,
+transitions, positioning, and flex and grid (Outlook and Gmail's apps ignore them). Every other class must resolve to
+literal values of the properties in `emailProperties`: no `var()`, `calc()` or `color-mix()` survives, and a `/alpha`
+colour is mixed with the background into a solid one.
+
+`tests/email.test.mjs` is the guardrail. It renders every variant of every recipe through the email path and fails
+on a class that neither resolves nor is on the filter list, and on a colour, type size, radius, spacing or font that
+isn't the theme token's value, in light and in dark. A new variant with a utility email can't handle fails there,
+in `npm test`, before it ships.
+
 ## Hooks
 
 Each runs on the server as its first render in the browser does, so hydration matches.
@@ -732,4 +767,5 @@ their browser. An Angle colourway (Night, Jet, …) still forces its own scheme 
 - The toolbar's backgrounds tool has an 8 px grid, and measure and outline are on.
 
 A new component: its source in `src/components/`, its export in `src/index.ts`, and a `*.stories.tsx` beside it with
-a `play` test. Bump `version` in `package.json` to release it as `ui-v<version>`.
+a `play` test. Add a change file, `.changes/<branch>.md` with `ui: minor` and a one-line summary, and never edit
+`version`: CI numbers the release `ui-v<version>` at merge ([`.changes/README.md`](https://github.com/AngleOS/design/blob/master/.changes/README.md)).

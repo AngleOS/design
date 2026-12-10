@@ -1,0 +1,15 @@
+Subject: Ada Lovelace invited you to Acme on Angle
+Preheader: Accept within 7 days to join Acme.
+
+Join Acme on Angle
+
+Ada Lovelace (ada@example.com) invited you to join Acme.
+
+Accept the invitation https://anglehq.net/invite/accept?token=sample-token
+
+The invitation expires in 7 days.
+
+Ada Lovelace sent this invitation to grace@example.com. If you weren't
+expecting it, you can ignore this email.
+
+Angle
