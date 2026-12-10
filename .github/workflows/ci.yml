@@ -9,10 +9,10 @@ on:
     branches: [master]
     paths-ignore: ['kb/**']
 
-# A PR's newer push cancels its older run. A master run is never cancelled in progress: `release` and `verdaccio`
-# publish only the version on master at that commit, so a cancelled run's version was never released (ui 0.14.0 on
-# 2026-12-09, when the next push cancelled 15d7f20's `verdaccio`). Master runs still go one at a time, so two releases
-# never race for npm's `latest`.
+# A PR's newer push cancels its older run. A master run is never cancelled in progress (ui 0.14.0 was never released
+# on 2026-12-09, when the next push cancelled 15d7f20's `verdaccio`), and master runs go one at a time, so two releases
+# never race for a number or npm's `latest`. A queued master run that a newer push replaces loses nothing: the next
+# release counts every change file added since the last tag (design#153).
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name != 'push' }}
@@ -86,17 +86,17 @@ jobs:
 
   # The repo's own scripts (tests/*.test.mjs), and the workflow lint: every job sets `timeout-minutes` (size it to the
   # job's recent p90 runtime ×2) and every action is pinned to a commit SHA with a `# <version>` comment (design#40).
-  # On a pull request, the version check: the merged result may not change a package's source and keep a version
-  # that is already released (its <package>-v<version> tag, on npm, or on packages.anglehq.net, where a package's
-  # releases go alone until its first npm publish), or master's release skips it and the change
-  # ships in no version (design#90, design#99). Its message names the next free version.
+  # On a pull request, the change-file check (design#99, design#153): the merged result may not change a package's
+  # source without adding a change file for it (.changes/<branch>.md), or the change ships in no release; it may not
+  # edit a package's `version`, which the release job numbers at merge; and every change file it adds must parse. Its
+  # message shows the file to add.
   repo:
     runs-on: [self-hosted, ci-light, Linux]
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The check diffs against master and reads the release tags: history and tags, without the blobs.
+          # The check diffs against master and reads the change files and manifests there: history, without the blobs.
           fetch-depth: 0
           filter: blob:none
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -104,21 +104,23 @@ jobs:
           node-version: 22
       - run: node --test tests/*.test.mjs
       - run: node scripts/lint-workflows.mjs
-      - name: A changed package carries a version nobody has released
+      - name: A changed package has a change file, and no version is edited by hand
         if: github.event_name == 'pull_request'
         run: node scripts/release.mjs check
 
-  # A new `version` in a package's package.json on master goes to npmjs.com by trusted publishing and becomes release
-  # <package>-v<version> (brand-v1.2.0, ui-v0.1.0, no tarball attached) (D-20261209-npmjs-releases). npm takes this
-  # job's OIDC token in place of a stored one and attaches provenance, which it accepts only from a cloud-hosted
-  # runner: so this job is GitHub-hosted (the repo is public, design#69), on Node 24 for npm >= 11.5.1. Each package's
-  # trusted publisher on npmjs.com names AngleOS/design and ci.yml. Both targets are checked independently and
-  # idempotently; brand releases before the workspace were tagged v<version>, which count as released on GitHub.
-  # A package npmjs has no version of yet is skipped, with no GitHub Release: its first publish is the owner's
-  # (design#92). A package whose <package>-v<version> tag is on a commit with other source fails the job rather than
-  # being skipped: a change reached master without a new version (design#99). The other packages still release to
-  # npm and GitHub, but `verdaccio` waits on this job, so it mirrors nothing and publishes no canary until the stale
-  # one is bumped.
+  # Numbers each package's release at merge (design#153): the change files added since its last <package>-v<version>
+  # tag bump it once, by their largest level, and the job tags this commit through the GitHub API (no push to master;
+  # package.json's `version` stays as it is and each tarball is packed at the tag's version). That version goes to
+  # npmjs.com by trusted publishing and becomes release <package>-v<version> (brand-v1.2.0, ui-v0.1.0, no tarball
+  # attached; its note lists the change files) (D-20261209-npmjs-releases). npm takes this job's OIDC token in place of
+  # a stored one and attaches provenance, which it accepts only from a cloud-hosted runner: so this job is
+  # GitHub-hosted (the repo is public, design#69), on Node 24 for npm >= 11.5.1. Each package's trusted publisher on
+  # npmjs.com names AngleOS/design and ci.yml. Every target is checked independently and idempotently: a rerun finds
+  # its tag on this commit and finishes that release. A package npmjs has no version of yet is tagged but not
+  # published, with no GitHub Release: its first publish is the owner's (design#92). A package whose source changed
+  # since its last tag with no change file fails the job rather than being skipped (design#99). The other packages
+  # still release, but `verdaccio` waits on this job, so it mirrors nothing and publishes no canary until a PR adds
+  # the missing change file.
   release:
     needs: [brand, ui, repo]
     if: github.event_name == 'push'
@@ -145,7 +147,7 @@ jobs:
         run: node scripts/release.mjs npm
 
   # On ca-server, through npm.ca-server (tailnet, publisher token), to the Verdaccio that serves
-  # https://packages.anglehq.net/: each release as npmjs serves it (same tarball, same integrity), so a project that
+  # https://packages.anglehq.net/: each release `release` tagged, as npmjs serves it (same tarball, same integrity), so a project that
   # still points the scope there keeps getting releases; and a canary of each package changed on master,
   # <major>.<minor>.<patch+1>-canary.<time>.g<sha> under the `canary` dist-tag. Until a package's first version is
   # on npmjs (design#92), its release is packed from the workspace here instead, as before npm. Master only: PR
@@ -159,7 +161,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # A canary is keyed by the last commit that changed its package: history, without the blobs.
+          # Each release is its tag, and a canary is keyed by the last commit that changed its package: history and
+          # tags, without the blobs.
           fetch-depth: 0
           filter: blob:none
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
