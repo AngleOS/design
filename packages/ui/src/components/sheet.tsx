@@ -3,12 +3,19 @@
 import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import * as React from "react";
+import { useOverlayOpen } from "../hooks/use-back-closes.js";
 import { useReturnFocus } from "../hooks/use-return-focus.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
 
-function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+// closeOnBack (on unless false): back (the phone's gesture, iOS Safari's swipe, the browser's button) closes it, the
+// top-most one first, instead of leaving the page (useBackCloses).
+function Sheet({
+  closeOnBack = true,
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Root> & { closeOnBack?: boolean }) {
+  const open = useOverlayOpen("sheet", closeOnBack, props);
+  return <SheetPrimitive.Root data-slot="sheet" {...props} {...open} />;
 }
 
 function SheetTrigger({ ...props }: React.ComponentProps<typeof SheetPrimitive.Trigger>) {

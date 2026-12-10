@@ -11,7 +11,8 @@ export type CheckRuleId =
   | "idle-animation"
   | "gradient-text"
   | "badge-over-hero"
-  | "layout-transition";
+  | "layout-transition"
+  | "credential-field";
 
 export type CheckViolation = {
   rule: CheckRuleId;

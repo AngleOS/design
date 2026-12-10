@@ -252,6 +252,7 @@ const COVERED: Record<string, string> = {
   "components/sidebar.tsx": "the menu and sub buttons and both actions; its trigger is a Button",
   "components/switch.tsx": "Switch",
   "components/tabs.tsx": "TabsTrigger",
+  "components/toast.tsx": "its action, cancel and close are Buttons",
   "components/toggle-group.tsx": "ToggleGroupItem",
   "components/toggle.tsx": "Toggle",
   "docs/docs-card.tsx": "DocsCard",

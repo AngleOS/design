@@ -34,6 +34,8 @@ type Props = {
   children?: ReactNode;
   // The dialog's width from md up ("sm:max-w-2xl"); a phone's sheet is the screen's width.
   className?: string;
+  // On unless false: back closes it rather than leaving the page (Dialog's and Sheet's closeOnBack).
+  closeOnBack?: boolean;
 } & Pick<ComponentProps<typeof DialogContent>, "onKeyDown" | "onOpenAutoFocus">;
 
 // A dialog, or a sheet from the bottom on a phone, where a centred dialog leaves its buttons out of a thumb's reach
@@ -47,6 +49,7 @@ export function ResponsiveDialog({
   footer,
   children,
   className,
+  closeOnBack,
   onKeyDown,
   onOpenAutoFocus,
 }: Props) {
@@ -62,7 +65,7 @@ export function ResponsiveDialog({
   const described = description ? {} : { "aria-describedby": undefined };
   if (phone) {
     return (
-      <Sheet open={isOpen} onOpenChange={setOpen}>
+      <Sheet open={isOpen} onOpenChange={setOpen} closeOnBack={closeOnBack}>
         {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
         <SheetContent
           ref={swipe.ref}
@@ -95,7 +98,7 @@ export function ResponsiveDialog({
     );
   }
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange} closeOnBack={closeOnBack}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent
         onKeyDown={onKeyDown}

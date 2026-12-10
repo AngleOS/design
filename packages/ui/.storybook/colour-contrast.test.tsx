@@ -25,11 +25,25 @@ const initialGlobals = inject("storybook/test-initial-globals");
 const files = import.meta.glob<StoriesFile>(["../src/**/*.stories.tsx", "./*.stories.tsx"], { eager: true });
 afterEach(cleanup);
 
+// What fades in as it mounts (a toast, from its @starting-style) is checked once it's there: axe skips what is still
+// transparent. Looping spinners never finish, so only finite animations count.
+async function settled() {
+  for (let round = 0; round < 3; round++) {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const running = document
+      .getAnimations()
+      .filter((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime));
+    if (running.length === 0) return;
+    await Promise.all(running.map((a) => a.finished.catch(() => {})));
+  }
+}
+
 for (const file of Object.values(files)) {
   for (const [name, Story] of Object.entries(composeStories(file, { initialGlobals }))) {
     test(`${file.default.title} › ${name}`, async () => {
       await Story.load();
       render(<Story />);
+      await settled();
       const { violations } = await axe.run(document.body, {
         runOnly: { type: "rule", values: colourRules },
         resultTypes: ["violations"],

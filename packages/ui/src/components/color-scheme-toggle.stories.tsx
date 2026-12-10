@@ -31,8 +31,8 @@ export const Default: Story = {
     await userEvent.click(button);
     await waitFor(() => expect(button).toHaveAccessibleName("Switch to light theme"));
     await expect(root).toHaveClass("dark");
-    await waitFor(() => expect(opacity(sun!)).toBe("1"));
-    await expect(opacity(moon!)).toBe("0");
+    // Both fades run together but can end a frame apart, so wait for the pair.
+    await waitFor(() => expect([opacity(sun!), opacity(moon!)]).toEqual(["1", "0"]));
 
     await userEvent.click(button);
     await waitFor(() => expect(button).toHaveAccessibleName("Switch to dark theme"));

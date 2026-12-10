@@ -3,6 +3,7 @@ import { Slot } from "radix-ui";
 import type * as React from "react";
 import { pressControl } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
+import { Haptic } from "./haptic.js";
 
 // On a touch screen every button takes taps across at least 44 × 44 px: an invisible ::after hit area grows a smaller
 // one without changing how it looks. A press shrinks it a little (pressControl, src/lib/press.ts), as a finger hides
@@ -57,12 +58,20 @@ function Button({
   variant = "default",
   size = "default",
   asChild = false,
+  haptics = false,
+  children,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
+    // A light haptic on a tap (Haptic): a tick on iOS, a short buzz on Android. Off unless asked for.
+    haptics?: boolean;
   }) {
   const Comp = asChild ? Slot.Root : "button";
+  // Over the same 44 px as the ::after hit area; with asChild, inside the element given (a link).
+  const haptic = haptics && (
+    <Haptic key="haptic" className="pointer-coarse:inset-[min(0px,calc((100%-2.75rem)/2))]" />
+  );
 
   return (
     <Comp
@@ -71,7 +80,18 @@ function Button({
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {!haptic ? (
+        children
+      ) : asChild ? (
+        [<Slot.Slottable key="children">{children}</Slot.Slottable>, haptic]
+      ) : (
+        <>
+          {children}
+          {haptic}
+        </>
+      )}
+    </Comp>
   );
 }
 

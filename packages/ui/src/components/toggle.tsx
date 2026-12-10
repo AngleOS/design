@@ -5,6 +5,7 @@ import { Toggle as TogglePrimitive } from "radix-ui";
 import type * as React from "react";
 import { pressControl } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
+import { Haptic } from "./haptic.js";
 
 const toggleVariants = cva(
   [
@@ -31,18 +32,30 @@ const toggleVariants = cva(
   },
 );
 
+// The haptic overlay covers the same 44 px a touch screen's ::after hit area does.
+const hitArea = "pointer-coarse:inset-[min(0px,calc((100%-2.75rem)/2))]";
+
 function Toggle({
   className,
   variant = "default",
   size = "default",
+  haptics = false,
+  children,
   ...props
-}: React.ComponentProps<typeof TogglePrimitive.Root> & VariantProps<typeof toggleVariants>) {
+}: React.ComponentProps<typeof TogglePrimitive.Root> &
+  VariantProps<typeof toggleVariants> & {
+    // A haptic as it turns on or off (Haptic). Off unless asked for; not with asChild, whose element is the caller's.
+    haptics?: boolean;
+  }) {
   return (
     <TogglePrimitive.Root
       data-slot="toggle"
       className={cn(toggleVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {children}
+      {haptics && !props.asChild && <Haptic effect="selection" className={hitArea} />}
+    </TogglePrimitive.Root>
   );
 }
 

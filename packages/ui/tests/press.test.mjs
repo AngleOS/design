@@ -44,8 +44,11 @@ test("a press lands only on a touch screen, and only outside data-press=off", as
     assert.ok(context.includes("@media (pointer: coarse)"), `${declaration} is under pointer: coarse`);
     assert.ok(context.at(-1).endsWith(PRESSED), `${context.at(-1)} is pressed and not off`);
   }
-  // A mouse never scales anything: the one scale in the build is the press's.
-  const scales = declarations(css).filter(({ declaration }) => /^scale\s*:/.test(declaration));
+  // A mouse's press never scales anything: the one scale on :active in the build is the touch press's. (A toast's
+  // stacking scale isn't a press.)
+  const scales = declarations(css).filter(
+    ({ context, declaration }) => /^scale\s*:/.test(declaration) && context.at(-1).includes(":active"),
+  );
   assert.deepEqual(
     scales.map(({ context }) => context.at(-1)),
     [`.press\\:scale-\\(--press-scale\\)${PRESSED}`],
