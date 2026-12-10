@@ -4,6 +4,12 @@ import * as React from "react";
 
 // A swipe that starts this close to the left edge opens the sidebar. iOS Safari's own back swipe starts at the very
 // edge, so the zone is wider than that.
+//
+// The browser's back gesture wins where the two overlap, and no page can keep the touch from it: WebKit exempts edge
+// swipes from touch handlers (r255456, 2020: "edge swipes, which are not allowed to be blocked by touch events"), so
+// neither preventDefault() on a non-passive touchstart nor touch-action stops Safari's, and Android's system back
+// gesture is out of a page's reach. When the browser takes the touch, the page gets touchcancel or, as it leaves,
+// pagehide: the swipe gives way and the sheet goes back to where the swipe found it (design#136).
 const edgeWidth = 24;
 // How far a finger moves before the gesture decides whether it is a sideways swipe or a scroll.
 const slop = 10;
@@ -86,7 +92,7 @@ export function useSidebarSwipe(
       current.at = event.timeStamp;
       if (sheet.current) follow(sheet.current, current);
     }
-    function end() {
+    function end(event: Event) {
       document.removeEventListener("touchmove", move);
       const released = drag.current;
       drag.current = null;
@@ -95,7 +101,11 @@ export function useSidebarSwipe(
       const width = element?.offsetWidth ?? 0;
       const shown = width + offset(released, width);
       const stays =
-        Math.abs(released.speed) >= flickSpeed ? released.speed > 0 : shown > width / 2;
+        event.type !== "touchend"
+          ? !released.opening
+          : Math.abs(released.speed) >= flickSpeed
+            ? released.speed > 0
+            : shown > width / 2;
       if (element) {
         element.style.transition = "";
         if (stays) element.style.translate = "";
@@ -105,11 +115,13 @@ export function useSidebarSwipe(
     document.addEventListener("touchstart", start, { passive: true });
     document.addEventListener("touchend", end);
     document.addEventListener("touchcancel", end);
+    window.addEventListener("pagehide", end);
     return () => {
       document.removeEventListener("touchstart", start);
       document.removeEventListener("touchmove", move);
       document.removeEventListener("touchend", end);
       document.removeEventListener("touchcancel", end);
+      window.removeEventListener("pagehide", end);
     };
   }, [enabled, setOpen]);
 
