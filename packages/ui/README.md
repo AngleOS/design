@@ -180,6 +180,10 @@ What doesn't tick, by design or because the platform can't:
 - **A host React mounts afresh while the finger is down** (a new `key`): the overlay under the finger is gone by the
   release, so the tap reaches the new host without a tick. A re-render that keeps the host keeps its overlay.
 
+On iOS the host is its own stacking context, so a menu or popover drawn inside it, rather than portaled to the body,
+stays under whatever comes after the host on the page, whatever its `z-index`. The library's menus, popovers and
+tooltips portal already; portal one of your own too.
+
 On an iPhone axe reports `nested-interactive` on a control with a tick overlay (the hidden switch is focusable, with
 `tabindex="-1"`); screen readers and the tab order still see one control.
 
