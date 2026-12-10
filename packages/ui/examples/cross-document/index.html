@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Harbour walks</title>
+    <link rel="stylesheet" href="../../ui/themes/neutral.css" />
+    <link rel="stylesheet" href="../../ui/transitions/cross-document.css" />
+    <link rel="stylesheet" href="example.css" />
+    <script type="speculationrules">
+      { "prerender": [{ "where": { "href_matches": "*.html" }, "eagerness": "moderate" }] }
+    </script>
+  </head>
+  <body>
+    <header data-page-transition="header">
+      <strong>Harbour walks</strong>
+      <nav aria-label="Walks">
+        <a href="index.html" aria-current="page">All walks</a>
+        <a href="north-pier.html">North pier</a>
+        <a href="lighthouse-loop.html">Lighthouse loop</a>
+      </nav>
+    </header>
+    <main>
+      <h1>Two walks from the ferry terminal</h1>
+      <p class="meta">Both start at the terminal's east door and are flat enough for a pushchair.</p>
+      <ul>
+        <li><a href="north-pier.html">North pier</a>: 1.2 km out and back, about 25 minutes.</li>
+        <li><a href="lighthouse-loop.html">Lighthouse loop</a>: 4.5 km round the headland, about 1 hour 20 minutes.</li>
+      </ul>
+      <p>
+        Follow a link and the page fades through to the next one while the bar above stays put. In a browser without
+        cross-document view transitions, or with reduced motion on, the next page loads as usual.
+      </p>
+    </main>
+  </body>
+</html>

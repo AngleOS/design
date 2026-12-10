@@ -184,6 +184,7 @@ test("every export resolves, and the tarball ships the build and the CSS, not th
     "dist/native/index.d.ts",
     "styles.css",
     "themes/neutral.css",
+    "transitions/cross-document.css",
   ]) {
     assert.ok(paths.includes(f), f);
   }
