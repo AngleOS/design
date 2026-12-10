@@ -128,6 +128,16 @@ async function git(rootDir, ...args) {
   return stdout;
 }
 
+async function isAncestor(rootDir, ancestor, commit) {
+  try {
+    await git(rootDir, "merge-base", "--is-ancestor", ancestor, commit);
+    return true;
+  } catch (err) {
+    if (err.code === 1) return false;
+    throw err;
+  }
+}
+
 // Paths in a package that reach neither its tarball nor its build: tests, stories and their config (packages/ui's
 // tsconfig.build.json leaves them out of dist/). Any other change in packages/<pkg>/ changes what the package ships,
 // so it needs a change file and a new release.
@@ -281,9 +291,16 @@ async function versionCommit(rootDir, pkg) {
  * the commit that set it. The change files for `pkg` added since `from` make one release, a bump above every version
  * released anywhere (tags and `registries`) by their largest level; with none, the release is `from` itself.
  * Returns { version, tag, from: { version, tag, commit }, changes, level }; `tag !== from.tag` means it isn't tagged
- * yet. */
+ * yet, and `behind` is set (to the newest tag) when HEAD is older than the newest release, which has its changes. */
 export async function planRelease({ rootDir, pkg, name, version: manifestVersion, packages, registries }) {
   const top = (await releaseTags({ rootDir, pkg })).at(-1);
+  // A rerun of an older master run, after a newer one released: that release already has this commit's changes.
+  if (top && !(await isAncestor(rootDir, top.commit, "HEAD"))) {
+    if (!(await isAncestor(rootDir, "HEAD", top.commit))) {
+      throw new Error(`${top.tag} is at ${top.commit.slice(0, 7)}, which isn't in HEAD's history or after it: release from master`);
+    }
+    return { version: top.version, tag: top.tag, from: top, changes: [], level: null, behind: top };
+  }
   const from =
     top && compareVersions(top.version, manifestVersion) >= 0
       ? top
@@ -451,11 +468,48 @@ function onlyTarball(destDir, what) {
 }
 
 /** Packs the workspace package `name`; with `version`, packs it as that version (package.json is put back after). */
-export async function packPackage({ rootDir, name, dir, destDir, version, env }) {
+// The fields where a package names a workspace sibling it needs at runtime. devDependencies stay as they are.
+const SIBLING_FIELDS = ["dependencies", "optionalDependencies", "peerDependencies"];
+
+/** The manifest a package is packed with: `version`, and each workspace sibling it depends on at `^` its release
+ * (`siblings`, name to version). `version` in package.json stays at the last number set by hand (design#153), so a
+ * range there names the sibling's workspace copy, which an older release may lack. */
+export function releaseManifest(manifest, { version, siblings = new Map() } = {}) {
+  const out = { ...manifest, ...(version ? { version } : {}) };
+  for (const field of SIBLING_FIELDS) {
+    if (!manifest[field]) continue;
+    out[field] = Object.fromEntries(
+      Object.entries(manifest[field]).map(([dep, range]) => [dep, siblings.has(dep) && dep !== manifest.name ? `^${siblings.get(dep)}` : range]),
+    );
+  }
+  return out;
+}
+
+/** The packages with each one after the siblings it depends on at runtime, so a release never reaches a registry
+ * before a release it needs. */
+export function dependencyOrder(packages) {
+  const byName = new Map(packages.map((p) => [p.name, p]));
+  const needs = (p) => {
+    const manifest = JSON.parse(readFileSync(join(p.dir, "package.json"), "utf8"));
+    return SIBLING_FIELDS.flatMap((f) => Object.keys(manifest[f] ?? {})).filter((d) => byName.has(d) && d !== p.name);
+  };
+  const order = [];
+  const visit = (p, path) => {
+    if (order.includes(p)) return;
+    if (path.includes(p.name)) throw new Error(`${[...path, p.name].join(" -> ")}: packages can't depend on each other in a cycle`);
+    for (const dep of needs(p)) visit(byName.get(dep), [...path, p.name]);
+    order.push(p);
+  };
+  for (const p of packages) visit(p, []);
+  return order;
+}
+
+export async function packPackage({ rootDir, name, dir, destDir, version, siblings, env }) {
   mkdirSync(destDir, { recursive: true });
   const pkgJsonPath = join(dir, "package.json");
   const original = readFileSync(pkgJsonPath, "utf8");
-  if (version) writeFileSync(pkgJsonPath, `${JSON.stringify({ ...JSON.parse(original), version }, null, 2)}\n`);
+  const rewrite = Boolean(version || siblings?.size);
+  if (rewrite) writeFileSync(pkgJsonPath, `${JSON.stringify(releaseManifest(JSON.parse(original), { version, siblings }), null, 2)}\n`);
   try {
     await execFile("npm", ["pack", "-w", name, "--pack-destination", destDir], {
       cwd: rootDir,
@@ -463,7 +517,7 @@ export async function packPackage({ rootDir, name, dir, destDir, version, env })
       maxBuffer: 10 * 1024 * 1024,
     });
   } finally {
-    if (version) writeFileSync(pkgJsonPath, original);
+    if (rewrite) writeFileSync(pkgJsonPath, original);
   }
   return onlyTarball(destDir, `-w ${name}`);
 }
@@ -628,17 +682,28 @@ export async function releaseToNpm({
   const stale = [];
   const tmpDir = mkdtempSync(join(tmpdir(), "angleos-release-"));
   try {
-    for (const { dir, pkg, name, version: manifestVersion, isPrivate } of packages) {
+    // Every package's release first: a dependent's tarball names each sibling's release.
+    const plans = new Map();
+    for (const { pkg, name, version: manifestVersion, isPrivate } of packages) {
       if (isPrivate) throw new Error(`${name} has "private": true in packages/${pkg}/package.json; remove it to publish`);
-      const plan = await planRelease({ rootDir, pkg, name, version: manifestVersion, packages, registries });
+      plans.set(name, await planRelease({ rootDir, pkg, name, version: manifestVersion, packages, registries }));
+    }
+    const siblings = new Map([...plans].map(([name, plan]) => [name, plan.version]));
+    for (const { dir, pkg, name } of dependencyOrder(packages)) {
+      const plan = plans.get(name);
       const { version, tag, from } = plan;
+      if (plan.behind) {
+        log(`${name}: HEAD is older than ${tag} (${from.commit.slice(0, 7)}), which released its changes; nothing to do`);
+        summary.push({ name, version, tag, github: "skipped", npm: "skipped" });
+        continue;
+      }
       // Source changed since the last tag and no change file came with it: the change is in no release. A rerun, or a
       // later commit that leaves the package's source alone, finds the tagged source and goes on.
       const changed = plan.changes.length === 0 && from.tag ? await sourceChanges({ rootDir, pkg, from: from.commit }) : [];
       if (changed.length) {
         stale.push(
           `${from.tag} was released from ${from.commit.slice(0, 7)}, but packages/${pkg} has changed since ` +
-            `(${listPaths(changed)}) with no change file for ${pkg}, so those changes are in no release. Open a PR that ` +
+            `(${listPaths(changed)}) with no change file for ${pkg}, so those changes are in no release. Open a PR to ` +
             `${changeFileHint(pkg, "")}`,
         );
         continue;
@@ -663,7 +728,7 @@ export async function releaseToNpm({
         continue;
       }
       if (!onNpm) {
-        const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, pkg), version });
+        const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, pkg), version, siblings });
         const extraArgs = ["--access", "public", ...(provenance ? ["--provenance"] : [])];
         const outcome = await publishTarball({ tarballPath: tarball, packageName: name, registry: npmRegistry, token: authToken, tmpDir, extraArgs });
         if (!(await waitForPublished({ registry: npmRegistry, name, version, attempts: verifyAttempts, delayMs: verifyDelayMs }))) {
@@ -714,13 +779,24 @@ export async function publishToVerdaccio({
   const publish = (tarballPath, name, tag) =>
     publishTarball({ tarballPath, packageName: name, registry: verdaccio, token: publishToken, tmpDir, caCertPath, tag });
   try {
-    for (const { dir, pkg, name, version: manifestVersion, isPrivate } of packages) {
+    // The release the npm job tagged at this commit, or the last one before it. No registry lookups: an untagged
+    // release fails here rather than being numbered twice.
+    const plans = new Map();
+    for (const { pkg, name, version: manifestVersion, isPrivate } of packages) {
       if (isPrivate) throw new Error(`${name} has "private": true in packages/${pkg}/package.json; remove it to publish`);
-      // The release the npm job tagged at this commit, or the last one before it. No registry lookups: an untagged
-      // release fails here rather than being numbered twice.
       const plan = await planRelease({ rootDir, pkg, name, version: manifestVersion, packages, registries: [] });
       if (plan.tag !== plan.from.tag) throw new Error(`${name}: ${plan.tag} isn't tagged yet; the release job numbers and tags it first`);
+      plans.set(name, plan);
+    }
+    const siblings = new Map([...plans].map(([name, plan]) => [name, plan.version]));
+    for (const { dir, pkg, name } of dependencyOrder(packages)) {
+      const plan = plans.get(name);
       const { version } = plan;
+      if (plan.behind) {
+        log(`${name}: HEAD is older than ${plan.tag} (${plan.from.commit.slice(0, 7)}); nothing to do`);
+        summary.push({ name, version, mirror: "skipped", canary: null, canaryStatus: "skipped" });
+        continue;
+      }
 
       // The release, as npmjs serves it: one tarball and one integrity hash whichever registry a project reads.
       let mirror = "skipped";
@@ -731,7 +807,7 @@ export async function publishToVerdaccio({
           log(`${name}@${version}: ${mirror === "published" ? "mirrored from npm to" : "already on"} ${verdaccio}`);
         } else if (!(await isRegistryPackage({ registry: npmRegistry, name }))) {
           // Before the package's first npm publish (design#92): the release is the workspace build, as before npm.
-          const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, `${pkg}-release`), version });
+          const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, `${pkg}-release`), version, siblings });
           mirror = (await publish(tarball, name, "latest")) === "published" ? "published-from-workspace" : "skipped";
           log(`${name}@${version}: ${mirror === "skipped" ? "already on" : `not on npm yet (design#92), published from the workspace to`} ${verdaccio}`);
         } else {
@@ -742,7 +818,7 @@ export async function publishToVerdaccio({
       const canary = canaryVersion(version, await lastCommit({ rootDir, path: dir }));
       let canaryStatus = "skipped";
       if (!(await isRegistryPublished({ registry: verdaccio, name, version: canary }))) {
-        const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, `${pkg}-canary`), version: canary });
+        const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, `${pkg}-canary`), version: canary, siblings });
         canaryStatus = (await publish(tarball, name, CANARY_TAG)) === "published" ? "published" : "skipped";
         log(`${name}@${canary}: ${canaryStatus === "published" ? "published to" : "already on"} ${verdaccio} (${CANARY_TAG})`);
       } else {

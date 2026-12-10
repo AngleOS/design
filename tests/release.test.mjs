@@ -13,12 +13,14 @@ import {
   buildPublishEnv,
   canaryVersion,
   checkChanges,
+  dependencyOrder,
   discoverPackages,
   encodePackageName,
   nextFreeVersions,
   normalizeRegistryUrl,
   parseChangeFile,
   publishToVerdaccio,
+  releaseManifest,
   releaseToNpm,
 } from "../scripts/release.mjs";
 
@@ -693,7 +695,7 @@ test("releaseToNpm fails a package whose source changed since its tag with no ch
     const tagged = git(ws.dir, "rev-parse", "--short=7", "ui-v0.1.0");
     await assert.rejects(
       releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) }),
-      new RegExp(`ui-v0\\.1\\.0 was released from ${tagged}, but packages/ui has changed since \\(packages/ui/src/index\\.ts\\) with no change file for ui, so those changes are in no release\\. Open a PR that add \\.changes/<your-branch>\\.md:\\n\\n    ui: minor`),
+      new RegExp(`ui-v0\\.1\\.0 was released from ${tagged}, but packages/ui has changed since \\(packages/ui/src/index\\.ts\\) with no change file for ui, so those changes are in no release\\. Open a PR to add \\.changes/<your-branch>\\.md:\\n\\n    ui: minor`),
     );
     assert.deepEqual(npm.calls.publishes.map((p) => `${p.name}@${p.version}`), ["@angleos/brand@1.2.0", "@angleos/brand@1.3.0"]);
     assert.deepEqual(gh.calls.created.map((r) => r.tag_name), ["brand-v1.2.0", "brand-v1.3.0"]);
@@ -748,6 +750,105 @@ const verdaccioOpts = (verd, npm, extra = {}) => ({
   npmRegistry: npm.url,
   log: () => {},
   ...extra,
+});
+
+test("releaseManifest names each workspace sibling at ^ its release; dependencyOrder puts a package after the siblings it needs", () => {
+  const manifest = {
+    name: "@angleos/email",
+    version: "0.1.0",
+    dependencies: { "@angleos/ui": "^0.21.0", "react-email": "^6.11.19" },
+    peerDependencies: { react: ">=19" },
+    devDependencies: { "@angleos/brand": "^1.4.0" },
+  };
+  const siblings = new Map([["@angleos/ui", "0.22.0"], ["@angleos/brand", "1.12.4"], ["@angleos/email", "0.1.0"]]);
+  assert.deepEqual(releaseManifest(manifest, { version: "0.1.1", siblings }), {
+    ...manifest,
+    version: "0.1.1",
+    dependencies: { "@angleos/ui": "^0.22.0", "react-email": "^6.11.19" },
+    peerDependencies: { react: ">=19" },
+  });
+
+  const dir = mkdtempSync(join(tmpdir(), "angleos-order-"));
+  try {
+    const pkg = (name, dependencies = {}) => {
+      const pkgDir = join(dir, name);
+      mkdirSync(pkgDir, { recursive: true });
+      writeFileSync(join(pkgDir, "package.json"), JSON.stringify({ name: `@angleos/${name}`, version: "1.0.0", dependencies }));
+      return { pkg: name, name: `@angleos/${name}`, dir: pkgDir };
+    };
+    const [brand, email, ui] = [pkg("brand"), pkg("email", { "@angleos/ui": "^0.21.0", "@angleos/brand": "^1.0.0" }), pkg("ui")];
+    assert.deepEqual(dependencyOrder([brand, email, ui]).map((p) => p.pkg), ["brand", "ui", "email"]);
+    const loop = pkg("ui", { "@angleos/email": "^0.1.0" });
+    assert.throws(() => dependencyOrder([brand, email, loop]), /@angleos\/email -> @angleos\/ui -> @angleos\/email: packages can't depend on each other in a cycle/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a package that needs a sibling at runtime is published after it, naming the sibling's new release", async () => {
+  const gh = createFakeGithub();
+  const npm = createFakeRegistry();
+  seedFirstPublish(npm);
+  const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
+  const ws = createFixtureWorkspace();
+  try {
+    // brand stands in for @angleos/email (design#156): the workspace range names ui's workspace copy, 0.1.0.
+    editManifest(ws.dir, "packages/brand", (m) => ({ ...m, dependencies: { "@angleos/ui": "^0.1.0" } }));
+    commitFiles(ws.dir, { "packages/ui/src/index.ts": "export const ui = 1;\n" });
+    git(ws.dir, "tag", "brand-v1.2.0");
+    git(ws.dir, "tag", "ui-v0.1.0");
+    // One PR adds a ui export and the brand code that needs it, with a change file for each.
+    commitFiles(ws.dir, {
+      "packages/ui/src/index.ts": "export const ui = 1;\nexport const email = 1;\n",
+      "packages/brand/index.js": "export const brand = true;\nexport { email } from \"@angleos/ui\";\n",
+      ".changes/agent-email.md": "brand: minor\nui: minor\n\nEmails.\n",
+    });
+    const released = await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) });
+    assert.deepEqual(released.map((r) => r.tag), ["ui-v0.2.0", "brand-v1.3.0"]);
+    assert.deepEqual(npm.calls.publishes.map((p) => `${p.name}@${p.version}`), ["@angleos/ui@0.2.0", "@angleos/brand@1.3.0"]);
+    assert.deepEqual(npm.store.get("@angleos/brand").versions["1.3.0"].dependencies, { "@angleos/ui": "^0.2.0" });
+    // The workspace keeps its own manifests.
+    assert.equal(git(ws.dir, "status", "--porcelain"), "");
+  } finally {
+    ws.cleanup();
+    await Promise.all([ghSrv.close(), npmSrv.close()]);
+  }
+});
+
+test("a rerun of an older master run, after a newer one released, does nothing; a HEAD off master's line fails", async () => {
+  const gh = createFakeGithub();
+  const npm = createFakeRegistry();
+  seedFirstPublish(npm);
+  const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
+  const ws = createFixtureWorkspace();
+  try {
+    git(ws.dir, "tag", "brand-v1.2.0");
+    git(ws.dir, "tag", "ui-v0.1.0");
+    const base = git(ws.dir, "rev-parse", "HEAD").trim();
+    commitFiles(ws.dir, { "packages/ui/src/a.ts": "export const a = 1;\n", ".changes/agent-a.md": "ui: patch\n\nA fixed.\n" });
+    const older = git(ws.dir, "rev-parse", "HEAD").trim();
+    commitFiles(ws.dir, { "packages/ui/src/b.ts": "export const b = 1;\n", ".changes/agent-b.md": "ui: minor\n\nB added.\n" });
+    // The run for `older` was superseded; the newer one releases both change files as one version.
+    assert.deepEqual((await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) })).map((r) => r.tag), ["brand-v1.2.0", "ui-v0.2.0"]);
+
+    git(ws.dir, "checkout", "-q", older);
+    const logs = [];
+    const rerun = await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv), log: (m) => logs.push(m) });
+    assert.deepEqual(rerun.map((r) => [r.tag, r.npm]), [["brand-v1.2.0", "skipped"], ["ui-v0.2.0", "skipped"]]);
+    assert.ok(logs.some((m) => /@angleos\/ui: HEAD is older than ui-v0\.2\.0 \([0-9a-f]{7}\), which released its changes; nothing to do/.test(m)), logs.join("\n"));
+    assert.deepEqual(gh.calls.tagged, ["ui-v0.2.0"]);
+    assert.deepEqual(npm.calls.publishes.map((p) => `${p.name}@${p.version}`), ["@angleos/brand@1.2.0", "@angleos/ui@0.2.0"]);
+
+    git(ws.dir, "checkout", "-q", base);
+    commitFiles(ws.dir, { "packages/ui/src/c.ts": "export const c = 1;\n", ".changes/agent-c.md": "ui: patch\n\nC fixed.\n" });
+    await assert.rejects(
+      releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) }),
+      /ui-v0\.2\.0 is at [0-9a-f]{7}, which isn't in HEAD's history or after it: release from master/,
+    );
+  } finally {
+    ws.cleanup();
+    await Promise.all([ghSrv.close(), npmSrv.close()]);
+  }
 });
 
 test("publishToVerdaccio mirrors npm's own tarball, publishes a canary per changed package, then skips on rerun", async () => {

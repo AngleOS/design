@@ -95,6 +95,11 @@ a package whose source changed since its last tag with no change file.
 `version` in each `package.json` stays at the last number set by hand, before change files; the tags and
 `npm view @angleos/ui versions` show what's released.
 
+A package that needs a sibling at runtime (in `dependencies`, `optionalDependencies` or `peerDependencies`) names it
+with a range its workspace `version` satisfies, as in `"@angleos/ui": "^0.22.0"`, so npm links the workspace copy.
+The release job publishes the sibling first and packs the dependent with the sibling's release in this run, `^0.23.0`
+if a change file just took ui there. A PR that changes both packages adds a change file line for each.
+
 ## License
 
 The code is MIT ([`LICENSE`](LICENSE)). The Angle name, marks and the assets that carry them are Angle's trademarks
