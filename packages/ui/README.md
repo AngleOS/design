@@ -6,7 +6,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.21.0"`, with React 19 and Tailwind v4 in
+Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.22.0"`, with React 19 and Tailwind v4 in
 the app; bump the range to take a new release. Canary builds from master are at `https://packages.anglehq.net/`
 under the `canary` dist-tag ([how to install one](https://github.com/AngleOS/design#canary-builds)).
 
@@ -116,7 +116,9 @@ Off until an app or site opts in (Storybook: **Foundations/Page transitions**, a
 - **An app:** wrap what changes with the route in `PageTransition`, inside the frame that stays. A navigation carrying
   `pageTransitionTypes.forward` fades the old page out over 90 ms as it moves 2 rem toward the start, then the new one
   in over 210 ms from the end; `back` mirrors it, and so does `<html dir="rtl">`. Under reduced motion the page only
-  fades. It needs React 19.3 and Chrome 125, Safari 18.2 or Firefox 147; elsewhere the page changes at once.
+  fades. It needs React 19.3 and Chrome 125, Safari 18.2 or Firefox 147; elsewhere the page changes at once. The
+  animations come with `styles.css`; an app that sets its theme without it imports
+  `@angleos/ui/transitions/page.css` after Tailwind.
 - **Back gestures:** the browser's back and forward, iOS Safari's edge swipe and Android's back gesture arrive as
   `popstate`, which React and Next.js don't animate, so the browser's own animation is the only one. A router on the
   Navigation API gets the direction from `pageTransitionDirection(event)` in its `navigate` listener, before
@@ -382,8 +384,17 @@ Runtime UX helpers exported from `@angleos/ui`:
   inline `<script>` in `<head>`. `collapsible="icon"` collapses it to a 3rem rail of icons that clips whatever is wider:
   put a header's name in a `SidebarMenuButton` (`size="lg"`, after a mark) so it hides behind the mark, as the menu's
   labels do; plain text there is cut at the rail's edge.
-- `<Toaster />` once in the root layout and `toast()` anywhere (Sonner, re-exported). It follows the `.dark` class and
-  shows at the top on a phone, below a 4rem top bar (pass `offset`/`mobileOffset` for another height).
+- `<Toaster />` once in the root layout and `toast()` anywhere, both from `@angleos/ui`: `toast("Saved")`,
+  `toast.success`, `.error`, `.info`, `.warning`, `.loading`, `toast.promise(work, { loading, success, error })` and
+  `toast.dismiss(id?)`, with sonner's options (`id` updates a toast in place, `description`, `action`, `cancel`,
+  `duration: Infinity`). The region is a `popover="manual"` in the top layer, shown again for each new toast, so a toast
+  sits above an open dialog or menu. Toasts stack in a deck of 3 that opens on hover, tap or focus, pause while it is
+  open, and swipe away sideways or toward the screen edge; Alt+T moves focus to them and Escape returns it. Each is
+  read once in a polite status. Its CSS is in `styles.css` and it writes no `<style>` element, so it works under a CSP
+  without `'unsafe-inline'` styles. At the bottom right, or at the top on a phone below a 4rem top bar: set
+  `--toaster-top` for another height. Coming from 0.21 (sonner): import `toast` from `@angleos/ui` in place of
+  `sonner`, and drop `theme`, `position` and `offset` from `<Toaster>`, which follows the `.dark` class through the
+  theme's tokens.
 - `ItemGroup` / `Item` (shadcn's) for any list of things: an `Item` with `href` is a link from edge to edge, named by its
   `ItemTitle`, and its `ItemActions` stay buttons. The link is an `<a>`; pass `linkComponent={Link}` for Next's.
 - `CopyButton` (an icon named in a tooltip, or `variant="labelled"`), over `useCopy` and `writeText`, which fall back to

@@ -22,8 +22,10 @@ const guarded = (property, value) =>
   // The reduced-motion clamp turns smooth scrolling off for those who asked for less motion; that's all it may do.
   (property === "scroll-behavior" && value !== "auto");
 
-// Rules ui itself scopes to a state it sets: the sidebar's resize drag selects nothing while it lasts.
-const scopedByUi = ["html[data-sidebar-resizing]"];
+// Rules ui itself scopes to a state it sets or an element it renders: the sidebar's resize drag selects nothing while
+// it lasts, and a toast takes the pointer for its swipe (touch-action: none) and selects nothing while swiped.
+const scopedByUi = ["html[data-sidebar-resizing]", '[data-slot="toaster"]', '[data-slot="toast"]'];
+const ownedByUi = (selector) => selectors(selector).every((s) => scopedByUi.some((u) => s.startsWith(u)));
 
 const built = (async () => {
   const compiler = await compile(`@import "tailwindcss";\n@import "./styles.css";\n`, { base: root, onDependency: () => {} });
@@ -41,7 +43,9 @@ test("the default layer changes no selection, scrolling or overscroll on a plain
 });
 
 test("the default layer gives controls touch-action: manipulation, at zero specificity, and nothing else", async () => {
-  const manipulation = (await built).filter(({ declarations }) => declarations.some(([p]) => p === "touch-action"));
+  const manipulation = (await built).filter(
+    ({ selector, declarations }) => !ownedByUi(selector) && declarations.some(([p]) => p === "touch-action"),
+  );
   assert.equal(manipulation.length, 1, manipulation.map((r) => r.selector).join("\n"));
   const [rule] = manipulation;
   assert.deepEqual(rule.declarations, [["touch-action", "manipulation"]]);
