@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "Angle's transactional emails: sign-in and invite templates built from @angleos/ui/email, rendered to HTML and plain text.",
+  "description": "Angle's account emails (sign-in, verify email, invite, welcome, security alert, notification, digest and receipt) built from @angleos/ui/email, rendered to HTML and plain text.",
   "license": "MIT",
   "repository": {
     "type": "git",

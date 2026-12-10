@@ -7,7 +7,7 @@ import { inlineStyles, sanitizeStyleSheet, setupTailwind } from "react-email";
 import { twMerge } from "tailwind-merge";
 import * as recipes from "../recipes/index.js";
 import { emailClasses } from "./classes.js";
-import { classify, splitVariants } from "./filter.js";
+import { classify, type DataAttributes, rewrite, splitVariants } from "./filter.js";
 import { type EmailColors, type EmailTokens, emailColors, emailTypeScale, radiusPx, radiusScale } from "./tokens.js";
 
 export type Style = Record<string, string>;
@@ -21,12 +21,25 @@ export interface Resolved {
   dropped: { cls: string; reason: string }[];
   /** Classes that don't resolve to literal values: a bug in the recipe or in filter.ts. */
   unresolved: { cls: string; why: string }[];
+  /** The CSS custom properties the classes set (`[--card-spacing:--spacing(4)]`), with those they were given: what
+   * the element's children see, as on the web. */
+  vars: Vars;
+}
+
+/** CSS custom properties by name, as their classes give them: `{ "--card-spacing": "--spacing(4)" }`. */
+export type Vars = Readonly<Record<string, string>>;
+
+export interface ResolveContext {
+  /** The element's data attributes, for `data-[name=value]:` variants (filter.ts). */
+  data?: DataAttributes;
+  /** The custom properties the element inherits: its parent's `vars`. */
+  vars?: Vars;
 }
 
 export interface EmailStyles {
   tokens: EmailTokens;
   /** Resolves a class list, the last of two conflicting classes winning, as cn() does on the web. */
-  resolve(classes: string): Resolved;
+  resolve(classes: string, context?: ResolveContext): Resolved;
   /** Every class resolve() has given a dark-mode marker, with the declarations dark mode replaces. */
   darkRules(): ReadonlyMap<string, Style>;
 }
@@ -47,6 +60,8 @@ function themeCss(tokens: EmailTokens, colors: EmailColors): string {
     "--control: 44px;",
     "--control-lg: 48px;",
     `--font-sans: ${tokens.fontSans};`,
+    // styles.css: headings are in the sans.
+    `--font-heading: ${tokens.fontSans};`,
     `--font-mono: ${tokens.fontMono};`,
   );
   return `@theme { ${vars.join(" ")} }`;
@@ -114,22 +129,31 @@ async function build(tokens: EmailTokens): Promise<EmailStyles> {
 
   const styles: EmailStyles = {
     tokens,
-    resolve(classes) {
+    resolve(classes, { data, vars: inherited } = {}) {
       const style: Style = {};
       const marks: string[] = [];
       const dropped: Resolved["dropped"] = [];
       const unresolved: Resolved["unresolved"] = [];
-      for (const cls of twMerge(withBorderColor(classes)).split(/\s+/).filter(Boolean)) {
-        const c = classify(cls);
+      const vars: Record<string, string> = { ...inherited };
+      const kept: { cls: string; utility: string }[] = [];
+      const list = classes.split(/\s+/).filter(Boolean).map(rewrite).join(" ");
+      for (const cls of twMerge(withBorderColor(list)).split(/\s+/).filter(Boolean)) {
+        const c = classify(cls, data);
         if (c.kind === "drop") dropped.push({ cls, reason: c.reason });
         else if (c.kind === "unknown-variant") unresolved.push({ cls, why: `filter.ts doesn't list the ${c.variant}: variant` });
         else {
-          const hit = resolveOne(c.utility);
-          if ("why" in hit) unresolved.push({ cls, why: hit.why });
-          else {
-            Object.assign(style, hit.style);
-            if (hit.marker) marks.push(hit.marker);
-          }
+          const property = /^\[(--[\w-]+):(.+)\]$/.exec(c.utility);
+          if (property) vars[property[1]!] = property[2]!;
+          else kept.push({ cls, utility: c.utility });
+        }
+      }
+      for (const { cls, utility } of kept) {
+        // `p-(--card-spacing)` reads the custom property: email writes its value in, `p-[--spacing(4)]`.
+        const hit = resolveOne(utility.replace(/\((--[\w-]+)\)/g, (ref, name: string) => (name in vars ? `[${vars[name]}]` : ref)));
+        if ("why" in hit) unresolved.push({ cls, why: hit.why });
+        else {
+          Object.assign(style, hit.style);
+          if (hit.marker) marks.push(hit.marker);
         }
       }
       // text-decoration (from underline) resets the decoration's colour: the colour goes after it.
@@ -138,12 +162,22 @@ async function build(tokens: EmailTokens): Promise<EmailStyles> {
         delete style.textDecorationColor;
         style.textDecorationColor = textDecorationColor;
       }
-      return { style, className: marks.length ? marks.join(" ") : undefined, dropped, unresolved };
+      transparentBorderToPadding(style);
+      lineHeightInPx(style);
+      return { style, className: marks.length ? marks.join(" ") : undefined, dropped, unresolved, vars };
     },
     darkRules: () => markers,
   };
-  for (const classes of [...recipeClasses(), ...Object.values(emailClasses)]) styles.resolve(classes);
+  // Every class a component can show, so the dark-mode CSS covers it; a card's parts read the card's --card-spacing.
+  const lists = [...recipeClasses(), ...Object.values(emailClasses)];
+  const vars = recipeVars(styles, lists);
+  for (const classes of lists) styles.resolve(classes, { vars });
   return styles;
+}
+
+/** The custom properties the class lists set, which the components inside them read: a Card's --card-spacing. */
+export function recipeVars(styles: EmailStyles, lists: readonly string[]): Vars {
+  return Object.assign({}, ...lists.map((classes) => styles.resolve(classes).vars));
 }
 
 /** Every class list a recipe can give, one per variant value. */
@@ -160,6 +194,33 @@ export function recipeClasses(): string[] {
 function withBorderColor(classes: string): string {
   const bordered = classes.split(/\s+/).some((c) => /^border(-[xytrbl])?(-\d+)?$/.test(splitVariants(c).utility));
   return bordered ? `border-border ${classes}` : classes;
+}
+
+const sides = ["Top", "Right", "Bottom", "Left"] as const;
+
+/** Classic Outlook draws a transparent border black. A transparent border only takes space, so email makes it padding
+ * of the same width: the same box, with nothing to draw. */
+function transparentBorderToPadding(style: Style) {
+  if (style.borderColor !== "transparent" || !style.borderWidth) return;
+  const width = px(style.borderWidth);
+  const padding = sides.map((side) => px(style[`padding${side}`] ?? style.padding ?? "0px"));
+  if (width === undefined || padding.some((p) => p === undefined)) return;
+  delete style.padding;
+  sides.forEach((side, i) => (style[`padding${side}`] = `${round(padding[i]! + width)}px`));
+  for (const k of ["borderColor", "borderStyle", "borderWidth"]) delete style[k];
+}
+
+/** A unitless line height (`leading-snug`) in px, from the font size: classic Outlook reads px. */
+function lineHeightInPx(style: Style) {
+  const size = px(style.fontSize ?? "");
+  if (size !== undefined && style.lineHeight && /^\d*\.?\d+$/.test(style.lineHeight)) {
+    style.lineHeight = `${round(size * Number(style.lineHeight))}px`;
+  }
+}
+
+function px(value: string): number | undefined {
+  const m = /^(-?\d*\.?\d+)px$/.exec(value) ?? (value === "0" ? ["0", "0"] : null);
+  return m ? Number(m[1]) : undefined;
 }
 
 function inline(sheet: Sheet, utility: string): Style {

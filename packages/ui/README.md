@@ -726,10 +726,16 @@ iPhone and Pixel (after `npm run build-storybook`); CI runs it on every pull req
 ## Email: the components as email
 
 `@angleos/ui/recipes` exports the class recipes the components are styled with (`buttonVariants`, `textVariants`,
-`alertVariants`, `linkVariants`, `separatorVariants`) in a module with no DOM or React. `@angleos/ui/email` renders the
-same recipes for React Email (`react-email`): `EmailDocument`, `Logo`, `Heading`, `Text`, `Button`, `Link`, `Code`,
-`Callout`, `Divider`, `EmailSection` and `Footer`. A change to a variant reaches the web component and its email
-together. [`@angleos/email`](../email/README.md) builds Angle's sign-in and invite emails from them.
+`alertVariants`, `linkVariants`, `separatorVariants`, `badgeVariants`, and `cardVariants` with one for each part of a
+card) in a module with no DOM or React. `@angleos/ui/email` renders the same recipes for React Email (`react-email`):
+`EmailDocument`, `Logo`, `Heading`, `Text`, `Button`, `Link`, `Code`, `Callout`, `Badge`, `Card` (with `CardHeader`,
+`CardTitle`, `CardDescription` and `CardContent`), `Divider`, `EmailSection` and `Footer`, with the web components'
+names and props. A change to a variant reaches the web component and its email together.
+[`@angleos/email`](../email/README.md) builds Angle's emails from them.
+
+`KeyValue` has no web component: it sets out `rows` of `{ label, value, detail?, strong? }` as two columns, a receipt's
+lines or a security alert's device and place, in `Text`'s styles. `align="right"` puts the values flush right, for amounts.
+Its table is marked as data for the plain text, which keeps the columns.
 
 ```tsx
 import { Button, EmailDocument, Heading, Text } from "@angleos/ui/email";
@@ -749,7 +755,11 @@ here names a brand. Each component resolves its recipe's classes to inline style
 
 Email leaves out a class it can't carry or has no use for, by rule and never per component: `src/email/filter.ts`
 lists each rule with its reason. It drops `hover:`, `focus:`, `aria-*`, `dark:`, `has-*` and pseudo-element variants,
-transitions, positioning, and flex and grid (Outlook and Gmail's apps ignore them). Every other class must resolve to
+transitions, positioning, and flex and grid (Outlook and Gmail's apps ignore them). A `data-[name=value]:` variant
+applies when the component sets that data, as `Card size="sm"` does. A few classes become what the clients can draw:
+a `ring` is a border, since classic Outlook and Gmail's apps draw no box-shadow; a transparent border is padding of
+its width, since classic Outlook draws it black; and a unitless line-height is pixels. A part reads the variables its
+component sets, as a card's header reads `--card-spacing`. Every other class must resolve to
 literal values of the properties in `emailProperties`: no `var()`, `calc()` or `color-mix()` survives, and a `/alpha`
 colour is mixed with the background into a solid one.
 

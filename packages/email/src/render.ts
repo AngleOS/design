@@ -1,7 +1,13 @@
 import { createElement } from "react";
 import { render } from "react-email";
+import { digest } from "./templates/digest.js";
 import { invite } from "./templates/invite.js";
+import { notification } from "./templates/notification.js";
+import { receipt } from "./templates/receipt.js";
+import { securityAlert } from "./templates/security-alert.js";
 import { signIn } from "./templates/sign-in.js";
+import { verifyEmail } from "./templates/verify-email.js";
+import { welcome } from "./templates/welcome.js";
 import type { Template } from "./templates/template.js";
 import { angleTheme, type EmailTheme } from "./theme.js";
 
@@ -36,6 +42,15 @@ export async function renderEmail<P>(template: Template<P>, props: P, theme: Ema
 }
 
 /** Every template, by name. */
-export const templates = { "sign-in": signIn, invite } as const;
+export const templates = {
+  "sign-in": signIn,
+  "verify-email": verifyEmail,
+  invite,
+  welcome,
+  "security-alert": securityAlert,
+  notification,
+  digest,
+  receipt,
+} as const;
 
 export type TemplateName = keyof typeof templates;

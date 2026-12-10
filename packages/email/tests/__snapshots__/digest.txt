@@ -1,0 +1,37 @@
+Subject: This week in Angle: 3 updates
+Preheader: Mentions: Q3 plan, Hiring loop. Due soon: Publish the release notes.
+
+This week in Angle
+
+
+Mentions
+
+
+Q3 plan https://anglehq.net/app/docs/q3-plan#comment-42 New
+
+Grace Hopper: “Agreed on moving the launch to September.”
+
+Design · Tuesday
+
+
+Hiring loop https://anglehq.net/app/docs/hiring-loop#comment-7
+
+Alan Turing asked you to review the take-home task.
+
+People · Wednesday
+
+
+Due soon
+
+
+Publish the release notes https://anglehq.net/app/tasks/318 Overdue
+
+Due Friday
+
+Open Angle https://anglehq.net/app
+
+You got this digest because ada@example.com gets digests from Angle. Choose
+which emails you get, and how often
+https://anglehq.net/app/settings/notifications.
+
+Angle

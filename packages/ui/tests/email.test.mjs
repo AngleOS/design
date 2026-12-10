@@ -8,7 +8,12 @@ import { readFileSync } from "node:fs";
 import { createElement as h } from "react";
 import { render } from "react-email";
 import {
+  Badge,
   Button,
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
   classify,
   createEmailStyles,
   emailClasses,
@@ -16,10 +21,12 @@ import {
   EmailDocument,
   emailTypeScale,
   Heading,
+  KeyValue,
   Logo,
   radiusPx,
   radiusScale,
   recipeClasses,
+  recipeVars,
   Text,
 } from "@angleos/ui/email";
 
@@ -38,6 +45,8 @@ const tokens = {
 const styles = await createEmailStyles(tokens);
 const lists = [...recipeClasses(), ...Object.values(emailClasses)];
 const classes = [...new Set(lists.flatMap((l) => l.split(/\s+/)).filter(Boolean))];
+// What a component's parts inherit from it, as on the web: a card's parts read the card's --card-spacing.
+const vars = recipeVars(styles, lists);
 
 /** A colour at an alpha over the background, as a client shows it. */
 function mix(hex, alpha, background) {
@@ -49,7 +58,7 @@ function mix(hex, alpha, background) {
 test("every class of every recipe variant resolves to a literal inline style, or filter.ts leaves it out", () => {
   assert.ok(lists.length > 30, `expected the recipes' variants, found ${lists.length} class lists`);
   const unresolved = new Set();
-  for (const list of lists) for (const u of styles.resolve(list).unresolved) unresolved.add(`${u.cls}: ${u.why}`);
+  for (const list of lists) for (const u of styles.resolve(list, { vars }).unresolved) unresolved.add(`${u.cls}: ${u.why}`);
   assert.deepEqual([...unresolved], []);
 });
 
@@ -147,4 +156,60 @@ test("an email document: lang and dir, layout tables marked presentation, dark m
   const link = /<a href="https:\/\/example.com\/go"[^>]*style="([^"]*)"/.exec(html)[1];
   const px = (p) => Number(new RegExp(`(?:^|;)${p}:([\\d.]+)px`).exec(link)?.[1] ?? 0);
   assert.ok(px("padding-top") + px("padding-bottom") + px("line-height") + 2 * px("border-width") >= 44, link);
+});
+
+test("what email can't draw as the web does: a ring is a border, a transparent border is padding, line-height is px", () => {
+  // Classic Outlook and Gmail's apps draw no box-shadow, and classic Outlook draws a transparent border black.
+  assert.deepEqual(styles.resolve("ring-1 ring-foreground").style, { borderStyle: "solid", borderWidth: "1px", borderColor: tokens.light.foreground });
+  assert.deepEqual(styles.resolve("border border-transparent px-2").style, {
+    paddingRight: "9px",
+    paddingLeft: "9px",
+    paddingTop: "1px",
+    paddingBottom: "1px",
+  });
+  // A unitless line-height is the font size's multiple everywhere but classic Outlook.
+  assert.deepEqual(styles.resolve("text-sm leading-none").style, { fontSize: "16px", lineHeight: "16px" });
+});
+
+test("a data-[…] variant applies when the element has that data, and a part reads its component's variables", () => {
+  const sm = "p-4 data-[size=sm]:p-3";
+  assert.equal(styles.resolve(sm).style.padding, "16px");
+  assert.match(styles.resolve(sm).dropped[0].reason, /data-size is sm/);
+  assert.equal(styles.resolve(sm, { data: { size: "sm" } }).style.padding, "12px");
+  const own = styles.resolve("[--x:12px] p-(--x)");
+  assert.equal(own.style.padding, "12px");
+  assert.deepEqual(own.vars, { "--x": "12px" });
+  assert.equal(styles.resolve("p-(--x)", { vars: { "--x": "20px" } }).style.padding, "20px");
+});
+
+test("Badge, Card and KeyValue: presentation tables, the recipes' styles, and a key-value table that reads as columns in text", async () => {
+  const doc = (...children) => h(EmailDocument, { tokens, title: "Subject", preview: "Preheader" }, ...children);
+  const element = doc(
+    h(
+      Card,
+      { size: "sm" },
+      h(CardHeader, null, h(CardTitle, { as: "h3" }, "Q3 plan ", h(Badge, { variant: "secondary" }, "New")), h(CardDescription, null, "Due Friday")),
+    ),
+    h(KeyValue, {
+      align: "right",
+      rows: [
+        { label: "Pro plan", detail: "Monthly", value: "$12.00" },
+        { label: "Total", value: "$12.00", strong: true },
+      ],
+    }),
+  );
+  const html = await render(element);
+  for (const [table] of html.matchAll(/<table\b[^>]*>/g)) assert.match(table, /role="presentation"/);
+  // The card: its background and ring (as a border) in the theme's colours, its sm spacing of 12 px.
+  assert.match(html, new RegExp(`background-color:${tokens.light.card}[^"]*`));
+  assert.match(html, /padding-top:12px/);
+  assert.match(html, /<h3\b[^>]*>Q3 plan/);
+  const badge = /<span[^>]*style="([^"]*)"[^>]*>New<\/span>/.exec(html);
+  assert.ok(badge, "the badge is a span");
+  assert.match(badge[1], new RegExp(`background-color:${tokens.light.secondary}`));
+  assert.doesNotMatch(badge[1], /(^|;)(height|width):/);
+  assert.match(html, /white-space:nowrap[^>]*>\$12\.00/);
+  const text = await render(element, { plainText: true });
+  assert.match(text, /Pro plan +\$12\.00/);
+  assert.match(text, /Total +\$12\.00/);
 });
