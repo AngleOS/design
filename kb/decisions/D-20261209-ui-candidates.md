@@ -21,6 +21,12 @@ Choices made in building it ([design#89](https://github.com/AngleOS/design/issue
   bordered `bg-card` box), `Field` (a label and a control, no `Field` already), `PageHeader` (a row of a heading and an
   action, with an `h1`), `SectionHeader` (the same row without one). A test fails when a recipe names something
   `@angleos/ui` doesn't export. Add a recipe when a weekly report shows a family a component already covers.
+- React Native (owner, 2026-12-08: "flag repeated RN JSX in mobile as candidates for native components"): a family
+  whose file imports `react-native` is `native`, and only recipes for the native build (design#78), checked against
+  what it exports, can name it. `SectionCard` is the first: a `View` with a card's style, titled by its first `Text`,
+  the shape of angle-ai mobile's settings cards. React Native has no class names, so the style's source (`styles.card`)
+  stands in for `bg-card`. New native families get their own list, since building one means a web component of the
+  same name too.
 - Complexity over 15 (cyclomatic or cognitive), only when there is markup to move: a complex component that renders
   only the app's own components has nothing for `@angleos/ui`.
 - React Doctor runs as a CLI with `--no-score --no-telemetry`, never imported, per the owner's 2026-12-08 decision on

@@ -1,6 +1,6 @@
 // UI candidates (design#89, Part B): a React Doctor report read against @angleos/ui. The report and the sources are
 // written by hand in the shapes React Doctor 0.9 and angle-ai's apps take (a confirm dialog repeated across settings
-// pages, table headers with their own `.map()` callbacks), not copied from them.
+// pages, table headers with their own `.map()` callbacks, the Expo app's cards and rows), not copied from them.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -12,6 +12,7 @@ import {
   RECIPES,
   candidatesJson,
   formatCandidates,
+  nativeExportNames,
   parseReactDoctorReport,
   triageReactDoctor,
   uiExportNames,
@@ -78,6 +79,49 @@ export function Calm({ rows }) {
 }
 `;
 
+// The Expo app's settings tab: a card titled by its first Text, and a row that opens a screen.
+const nativeCard = (style, title, detail) => `import { Pressable, StyleSheet, Text, View } from "react-native";
+
+export function Section({ value }) {
+  return (
+    <View style={${style}}>
+      <Text style={styles.sectionTitle}>${title}</Text>
+      <Text style={styles.value}>{value}</Text>
+      <Text style={styles.muted}>${detail}</Text>
+    </View>
+  );
+}
+
+export function Row({ onPress }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <View style={styles.rowText}>
+        <Text style={styles.rowTitle}>${title}</Text>
+        <Text style={styles.muted}>${detail}</Text>
+      </View>
+      <Text style={styles.chevron}>›</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({ card: { borderRadius: 12 } });
+`;
+
+// A row a web recipe (SectionHeader) would match, on the native build, which has no SectionHeader.
+const nativeHeader = (title) => `import { HStack, Heading } from "@angleos/ui";
+import { Link } from "expo-router";
+import { View } from "react-native";
+
+export function Header() {
+  return (
+    <HStack justify="between">
+      <Heading>${title}</Heading>
+      <Link href="/settings">Edit</Link>
+    </HStack>
+  );
+}
+`;
+
 const FILES = {
   "src/members.tsx": confirm("Sign out all members?", "Sign out"),
   "src/sharing.tsx": confirm("Replace the link?", "Replace"),
@@ -86,6 +130,12 @@ const FILES = {
   "src/batches.tsx": header("r", ["Batch", "Status"]),
   "src/runs-again.tsx": header("run", ["When", "Took"]),
   "src/busy.tsx": complex,
+  "app/(tabs)/settings.tsx": nativeCard("styles.card", "Account", "Signed in"),
+  "app/(tabs)/voice.tsx": nativeCard("styles.card", "Voice", "Talk to Angle"),
+  "app/(tabs)/code.tsx": nativeCard("{ borderRadius: 12, backgroundColor: colors.card }", "Code", "Your sessions"),
+  "app/(tabs)/plain.tsx": nativeCard("styles.box", "Plain", "No card"),
+  "app/(tabs)/header-a.tsx": nativeHeader("Voice"),
+  "app/(tabs)/header-b.tsx": nativeHeader("Code"),
 };
 
 /** 1-based line and column of the first `needle` in `text`. */
@@ -118,6 +168,9 @@ const dialogs = ["src/members.tsx", "src/sharing.tsx", "src/data.tsx"].map((f) =
   loc(f, "<AlertDialog open", "</AlertDialog>"),
 );
 const headers = ["src/runs.tsx", "src/batches.tsx"].map((f) => loc(f, "<TableHeader>", "</TableHeader>"));
+const tabs = ["app/(tabs)/settings.tsx", "app/(tabs)/voice.tsx", "app/(tabs)/code.tsx"];
+const cards = tabs.map((f) => loc(f, "<View style=", "    </View>"));
+const rows = tabs.map((f) => loc(f, "<Pressable", "</Pressable>"));
 
 function report(diagnostics) {
   const dir = mkdtempSync(join(tmpdir(), "angleos-candidates-"));
@@ -135,9 +188,62 @@ const FULL = [
   complexity("Calm", 16, 16, loc("src/busy.tsx", "export function Calm", "return <Busy")),
 ];
 
-test("every recipe names a component @angleos/ui exports", () => {
-  const names = uiExportNames();
-  for (const r of RECIPES) assert.ok(names.has(r.use), r.use);
+test("every recipe names a component its platform's build exports", () => {
+  const names = { web: uiExportNames(), native: nativeExportNames() };
+  assert.ok(names.native.has("SectionCard") && !names.native.has("Card"), "the native build's own list");
+  for (const r of RECIPES) assert.ok(names[r.platform].has(r.use), `${r.use} (${r.platform})`);
+});
+
+test("a family in a React Native file is `native`, and a native recipe names it: a card View titled by its first Text is SectionCard", () => {
+  const { report: r } = report([family(4, 7, "Section > View", cards)]);
+  const [f] = triageReactDoctor(r, { minNodes: 4 }).families;
+  assert.equal(f.platform, "native");
+  assert.equal(f.kind, "provided");
+  assert.equal(f.name, "SectionCard");
+  assert.deepEqual(f.counts, { ui: 0, raw: 4, shadow: 0, bypass: 0 });
+  assert.deepEqual(
+    f.props.map((p) => p.name),
+    ["style", "texts"],
+  );
+  assert.match(formatCandidates(triageReactDoctor(r, { minNodes: 4 })), /\| 1 \| `SectionCard` \(React Native\) \| a card `View`/);
+  // Read against the native build's exports, not the web's: one without SectionCard has nothing to use.
+  assert.equal(triageReactDoctor(r, { minNodes: 4, nativeExports: new Set() }).families[0].kind, "new");
+
+  // Without a card's style, it is a new native component, named for what a raw View is.
+  const plain = ["app/(tabs)/plain.tsx", "app/(tabs)/settings.tsx"].map((file) => loc(file, "<View style=", "    </View>"));
+  const [p] = triageReactDoctor(report([family(4, 7, "Section > View", plain)]).report, { minNodes: 4 }).families;
+  assert.equal(p.kind, "new");
+  assert.equal(p.name, "Panel");
+});
+
+test("a new native family: a Pressable root is an `Action`, listed under its own heading", () => {
+  const { report: r } = report([family(6, 7, "Row > Pressable", rows), family(6, 9, "Head > TableHeader", headers)]);
+  const out = triageReactDoctor(r);
+  const row = out.families.find((f) => f.platform === "native");
+  assert.equal(row.kind, "new");
+  assert.equal(row.name, "Action");
+  assert.equal(out.families.find((f) => f.name === "TableHeaderRow").platform, "web");
+  const md = formatCandidates(out);
+  assert.match(md, /### New components\n\n\| #[^\n]*\n[^\n]*\n\| 1 \| `TableHeaderRow` \|/);
+  assert.match(md, /### New native components\n\nRepeated React Native markup[^\n]*\n\n\| #[^\n]*\n[^\n]*\n\| 1 \| `Action` \| `texts` \| 5 raw \| 3 in 3 files \| 14 \|/);
+  assert.deepEqual(
+    candidatesJson(out).families.map((f) => [f.name, f.platform]),
+    [
+      ["Action", "native"],
+      ["TableHeaderRow", "web"],
+    ],
+  );
+});
+
+test("a web recipe doesn't name a native family: the native build has no SectionHeader", () => {
+  const copies = ["app/(tabs)/header-a.tsx", "app/(tabs)/header-b.tsx"].map((f) => loc(f, "<HStack", "</HStack>"));
+  const { report: r } = report([family(3, 6, "Header > HStack", copies)]);
+  const [f] = triageReactDoctor(r, { minNodes: 3 }).families;
+  assert.equal(f.platform, "native");
+  assert.equal(f.kind, "new");
+  // The same tree on the web is a SectionHeader.
+  const web = triageReactDoctor(r, { minNodes: 3, nativeExports: new Set(["SectionHeader"]) }).families[0];
+  assert.equal(web.kind, "new", "a web recipe stays web even when the native build exports its component");
 });
 
 test("a family a recipe matches is `provided`, named for the @angleos/ui component, with its differing leaves as props", () => {
@@ -145,6 +251,7 @@ test("a family a recipe matches is `provided`, named for the @angleos/ui compone
   const [f] = triageReactDoctor(r).families;
   assert.equal(f.kind, "provided");
   assert.equal(f.name, "ConfirmDialog");
+  assert.equal(f.platform, "web");
   assert.equal(f.copies.length, 3);
   assert.equal(f.files, 3);
   assert.equal(f.saved, 24);
