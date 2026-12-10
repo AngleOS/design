@@ -708,8 +708,8 @@ An Expo app imports the same layout layer from `@angleos/ui`: Metro resolves the
 condition to a build on `View`, `Text`, `ScrollView` and `react-native-safe-area-context`'s `SafeAreaView`. `Page`,
 `Stack`, `VStack`, `HStack`, `Wrap`, `Spacer`, `Grid`, `Text`, `Heading`, `HeadingLevelProvider`, `SectionCard` and
 `EmptyState` take the web build's props (`src/layout-props.ts`), less `as` and `className`, plus their host's (a
-`View`'s `style`, a `Text`'s `numberOfLines`). The rest of the library is web only. It ships from 0.16.1:
-0.16.0 was published without it.
+`View`'s `style`, a `Text`'s `numberOfLines`). The rest of the library is web only. It ships from 0.17.0:
+0.16.0 was published without it, and 0.16.1 was never published.
 
 ```tsx
 import { themes } from "@angleos/brand";
