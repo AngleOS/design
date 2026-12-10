@@ -222,6 +222,72 @@
   body {
     @apply bg-background font-sans text-foreground;
   }
+
+  /* Native feel, the default layer, safe on any page (the Native feel docs page): a control takes a quick second tap
+     as a tap, not as the browser's double-tap zoom. Panning and pinch zoom are untouched, and nothing here changes
+     selection, scrolling or overscroll; tests/native-feel.test.mjs fails if a rule does. Preflight already clears
+     iOS's tap highlight. :where() so any utility (touch-none on a drag handle) wins. */
+  :where(
+    a,
+    button,
+    [role="button"],
+    input,
+    label,
+    select,
+    summary,
+    textarea,
+    [role="tab"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"]
+  ) {
+    touch-action: manipulation;
+  }
+
+  /* Native feel, the app-shell layer: only under <html data-app-shell>, which an installed or app-like UI sets and a
+     content site never does. The page doesn't rubber-band, refresh on a pull, or go back on Chrome's sideways swipe
+     (each list scrolls in its own overscroll-contain container), and long-pressing or dragging across chrome selects
+     nothing and opens no link callout. Chrome is the navigation, tab and tool bars, menus, buttons, the sidebar's
+     header, footer and group labels, and whatever an app marks data-chrome; fields inside it stay selectable. iOS
+     Safari reads only the -webkit- user-select, and WebKit inherits it and the callout, so a link in chrome needs no
+     rule of its own. */
+  :root[data-app-shell]:not([data-app-shell="false"]) {
+    overscroll-behavior: none;
+    & body {
+      overscroll-behavior: none;
+    }
+    & :where(
+      nav,
+      [role="navigation"],
+      [role="tablist"],
+      [role="toolbar"],
+      [role="menubar"],
+      [role="menu"],
+      button,
+      [data-slot="sidebar-header"],
+      [data-slot="sidebar-footer"],
+      [data-slot="sidebar-group-label"],
+      [data-chrome]:not([data-chrome="false"])
+    ) {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    /* A link in content keeps iOS's callout (open in a new tab, copy the link); one in chrome inherits none. */
+    & :where([role="button"]) {
+      -webkit-touch-callout: none;
+    }
+    & :where(input, textarea, [contenteditable]:not([contenteditable="false"])) {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+      caret-color: var(--primary);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
