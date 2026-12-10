@@ -84,6 +84,25 @@ jobs:
       # The keyboard engine on an emulated iPhone and Pixel, against the Storybook just built (design#131).
       - run: npm run test:mobile
 
+  # @angleos/email: builds @angleos/ui and the package, type-checks the templates and their preview files (emails/), and
+  # runs tests/*.test.mjs. Each template's HTML and plain text must match its snapshot. The checks in src/checks.ts:
+  # the HTML under 90 KB, every image https PNG or JPEG with width, height and alt, and caniemail.com's data with no
+  # error outside the fallbacks the file allows. No browser, about 500 MB at its peak (ui's tsc): ci-light.
+  # @angleos/ui's own guardrail for email, every recipe variant through the email path, runs in `ui`.
+  email:
+    runs-on: [self-hosted, ci-light, Linux]
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/email
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+
   # The repo's own scripts (tests/*.test.mjs), and the workflow lint: every job sets `timeout-minutes` (size it to the
   # job's recent p90 runtime ×2) and every action is pinned to a commit SHA with a `# <version>` comment (design#40).
   # On a pull request, the change-file check (design#99, design#153): the merged result may not change a package's
@@ -122,7 +141,7 @@ jobs:
   # still release, but `verdaccio` waits on this job, so it mirrors nothing and publishes no canary until a PR adds
   # the missing change file.
   release:
-    needs: [brand, ui, repo]
+    needs: [brand, ui, email, repo]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
