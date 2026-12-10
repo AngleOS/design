@@ -197,7 +197,7 @@ One component per job: reach for the one below before building another, and keep
 | --- | --- |
 | `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldSet` | Every form control's label, help text and error, laid out one way. `FieldSet` and `FieldLegend` group related fields. |
 | `Label` | A control's name where a `Field` doesn't fit. |
-| `Input` | One line of text. |
+| `Input` | One line of text. `preset` says what it holds (`email`, `username`, `current-password`, `new-password`, `one-time-code`, `tel`, `name`, `street-address`, `postal-code`) and sets its type, autofill and keyboard; give it a `FieldLabel` and a `name`. |
 | `Textarea` | Several lines of text. |
 | `InputGroup` | An input with an icon, a prefix or a button inside its edge. |
 | `SearchInput` | A list's search field: an icon, the query and a clear button; Escape clears it. |

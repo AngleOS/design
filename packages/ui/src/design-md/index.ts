@@ -102,7 +102,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
     components: [
       { module: "field", names: ["Field", "FieldLabel", "FieldDescription", "FieldError", "FieldSet"], use: "Every form control's label, help text and error, laid out one way. `FieldSet` and `FieldLegend` group related fields." },
       { module: "label", names: ["Label"], use: "A control's name where a `Field` doesn't fit." },
-      { module: "input", names: ["Input"], use: "One line of text." },
+      { module: "input", names: ["Input"], use: "One line of text. `preset` says what it holds (`email`, `username`, `current-password`, `new-password`, `one-time-code`, `tel`, `name`, `street-address`, `postal-code`) and sets its type, autofill and keyboard; give it a `FieldLabel` and a `name`." },
       { module: "textarea", names: ["Textarea"], use: "Several lines of text." },
       { module: "input-group", names: ["InputGroup"], use: "An input with an icon, a prefix or a button inside its edge." },
       { module: "search-input", names: ["SearchInput"], use: "A list's search field: an icon, the query and a clear button; Escape clears it." },

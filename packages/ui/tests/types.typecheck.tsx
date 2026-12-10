@@ -15,6 +15,9 @@ import {
   Grid,
   Heading,
   HStack,
+  Input,
+  InputGroupInput,
+  type InputPreset,
   Item,
   ItemTitle,
   type LinkComponent as CoreLinkComponent,
@@ -200,3 +203,31 @@ export function LayoutConsumerCheck() {
     </VStack>
   );
 }
+
+// --- Input presets: one of the named ones, on Input and InputGroupInput alike ---
+
+export function PresetChecks() {
+  return (
+    <>
+      <Input preset="one-time-code" />
+      <InputGroupInput preset="email" autoComplete="username" />
+      {/* @ts-expect-error "password" isn't a preset: say which one, current-password or new-password */}
+      <Input preset="password" />
+    </>
+  );
+}
+
+type _PresetNames = Assert<
+  Equal<
+    InputPreset,
+    | "email"
+    | "username"
+    | "current-password"
+    | "new-password"
+    | "one-time-code"
+    | "tel"
+    | "name"
+    | "street-address"
+    | "postal-code"
+  >
+>;

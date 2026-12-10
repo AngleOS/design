@@ -6,7 +6,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.20.0"`, with React 19 and Tailwind v4 in
+Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.21.0"`, with React 19 and Tailwind v4 in
 the app; bump the range to take a new release. Canary builds from master are at `https://packages.anglehq.net/`
 under the `canary` dist-tag ([how to install one](https://github.com/AngleOS/design#canary-builds)).
 
@@ -259,6 +259,7 @@ lets through. An app that has finished moving onto the layout layer can name a r
 | `idle-animation` | `animate-pulse`, `animate-ping` or `animate-bounce` outside `Spinner` and `Skeleton`. |
 | `gradient-text` | `bg-clip-text` over a gradient. |
 | `badge-over-hero` | A `Badge` or pill as the first child of a centred `Hero`. |
+| `credential-field` | A password, username or one-time-code field with no label (`FieldLabel` `htmlFor`, a wrapping `Label` or `aria-label`), or a password field without `preset` or `autoComplete`. |
 
 ```ts
 assertNoViolations(runUiChecks("src", { failOn: ["gradient-text", "idle-animation"] }));
@@ -397,6 +398,52 @@ Runtime UX helpers exported from `@angleos/ui`:
 
 The site's own `button`, `card` and `tabs` (apps/site) are older copies of these: `card` is the same, and `Button` and
 `Tabs` here keep every variant and size it uses (`variant="outline"`, `size="lg"`), so it can import them as they are.
+
+## Forms: fields that autofill
+
+Give an `Input` (or an `InputGroupInput`) a `preset` that says what it holds, and it sets the type, the `autocomplete`
+token, the keyboard and the capitalisation that browsers, password managers and the iOS and Android keyboards read
+before they offer a saved value. `inputPresets` has the same table for a field that isn't an `Input`.
+
+| `preset` | Sets |
+|---|---|
+| `email` | `type="email"`, `autocomplete="email"`, no capitals, autocorrect or spellcheck |
+| `username` | `type="text"`, `autocomplete="username"`, no capitals, autocorrect or spellcheck |
+| `current-password` | `type="password"`, `autocomplete="current-password"`: a sign-in |
+| `new-password` | `type="password"`, `autocomplete="new-password"`: a sign-up, a reset, and its "confirm" field |
+| `one-time-code` | `type="text"`, `inputmode="numeric"`, `autocomplete="one-time-code"`: text, so a leading 0 stays |
+| `tel` | `type="tel"`, `autocomplete="tel"` |
+| `name` | `type="text"`, `autocomplete="name"`, capital initials, no autocorrect or spellcheck |
+| `street-address` | `type="text"`, `autocomplete="street-address"`, capital initials |
+| `postal-code` | `type="text"`, `autocomplete="postal-code"`, capitals, no autocorrect or spellcheck (SW1A 1AA has letters) |
+
+A prop given beside a preset wins: a sign-in that takes an email address is `preset="email" autoComplete="username"`.
+An `Input` without a preset renders what it did before.
+
+```tsx
+<form action="/sign-in" method="post">
+  <Field>
+    <FieldLabel htmlFor="email">Email</FieldLabel>
+    <Input id="email" name="email" preset="email" autoComplete="username" />
+  </Field>
+  <Field>
+    <FieldLabel htmlFor="password">Password</FieldLabel>
+    <Input id="password" name="password" preset="current-password" />
+  </Field>
+  <Button type="submit">Sign in</Button>
+</form>
+```
+
+Autofill also needs what a preset can't set (MDN, `autocomplete`): a `name` or `id` on the field, a `<form>` around
+it and a submit button in that form. A preset never sets `name` or `id`, so a form posts the same fields with or
+without one, and it renders on the server, so the attributes are there before the page hydrates. Label every field
+with a `FieldLabel` (`htmlFor` its `id`); a placeholder is no label. Ask for a code in one field, not one box per digit:
+the keyboard fills one field. iOS offers a code from Messages (and from Apple Mail, iOS 17 on) above the keyboard; Chrome on
+Android fills one through the WebOTP API (`navigator.credentials.get({ otp })`) when the text message's last line is
+`@your.host #123456` (Chrome for Developers, *SMS OTP form*).
+
+The `credential-field` check (below) warns on a password, username or code field with no label, and on a password
+field that doesn't say whether it is the current password or a new one.
 
 ## Pages: the frame, headers, sections and empty states
 

@@ -115,7 +115,7 @@ export {
   useHeadingLevel,
 } from "./components/heading.js";
 export { IconAction } from "./components/icon-action.js";
-export { Input } from "./components/input.js";
+export { Input, type InputPreset, type InputProps, inputPresets } from "./components/input.js";
 export {
   InputGroup,
   InputGroupAddon,
