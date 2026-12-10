@@ -105,9 +105,12 @@ jobs:
               || { echo "::error::cdn: https://cdn.anglehq.net/brand/$path didn't load"; exit 1; }
             echo "$code https://cdn.anglehq.net/brand/$path"
           done
-          # Fonts: font/woff2, and CORS for @font-face on other origins (the bucket policy, src/cdn-cors.json).
+          # Fonts: font/woff2, and CORS for @font-face on other origins (the bucket policy, src/cdn-cors.json). No ?ci=:
+          # the names are content-hashed, and a request without Origin goes first, so a cache that kept its headers
+          # (no Access-Control-Allow-Origin) for the next browser fails here.
           for path in $(cd dist && ls fonts/geist/*.woff2); do
-            headers=$(curl -fsSI -H 'Origin: https://example.com' "https://cdn.anglehq.net/brand/$path?ci=$GITHUB_RUN_ID") \
+            curl -fsSI -o /dev/null "https://cdn.anglehq.net/brand/$path" || true
+            headers=$(curl -fsSI -H 'Origin: https://example.com' "https://cdn.anglehq.net/brand/$path") \
               || { echo "::error::cdn: https://cdn.anglehq.net/brand/$path didn't load"; exit 1; }
             grep -qi '^content-type: font/woff2' <<<"$headers" \
               || { echo "::error::cdn: https://cdn.anglehq.net/brand/$path isn't served as font/woff2"; exit 1; }
