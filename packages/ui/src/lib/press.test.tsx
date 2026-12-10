@@ -238,6 +238,7 @@ const COVERED: Record<string, string> = {
   "components/code-line.tsx": "its copy is a CopyButton",
   "components/color-scheme-toggle.tsx": "ColorSchemeToggle",
   "components/command.tsx": "CommandItem",
+  "components/composer.tsx": "ComposerSubmit is a Button",
   "components/copy-button.tsx": "CopyButton",
   "components/dialog.tsx": "its close is a Button; the Trigger and Close are unstyled",
   "components/dropdown-menu.tsx": "every item and the sub-trigger; the Trigger is unstyled",

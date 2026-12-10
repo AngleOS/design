@@ -176,6 +176,8 @@ test("every export resolves, and the tarball ships the build and the CSS, not th
     "dist/lib/visible-layout.js",
     "dist/checks/index.js",
     "dist/checks/index.d.ts",
+    "dist/ai/index.js",
+    "dist/ai/index.d.ts",
     "dist/marketing/index.js",
     "dist/marketing/index.d.ts",
     "dist/docs/index.js",
