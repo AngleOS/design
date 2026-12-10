@@ -175,6 +175,36 @@ describe("iOS Safari's keyboard (emulated)", () => {
     });
     await page.context().close();
   });
+
+  test("KeyboardFrame follows a new message to the end, and leaves a reader who scrolled back where they are", async () => {
+    const page = await open(iPhone, ...COMPOSER);
+    await safariKeyboard(page, 120);
+    const log = page.getByRole("log", { name: "Messages" });
+    const atEnd = () =>
+      page.waitForFunction(() => {
+        const l = document.querySelector("[role=log]");
+        return l.scrollHeight - l.scrollTop - l.clientHeight <= 1;
+      });
+    const message = page.getByRole("textbox", { name: "Message" });
+    const send = async (text) => {
+      await message.fill(text);
+      await message.press("Enter");
+      await log.getByText(text).waitFor();
+    };
+    await atEnd();
+
+    await send("The printer confirmed Thursday.");
+    await atEnd();
+    const footer = await box(page.locator("[data-slot=keyboard-frame-footer]"));
+    assert.ok((await box(log.getByText("The printer confirmed Thursday."))).bottom <= footer.top, "the new message is under the footer");
+
+    await log.evaluate((l) => l.scrollTo({ top: 0 }));
+    await page.waitForTimeout(100);
+    await send("Proofs are back on Friday.");
+    await page.waitForTimeout(SETTLE_MS);
+    assert.equal(await log.evaluate((l) => l.scrollTop), 0, "the reader who scrolled back was moved");
+    await page.context().close();
+  });
 });
 
 describe("Android Chrome's keyboard (emulated: the window shrinks)", () => {

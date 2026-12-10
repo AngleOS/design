@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SendHorizontal } from "lucide-react";
 import { useState } from "react";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 import { KeyboardReadout, useKeyboardViewport } from "../foundations/keyboard-readout.js";
 import { Button } from "./button.js";
 import { KeyboardFrame, KeyboardFrameBody, KeyboardFrameFooter } from "./keyboard-frame.js";
@@ -96,6 +96,8 @@ export const Composer: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Send" }));
     const log = canvas.getByRole("log", { name: "Messages" });
     await expect(log).toHaveTextContent("The new cover photo is in the folder.");
+    // The reader was at the end, so the log follows the new message there.
+    await waitFor(() => expect(log.scrollHeight - log.scrollTop - log.clientHeight).toBeLessThanOrEqual(1));
     await expect(message).toHaveValue("");
     await expect(message).toHaveFocus();
   },

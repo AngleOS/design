@@ -30,12 +30,16 @@ function KeyboardFrame({ className, ...props }: React.ComponentProps<"div">) {
 
 /**
  * The frame's scrolling middle. Its end stays clear of the footer and the keyboard, a field inside it is revealed
- * above both, and a reader at the end when the keyboard opens stays at the end.
+ * above both, and a reader at the end stays at the end when the keyboard opens or the content grows (a message
+ * arrives).
  */
 function KeyboardFrameBody({ className, ref, onScroll, ...props }: React.ComponentProps<"div">) {
   const keyboard = useKeyboard();
   const body = React.useRef<HTMLDivElement | null>(null);
+  // Whether the reader is at the end. Only the reader's own scroll up clears it: a glide to the end only moves down,
+  // so one still under way when the keyboard or the content changes again can't leave the reader short of the end.
   const atEnd = React.useRef(true);
+  const lastTop = React.useRef(0);
   const setRef = React.useCallback(
     (node: HTMLDivElement | null) => {
       body.current = node;
@@ -45,14 +49,37 @@ function KeyboardFrameBody({ className, ref, onScroll, ...props }: React.Compone
     [ref],
   );
 
-  // The footer moved up over the body's end (the keyboard's height or Safari's pan changed): a reader who was at the
-  // end follows it there.
-  React.useLayoutEffect(() => {
+  const follow = React.useCallback(() => {
     const node = body.current;
     if (!node || !atEnd.current) return;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    node.scrollTo({ top: node.scrollHeight, behavior: reduce ? "auto" : "smooth" });
-  }, [keyboard.inset, keyboard.visibleTop, keyboard.visibleHeight]);
+    node.scrollTo?.({ top: node.scrollHeight, behavior: reduce ? "auto" : "smooth" });
+  }, []);
+
+  // The footer moved up over the body's end (the keyboard's height or Safari's pan changed): each change is a
+  // reason to follow.
+  React.useLayoutEffect(follow, [follow, keyboard.inset, keyboard.visibleTop, keyboard.visibleHeight]);
+
+  // The content grew or changed size: a message arrived, an image loaded, a reply was edited.
+  React.useEffect(() => {
+    const node = body.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const sizes = new ResizeObserver(follow);
+    const watch = () => {
+      sizes.disconnect();
+      for (const child of node.children) sizes.observe(child);
+    };
+    watch();
+    const children = new MutationObserver(() => {
+      watch();
+      follow();
+    });
+    children.observe(node, { childList: true });
+    return () => {
+      sizes.disconnect();
+      children.disconnect();
+    };
+  }, [follow]);
 
   return (
     <div
@@ -60,7 +87,9 @@ function KeyboardFrameBody({ className, ref, onScroll, ...props }: React.Compone
       data-slot="keyboard-frame-body"
       onScroll={(event) => {
         const node = event.currentTarget;
-        atEnd.current = node.scrollHeight - node.scrollTop - node.clientHeight <= AT_END_PX;
+        if (node.scrollHeight - node.scrollTop - node.clientHeight <= AT_END_PX) atEnd.current = true;
+        else if (node.scrollTop < lastTop.current) atEnd.current = false;
+        lastTop.current = node.scrollTop;
         onScroll?.(event);
       }}
       className={cn(
