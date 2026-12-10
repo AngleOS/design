@@ -141,15 +141,17 @@ Foundations page has the recipe. Under a Content-Security-Policy, an inline `<sc
 
 ### Haptics
 
-A component vibrates or ticks only when the app asks (Storybook: **Components/Haptic**). `haptics` on `Switch`,
-`Toggle`, `SegmentedControl` or `Button` gives a tap a haptic. `<Haptic />` adds one to another control: put it last
-inside a positioned (`relative`) button, link or ARIA control. In a control that holds another (a card with its own
-button) it never covers the inner one: a tap on that is the inner control's, with no haptic, and on iOS the outer
-control doesn't tick either. `useHaptics().play(effect)` plays `selection`, `light`, `success` or `error` later, after
-a save returns.
+A component vibrates or ticks only when the app asks (Storybook: **Components/Haptic**, whose **On each device** story
+is the device matrix). `haptics` on `Switch`, `Toggle`, `SegmentedControl` or `Button` (with or without `asChild`)
+gives a tap a haptic. `<Haptic />` adds one to another control: put it last inside a positioned (`relative`) button,
+link or ARIA control. In a control that holds another (a card with its own button), a tap on the card ticks and a tap
+on the inner control is that control's, which ticks if it has `haptics` of its own. A disabled control
+(`disabled` or `aria-disabled="true"`, set at any time) has none. `useHaptics().play(effect)` plays `selection`,
+`light`, `success` or `error` later, after a save returns.
 
-- **Android Chrome:** `navigator.vibrate`, a 10 to 25 ms pulse or short pattern (`hapticPatterns`), once the page has
-  had a tap. Firefox for Android has the API but doesn't vibrate.
+- **Android Chrome:** `navigator.vibrate`, a 10 to 25 ms pulse or short pattern (`hapticPatterns`), from the page's
+  first tap on (a touch's `pointerup` activates the page before its click). `play()` before any tap does nothing.
+  Firefox for Android has the API but doesn't vibrate.
 - **iPhone and iPad (Safari 17.4 on):** iOS has no vibration API, but toggling an `<input type="checkbox" switch>`
   plays the system's tick. `Haptic` lays a transparent `<label>` for a hidden switch over the control, so a finger
   that taps the control ticks, and a swipe that starts on it still scrolls. A tap from script doesn't tick (WebKit
@@ -164,6 +166,20 @@ a save returns.
 ```
 
 A tap on a Switch's label text (`Label` or `FieldLabel`) toggles it without a tick: only the control itself ticks.
+
+What doesn't tick, by design or because the platform can't:
+
+- **A swipe that scrolls, or a long press** (a link's preview): the browser makes no tap of it, so there is nothing to
+  tick or vibrate.
+- **A control inside a stacking context of its own.** On iOS `Haptic` lifts each control inside the host above its
+  overlay (`z-index: 2`, and `position: relative` if it was `static`), and isolates the host (`isolation: isolate`) so
+  those z-indexes stay inside it and a sticky header scrolled over it keeps its taps. A wrapper between the two that makes its own
+  stacking context (`transform`, `opacity` below 1, `isolate`, a `z-index` of its own) keeps the inner control under
+  the overlay, so a tap on it presses the outer control. Give that wrapper `relative z-2`. A control whose position
+  only changes later (a breakpoint's `absolute`) keeps the `relative` it was given.
+- **A host React mounts afresh while the finger is down** (a new `key`): the overlay under the finger is gone by the
+  release, so the tap reaches the new host without a tick. A re-render that keeps the host keeps its overlay.
+
 On an iPhone axe reports `nested-interactive` on a control with a tick overlay (the hidden switch is focusable, with
 `tabindex="-1"`); screen readers and the tab order still see one control.
 
@@ -426,8 +442,10 @@ Runtime UX helpers exported from `@angleos/ui`:
 ## App shell: sidebar, toasts, lists, copy and code
 
 - `SidebarProvider` / `Sidebar` (shadcn's, with parts) dock on a wide screen and are a sheet below 768 px, swiped open
-  from the left edge. Where the browser has a back gesture on that edge (Safari with a page to go back to, Android's
-  gesture navigation) it wins and no page can stop it, so the swipe gives way: the sheet goes back to how it was.
+  from the left edge. On iOS with a page to go back to (Safari, any other iOS browser, the Home Screen app), the
+  24 px at the edge belong to the back swipe, and the sheet opens from 24 to 48 px in instead, so it never shows
+  behind the back transition. Android's gesture navigation wins at the edge too and no page can stop it, so the swipe
+  gives way there: the sheet goes back to how it was.
   Collapsed, the sidebar peeks back on the pointer at the window's edge or focus inside it; `SidebarRail` resizes it by
   drag or arrow keys. Its open state is the `sidebar_state` cookie (`SIDEBAR_COOKIE_NAME`; read it on the server with
   `sidebarDefaultFromCookie` into `defaultOpen`, or pass `"from-lg"` to dock it only from 1024 px), and its width is
