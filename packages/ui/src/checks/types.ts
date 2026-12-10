@@ -3,6 +3,7 @@ export type CheckRuleId =
   | "no-raw-error-toasts"
   | "arbitrary-scale-values"
   | "control-size-overrides"
+  | "keyboard-viewport"
   | "theme-tokens"
   | "theme-contrast"
   | "raw-element"

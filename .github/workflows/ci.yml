@@ -81,6 +81,8 @@ jobs:
           npx playwright install --only-shell chromium
       - run: npm test
       - run: npm run build-storybook -- --quiet
+      # The keyboard engine on an emulated iPhone and Pixel, against the Storybook just built (design#131).
+      - run: npm run test:mobile
 
   # The repo's own scripts (tests/*.test.mjs), and the workflow lint: every job sets `timeout-minutes` (size it to the
   # job's recent p90 runtime ×2) and every action is pinned to a commit SHA with a `# <version>` comment (design#40).

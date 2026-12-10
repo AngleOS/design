@@ -133,6 +133,11 @@ export {
   ItemTitle,
 } from "./components/item.js";
 export type { LinkComponent } from "./marketing/types.js";
+export {
+  KeyboardFrame,
+  KeyboardFrameBody,
+  KeyboardFrameFooter,
+} from "./components/keyboard-frame.js";
 export { Label } from "./components/label.js";
 export {
   Page,
@@ -271,6 +276,7 @@ export { useActionTransition } from "./hooks/use-action-transition.js";
 export { useBackCloses } from "./hooks/use-back-closes.js";
 export { pointerIsCoarse, useCoarsePointer } from "./hooks/use-coarse-pointer.js";
 export { useHydrated } from "./hooks/use-hydrated.js";
+export { useKeyboard, useKeyboardEngine } from "./hooks/use-keyboard.js";
 export { LONG_PRESS_MS, useLongPress } from "./hooks/use-long-press.js";
 export { useMainColumnAtLeast } from "./hooks/use-main-column.js";
 export {
@@ -309,6 +315,15 @@ export type {
   JustifyItems,
   LayoutElement,
 } from "./lib/layout-classes.js";
+export {
+  isTextEntry,
+  KEYBOARD_SLACK_PX,
+  type KeyboardState,
+  keyboardLayout,
+  keyboardSnapshot,
+  startKeyboard,
+  subscribeKeyboard,
+} from "./lib/keyboard.js";
 export {
   type EmptyStateProps,
   type GridOwnProps,
