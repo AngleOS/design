@@ -6,6 +6,7 @@ import type { StorybookConfig } from "@storybook/react-vite";
 import { palette } from "@angleos/brand";
 import { brandStatic, lockupStatic, managerCss, title } from "./chrome.js";
 import { writeLockups } from "./lockup.js";
+import { reactCompiler } from "../scripts/react-compiler.mjs";
 
 // "Angle Design" (chrome.ts): the brand's favicon and fonts and the sidebar's lockup (lockup.ts, written here into a
 // git-ignored cache) served beside Storybook, the fonts loaded into the manager, and its <title> and theme-color.
@@ -34,6 +35,8 @@ const config: StorybookConfig = {
   // onboarding checklist or what's-new toasts in the chrome.
   features: { measure: true, outline: true, sidebarOnboardingChecklist: false, menuOnboardingChecklist: false },
   core: { disableTelemetry: true, disableWhatsNewNotifications: true },
-  viteFinal: (vite) => ({ ...vite, plugins: [...(vite.plugins ?? []), tailwindcss()] }),
+  // The client modules through the React Compiler, as `npm run build` ships them (scripts/react-compiler.mjs), so the
+  // stories and their play tests run the compiled components.
+  viteFinal: (vite) => ({ ...vite, plugins: [reactCompiler(), ...(vite.plugins ?? []), tailwindcss()] }),
 };
 export default config;
