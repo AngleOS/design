@@ -439,7 +439,7 @@ test("releaseToNpm: a package that fails to pack gets no GitHub Release; the one
   }
 });
 
-test("releaseToNpm fails before publishing on an npm too old for trusted publishing, a private package, or a registry error", async () => {
+test("releaseToNpm fails before publishing on an npm too old for trusted publishing, a private package, a checkout other than GITHUB_SHA, or a registry error", async () => {
   const gh = createFakeGithub();
   const npm = createFakeRegistry();
   const npm503 = createFakeRegistry({ failGetWith: 503 });
@@ -453,6 +453,18 @@ test("releaseToNpm fails before publishing on an npm too old for trusted publish
       /can't publish by trusted publishing; it needs npm >= 999\.0\.0/,
     );
     await assert.rejects(releaseToNpm({ rootDir: wsPrivate.dir, ...npmOpts(ghSrv, npmSrv) }), /"private": true/);
+    // The job tags and publishes HEAD, so a checkout of another commit than the run's GITHUB_SHA fails.
+    const runnerSha = process.env.GITHUB_SHA;
+    process.env.GITHUB_SHA = "0975a904f66a76d462544ee65e13340d449add3e";
+    try {
+      await assert.rejects(
+        releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv), sha: undefined }),
+        /GITHUB_SHA is 0975a904f66a76d462544ee65e13340d449add3e, but the checkout is at [0-9a-f]{40}/,
+      );
+    } finally {
+      if (runnerSha === undefined) delete process.env.GITHUB_SHA;
+      else process.env.GITHUB_SHA = runnerSha;
+    }
     // A 5xx must fail loudly, not pass for a 404.
     await assert.rejects(releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npm503Srv) }), /HTTP 503/);
     assert.equal(npm.calls.publishes.length, 0);
