@@ -498,6 +498,11 @@ other theme, scheme and Angle colourway (project `themes`, nine instances) and c
 neutral light only. Nothing in this package may name Angle's colours, fonts or marks, or hard-code colours outside
 theme files (`tests/package.test.mjs`); only the Storybook wiring loads Angle's theme.
 
+A PR or push to master that changes JS or TS also runs React Doctor (https://react.doctor) on this package
+(`.github/workflows/react-doctor.yml`, rules in the repo's `doctor.config.json`): effects without cleanup, refs read in
+render, missing keys, re-render advice. It lists what the change brings in its job summary and the `react-doctor`
+artifact, and never fails; AngleOS/angle-ai's `kb/React Doctor.md` says how to read it.
+
 ### Storybook: "Angle Design"
 
 Storybook's own chrome (sidebar, toolbar, addon panels, docs pages) is "Angle Design": the "Angle Design" lockup
