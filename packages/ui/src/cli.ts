@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// angleos-ui: the consumer checks as a CI step, UI coverage and its ratchet (design#89), and the layout codemod
-// (design#77).
+// angleos-ui: the consumer checks as a CI step, UI coverage and its ratchet, the component candidates in a React Doctor
+// report (design#89), and the layout codemod (design#77).
 //   npx angleos-ui check [--fail-on <rule>]… [--allow <path>]… [--disable <rule>]… [dirs…] >> "$GITHUB_STEP_SUMMARY"
 //   npx angleos-ui coverage [--update] [--json <file>] [--base <ref>] [--comment <file>] [apps…] >> "$GITHUB_STEP_SUMMARY"
+//   npx angleos-ui candidates [--root <dir>] [--json <file>] <react-doctor.json> >> "$GITHUB_STEP_SUMMARY"
 //   npx angleos-ui codemod layout [--dry-run] <paths…>
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { relative } from "node:path";
 import { parseArgs } from "node:util";
 import {
@@ -14,7 +15,9 @@ import {
   type AppCoverage,
   type CheckViolation,
   COVERAGE_BASELINE_FILE,
+  candidatesJson,
   coverageJson,
+  formatCandidates,
   formatCoverageSummary,
   formatMarkdownSummary,
   formatNewElements,
@@ -22,8 +25,10 @@ import {
   type NewElement,
   newElements,
   parseAddedLines,
+  parseReactDoctorReport,
   roundCoverage,
   runUiChecks,
+  triageReactDoctor,
   writeBaseline,
 } from "./checks/index.js";
 import type { SourceRuleId } from "./checks/rules.js";
@@ -32,6 +37,7 @@ import { formatCodemodReport, runLayoutCodemod } from "./codemod/layout.js";
 const usage = `Usage:
   angleos-ui check [--fail-on <rule>]… [--allow <path>]… [--disable <rule>]… [dirs…]
   angleos-ui coverage [--update] [--json <file>] [--base <ref>] [--comment <file>] [--latest <version>] [apps…]
+  angleos-ui candidates [--root <dir>] [--json <file>] [--limit <n>] [--min-nodes <n>] <react-doctor.json>
   angleos-ui codemod layout [--dry-run] <paths…>
 
 check     runs @angleos/ui/checks over each directory (default: src) and prints a Markdown summary, for
@@ -49,6 +55,14 @@ coverage  measures how much of each app (default: .) is @angleos/ui and prints a
   --comment  write that list to this file, for a pull request comment
   --latest   the newest @angleos/ui release, to show which apps are behind (default: this package's version)
   --depth    path segments per directory row (default: 3)
+
+candidates  reads a React Doctor report (react-doctor --json) and prints, ranked, the repeated JSX worth a component:
+            what @angleos/ui already draws ("use X") and new components with their props, then the complex
+            components to split. Never fails on what it finds.
+  --root       the directory React Doctor scanned (default: the report's "directory")
+  --json       write the triage to this file (ui-candidates.json)
+  --limit      rows per table (default: 10)
+  --min-nodes  nodes a repeated tree needs to be kept (default: 6)
 
 codemod layout  moves flex and grid boxes onto VStack, HStack, Wrap, Stack and Grid, and @/components/shell/*
                 imports onto @angleos/ui, in every .tsx/.jsx file under the paths. Prints a Markdown report.
@@ -174,6 +188,43 @@ if (command === "check") {
   process.stdout.write(formatCoverageSummary(apps, added));
   for (const note of notes) console.error(note);
   process.exit(apps.some((a) => a.status === "dropped") ? 1 : 0);
+} else if (command === "candidates") {
+  const { values, positionals } = parse(() =>
+    parseArgs({
+      args: rest,
+      allowPositionals: true,
+      options: {
+        root: { type: "string" },
+        json: { type: "string" },
+        limit: { type: "string" },
+        "min-nodes": { type: "string" },
+        help,
+      },
+    }),
+  );
+  if (values.help) {
+    console.log(usage);
+    process.exit(0);
+  }
+  if (positionals.length !== 1) fail("Give one React Doctor report (react-doctor --json --json-out <file>).");
+  const whole = (name: string, v: string | undefined) => {
+    const n = v === undefined ? undefined : Number(v);
+    if (n !== undefined && !(Number.isInteger(n) && n > 0)) fail(`--${name} takes a whole number above 0.`);
+    return n;
+  };
+  const limit = whole("limit", values.limit);
+  const minNodes = whole("min-nodes", values["min-nodes"]);
+  try {
+    const report = triageReactDoctor(parseReactDoctorReport(readFileSync(positionals[0] as string, "utf8")), {
+      ...(values.root ? { root: values.root } : {}),
+      ...(minNodes ? { minNodes } : {}),
+    });
+    if (values.json) writeFileSync(values.json, `${JSON.stringify(candidatesJson(report), null, 2)}\n`);
+    process.stdout.write(formatCandidates(report, limit ? { limit } : {}));
+  } catch (err) {
+    console.error((err as Error).message);
+    process.exit(2);
+  }
 } else if (command === "codemod") {
   const [name, ...paths] = rest;
   if (name !== "layout") fail(name ? `No codemod "${name}".` : "Name a codemod.");

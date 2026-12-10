@@ -1,0 +1,285 @@
+// UI candidates (design#89, Part B): a React Doctor report read against @angleos/ui. The report and the sources are
+// written by hand in the shapes React Doctor 0.9 and angle-ai's apps take (a confirm dialog repeated across settings
+// pages, table headers with their own `.map()` callbacks), not copied from them.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import {
+  RECIPES,
+  candidatesJson,
+  formatCandidates,
+  parseReactDoctorReport,
+  triageReactDoctor,
+  uiExportNames,
+} from "@angleos/ui/checks";
+
+const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
+
+const confirm = (title, action) => `import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+export function Danger({ open, onConfirm }) {
+  return (
+    <AlertDialog open={open}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>${title}</AlertDialogTitle>
+          <AlertDialogDescription>This can't be undone.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>${action}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+`;
+
+const header = (param, heads) => `import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+export function Head({ columns }) {
+  return (
+    <TableHeader>
+      <TableRow>
+${heads.map((h) => `        <TableHead>${h}</TableHead>`).join("\n")}
+        {columns.map((${param}) => (
+          <TableHead key={${param}.id}>{${param}.label}</TableHead>
+        ))}
+      </TableRow>
+    </TableHeader>
+  );
+}
+`;
+
+const complex = `export function Busy({ rows }) {
+  return (
+    <div className="grid gap-2">
+      <span>{rows.length}</span>
+      <span>rows</span>
+    </div>
+  );
+}
+
+export function Calm({ rows }) {
+  return <Busy rows={rows} />;
+}
+`;
+
+const FILES = {
+  "src/members.tsx": confirm("Sign out all members?", "Sign out"),
+  "src/sharing.tsx": confirm("Replace the link?", "Replace"),
+  "src/data.tsx": confirm("Delete your account?", "Delete"),
+  "src/runs.tsx": header("c", ["When", "Took"]),
+  "src/batches.tsx": header("r", ["Batch", "Status"]),
+  "src/runs-again.tsx": header("run", ["When", "Took"]),
+  "src/busy.tsx": complex,
+};
+
+/** 1-based line and column of the first `needle` in `text`. */
+function at(text, needle) {
+  const i = text.indexOf(needle);
+  assert.ok(i >= 0, needle);
+  const before = text.slice(0, i).split("\n");
+  return { line: before.length, column: before.at(-1).length + 1 };
+}
+function loc(file, needle, endNeedle) {
+  const text = FILES[file];
+  const start = at(text, needle);
+  return { filePath: file, ...start, endLine: at(text, endNeedle).line };
+}
+function family(nodes, lines, path, [first, ...rest]) {
+  return {
+    rule: "duplicate-jsx-subtree",
+    ...first,
+    message: `${rest.length + 1} copies of this ${nodes}-node JSX tree appear across ${new Set([first, ...rest].map((l) => l.filePath)).size} files, repeating about ${lines} lines. Composition path: ${path}.`,
+    relatedLocations: rest,
+  };
+}
+const complexity = (name, cyc, cog, l) => ({
+  rule: "no-high-complexity-react-function",
+  ...l,
+  message: `\`${name}\` has cyclomatic complexity ${cyc}, cognitive complexity ${cog}, and 3 parameters.`,
+});
+
+const dialogs = ["src/members.tsx", "src/sharing.tsx", "src/data.tsx"].map((f) =>
+  loc(f, "<AlertDialog open", "</AlertDialog>"),
+);
+const headers = ["src/runs.tsx", "src/batches.tsx"].map((f) => loc(f, "<TableHeader>", "</TableHeader>"));
+
+function report(diagnostics) {
+  const dir = mkdtempSync(join(tmpdir(), "angleos-candidates-"));
+  for (const [name, text] of Object.entries(FILES)) {
+    mkdirSync(join(dir, name, ".."), { recursive: true });
+    writeFileSync(join(dir, name), text);
+  }
+  return { dir, report: { schemaVersion: 1, version: "0.9.23", directory: dir, diagnostics } };
+}
+
+const FULL = [
+  family(7, 12, "Danger > AlertDialog", dialogs),
+  family(6, 9, "Head > TableHeader", headers),
+  complexity("Busy", 18, 20, loc("src/busy.tsx", "export function Busy", "</div>")),
+  complexity("Calm", 16, 16, loc("src/busy.tsx", "export function Calm", "return <Busy")),
+];
+
+test("every recipe names a component @angleos/ui exports", () => {
+  const names = uiExportNames();
+  for (const r of RECIPES) assert.ok(names.has(r.use), r.use);
+});
+
+test("a family a recipe matches is `provided`, named for the @angleos/ui component, with its differing leaves as props", () => {
+  const { report: r } = report([family(7, 12, "Danger > AlertDialog", dialogs)]);
+  const [f] = triageReactDoctor(r).families;
+  assert.equal(f.kind, "provided");
+  assert.equal(f.name, "ConfirmDialog");
+  assert.equal(f.copies.length, 3);
+  assert.equal(f.files, 3);
+  assert.equal(f.saved, 24);
+  assert.ok(f.read);
+  assert.deepEqual(
+    f.props.map((p) => [p.name, p.values]),
+    [
+      ["title", ["Sign out all members?", "Replace the link?", "Delete your account?"]],
+      ["action", ["Sign out", "Replace", "Delete"]],
+    ],
+  );
+});
+
+test("a family no recipe matches is `new`: a proposed name, and a list prop for leaves that share one", () => {
+  const { report: r } = report([family(6, 9, "Head > TableHeader", headers)]);
+  const [f] = triageReactDoctor(r).families;
+  assert.equal(f.kind, "new");
+  assert.equal(f.name, "TableHeaderRow");
+  assert.deepEqual(
+    f.props.map((p) => [p.name, p.values]),
+    [["heads", ["When · Took · c.label", "Batch · Status · r.label"]]],
+  );
+});
+
+test("copies that differ only in their own callbacks' parameter names have no props", () => {
+  const copies = ["src/runs.tsx", "src/runs-again.tsx"].map((f) => loc(f, "<TableHeader>", "</TableHeader>"));
+  const { report: r } = report([family(6, 9, "Head > TableHeader", copies)]);
+  const [f] = triageReactDoctor(r).families;
+  assert.ok(f.read);
+  assert.deepEqual(f.props, []);
+  assert.match(formatCandidates(triageReactDoctor(r)), /none: the copies are the same/);
+});
+
+test("a name @angleos/ui already exports, for a new family, gets `Preset`", () => {
+  const { report: r } = report([family(6, 9, "Head > TableHeader", headers)]);
+  const [f] = triageReactDoctor(r, { uiExports: new Set(["TableHeaderRow"]) }).families;
+  assert.equal(f.name, "TableHeaderRowPreset");
+});
+
+test("families are ranked by the lines one shared component saves", () => {
+  const { report: r } = report([family(6, 30, "Head > TableHeader", headers), family(7, 12, "Danger > AlertDialog", dialogs)]);
+  assert.deepEqual(
+    triageReactDoctor(r).families.map((f) => [f.name, f.saved]),
+    [
+      ["TableHeaderRow", 30],
+      ["ConfirmDialog", 24],
+    ],
+  );
+});
+
+test("thresholds: too few nodes, or two copies in one file, are dropped; the same family reported twice counts once", () => {
+  const small = family(5, 9, "Head > TableHeader", headers);
+  const oneFile = family(6, 9, "Head > TableHeader", [headers[0], { ...headers[0], line: headers[0].line + 20 }]);
+  const { report: r } = report([small, oneFile, family(7, 12, "A", dialogs), family(7, 12, "A", [...dialogs].reverse())]);
+  const out = triageReactDoctor(r);
+  assert.equal(out.dropped, 2);
+  assert.deepEqual(
+    out.families.map((f) => f.name),
+    ["ConfirmDialog"],
+  );
+  assert.equal(triageReactDoctor(r, { minNodes: 5 }).dropped, 1);
+  assert.equal(triageReactDoctor(r, { minFiles: 1, minNodes: 5 }).dropped, 0);
+});
+
+test("a family whose source can't be read keeps its place, unnamed by a recipe and with its props `not read`", () => {
+  const { report: r } = report([family(7, 12, "Danger > AlertDialog", dialogs)]);
+  const out = triageReactDoctor(r, { root: join(tmpdir(), "angleos-candidates-missing") });
+  const [f] = out.families;
+  assert.equal(f.kind, "new");
+  // Named from React Doctor's composition path; @angleos/ui exports an AlertDialog, so it gets `Preset`.
+  assert.equal(f.name, "AlertDialogPreset");
+  assert.equal(f.read, false);
+  assert.match(formatCandidates(out), /\| `AlertDialogPreset` \| not read \|/);
+});
+
+test("split: only complex components over the threshold whose markup is raw or repeated", () => {
+  const { report: r } = report(FULL);
+  const { split } = triageReactDoctor(r);
+  // Calm is over the threshold but renders only an app component: nothing to move to @angleos/ui.
+  assert.deepEqual(
+    split.map((s) => [s.component, s.cyclomatic, s.cognitive, s.raw, s.repeated]),
+    [["Busy", 18, 20, 3, 0]],
+  );
+  assert.equal(triageReactDoctor(r, { complexity: 20 }).split.length, 0);
+});
+
+test("formatCandidates: a section for each kind, top N, and what's left in the JSON", () => {
+  const { report: r } = report(FULL);
+  const out = triageReactDoctor(r);
+  const md = formatCandidates(out);
+  assert.match(md, /^## UI candidates\n\nFrom React Doctor 0\.9\.23: 2 repeated JSX families kept/);
+  assert.match(md, /### Use what @angleos\/ui has\n[\s\S]*\| 1 \| `ConfirmDialog` \| an alert dialog/);
+  assert.match(md, /### New components\n[\s\S]*\| 1 \| `TableHeaderRow` \| `heads` \| app components \| 2 in 2 files \| 9 \|/);
+  assert.match(md, /### Split[\s\S]*\| `Busy` \| 18, 20 \| 3 \| 0 \| `src\/busy\.tsx:1` \|/);
+  assert.doesNotMatch(md, /more in/);
+  assert.match(formatCandidates(out, { limit: 0 }), /And 3 more in `ui-candidates\.json`\./);
+  assert.match(formatCandidates(triageReactDoctor({ diagnostics: [] })), /Nothing to act on\./);
+
+  const json = candidatesJson(out);
+  assert.equal(json.reactDoctor, "0.9.23");
+  assert.deepEqual(
+    json.families.map((f) => [f.rank, f.kind, f.name]),
+    [
+      [1, "provided", "ConfirmDialog"],
+      [2, "new", "TableHeaderRow"],
+    ],
+  );
+});
+
+test("parseReactDoctorReport rejects what isn't a React Doctor report", () => {
+  assert.throws(() => parseReactDoctorReport("{"), /Not JSON/);
+  assert.throws(() => parseReactDoctorReport('{"score": 80}'), /Not a React Doctor report/);
+  assert.equal(parseReactDoctorReport('{"diagnostics": []}').diagnostics.length, 0);
+});
+
+test("angleos-ui candidates: Markdown on stdout, the JSON with --json, exit 2 on bad input and 0 otherwise", () => {
+  const { dir, report: r } = report(FULL);
+  const file = join(dir, "react-doctor.json");
+  writeFileSync(file, JSON.stringify(r));
+  const run = (...args) => spawnSync(process.execPath, [cli, "candidates", ...args], { encoding: "utf8" });
+
+  const ok = run("--json", join(dir, "out.json"), "--limit", "1", file);
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.match(ok.stdout, /`ConfirmDialog`/);
+  assert.match(ok.stdout, /`TableHeaderRow`/);
+  assert.deepEqual(
+    JSON.parse(readFileSync(join(dir, "out.json"), "utf8")).families.map((f) => f.name),
+    ["ConfirmDialog", "TableHeaderRow"],
+  );
+  assert.match(run("--min-nodes", "7", file).stdout, /1 repeated JSX family kept/);
+
+  const bad = join(dir, "bad.json");
+  writeFileSync(bad, "{}");
+  for (const args of [[], [file, file], [bad], [join(dir, "missing.json")], ["--limit", "x", file]]) {
+    const res = run(...args);
+    assert.equal(res.status, 2, `${args.join(" ")}: ${res.stdout}`);
+  }
+});

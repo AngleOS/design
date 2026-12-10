@@ -123,12 +123,10 @@ export function uiExportNames(): Set<string> {
  * @angleos/ui wraps (radix-ui, cmdk, sonner, vaul).
  */
 export function classifyElements(source: string, file: string, options: ClassifyOptions = {}): CoverageElement[] {
-  const uiExports = options.uiExports ?? uiExportNames();
-  const bypass = options.bypassModules ?? BYPASS_MODULES;
   const imports = parseImports(source, file);
   const out: CoverageElement[] = [];
   for (const el of parseElements(source, file)) {
-    const bucket = bucketOf(el, imports, uiExports, bypass);
+    const bucket = elementBucket(el, imports, options);
     if (!bucket) continue;
     const root = el.name.split(".")[0] ?? el.name;
     const from = imports.get(root)?.from;
@@ -137,12 +135,14 @@ export function classifyElements(source: string, file: string, options: Classify
   return out;
 }
 
-function bucketOf(
+/** One element's bucket, given its file's imports ({@link parseImports}); undefined when it isn't counted. */
+export function elementBucket(
   el: MarkupElement,
   imports: ReadonlyMap<string, ImportBinding>,
-  uiExports: ReadonlySet<string>,
-  bypass: readonly string[],
+  options: ClassifyOptions = {},
 ): CoverageBucket | undefined {
+  const uiExports = options.uiExports ?? uiExportNames();
+  const bypass = options.bypassModules ?? BYPASS_MODULES;
   if (el.intrinsic) return rawElementAllowed(el) ? undefined : "raw";
   const [root = el.name, ...members] = el.name.split(".");
   const binding = imports.get(root);
