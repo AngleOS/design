@@ -69,6 +69,9 @@ the same everywhere. The page also offers the Night and light header plates (`an
   name.
 - `brand/signature/index.html`, `brand/signature/install-mac.sh`: the tool.
 - `brand/logo/`: the logos (SVG and PNG).
+- `brand/fonts/`: Geist and Geist Mono (Latin, hashed names), `fonts.css` and `OFL.txt`, for emails' `@font-face`
+  (design#127; `packages/brand/README.md`, "On the CDN"). Font requests need the bucket's CORS policy,
+  `packages/brand/src/cdn-cors.json`.
 - Nothing else: photography, `DESIGN.md`, `manifest.json`, the brand book, tokens and icons stay off the CDN until
   someone decides to make them public and adds the directory to `PUBLIC`.
 

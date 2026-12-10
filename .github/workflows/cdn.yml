@@ -1,8 +1,8 @@
 name: cdn
 
 # Publishes an allow-list of packages/brand/dist/ to https://cdn.anglehq.net/brand/ (Cloudflare R2 bucket angle-cdn,
-# prefix brand/): email/ (the logos signatures and emails link to), logo/, and signature/ (the email signature tool and
-# its Mac installer). The allow-list is PUBLIC in packages/brand/src/cdn.mjs; nothing else in dist/ goes up. Each file
+# prefix brand/): email/ (the logos signatures and emails link to), fonts/ (Geist and Geist Mono for emails'
+# @font-face), logo/, and signature/ (the email signature tool and its Mac installer). The allow-list is PUBLIC in packages/brand/src/cdn.mjs; nothing else in dist/ goes up. Each file
 # goes up with the Content-Type and Cache-Control that file gives it. It only adds and overwrites, never deletes: sent emails keep linking to old
 # files. Credentials are the `cdn` environment's secrets (master only); without them the job skips with a notice.
 on:
@@ -104,4 +104,14 @@ jobs:
             code=$(curl -fsS -o /dev/null -w '%{http_code}' "https://cdn.anglehq.net/brand/$path?ci=$GITHUB_RUN_ID") \
               || { echo "::error::cdn: https://cdn.anglehq.net/brand/$path didn't load"; exit 1; }
             echo "$code https://cdn.anglehq.net/brand/$path"
+          done
+          # Fonts: font/woff2, and CORS for @font-face on other origins (the bucket policy, src/cdn-cors.json).
+          for path in $(cd dist && ls fonts/geist/*.woff2); do
+            headers=$(curl -fsSI -H 'Origin: https://example.com' "https://cdn.anglehq.net/brand/$path?ci=$GITHUB_RUN_ID") \
+              || { echo "::error::cdn: https://cdn.anglehq.net/brand/$path didn't load"; exit 1; }
+            grep -qi '^content-type: font/woff2' <<<"$headers" \
+              || { echo "::error::cdn: https://cdn.anglehq.net/brand/$path isn't served as font/woff2"; exit 1; }
+            grep -qi '^access-control-allow-origin: \*' <<<"$headers" \
+              || { echo "::error::cdn: no Access-Control-Allow-Origin on $path: apply packages/brand/src/cdn-cors.json to the bucket (README, On the CDN)"; exit 1; }
+            echo "font/woff2, CORS https://cdn.anglehq.net/brand/$path"
           done
