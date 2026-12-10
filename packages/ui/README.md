@@ -6,7 +6,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.17.0"`, with React 19 and Tailwind v4 in
+Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.18.0"`, with React 19 and Tailwind v4 in
 the app; bump the range to take a new release. Canary builds from master are at `https://packages.anglehq.net/`
 under the `canary` dist-tag ([how to install one](https://github.com/AngleOS/design#canary-builds)).
 
@@ -82,6 +82,32 @@ import { ColorSchemeToggle, colorSchemeScript } from "@angleos/ui";
   that and tints the status bar from the top fixed or sticky element: a `sticky` `SiteHeader`, whose ground is
   `--background` too, so it follows the scheme.
 
+### Native feel
+
+`styles.css` has two layers for phones (Storybook: **Foundations/Native feel**).
+
+- **Default, on every page:** links, buttons, fields and ARIA controls get `touch-action: manipulation`, so a quick
+  second tap is a tap rather than a double-tap zoom; panning and pinch zoom are untouched. Nothing in it changes
+  selection, scrolling or overscroll (`tests/native-feel.test.mjs` fails if a rule does). Tailwind's preflight already
+  clears iOS's tap highlight, and the 44 px `--control`, the `--safe-*` insets and the reduced-motion clamp are here
+  too.
+- **App shell, opt in:** an app people install or work in sets `data-app-shell` on `<html>`. Then `<html>` and
+  `<body>` get `overscroll-behavior: none` (no rubber band, no pull-to-refresh, no Chrome swipe back), and chrome
+  selects nothing and opens no iOS link callout: `nav`, `role="navigation"`, `tablist`, `toolbar`, `menubar` and
+  `menu`, every `<button>`, the Sidebar's header, footer and group labels, and whatever the app marks `data-chrome`.
+  Inputs, textareas and `contenteditable` inside chrome stay selectable, with a `--primary` caret. A link in content
+  keeps its callout. `data-app-shell="false"` and `data-chrome="false"` turn them off.
+
+```tsx
+<html lang="en" data-app-shell>   {/* an app; a marketing, docs or blog site leaves it off */}
+<header data-chrome>…</header>    {/* the app's own bar */}
+```
+
+Lists in an app shell scroll in their own `overscroll-contain` container (Sheet, Dialog and `SidebarContent` do).
+Safari applies `overscroll-behavior` only to a container that overflows (MDN's compatibility data, Safari 16 on). Size
+full-height frames with `h-dvh` or `min-h-svh`, never `h-screen`: on iOS `100vh` is the height with the toolbars
+hidden, so a bottom bar sized to it sits under Safari's toolbar.
+
 ## Theming
 
 A theme is a stylesheet that sets these custom properties on `:root`, and the colours again on `.dark` (whatever
@@ -141,9 +167,9 @@ one stylesheet with only the classes it uses and its own Tailwind version. Why t
 
 The library's brand-neutral UX guidelines live as Storybook docs pages under **Foundations** (`src/foundations/*.stories.tsx`):
 **Colour**, **Type**, **Spacing**, **Motion**, **Voice and Copy**, **Errors and Empty States**, **Accessibility**,
-and **Layout**. Each page adapts live to the active toolbar theme and the 🌙 scheme and is tested in headless Chromium with
-axe-core, its colour contrast under every theme. Brand-specific voice and identity rules stay with each brand's own
-package (e.g. `@angleos/brand`).
+**Layout** and **Native feel**. Each page adapts live to the active toolbar theme and the 🌙 scheme and is tested in
+headless Chromium with axe-core, its colour contrast under every theme. Brand-specific voice and identity rules stay
+with each brand's own package (e.g. `@angleos/brand`).
 
 Where a guideline can be checked automatically, `@angleos/ui/checks` ships Node test helpers for consumers:
 
@@ -282,13 +308,15 @@ Runtime UX helpers exported from `@angleos/ui`:
 ## App shell: sidebar, toasts, lists, copy and code
 
 - `SidebarProvider` / `Sidebar` (shadcn's, with parts) dock on a wide screen and are a sheet below 768 px, swiped open
-  from the left edge. Collapsed, the sidebar peeks back on the pointer at the window's edge or focus inside it;
-  `SidebarRail` resizes it by drag or arrow keys. Its open state is the `sidebar_state` cookie (`SIDEBAR_COOKIE_NAME`;
-  read it on the server with `sidebarDefaultFromCookie` into `defaultOpen`, or pass `"from-lg"` to dock it only from
-  1024 px), and its width is `localStorage[SIDEBAR_WIDTH_STORAGE_KEY]`. To show a stored width from the first paint,
-  put `sidebarWidthScript` in an inline `<script>` in `<head>`. `collapsible="icon"` collapses it to a 3rem rail of
-  icons that clips whatever is wider: put a header's name in a `SidebarMenuButton` (`size="lg"`, after a mark) so it
-  hides behind the mark, as the menu's labels do; plain text there is cut at the rail's edge.
+  from the left edge. Where the browser has a back gesture on that edge (Safari with a page to go back to, Android's
+  gesture navigation) it wins and no page can stop it, so the swipe gives way: the sheet goes back to how it was.
+  Collapsed, the sidebar peeks back on the pointer at the window's edge or focus inside it; `SidebarRail` resizes it by
+  drag or arrow keys. Its open state is the `sidebar_state` cookie (`SIDEBAR_COOKIE_NAME`; read it on the server with
+  `sidebarDefaultFromCookie` into `defaultOpen`, or pass `"from-lg"` to dock it only from 1024 px), and its width is
+  `localStorage[SIDEBAR_WIDTH_STORAGE_KEY]`. To show a stored width from the first paint, put `sidebarWidthScript` in an
+  inline `<script>` in `<head>`. `collapsible="icon"` collapses it to a 3rem rail of icons that clips whatever is wider:
+  put a header's name in a `SidebarMenuButton` (`size="lg"`, after a mark) so it hides behind the mark, as the menu's
+  labels do; plain text there is cut at the rail's edge.
 - `<Toaster />` once in the root layout and `toast()` anywhere (Sonner, re-exported). It follows the `.dark` class and
   shows at the top on a phone, below a 4rem top bar (pass `offset`/`mobileOffset` for another height).
 - `ItemGroup` / `Item` (shadcn's) for any list of things: an `Item` with `href` is a link from edge to edge, named by its
@@ -482,7 +510,7 @@ Each runs on the server as its first render in the browser does, so hydration ma
   down with the step, so a query a filter set stays. A link followed from inside one steps off first, so the next
   page's entry takes its place. Over a `useUnsavedChanges` form, back closes the overlay, and only the next back asks.
   `kind` labels the entry. An app that gave one of these its own entry (angle-ai's copy of this hook on its image
-  viewer) drops that from 0.17.0.
+  viewer) drops that from 0.18.0.
 - `useUnsavedChanges(dirty)` asks before a form with changes is left: the tab closing, an in-app link or the back
   button. It returns `leave(then)`, for a page that moves on by itself once saved.
 - `useSave(failure?)` runs one setting's save and holds `saving`, `saved` and `error`; `useActionTransition(showError)`
