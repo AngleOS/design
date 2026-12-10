@@ -58,8 +58,8 @@ jobs:
   # Never ask for `ci` and `ci-priority` both: no runner carries the two.
   ui:
     runs-on: ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'agentd/train/')) && fromJSON('["self-hosted","ci-priority","Linux","e2e-fast"]') || fromJSON('["self-hosted","ci","Linux","e2e-fast"]') }}
-    # `npm test` took 10-14 min on a loaded `ci` runner before design#38 (~80 s since), and 15 cancelled master CI,
-    # which skips `deploy` (design#37). 30 still ends a hung Chromium.
+    # `npm test` took 10-14 min on a loaded `ci` runner before design#38 (~80 s since), and 15 cancelled master CI
+    # (design#37). 30 still ends a hung Chromium.
     timeout-minutes: 30
     defaults:
       run:
