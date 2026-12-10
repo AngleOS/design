@@ -103,7 +103,9 @@ ${table(["Step", ...Object.keys(scales).map(name)], Object.keys(scales.pear).map
 As tokens: \`@angleos/brand/css\` (\`--angle-<name>\`, \`--angle-pear-500\`), \`@angleos/brand/tailwind.css\` (\`bg-night\`,
 \`text-pear\`, \`pear-50\` … \`950\`), \`@angleos/brand/scss\`, \`@angleos/brand/tokens.json\` (W3C design tokens).`,
     typography: `- The guide's body face is Roboto (pp. 17–18); the apps keep Geist, tuned for dense UI. Switching is an owner call.
-- Load the fonts with \`@import "@angleos/brand/fonts.css"\` (self-hosted woff2) or \`next/font\`.
+- Load the fonts with \`@import "@angleos/brand/fonts.css"\` (self-hosted woff2) or \`next/font\`. fonts.css also declares
+  "Geist Fallback", "Geist Mono Fallback" and "Michroma Fallback" (Arial and Courier New resized to each font), so text
+  keeps its size when the font swaps in; a stack you write names each right after its font, as the stacks above do.
 - Angle's \`font-display\` is set uppercase.`,
     tokens: `The classes are the UI colourways (p. 9). Pear on white is ${ratio(P("pear"), "#FFFFFF")}, so Paper's primary is Castleton.`,
   },

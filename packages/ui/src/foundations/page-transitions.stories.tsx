@@ -207,6 +207,8 @@ export const Guidelines: Story = {
     const frame = canvas.getByTitle<HTMLIFrameElement>("Harbour walks, the cross-document example");
     await waitFor(() => expect(frame.contentDocument?.querySelector("h1")?.textContent).toBe("Two walks from the ferry terminal"));
     const old = frame.contentWindow!;
+    // A browser skips a cross-document transition from a page it hasn't painted yet, as on a loaded test machine.
+    await new Promise((painted) => old.requestAnimationFrame(() => old.requestAnimationFrame(painted)));
     const swap = new Promise<string[] | null>((done) =>
       old.addEventListener("pageswap", (event) => {
         const transition = (event as PageSwapEvent).viewTransition;
