@@ -1,8 +1,10 @@
 // UI candidates (design#89, Part B): React Doctor's repeated JSX and complex components, read against @angleos/ui.
 // `react-doctor/duplicate-jsx-subtree` reports each repeated tree with every copy. This keeps the families worth a
 // component and says, for each, whether @angleos/ui already has it ("provided": use X) or it is a new component, with a
-// proposed name and the props its copies differ in. `no-high-complexity-react-function` findings over the threshold
-// whose markup is raw or repeated are listed to split. It reads the copies' source; it never runs React Doctor.
+// proposed name and the props its copies differ in. A family in a React Native file is `native`: a component for the
+// React Native build (design#78), read against what that build exports. `no-high-complexity-react-function` findings
+// over the threshold whose markup is raw or repeated are listed to split. It reads the copies' source; it never runs
+// React Doctor.
 import { existsSync, readFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import type { ts as TypeScript } from "ts-morph";
@@ -12,10 +14,11 @@ import {
   type CoverageCounts,
   elementBucket,
   emptyCounts,
+  nativeExportNames,
   uiExportNames,
 } from "./coverage.js";
 import { baseUtility } from "./layout.js";
-import { type MarkupElement, loadTs, parseElements, parseImports } from "./markup.js";
+import { type ImportBinding, type MarkupElement, loadTs, parseElements, parseImports } from "./markup.js";
 
 /** A place in React Doctor's report: a path relative to the scanned directory, 1-based line and column. */
 export type ReactDoctorLocation = {
@@ -33,6 +36,9 @@ export type ReactDoctorDiagnostic = ReactDoctorLocation & {
 export type ReactDoctorReport = { version?: string; directory?: string; diagnostics: ReactDoctorDiagnostic[] };
 
 export type CandidateCopy = { file: string; line: number; endLine: number };
+/** `web`: markup for the DOM build. `native`: React Native's (`View`, `Text`), for the build its `react-native` condition
+ * resolves to (design#78). */
+export type CandidatePlatform = "web" | "native";
 /** A leaf the copies differ in: its value in each copy, in the order of `copies`. A list joins its items with ` · `. */
 export type CandidateProp = { name: string; values: string[] };
 
@@ -40,6 +46,8 @@ export type CandidateFamily = {
   /** `provided`: @angleos/ui has it, use `name`. `new`: a component to build, `name` proposed. */
   kind: "provided" | "new";
   name: string;
+  /** Which build it belongs in: `native` when its first copy's file imports `react-native`. */
+  platform: CandidatePlatform;
   /** What made it `provided`: the recipe it matched. */
   why?: string;
   /** React Doctor's composition path to the first copy: `RunHistory > Table > TableHeader`. */
@@ -79,6 +87,9 @@ export type CandidatesReport = {
 };
 
 export type CandidateOptions = ClassifyOptions & {
+  /** Component names the React Native build exports, which a `native` family's recipe must name (defaults to this
+   * package's). */
+  nativeExports?: ReadonlySet<string>;
   /** The directory React Doctor scanned, which its paths are relative to (default: the report's `directory`). */
   root?: string;
   /** A family is kept with this many nodes (default 6, React Doctor's own floor) and either `minCopies` copies
@@ -116,10 +127,19 @@ const COMPLEXITY_MESSAGE = /`([^`]+)` has cyclomatic complexity (\d+), cognitive
 type Source = {
   text: string;
   sf: TypeScript.SourceFile;
-  elements: { el: MarkupElement; bucket: CoverageBucket | undefined }[];
+  native: boolean;
+  elements: Classified[];
 };
 
-type Classified = { el: MarkupElement; bucket: CoverageBucket | undefined };
+/** An element, its coverage bucket, and the module its tag is imported from. */
+type Classified = { el: MarkupElement; bucket: CoverageBucket | undefined; from?: string };
+
+const NATIVE_MODULE = "react-native";
+
+function classified(el: MarkupElement, imports: ReadonlyMap<string, ImportBinding>, options: ClassifyOptions): Classified {
+  const from = imports.get(el.name.split(".")[0] ?? el.name)?.from;
+  return { el, bucket: elementBucket(el, imports, options), ...(from ? { from } : {}) };
+}
 
 /**
  * Triage of a React Doctor report: the repeated JSX families worth a component, each `provided` (an @angleos/ui
@@ -135,6 +155,8 @@ export function triageReactDoctor(report: ReactDoctorReport, options: CandidateO
   };
   const root = options.root ?? report.directory ?? ".";
   const uiExports = options.uiExports ?? uiExportNames();
+  const exportsFor = (platform: CandidatePlatform) =>
+    platform === "native" ? (options.nativeExports ?? nativeExportNames()) : uiExports;
   const classify: ClassifyOptions = { ...options, uiExports };
   const ts = loadTs();
 
@@ -149,7 +171,8 @@ export function triageReactDoctor(report: ReactDoctorReport, options: CandidateO
       source = {
         text,
         sf: ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX),
-        elements: parseElements(text, file).map((el) => ({ el, bucket: elementBucket(el, imports, classify) })),
+        native: [...imports.values()].some((b) => b.from === NATIVE_MODULE),
+        elements: parseElements(text, file).map((el) => classified(el, imports, classify)),
       };
     }
     sources.set(file, source);
@@ -176,9 +199,11 @@ export function triageReactDoctor(report: ReactDoctorReport, options: CandidateO
       continue;
     }
     const lines = Number(m?.[2] ?? copies[0]!.endLine - copies[0]!.line + 1);
+    const first = load(copies[0]!.file);
     const family: CandidateFamily = {
       kind: "new",
       name: "",
+      platform: first?.native ? "native" : "web",
       path: m?.[3]?.trim() ?? "",
       copies,
       files,
@@ -189,10 +214,11 @@ export function triageReactDoctor(report: ReactDoctorReport, options: CandidateO
       counts: emptyCounts(),
       read: false,
     };
-    const first = load(copies[0]!.file);
     const tree = first ? within(first, copies[0]!.line, copies[0]!.endLine) : [];
     for (const { bucket } of tree) if (bucket) family.counts[bucket] += 1;
-    const recipe = tree.length ? RECIPES.find((r) => uiExports.has(r.use) && r.test(tree)) : undefined;
+    const recipe = tree.length
+      ? RECIPES.find((r) => r.platform === family.platform && exportsFor(r.platform).has(r.use) && r.test(tree))
+      : undefined;
     if (recipe) {
       family.kind = "provided";
       family.name = recipe.use;
@@ -233,23 +259,26 @@ export function triageReactDoctor(report: ReactDoctorReport, options: CandidateO
 
 // ---- Recipes: trees an @angleos/ui component already draws -------------------------------------------------------
 
-type Recipe = { use: string; why: string; test: (tree: Classified[]) => boolean };
+type Recipe = { use: string; why: string; platform: CandidatePlatform; test: (tree: Classified[]) => boolean };
 
 const named = (tree: Classified[], re: RegExp) => tree.some(({ el }) => re.test(el.name));
 const classesOf = (el: MarkupElement) => el.classes.map(baseUtility);
 const HEADING = /^(?:h[1-6]|Heading|\w*Title)$/;
 const ACTION = /^(?:button|a|Button|IconAction|Link)$/;
 
-/** Each names the @angleos/ui component that draws the tree it matches; the first that matches wins. */
+/** Each names the @angleos/ui component that draws the tree it matches, in its platform's build; the first that matches
+ * wins. */
 export const RECIPES: readonly Recipe[] = [
   {
     use: "ConfirmDialog",
     why: "an alert dialog with a cancel and a confirm action",
+    platform: "web",
     test: (t) => named(t, /AlertDialog(?:\w*\.)?Action$/) && named(t, /AlertDialog(?:\w*\.)?Cancel$/),
   },
   {
     use: "Card",
     why: "a bordered `bg-card` box",
+    platform: "web",
     test: ([root]) =>
       !!root?.el.intrinsic &&
       classesOf(root.el).includes("bg-card") &&
@@ -258,6 +287,7 @@ export const RECIPES: readonly Recipe[] = [
   {
     use: "Field",
     why: "a label over a control",
+    platform: "web",
     test: (t) =>
       !named(t, /^Field$/) &&
       named(t, /^(?:label|Label)$/) &&
@@ -266,14 +296,35 @@ export const RECIPES: readonly Recipe[] = [
   {
     use: "PageHeader",
     why: "a row of the page's title and its actions",
+    platform: "web",
     test: (t) => headerRow(t) && named(t, /^h1$/),
   },
   {
     use: "SectionHeader",
     why: "a row of a section's title and its actions",
+    platform: "web",
     test: (t) => headerRow(t),
   },
+  {
+    use: "SectionCard",
+    why: "a card `View` titled by its first `Text`",
+    platform: "native",
+    test: ([root]) =>
+      !!root &&
+      isNativeRaw(root, "View") &&
+      cardStyle(root.el.style) &&
+      !!root.el.children[0] &&
+      root.el.children[0].name === "Text" &&
+      root.el.children.length > 1,
+  },
 ];
+
+const isNativeRaw = (c: Classified, name?: string) => c.from === NATIVE_MODULE && (!name || c.el.name === name);
+// React Native's `bg-card`: a style named for a card (`styles.card`, `styles.accountCard`, `colors.card`), or an inline one with a radius and
+// a fill or border.
+const cardStyle = (style: string | undefined) =>
+  !!style &&
+  (/\bcard\b|[a-z]Card\b/.test(style) || (/\bborderRadius\b/.test(style) && /\b(?:backgroundColor|borderWidth)\b/.test(style)));
 
 function headerRow([root, ...rest]: Classified[]): boolean {
   if (!root) return false;
@@ -288,6 +339,15 @@ function headerRow([root, ...rest]: Classified[]): boolean {
 const words = (name: string) => (name.split(".").pop() ?? name).match(/[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])/g) ?? [name];
 const camel = (parts: string[]) => parts.map((w, i) => (i ? w[0]!.toUpperCase() + w.slice(1) : w.toLowerCase())).join("");
 const plural = (name: string) => (/(?:s|x|ch|sh)$/.test(name) ? `${name}es` : `${name}s`);
+
+// React Native's own: a pressable is an action; the rest hold things, as a `div` does.
+const NATIVE_RAW_NAMES: Record<string, string> = {
+  Pressable: "Action",
+  TouchableOpacity: "Action",
+  TouchableHighlight: "Action",
+  FlatList: "List",
+  SectionList: "List",
+};
 
 const RAW_NAMES: Record<string, string> = {
   section: "Section",
@@ -309,19 +369,25 @@ const RAW_NAMES: Record<string, string> = {
 /**
  * A name for a new component: the first @angleos/ui container inside it that isn't one of the root's own parts, before
  * the root (`RadioGroup` in a `FieldSet`: `RadioGroupFieldSet`); else the root and its only child (`TableHeaderRow`);
- * else the root, or what a raw root is (`ListItem`, `Panel`). One @angleos/ui already exports gets `Preset` after it.
+ * else the root, or what a raw root is (`ListItem`, `Panel`; React Native's `Pressable` is an `Action`). One
+ * @angleos/ui already exports gets `Preset` after it: a native family takes the web build's name too (design#78).
  */
 function proposeName(tree: Classified[], uiExports: ReadonlySet<string>, path: string): string {
   const [root, ...rest] = tree;
   const rootName = root?.el.name ?? path.split(" > ").pop()?.trim() ?? "Shared";
-  const base = root?.el.intrinsic ? (RAW_NAMES[rootName] ?? "Panel") : words(rootName).join("");
+  const raw = !!root && (root.el.intrinsic || isNativeRaw(root));
+  const base = !raw
+    ? words(rootName).join("")
+    : root.el.intrinsic
+      ? (RAW_NAMES[rootName] ?? "Panel")
+      : (NATIVE_RAW_NAMES[rootName] ?? "Panel");
   const family = words(rootName)[0];
   const inner = rest.find(
     ({ el, bucket }) => bucket && bucket !== "raw" && el.children.length > 0 && words(el.name)[0] !== family,
   );
   let name = base;
   if (inner) name = `${words(inner.el.name).join("")}${base}`;
-  else if (root && root.el.children.length === 1 && !root.el.intrinsic) {
+  else if (root && root.el.children.length === 1 && !raw) {
     const child = words(root.el.children[0]!.name);
     if (child[0] === family && child.length > 1) name = `${base}${child[child.length - 1]}`;
   }
@@ -511,7 +577,8 @@ export function formatCandidates(report: CandidatesReport, options: { limit?: nu
   const limit = options.limit ?? 10;
   const t = report.thresholds;
   const provided = report.families.filter((f) => f.kind === "provided");
-  const fresh = report.families.filter((f) => f.kind === "new");
+  const fresh = report.families.filter((f) => f.kind === "new" && f.platform === "web");
+  const native = report.families.filter((f) => f.kind === "new" && f.platform === "native");
   const out = [
     "## UI candidates",
     "",
@@ -529,23 +596,37 @@ export function formatCandidates(report: CandidatesReport, options: { limit?: nu
       "|---:|---|---|---|---:|---|",
     );
     provided.slice(0, limit).forEach((f, i) =>
-      out.push(`| ${i + 1} | \`${f.name}\` | ${f.why} | ${copiesCell(f)} | ${f.saved} | ${where(f.copies)} |`),
+      out.push(
+        `| ${i + 1} | \`${f.name}\`${f.platform === "native" ? " (React Native)" : ""} | ${f.why} | ${copiesCell(f)} | ` +
+          `${f.saved} | ${where(f.copies)} |`,
+      ),
     );
   }
-  if (fresh.length) {
+  const newTable = (title: string, intro: string[], families: CandidateFamily[]) => {
+    if (!families.length) return;
     out.push(
       "",
-      "### New components",
+      title,
       "",
+      ...(intro.length ? [...intro, ""] : []),
       "| # | Proposed name | Props | Markup | Copies | Lines saved | Where |",
       "|---:|---|---|---|---|---:|---|",
     );
-    fresh.slice(0, limit).forEach((f, i) =>
+    families.slice(0, limit).forEach((f, i) =>
       out.push(
         `| ${i + 1} | \`${f.name}\` | ${propsCell(f)} | ${markupCell(f.counts)} | ${copiesCell(f)} | ${f.saved} | ${where(f.copies)} |`,
       ),
     );
-  }
+  };
+  newTable("### New components", [], fresh);
+  newTable(
+    "### New native components",
+    [
+      "Repeated React Native markup, for the build an Expo app resolves (design#78). That build exports only names the " +
+        "web build has, so each is built in both, with one name and props.",
+    ],
+    native,
+  );
   if (report.split.length) {
     out.push(
       "",
@@ -558,7 +639,7 @@ export function formatCandidates(report: CandidatesReport, options: { limit?: nu
       out.push(`| \`${s.component}\` | ${s.cyclomatic}, ${s.cognitive} | ${s.raw} | ${s.repeated} | \`${s.file}:${s.line}\` |`);
   }
   if (!report.families.length && !report.split.length) out.push("", "Nothing to act on.");
-  const more = Math.max(0, provided.length - limit) + Math.max(0, fresh.length - limit) + Math.max(0, report.split.length - limit);
+  const more = [provided, fresh, native, report.split].reduce((n, list) => n + Math.max(0, list.length - limit), 0);
   if (more) out.push("", `And ${more} more in \`ui-candidates.json\`.`);
   return [...out, ""].join("\n");
 }
