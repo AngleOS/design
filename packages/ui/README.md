@@ -242,6 +242,57 @@ together. The CSS isn't compiled: `styles.css` points the app's Tailwind at `dis
 one stylesheet with only the classes it uses and its own Tailwind version. Why this over shipping TSX source:
 `kb/memory/ui-workspace-shipping-hosting.md`.
 
+### React Compiler
+
+`npm run build` then runs `scripts/react-compiler.mjs`: each module that starts with `"use client"` goes through
+[babel-plugin-react-compiler](https://react.dev/learn/react-compiler) and replaces tsc's output, so its components and
+hooks memoize their own work in every app, whether the app turns the compiler on or not. An app that does turn it on
+leaves these files as they are: the compiler skips a module that already imports `react/compiler-runtime`.
+
+- The compiled code imports `react/compiler-runtime`, which every React 19 has, so the package needs React 19 (its
+  peer range already says `>=19`) and nothing more.
+- Only client modules are compiled. A module without `"use client"` can render as a Server Component, where
+  `react/compiler-runtime` throws (React's server build lacks the client internals it reads), or be called as a plain
+  function, as Satori calls the og cards. So `Button`, `Card`, the marketing blocks without state, `og/` and the React
+  Native build ship as tsc writes them.
+- The compiler leaves a function it can't prove safe as written. `tests/react-compiler.test.mjs` lists the six it
+  leaves today, each with its reason, and fails on a new one: rewrite the function so the compiler takes it, or add
+  it to the list with why. React Doctor's scan on the PR (`.github/workflows/react-doctor.yml`, advisory) reports the
+  same function as "React Compiler can't optimize this" with the rule that stops it.
+- Vitest and Storybook run the same pass (`reactCompiler()` in `vitest.config.ts` and `.storybook/main.ts`), so tests
+  and stories run the code that ships. The unit tests run a second time uncompiled (project `unit (uncompiled)`), as
+  react.dev [advises for a library](https://react.dev/reference/react-compiler/compiling-libraries).
+
+What it changed, measured for design#145: in an app shell of a 20-item sidebar and a 30-message list, a keystroke in
+the composer re-renders 535 components instead of 617, and toggling the sidebar 2 instead of 5. The whole main entry
+grows from 99.4 to 112.9 KB gzipped, `/marketing` from 30.9 to 32.9 KB, and `Button` imported alone stays at 11.4 KB.
+
+### Tree-shaking
+
+`dist/` keeps one module per source file, and `package.json` says only the CSS has side effects
+(`"sideEffects": ["*.css"]`), so an app's bundler drops every module the app doesn't import. To keep it that way:
+
+- In an app, import components by name. `import * as ui from "@angleos/ui"` followed by `ui[name]` keeps all of them.
+- In the package, a module does nothing when it's imported: no global writes, no registration, no injected `<style>`.
+  Bundlers trust `sideEffects` and would drop that work along with the module. Do it in a component or a hook.
+  `tests/bundle.test.mjs` checks that a module which injects styles (sonner's) comes in only with the component that
+  needs it.
+
+### Size budgets
+
+`tests/size.test.mjs`, part of `npm test` and so of CI, builds what a page loads from each entry point the way a Vite
+or Astro app builds it (minified, gzipped at level 9, React left out), and the stylesheet an app builds (Tailwind,
+`styles.css` and the neutral theme). It fails when a measure is over its budget in `size-budgets.json`:
+
+- `@angleos/ui`, `@angleos/ui/marketing` and `@angleos/ui/docs`, each with every export loaded: the most a page can
+  take from that entry.
+- `Button alone`, which stays small only while tree-shaking works.
+- `styles.css with the neutral theme`.
+
+The test prints each size against its budget. A budget is the size when it was set plus 5%, rounded up to 0.5 KB. When
+a change goes over, make it smaller first. If the bytes are worth it, run `npm run build` and then
+`node tests/size.test.mjs --update`, commit the new `size-budgets.json`, and say in the PR what grew and why.
+
 ## UX guidelines and consumer checks
 
 The library's brand-neutral UX guidelines live as Storybook docs pages under **Foundations** (`src/foundations/*.stories.tsx`):

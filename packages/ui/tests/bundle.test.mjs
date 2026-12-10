@@ -1,30 +1,10 @@
 // What a consumer's bundle takes in when it imports a few components from the package, built the way an Astro or Vite
-// site builds it. Runs against dist/, so after `npm run build`.
+// site builds it (vite-bundle.mjs). Runs against dist/, so after `npm run build`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
-import { build } from "vite";
+import { bundle as chunks } from "./vite-bundle.mjs";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-const entry = "\0entry";
-
-async function bundle(code) {
-  const result = await build({
-    configFile: false,
-    logLevel: "silent",
-    root,
-    build: {
-      write: false,
-      minify: false,
-      rollupOptions: { input: entry, external: [/^react($|\/)/, /^react-dom($|\/)/] },
-    },
-    plugins: [{ name: "entry", resolveId: (id) => (id === entry ? id : null), load: (id) => (id === entry ? code : null) }],
-  });
-  return (Array.isArray(result) ? result : [result])
-    .flatMap((output) => output.output)
-    .map((chunk) => chunk.code ?? "")
-    .join("\n");
-}
+const bundle = async (code) => (await chunks(code)).map((chunk) => chunk.code).join("\n");
 
 // A toast library that inserts a <style> element as its module loads (sonner did) breaks a CSP without 'unsafe-inline'
 // styles (design#71, design#174): the toasts' CSS is in styles.css, and nothing in the bundle writes a <style>.
