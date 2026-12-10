@@ -92,6 +92,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
       { module: "toggle", names: ["Toggle"], use: "One on/off button in a toolbar (bold, pin)." },
       { module: "toggle-group", names: ["ToggleGroup"], use: "A row of on/off buttons, or one pick of a few that can be cleared." },
       { module: "segmented-control", names: ["SegmentedControl"], use: "One choice of a few, all in view, always one picked: a list's filter (All · Running · Failed) or a view (Grid · List)." },
+      { module: "haptic", names: ["Haptic"], use: "A haptic on a tap, opt in: `haptics` on `Switch`, `Toggle`, `SegmentedControl` or `Button`, or `<Haptic />` last inside another positioned control (on iOS, one that holds a control of its own doesn't tick). A tick on an iPhone, a vibration on Android, nothing on a desktop or under reduced motion; `HapticsProvider enabled={false}` is the app's off switch. Only for taps that change a setting or a choice, never on every button." },
       { module: "dropdown-menu", names: ["DropdownMenu"], use: "A thing's secondary actions behind a \"More\" button. On a phone, a `BottomSheet`." },
       { module: "command", names: ["Command", "CommandDialog"], use: "A searchable list of commands or things (⌘K, a picker with many options)." },
     ],

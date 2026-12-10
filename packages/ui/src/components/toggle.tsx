@@ -4,6 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Toggle as TogglePrimitive } from "radix-ui";
 import type * as React from "react";
 import { cn } from "../lib/utils.js";
+import { Haptic } from "./haptic.js";
 
 const toggleVariants = cva(
   "group/toggle relative inline-flex items-center justify-center gap-1 rounded-lg text-sm font-medium whitespace-nowrap transition-all outline-none hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 aria-pressed:bg-muted data-[state=on]:bg-muted dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 pointer-coarse:after:absolute pointer-coarse:after:inset-[min(0px,calc((100%-2.75rem)/2))]",
@@ -27,18 +28,30 @@ const toggleVariants = cva(
   },
 );
 
+// The haptic overlay covers the same 44 px a touch screen's ::after hit area does.
+const hitArea = "pointer-coarse:inset-[min(0px,calc((100%-2.75rem)/2))]";
+
 function Toggle({
   className,
   variant = "default",
   size = "default",
+  haptics = false,
+  children,
   ...props
-}: React.ComponentProps<typeof TogglePrimitive.Root> & VariantProps<typeof toggleVariants>) {
+}: React.ComponentProps<typeof TogglePrimitive.Root> &
+  VariantProps<typeof toggleVariants> & {
+    // A haptic as it turns on or off (Haptic). Off unless asked for; not with asChild, whose element is the caller's.
+    haptics?: boolean;
+  }) {
   return (
     <TogglePrimitive.Root
       data-slot="toggle"
       className={cn(toggleVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {children}
+      {haptics && !props.asChild && <Haptic effect="selection" className={hitArea} />}
+    </TogglePrimitive.Root>
   );
 }
 
