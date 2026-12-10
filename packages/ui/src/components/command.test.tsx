@@ -1,6 +1,22 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { Command, CommandDialog, CommandInput } from "./command.js";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import {
+  Command,
+  CommandBreadcrumb,
+  CommandDialog,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  commandFilter,
+  useCommandPages,
+} from "./command.js";
+import {
+  CommandPaletteGroups,
+  CommandPaletteProvider,
+  useCommandPalette,
+  usePaletteCommands,
+} from "./command-palette.js";
 
 function dialog(open: boolean) {
   return (
@@ -28,5 +44,138 @@ describe("CommandDialog", () => {
     expect(opened).toContainElement(
       screen.getByRole("heading", { name: "Attach from your files" }),
     );
+  });
+});
+
+describe("commandFilter", () => {
+  it("matches a row by its keywords when it has them, and by its value when not", () => {
+    expect(commandFilter("chat-42", "budget", ["Budget review", "Recent"])).toBeGreaterThan(0);
+    expect(commandFilter("chat-42", "42", ["Budget review"])).toBe(0);
+    expect(commandFilter("Settings", "sett")).toBeGreaterThan(0);
+  });
+});
+
+function Pages() {
+  const pages = useCommandPages();
+  return (
+    <Command label="Search commands" {...pages.commandProps}>
+      <CommandBreadcrumb pages={pages.pages} onBack={pages.pop} />
+      <CommandInput />
+      <CommandList>
+        {pages.page === undefined ? (
+          <CommandItem onSelect={() => pages.push("Agents")}>Chat with agent…</CommandItem>
+        ) : (
+          <CommandItem>Researcher</CommandItem>
+        )}
+      </CommandList>
+    </Command>
+  );
+}
+
+describe("useCommandPages", () => {
+  it("opens a page in place, and Backspace in the empty search goes back", async () => {
+    render(<Pages />);
+    const search = screen.getByRole("combobox", { name: "Search commands" });
+
+    await userEvent.click(screen.getByRole("option", { name: "Chat with agent…" }));
+    expect(screen.getByRole("option", { name: "Researcher" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Pages" })).toHaveTextContent("Agents");
+
+    await userEvent.type(search, "r{Backspace}");
+    expect(screen.getByRole("option", { name: "Researcher" })).toBeInTheDocument();
+    await userEvent.type(search, "{Backspace}");
+    expect(screen.getByRole("option", { name: "Chat with agent…" })).toBeInTheDocument();
+  });
+});
+
+function Registers({ run }: { run: () => void }) {
+  usePaletteCommands("Model", [{ id: "fast", label: "Fast model", keywords: ["speed"], run }]);
+  return null;
+}
+
+function Palette() {
+  const { open } = useCommandPalette();
+  return open ? (
+    <Command label="Search commands" filter={commandFilter}>
+      <CommandInput />
+      <CommandList>
+        <CommandPaletteGroups />
+      </CommandList>
+    </Command>
+  ) : null;
+}
+
+describe("CommandPaletteProvider", () => {
+  it("opens with ⌘K and lists what mounted pages register, running the latest closure", async () => {
+    const first = vi.fn();
+    const latest = vi.fn();
+    const { rerender } = render(
+      <CommandPaletteProvider>
+        <Registers run={first} />
+        <Palette />
+      </CommandPaletteProvider>,
+    );
+    rerender(
+      <CommandPaletteProvider>
+        <Registers run={latest} />
+        <Palette />
+      </CommandPaletteProvider>,
+    );
+
+    await userEvent.keyboard("{Meta>}k{/Meta}");
+    await userEvent.type(screen.getByRole("combobox"), "speed");
+    await userEvent.click(screen.getByRole("option", { name: "Fast model" }));
+
+    expect(latest).toHaveBeenCalled();
+    expect(first).not.toHaveBeenCalled();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  it("drops a page's commands when it unmounts", async () => {
+    const { rerender } = render(
+      <CommandPaletteProvider>
+        <Registers run={() => {}} />
+        <Palette />
+      </CommandPaletteProvider>,
+    );
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(screen.getByRole("option", { name: "Fast model" })).toBeInTheDocument();
+
+    rerender(
+      <CommandPaletteProvider>
+        <Palette />
+      </CommandPaletteProvider>,
+    );
+    expect(screen.queryByRole("option", { name: "Fast model" })).not.toBeInTheDocument();
+  });
+
+  it("keeps a group in its place when its commands change, and shares a group name between callers", () => {
+    function Group({ name, ids }: { name: string; ids: string[] }) {
+      usePaletteCommands(
+        name,
+        ids.map((id) => ({ id, label: id, run: () => {} })),
+      );
+      return null;
+    }
+    function Shown() {
+      const { groups } = useCommandPalette();
+      return <output>{groups.map(([name, commands]) => `${name}:${commands.map((c) => c.id).join(",")}`).join(" ")}</output>;
+    }
+    const page = (recent: string[], second: boolean) => (
+      <CommandPaletteProvider>
+        <Group name="Recent" ids={recent} />
+        <Group name="Navigate" ids={["home"]} />
+        {second && <Group name="Recent" ids={["b"]} />}
+        <Shown />
+      </CommandPaletteProvider>
+    );
+    const { rerender } = render(page(["a"], true));
+    expect(screen.getByRole("status")).toHaveTextContent("Recent:a,b Navigate:home");
+
+    rerender(page(["c", "a"], true));
+    expect(screen.getByRole("status")).toHaveTextContent("Recent:c,a,b Navigate:home");
+
+    rerender(page(["c", "a"], false));
+    expect(screen.getByRole("status")).toHaveTextContent("Recent:c,a Navigate:home");
   });
 });

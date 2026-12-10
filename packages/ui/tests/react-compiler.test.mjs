@@ -2,7 +2,8 @@
 // functions the compiler leaves alone. Runs against dist/, so after `npm run build`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileClientModules, isClientModule, reactCompiler } from "../scripts/react-compiler.mjs";
@@ -15,24 +16,29 @@ const modules = (dir) =>
     e.isDirectory() ? modules(join(dir, e.name)) : e.name.endsWith(".js") ? [join(dir, e.name)] : [],
   );
 
-// The functions the compiler can't prove safe, which run as written. A new one fails here: rewrite it so the compiler
-// takes it (react.dev/reference/eslint-plugin-react-hooks names the rule; React Doctor's scan flags it on the PR as
-// "React Compiler can't optimize this"), or add it with its reason.
+// The functions the compiler can't prove safe, which run as written, by file and the compiler's reason (not line, so an
+// edit above one doesn't read as a new skip). A new one fails here: rewrite it so the compiler takes it
+// (react.dev/reference/eslint-plugin-react-hooks names the rule; React Doctor's scan flags it on the PR as "React
+// Compiler can't optimize this"), or add it with its reason. The build prints each one's line.
 const SKIPPED = [
   // A swipe handler's ref, and the latest-value refs these hooks keep for their effects.
-  "components/bottom-sheet.tsx:43 Cannot access refs during render",
-  "components/code-block.tsx:250 Cannot access refs during render",
-  "components/responsive-dialog.tsx:43 Cannot access refs during render",
-  "hooks/use-back-closes.ts:47 Cannot access refs during render",
-  // Compiler limits, not bugs: an optional chain inside try/catch, and a module-level counter.
-  "hooks/use-save.ts:14 Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement",
-  "hooks/use-visible-height.ts:14 (BuildHIR::lowerExpression) Support UpdateExpression where argument is a global",
+  "components/bottom-sheet.tsx Cannot access refs during render",
+  "components/code-block.tsx Cannot access refs during render",
+  "components/responsive-dialog.tsx Cannot access refs during render",
+  "hooks/use-back-closes.ts Cannot access refs during render",
+  // Composer, ComposerInput and ComposerSubmit, in that order: compiler limits, each named by its reason.
+  "components/composer.tsx (BuildHIR::lowerExpression) Handle get functions in ObjectExpression",
+  "components/composer.tsx This value cannot be modified",
+  "components/composer.tsx (BuildHIR::node.lowerReorderableExpression) Expression type `JSXElement` cannot be safely reordered",
+  // Compiler limits, not bugs: an optional chain inside try/catch.
+  "hooks/use-save.ts Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement",
+  "hooks/use-sheet-drag.ts Support value blocks (conditional, logical, optional chaining, etc) within a try/catch statement",
 ];
 
 test("the compiler compiles every client module's components and hooks but the listed ones", async () => {
   const report = await compileClientModules({ src: join(root, "src"), dist, write: false });
   assert.ok(report.files > 50 && report.compiled > 150, `${report.compiled} functions in ${report.files} modules`);
-  assert.deepEqual(report.skipped.map((s) => `${s.file}:${s.line} ${s.reason}`), SKIPPED);
+  assert.deepEqual(report.skipped.map((s) => `${s.file} ${s.reason}`).sort(), [...SKIPPED].sort());
 });
 
 // A module without "use client" can render as a React Server Component, where `react/compiler-runtime` throws (React's
@@ -80,4 +86,25 @@ test("a \"use client\" directive counts after comments, not after code", () => {
   assert.ok(isClientModule('// A comment.\n/* Another. */\n"use client";\n'));
   assert.ok(isClientModule("'use client'\n"));
   assert.ok(!isClientModule('import x from "y";\n"use client";\n'));
+});
+
+// tsconfig.build.json leaves some client modules out of dist/ (src/foundations/, Storybook's own): the pass has no
+// tsc output there to compile over, so it leaves them out too rather than fail the build.
+test("the pass compiles only the client modules tsc wrote to dist/", async () => {
+  const tmp = mkdtempSync(join(tmpdir(), "angleos-ui-compiler-"));
+  const client = '"use client";\nimport { useState } from "react";\nexport function Count() {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}>{n}</button>;\n}\n';
+  mkdirSync(join(tmp, "src/components"), { recursive: true });
+  mkdirSync(join(tmp, "src/foundations"), { recursive: true });
+  mkdirSync(join(tmp, "dist/components"), { recursive: true });
+  writeFileSync(join(tmp, "src/components/count.tsx"), client);
+  writeFileSync(join(tmp, "src/foundations/readout.tsx"), client);
+  writeFileSync(join(tmp, "dist/components/count.js"), "// tsc's output\n");
+  try {
+    const report = await compileClientModules({ src: join(tmp, "src"), dist: join(tmp, "dist") });
+    assert.equal(report.files, 1);
+    assert.match(readFileSync(join(tmp, "dist/components/count.js"), "utf8"), runtime);
+    assert.ok(!existsSync(join(tmp, "dist/foundations")), "no dist/ file for a module tsc left out");
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });

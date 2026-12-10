@@ -22,6 +22,7 @@ import { Button } from "@angleos/ui";
 import { Hero, SiteHeader, SiteFooter, Section, FeatureGrid, FactList, FaqList, PostIndex, PricingGrid, ComparisonTable, Cta, Screenshot, DeviceFrame, JsonLd } from "@angleos/ui/marketing";
 import { mdxComponents, createMdxComponents, Callout, Steps, Step, DocsCard, DocsCardGrid, StaticAwareLink } from "@angleos/ui/docs";
 import { OgCard, createOgCard, OgFramedShot, drawableTitle, OG_SIZE } from "@angleos/ui/og";
+import { AIComposer, MessageScroller, Message, StreamingMarkdown, ToolCall } from "@angleos/ui/ai";
 
 <Button variant="outline" size="sm">Cancel</Button>
 <Button asChild><a href="/start">Start</a></Button>
@@ -51,6 +52,10 @@ Subpaths:
   - `Hero size="lg"` sets the headline a size up for a home page's first screen.
 - `@angleos/ui/docs` — documentation & MDX blocks (`mdxComponents`, `createMdxComponents`, `Callout`, `Steps`/`Step`, `DocsCard`/`DocsCardGrid`, `StaticAwareLink`, `isStaticFileHref`).
 - `@angleos/ui/og` — Satori / `next/og`-compatible Open Graph card and framed-screenshot layouts (`OgCard`, `OgFramedShot`, `drawableTitle`, `svgDataUri`, `OG_SIZE`, `SOCIAL_SIZES`). Pair with `@angleos/brand/og` for Angle presets or pass any client brand's theme, logo and art.
+- `@angleos/ui/ai` — a chat's parts, on the core components: `AIComposer`, `MessageScroller`, `Message`/`Bubble`,
+  `StreamingMarkdown`, `ToolCall`, `Reasoning` and the rest ([Chat](#chat-composer-command-and-ai)). Its own entry, so
+  an app without a chat never loads Streamdown or the scroll primitive. Both are optional peer dependencies: an app
+  that imports `@angleos/ui/ai` installs `streamdown` and `@shadcn/react` itself.
 
 Dark mode is the `.dark` class on `<html>` (or any ancestor): the theme's dark tokens and Tailwind's `dark:` variants.
 
@@ -107,6 +112,29 @@ Lists in an app shell scroll in their own `overscroll-contain` container (Sheet,
 Safari applies `overscroll-behavior` only to a container that overflows (MDN's compatibility data, Safari 16 on). Size
 full-height frames with `h-dvh` or `min-h-svh`, never `h-screen`: on iOS `100vh` is the height with the toolbars
 hidden, so a bottom bar sized to it sits under Safari's toolbar.
+
+### Press and motion
+
+Every component a finger can press answers it. The press happens on a touch screen only (`pointer: coarse`). A mouse
+or trackpad still gets the hover colour and nothing scales.
+
+- A control (`Button`, `Toggle`, `TabsTrigger`, `Switch`, `Checkbox`, `RadioGroupItem`, the sidebar's actions)
+  shrinks to `--press-scale` (0.97) at the moment of touch and settles back over `--duration-fast` (150 ms) with
+  `ease-out`.
+- A row (`Item`, menu and command items, sidebar and section-nav links, `BottomSheetRow`, `DocsCard`) takes its hover
+  colour instead of shrinking. It waits `--press-delay` (60 ms) first, so a finger that starts a scroll on it doesn't
+  flash it.
+- `data-press="off"` on an element or any ancestor turns the press off. `<html data-press="off">` turns it off for a
+  whole site.
+- iOS Safari shows `:active`, and so the press, only on a page that listens for `touchstart`. A React app does at its
+  root. A page with no script adds `document.addEventListener("touchstart", () => {}, { passive: true })`.
+- Your own component gets the same press from `pressControl` or `pressRow`. A row also gives its colour through the
+  `press:` variant: `cn(pressRow, "hover:bg-muted press:bg-muted")`.
+
+`styles.css` sets the motion tokens: `--duration-fast` (150 ms), `--duration-base` (200 ms) and `--duration-slow`
+(250 ms), used as `duration-(--duration-base)`, plus `ease-spring`, a spring that settles without overshoot. A
+dialog's backdrop fades over `--duration-fast`, a `Sheet` slides over `--duration-base` on the spring, and the desktop
+sidebar collapses over `--duration-slow`. Under `prefers-reduced-motion: reduce`, all of them finish at once.
 
 ### Page transitions
 
@@ -179,6 +207,10 @@ What doesn't tick, by design or because the platform can't:
   only changes later (a breakpoint's `absolute`) keeps the `relative` it was given.
 - **A host React mounts afresh while the finger is down** (a new `key`): the overlay under the finger is gone by the
   release, so the tap reaches the new host without a tick. A re-render that keeps the host keeps its overlay.
+
+On iOS the host is its own stacking context, so a menu or popover drawn inside it, rather than portaled to the body,
+stays under whatever comes after the host on the page, whatever its `z-index`. The library's menus, popovers and
+tooltips portal already; portal one of your own too.
 
 On an iPhone axe reports `nested-interactive` on a control with a tick overlay (the hidden switch is focusable, with
 `tabindex="-1"`); screen readers and the tab order still see one control.
@@ -308,8 +340,8 @@ import {
   runUiChecks,
 } from "@angleos/ui/checks";
 
-// Scans src/ for hard-coded colours, raw error toasts, arbitrary px scale values, and control size overrides, and
-// warns on the advisory rules below.
+// Scans src/ for hard-coded colours, raw error toasts, arbitrary px scale values, control size overrides and a viewport
+// that lacks what a phone's keyboard needs (keyboard-viewport, below), and warns on the advisory rules below.
 assertNoViolations(runUiChecks("src", { allow: ["components/brand/", "lib/theme.ts"] }));
 
 // Verifies a theme stylesheet defines every required token and meets WCAG AA contrast (>= 4.5:1).
@@ -328,6 +360,7 @@ lets through. An app that has finished moving onto the layout layer can name a r
 | `idle-animation` | `animate-pulse`, `animate-ping` or `animate-bounce` outside `Spinner` and `Skeleton`. |
 | `gradient-text` | `bg-clip-text` over a gradient. |
 | `badge-over-hero` | A `Badge` or pill as the first child of a centred `Hero`. |
+| `layout-transition` | `transition-all`, or a `transition-[…]` naming width, height, an inset (`top`, `left`), margin or padding: the browser lays the page out again on every frame. Animate `translate`, `scale` and `opacity`. |
 | `credential-field` | A password, username or one-time-code field with no label (`FieldLabel` `htmlFor`, a wrapping `Label` or `aria-label`), or a password field without `preset` or `autoComplete`. |
 
 ```ts
@@ -434,8 +467,9 @@ that isn't the report's `directory`. It exits 0 on any report and 2 when the inp
 `triageReactDoctor()` and `formatCandidates()` from `@angleos/ui/checks` do the same.
 
 Runtime UX helpers exported from `@angleos/ui`:
-- `<VisibleViewport />` and `visibleLayout()` publish `--visible-height`, `--keyboard-inset`, and `--sheet-safe-bottom`
-  so mobile composers and bottom sheets stay above the iOS Safari software keyboard.
+- The keyboard engine keeps dialogs, sheets and text fields above a phone's keyboard: "Phones and the keyboard" below.
+  `<VisibleViewport />` still runs it, for an app that mounted it; `visibleLayout()` is deprecated for
+  `keyboardLayout()`.
 - `formatUserError()` and `isNetworkError()` convert raw browser fetch rejections (`"Failed to fetch"`, `"Load failed"`)
   into plain user-facing recovery copy.
 
@@ -445,7 +479,13 @@ Runtime UX helpers exported from `@angleos/ui`:
   from the left edge. On iOS with a page to go back to (Safari, any other iOS browser, the Home Screen app), the
   24 px at the edge belong to the back swipe, and the sheet opens from 24 to 48 px in instead, so it never shows
   behind the back transition. Android's gesture navigation wins at the edge too and no page can stop it, so the swipe
-  gives way there: the sheet goes back to how it was.
+  gives way there: the sheet goes back to how it was. In an app shell's chat or inbox, `swipe="anywhere"` opens it too
+  with a pan to the right from anywhere in the main column, within 30° of level (not on a page people read). The pan
+  stays the page's when it starts in a field, a slider, a code block or table that scrolls sideways, or anything marked
+  `data-sidebar-swipe-area="false"` (a carousel, a row that swipes to delete), and when text is selected, the finger
+  rested first or the page is pinch-zoomed. Mark a list that scrolls on its own inside `SidebarInset` with
+  `data-sidebar-swipe-area`: the column's `touch-action: pan-y` keeps iOS 26 Safari's back swipe from the middle of the
+  page off the pan, and a scroll container starts `touch-action` afresh.
   Collapsed, the sidebar peeks back on the pointer at the window's edge or focus inside it; `SidebarRail` resizes it by
   drag or arrow keys. Its open state is the `sidebar_state` cookie (`SIDEBAR_COOKIE_NAME`; read it on the server with
   `sidebarDefaultFromCookie` into `defaultOpen`, or pass `"from-lg"` to dock it only from 1024 px), and its width is
@@ -466,6 +506,15 @@ Runtime UX helpers exported from `@angleos/ui`:
   theme's tokens.
 - `ItemGroup` / `Item` (shadcn's) for any list of things: an `Item` with `href` is a link from edge to edge, named by its
   `ItemTitle`, and its `ItemActions` stay buttons. The link is an `<a>`; pass `linkComponent={Link}` for Next's.
+- `BottomSheet` is what a phone shows instead of a popover or menu. It follows a drag down its header, and down its
+  body once the body is scrolled to the top; past its top it stretches with resistance, and on release it goes where
+  the finger's speed would carry it in 200 ms: the nearest detent, or closed once that is 80 px past the lowest. By
+  default it rests at its content's height. `detents={["medium", "large"]}` rests it at half the visible height and
+  lets it drag up to 85% (`"fit"` is the content's height); it opens at the first listed or at `defaultDetent`, and
+  `onDetentChange` hears where it settles. Focusing a text field raises it to its tallest detent. Dragging up the body
+  raises the sheet until it is at its tallest, then scrolls. `bodyDrag={false}` leaves the body to scrolling and the
+  header to dragging, and `data-sheet-no-drag` does the same for one element inside (a slider, a horizontal list).
+  Under reduced motion it moves to a detent at once.
 - `CopyButton` (an icon named in a tooltip, or `variant="labelled"`), over `useCopy` and `writeText`, which fall back to
   the copy command where `navigator.clipboard` is missing or refuses. When even that fails, the button shows an alert
   icon, a labelled one reads "Couldn't copy", and a status says so; `onFailed` can show the text to copy by hand. It
@@ -478,6 +527,46 @@ Runtime UX helpers exported from `@angleos/ui`:
 
 The site's own `button`, `card` and `tabs` (apps/site) are older copies of these: `card` is the same, and `Button` and
 `Tabs` here keep every variant and size it uses (`variant="outline"`, `size="lg"`), so it can import them as they are.
+
+## Chat: composer, command and AI
+
+In `@angleos/ui`, for any app:
+
+- `Composer` is a box to write a message in, sent with Enter or its `ComposerSubmit`: a chat's composer, a comment box,
+  a one-line reply. Its parts go in order: `ComposerBanner`, `ComposerAttachments`, `ComposerActions side="start"`,
+  `ComposerInput`, `ComposerActions side="end"`. `layout="responsive"` (the default, a chat's) is one row on a phone
+  until the text wraps, and from `md` the text is a row of its own above the actions; `stacked` (a comment box) puts
+  the text above them at every width, and `inline` keeps one row until it wraps. Enter sends (`submitOn="mod-enter"`
+  for ⌘/Ctrl+Enter); `onFiles` takes files pasted or dropped. `onSubmit` returning a promise keeps the text, and the
+  submit button waiting, until it settles, and empties the box only if it resolves `true`.
+  `ComposerSubmit` turns into Stop while `busy`, as one button, so the focus stays on it. The ref reaches the text box
+  (`focus()`, `value`); `useComposer()` gives a part the text and whether it can be sent.
+- `Command` (cmdk) adds `commandFilter` (rows whose value is an id match by their `keywords`), `CommandLoading` and
+  `CommandError` (a server search on its way, or failed with a retry), `useCommandPages` with `CommandBreadcrumb`
+  (pages opened in place; Backspace in the empty search goes back), `CommandFooter` (the keys, shown only with a
+  mouse) and `CommandPopover` (anchored to its trigger from `md`, a bottom sheet on a phone).
+- `CommandPaletteProvider` once at the root opens the app's palette with ⌘K (Ctrl+K off a Mac); each page adds its
+  commands while it is mounted with `usePaletteCommands`, and `CommandPaletteGroups` renders them in the app's
+  `CommandDialog`.
+
+In `@angleos/ui/ai`:
+
+- `AIComposer` is the `Composer` for a chat: files (a "+" button, paste or drop, shown as `Attachment` chips), "/"
+  `commands` and "@" `mentions` in a `Command` list over the text, Stop while `streaming`, a voice button while the
+  box is empty, a `tools` menu, and slots for the `model`, `context` and a `banner`. `attachments.accept` filters
+  what is picked, pasted or dropped; `attachments.onAdd(file, signal)` is the app's upload: its chip shows it
+  uploading and Send waits until it settles, a rejection marks the chip, and the message sends what it resolved.
+- `MessageScrollerProvider` / `MessageScroller` / `MessageScrollerViewport` / `MessageScrollerContent` /
+  `MessageScrollerItem` / `MessageScrollerButton` (shadcn's `@shadcn/react` primitive) hold a conversation's scroll:
+  they follow a streaming reply, stop following when the reader scrolls up, and scroll a sent message
+  (`scrollAnchor`) to the top. Give the viewport an `aria-label`.
+- `Message` and `Bubble` (with their groups, headers, footers and reactions) lay out who said what.
+- `StreamingMarkdown` renders a reply as it streams (Streamdown): fenced code is a `CodeBlock`, links open in a new
+  tab, an image shows as a link to it, and raw HTML shows as text. Its type comes from the theme's tokens.
+- A model's work: `ToolCall` (a tool's input, output and state), `Reasoning` and `ChainOfThought`, `Task`, `Plan`,
+  `Queue`, `Confirmation` (a tool waiting on the user's approval), `Sources` and `InlineCitation`.
+- Around the composer: `ModelPicker` (a searchable list of models in a `CommandPopover`), `Suggestions`, and
+  `Context` (the context window used, from `tokensOfWindow` and `percentUsed`).
 
 ## Forms: fields that autofill
 
@@ -681,6 +770,88 @@ npx angleos-ui codemod layout --dry-run src/app src/components
 - `@angleos/ui/codemod` exports the same steps (`transformLayout`, `runLayoutCodemod`, `formatCodemodReport`) for a
   script of your own.
 
+## Phones and the keyboard
+
+A phone's keyboard covers the bottom of the page differently in each browser. iOS Safari, in a tab or an installed web
+app, keeps the page, `position: fixed` and `100dvh` at full height and pans the visible part to the caret. Android
+Chrome shrinks the window. The keyboard engine (`src/lib/keyboard.ts`) measures it and publishes it on `<html>`, once
+per animation frame:
+
+| Variable | What it is |
+|---|---|
+| `--visible-height` | The visible viewport's height: what the keyboard and the browser's bars leave. |
+| `--visible-top` | How far Safari has panned the visible part down the page. |
+| `--keyboard-inset` | How far the keyboard reaches up from the page's bottom; 0 on Android Chrome, whose window shrinks. |
+| `--sheet-safe-bottom` | The home indicator's inset, or 0 while the keyboard covers it. |
+
+It counts a keyboard only while a text field has focus, so a collapsing toolbar never reads as one, and
+`data-keyboard="open"` is on `<html>` while it is up. In Chromium, a page that sets
+`navigator.virtualKeyboard.overlaysContent` gets the keyboard's own size from the browser.
+
+Every `Input`, `Textarea`, `ComposerInput` (and so `AIComposer`), `SearchInput`, `Dialog`, `AlertDialog`, `Sheet`,
+`BottomSheet` and `CommandDialog` starts the engine while it is on the page, and it stops when the last one goes. With it:
+
+- A dialog stays centred in what the keyboard leaves, and a bottom sheet rides on top of the keyboard, both moving with
+  it on a 250 ms curve close to iOS's own (`keyboard-follow`, `--keyboard-duration`, `--keyboard-ease`). Reduced
+  motion makes the move instant.
+- The focused field is scrolled into view once the keyboard is up, 16 px clear of it, and the page is never scrolled
+  back. A touch or a scroll wheel cancels it.
+- `useIsPhone()` reads the screen's size, so a `ResponsiveDialog` stays a sheet when Android's window shrinks for the
+  keyboard.
+
+### What the app sets
+
+The page's viewport needs `viewport-fit=cover`, for the home indicator's inset, and
+`interactive-widget=resizes-content`, so Android Chrome shrinks the window rather than covering the page. In Next.js:
+
+```ts
+// app/layout.tsx
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
+```
+
+Elsewhere, the same in the meta tag:
+`<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">`.
+The `keyboard-viewport` check (`runUiChecks`, `angleos-ui check`) fails a Next `viewport` export or a viewport
+`<meta>` that lacks either.
+
+Text fields are 16 px on a touch screen: under that, iOS zooms the page in when one takes focus. Give each field the
+keyboard it needs: `type="email"` or `inputMode="email"`, `inputMode="numeric"` for a code, `autoComplete` for what
+the browser can fill, and `enterKeyHint` (`"send"`, `"search"`, `"done"`) for the return key's label.
+
+### A screen with its footer on the keyboard: `KeyboardFrame`
+
+A chat with its composer, a reply box, or a form with its action bar:
+
+```tsx
+<KeyboardFrame>
+  <header>…</header>
+  <KeyboardFrameBody role="log" aria-label="Messages">…</KeyboardFrameBody>
+  <KeyboardFrameFooter>
+    <Textarea aria-label="Message" rows={1} enterKeyHint="send" />
+  </KeyboardFrameFooter>
+</KeyboardFrame>
+```
+
+It fills what the keyboard leaves and follows Safari's pan, so the header stays in view, the footer sits on the
+keyboard, and a reader at the end of the body stays at the end when the keyboard opens or a message arrives.
+
+### In your own components
+
+`useKeyboard()` returns `{ open, inset, visibleHeight, visibleTop }` and runs the engine while mounted;
+`useKeyboardEngine()` only runs it, for a component that reads the CSS variables. Outside React, `startKeyboard()`
+returns its stop function and `subscribeKeyboard()` / `keyboardSnapshot()` read it. Lift a fixed footer by
+`--keyboard-inset` with `keyboard-follow`; follow `--visible-top` without a transition, since Safari pans frame by
+frame.
+
+To try it on a phone, open Storybook's **Foundations/Keyboard** pages and **Components/KeyboardFrame**: a readout at
+the top shows what the browser reports and what the engine publishes. `npm run test:mobile` plays them on an emulated
+iPhone and Pixel (after `npm run build-storybook`); CI runs it on every pull request.
+
 ## Email: the components as email
 
 `@angleos/ui/recipes` exports the class recipes the components are styled with (`buttonVariants`, `textVariants`,
@@ -753,6 +924,7 @@ Each runs on the server as its first render in the browser does, so hydration ma
 npm run storybook        # http://localhost:6006: "Angle Design", with a theme switcher and the 🌙 light/dark toggle
 npm test                 # typecheck, build, the package tests, then every story in headless Chromium
 npm run build-storybook  # a static Storybook in storybook-static/
+npm run test:mobile      # the keyboard pages on an emulated iPhone and Pixel, against storybook-static/
 ```
 
 Storybook shows every story under three themes: neutral, Angle (`@angleos/brand/theme.css`, plus its colourways:

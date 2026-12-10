@@ -49,15 +49,43 @@ export { CodeBlock, type DiffSign } from "./components/code-block.js";
 export { CodeLine } from "./components/code-line.js";
 export {
   Command,
+  CommandBreadcrumb,
   CommandDialog,
   CommandEmpty,
+  CommandError,
+  CommandFooter,
   CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
+  CommandLoading,
+  CommandPopover,
   CommandSeparator,
   CommandShortcut,
+  commandFilter,
+  useCommandPages,
 } from "./components/command.js";
+export {
+  CommandPaletteGroups,
+  CommandPaletteProvider,
+  type PaletteCommand,
+  useCommandPalette,
+  usePaletteCommands,
+} from "./components/command-palette.js";
+export {
+  Composer,
+  ComposerActions,
+  ComposerAttachments,
+  ComposerBanner,
+  type ComposerHandle,
+  ComposerInput,
+  type ComposerInputProps,
+  type ComposerLayout,
+  type ComposerProps,
+  ComposerSubmit,
+  type ComposerSubmitProps,
+  useComposer,
+} from "./components/composer.js";
 export { ColorSchemeToggle } from "./components/color-scheme-toggle.js";
 export { CopyButton, CopyButtonView } from "./components/copy-button.js";
 export { ConfirmDialog } from "./components/confirm-dialog.js";
@@ -134,6 +162,11 @@ export {
   ItemTitle,
 } from "./components/item.js";
 export type { LinkComponent } from "./marketing/types.js";
+export {
+  KeyboardFrame,
+  KeyboardFrameBody,
+  KeyboardFrameFooter,
+} from "./components/keyboard-frame.js";
 export { Label } from "./components/label.js";
 export {
   Page,
@@ -283,6 +316,7 @@ export { useBackCloses } from "./hooks/use-back-closes.js";
 export { pointerIsCoarse, useCoarsePointer } from "./hooks/use-coarse-pointer.js";
 export { HapticsProvider, useHaptics } from "./hooks/use-haptics.js";
 export { useHydrated } from "./hooks/use-hydrated.js";
+export { useKeyboard, useKeyboardEngine } from "./hooks/use-keyboard.js";
 export { LONG_PRESS_MS, useLongPress } from "./hooks/use-long-press.js";
 export { useMainColumnAtLeast } from "./hooks/use-main-column.js";
 export {
@@ -298,6 +332,7 @@ export { usePollWhileVisible } from "./hooks/use-poll-while-visible.js";
 export { useReturnFocus } from "./hooks/use-return-focus.js";
 export { type SaveState, type Saving, useSave } from "./hooks/use-save.js";
 export { useScrollEdges } from "./hooks/use-scroll-edges.js";
+export type { SheetDetent } from "./hooks/use-sheet-drag.js";
 export { useSidebarPeek } from "./hooks/use-sidebar-peek.js";
 export { useSidebarResize } from "./hooks/use-sidebar-resize.js";
 export { useSidebarSwipe } from "./hooks/use-sidebar-swipe.js";
@@ -312,6 +347,7 @@ export {
 } from "./lib/color-scheme.js";
 export { type HapticEffect, type HapticMode, hapticPatterns } from "./lib/haptics.js";
 export { MAIN_COLUMN_ID } from "./lib/main-column.js";
+export { pressControl, pressRow } from "./lib/press.js";
 export {
   type NavigationLike,
   type PageTransitionDirection,
@@ -329,6 +365,15 @@ export type {
   JustifyItems,
   LayoutElement,
 } from "./lib/layout-classes.js";
+export {
+  isTextEntry,
+  KEYBOARD_SLACK_PX,
+  type KeyboardState,
+  keyboardLayout,
+  keyboardSnapshot,
+  startKeyboard,
+  subscribeKeyboard,
+} from "./lib/keyboard.js";
 export {
   type EmptyStateProps,
   type GridOwnProps,

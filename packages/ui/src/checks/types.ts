@@ -3,6 +3,7 @@ export type CheckRuleId =
   | "no-raw-error-toasts"
   | "arbitrary-scale-values"
   | "control-size-overrides"
+  | "keyboard-viewport"
   | "theme-tokens"
   | "theme-contrast"
   | "raw-element"
@@ -11,6 +12,7 @@ export type CheckRuleId =
   | "idle-animation"
   | "gradient-text"
   | "badge-over-hero"
+  | "layout-transition"
   | "credential-field";
 
 export type CheckViolation = {

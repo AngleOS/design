@@ -7,6 +7,7 @@
 //
 // vitest.config.ts and .storybook/main.ts run the same pass (`reactCompiler()`), so the tests and stories exercise the
 // code that ships. tests/react-compiler.test.mjs lists the functions the compiler skips.
+import { existsSync } from "node:fs";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -78,8 +79,11 @@ export async function compileClientModules({ src, dist, write = true }) {
     const code = await readFile(path, "utf8");
     if (!isClientModule(code)) continue;
     const file = relative(src, path).split("\\").join("/");
+    // Only what tsc shipped: tsconfig.build.json leaves out Storybook-only modules such as src/foundations/.
+    const target = join(dist, file.replace(/\.tsx?$/, ".js"));
+    if (!existsSync(target)) continue;
     const out = await compileModule(code, path);
-    if (write) await writeFile(join(dist, file.replace(/\.tsx?$/, ".js")), out.code + "\n");
+    if (write) await writeFile(target, out.code + "\n");
     const { compiled, skipped } = summarize(file, out.events);
     report.files++;
     report.compiled += compiled.length;

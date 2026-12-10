@@ -20,7 +20,8 @@ type Props = {
 } & Omit<ComponentProps<"input">, "type" | "value" | "defaultValue" | "onChange">;
 
 // A list's search field: a search icon, the query, and a clear button once there is one. Escape clears it too, which
-// browsers' own search fields do only in Chromium; their own clear button is hidden for ours.
+// browsers' own search fields do only in Chromium; their own clear button is hidden for ours. A phone's keyboard shows
+// a Search key and leaves the query as typed: no capital, no autocorrect, no spelling underline (each a prop to change).
 export function SearchInput({
   label,
   value,
@@ -56,6 +57,10 @@ export function SearchInput({
         type="search"
         aria-label={label}
         placeholder={placeholder ?? label}
+        enterKeyHint="search"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
         onKeyDown={clearOnEscape}

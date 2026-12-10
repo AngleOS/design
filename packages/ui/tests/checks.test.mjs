@@ -17,6 +17,7 @@ import {
   findArbitraryScaleValues,
   findControlSizeOverrides,
   findHardCodedColours,
+  findKeyboardViewport,
   findRawErrorToasts,
   formatViolations,
   parseCssColor,
@@ -130,6 +131,37 @@ test("findControlSizeOverrides catches hard-coded heights on Button and Input in
     '// <Button className="h-9">Commented</Button>',
   ].join("\n");
   assert.deepEqual(findControlSizeOverrides(ok, "ok.tsx"), []);
+});
+
+test("findKeyboardViewport flags a viewport without what a phone's keyboard needs", () => {
+  const next = [
+    'import type { Viewport } from "next";',
+    "export const viewport: Viewport = {",
+    '  width: "device-width",',
+    '  viewportFit: "cover",',
+    "};",
+  ].join("\n");
+  const hits = findKeyboardViewport(next, "app/layout.tsx");
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0]?.rule, "keyboard-viewport");
+  assert.equal(hits[0]?.line, 2);
+  assert.match(hits[0]?.message ?? "", /interactiveWidget: "resizes-content"/);
+  assert.doesNotMatch(hits[0]?.message ?? "", /viewportFit/);
+
+  const meta = '<meta name="viewport" content="width=device-width, initial-scale=1" />';
+  assert.match(findKeyboardViewport(meta, "index.html")[0]?.message ?? "", /viewport-fit=cover and interactive-widget/);
+
+  const ok = [
+    "export const viewport: Viewport = {",
+    '  width: "device-width",',
+    '  viewportFit: "cover",',
+    '  interactiveWidget: "resizes-content",',
+    "};",
+    '<meta content="width=device-width, viewport-fit=cover, interactive-widget=resizes-content" name="viewport" />',
+    "// export const viewport = {};",
+    'const copy = "the viewport";',
+  ].join("\n");
+  assert.deepEqual(findKeyboardViewport(ok, "app/layout.tsx"), []);
 });
 
 test("directory runners respect allow-lists, ignore tests/stories, and assertNoViolations formats output", () => {
@@ -297,14 +329,17 @@ test("@angleos/ui's own source passes all static UX guideline checks", () => {
   const designMdExamplesAllow = ["design-md/index.ts"];
   // BottomSheetRow is a full-width thumb-sized phone action row (44 px), not a --control toolbar button.
   const bottomSheetRowAllow = ["components/bottom-sheet.tsx"];
+  // The desktop sidebar's width, offset and labels follow its collapse, and the page's width has to follow it.
+  const sidebarLayoutAllow = ["components/sidebar.tsx"];
   // A component library is made of raw elements and spacing classes, so those advisory rules only warn here; the
   // no-slop ones fail.
   const errors = runUiChecks(join(root, "src"), {
     ruleAllow: {
       "arbitrary-scale-values": [...tabsPillInsetAllow, ...designMdExamplesAllow],
       "control-size-overrides": bottomSheetRowAllow,
+      "layout-transition": sidebarLayoutAllow,
     },
-    failOn: ["eyebrow-label", "idle-animation", "gradient-text", "badge-over-hero"],
+    failOn: ["eyebrow-label", "idle-animation", "gradient-text", "badge-over-hero", "layout-transition"],
   }).filter((v) => v.severity !== "warning");
   assert.deepEqual(errors, []);
   assert.deepEqual(

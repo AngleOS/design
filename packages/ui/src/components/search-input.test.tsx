@@ -10,6 +10,15 @@ function Search({ initial = "" }: { initial?: string }) {
 }
 
 describe("SearchInput", () => {
+  it("asks a phone for a Search key and leaves the query as typed", () => {
+    render(<Search />);
+    const box = screen.getByRole("searchbox", { name: "Search items" });
+    expect(box).toHaveAttribute("enterkeyhint", "search");
+    expect(box).toHaveAttribute("autocapitalize", "off");
+    expect(box).toHaveAttribute("autocorrect", "off");
+    expect(box).toHaveAttribute("spellcheck", "false");
+  });
+
   it("is a search box named and filled in by its label", async () => {
     render(<Search />);
     const box = screen.getByRole("searchbox", { name: "Search items" });
