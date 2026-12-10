@@ -6,7 +6,8 @@ import type { HapticEffect } from "../lib/haptics.js";
 import { cn } from "../lib/utils.js";
 
 // A click from a control inside the host (a card's own button) is that control's, not the host's.
-const nestedControl = "a, button, input, select, textarea, summary, [role=button]";
+const nestedControl =
+  "a, button, input, select, textarea, summary, [role=button], [role=checkbox], [role=link], [role=radio], [role=switch]";
 
 // Haptic gives the control it sits in a haptic on a tap: its last child, in a host that is positioned (relative), a
 // button, link or ARIA control that isn't, and isn't inside, a <label> of its own making. On Android it vibrates
@@ -14,6 +15,7 @@ const nestedControl = "a, button, input, select, textarea, summary, [role=button
 // <input type="checkbox" switch>: the finger lands on the label, Safari flips the switch and ticks, and the label
 // hands the click on to the host. A swipe that starts on it still scrolls, as a label is nothing to drag. A mouse,
 // trackpad or pencil, or a tap with a modifier key, goes through to the host, so a Cmd-click opens a link's new tab.
+// A host holding a control of its own gets no label on iOS, as it would cover that control: no tick there.
 // className sizes the overlay when the host's hit area is bigger than its box (Switch's). silent leaves the tap
 // without one (the segment already picked). Nothing renders on the server, under reduced motion, under
 // HapticsProvider enabled={false}, on a desktop, or on a disabled host.
@@ -72,6 +74,15 @@ function overlay(label: HTMLLabelElement | null) {
   if (!label || !host) return;
   let restore: (() => void) | undefined;
 
+  // A finger on a control inside the host would land on the label and press the host, so while the host holds one
+  // (the app may add it later) the label is hidden.
+  const stepAside = () => {
+    label.hidden = Array.from(host.querySelectorAll(nestedControl)).some((control) => !label.contains(control));
+  };
+  stepAside();
+  const watch = new MutationObserver(stepAside);
+  watch.observe(host, { childList: true, subtree: true });
+
   // The press already landed on the label; without pointer events the release lands on the host, which makes the
   // click the host's own, the browser's trusted one.
   const onPointerDown = (event: PointerEvent) => {
@@ -103,6 +114,7 @@ function overlay(label: HTMLLabelElement | null) {
   label.addEventListener("pointerdown", onPointerDown);
   label.addEventListener("click", onClick);
   return () => {
+    watch.disconnect();
     restore?.();
     label.style.removeProperty("pointer-events");
     label.removeEventListener("pointerdown", onPointerDown);

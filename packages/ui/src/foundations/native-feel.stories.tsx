@@ -100,7 +100,7 @@ const haptics = [
   [<code key="c">{"<Switch haptics />"}</code>, "Switch, Toggle, SegmentedControl and Button take the prop; it is off by default."],
   [
     <code key="c">{"<Haptic />"}</code>,
-    "Last inside any other positioned button, link or ARIA control: a tap on it gets a haptic.",
+    "Last inside any other positioned button, link or ARIA control: a tap on it gets a haptic. On iOS a control holding another (a card with its own button) gets none.",
   ],
   [
     <code key="c">useHaptics().play(effect)</code>,

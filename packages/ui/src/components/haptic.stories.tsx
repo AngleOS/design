@@ -179,3 +179,62 @@ export const OnAPhone: Story = {
     await expect(overlay?.querySelector("input")).toHaveAttribute("tabindex", "-1");
   },
 };
+
+function Invoice() {
+  const [tapped, setTapped] = useState("nothing");
+  return (
+    <div className="flex max-w-sm flex-col gap-3">
+      {/* biome-ignore lint/a11y/useSemanticElements: a clickable card with its own button, as an app might make */}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => setTapped("Invoice")}
+        onKeyDown={(event) => event.key === "Enter" && setTapped("Invoice")}
+        className="relative flex items-center justify-between gap-4 rounded-lg border p-4"
+      >
+        <span className="text-sm">Invoice 2026-114</span>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={(event) => {
+            event.stopPropagation();
+            setTapped("Archive");
+          }}
+        >
+          Archive
+        </Button>
+        <Haptic />
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Tapped: <output aria-label="Tapped">{tapped}</output>
+      </p>
+    </div>
+  );
+}
+
+// A card with its own button: on an iPhone the overlay would cover Archive and press the card, so the card has none
+// (and no tick), and a finger on Archive is Archive's.
+export const AroundAnotherControl: Story = {
+  render: () => <Invoice />,
+  beforeEach: () => pretendHapticDevice("iphone").undo,
+  parameters: {
+    a11y: {
+      config: {
+        // The card is a control holding a control, which is the case this story is about.
+        rules: [{ id: "nested-interactive", enabled: false }],
+      },
+    },
+  },
+  play: async ({ canvas }) => {
+    const card = canvas.getByRole("button", { name: "Invoice 2026-114 Archive" });
+    const archive = canvas.getByRole("button", { name: "Archive" });
+    await expect(label(card)).not.toBeVisible();
+    // Chromium's own hit test, as a finger's: the middle of Archive is Archive.
+    const box = archive.getBoundingClientRect();
+    await expect(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)).toBe(archive);
+    await userEvent.pointer({ keys: "[TouchA]", target: archive });
+    await expect(canvas.getByRole("status", { name: "Tapped" })).toHaveTextContent("Archive");
+    await userEvent.pointer({ keys: "[TouchA]", target: canvas.getByText("Invoice 2026-114") });
+    await expect(canvas.getByRole("status", { name: "Tapped" })).toHaveTextContent("Invoice");
+  },
+};

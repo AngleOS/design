@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -266,6 +266,28 @@ describe("Haptic on an iPhone", () => {
 
     fireEvent.pointerDown(label, { pointerType: "touch", metaKey: true });
     expect(label.style.pointerEvents).toBe("none");
+  });
+
+  it("steps aside while the host holds a control of its own, as it would cover that control", async () => {
+    on("iphone");
+    function Card({ archive }: { archive: boolean }) {
+      return (
+        // biome-ignore lint/a11y/useSemanticElements: a clickable card with a button in it, as an app might make
+        <div role="group" className="relative">
+          {archive && <button type="button">Archive</button>}
+          <Haptic />
+        </div>
+      );
+    }
+    const { rerender } = render(<Card archive />);
+    const label = overlay(screen.getByRole("group")) as HTMLLabelElement;
+    expect(label.hidden).toBe(true);
+    // The same label, as the app takes the button away and puts it back.
+    rerender(<Card archive={false} />);
+    await waitFor(() => expect(label.hidden).toBe(false));
+    rerender(<Card archive />);
+    await waitFor(() => expect(label.hidden).toBe(true));
+    expect(overlay(screen.getByRole("group"))).toBe(label);
   });
 
   it("goes inside the link a Button asChild renders", () => {

@@ -6,7 +6,7 @@ theme sets them. Angle's apps take the Angle theme from `@angleos/brand`; a clie
 
 ## Use it
 
-Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.18.0"`, with React 19 and Tailwind v4 in
+Published to npm (D-20261209-npmjs-releases): depend on `"@angleos/ui": "^0.19.0"`, with React 19 and Tailwind v4 in
 the app; bump the range to take a new release. Canary builds from master are at `https://packages.anglehq.net/`
 under the `canary` dist-tag ([how to install one](https://github.com/AngleOS/design#canary-builds)).
 
@@ -112,8 +112,10 @@ hidden, so a bottom bar sized to it sits under Safari's toolbar.
 
 A component vibrates or ticks only when the app asks (Storybook: **Components/Haptic**). `haptics` on `Switch`,
 `Toggle`, `SegmentedControl` or `Button` gives a tap a haptic. `<Haptic />` adds one to another control: put it last
-inside a positioned (`relative`) button, link or ARIA control. `useHaptics().play(effect)` plays `selection`, `light`,
-`success` or `error` later, after a save returns.
+inside a positioned (`relative`) button, link or ARIA control. In a control that holds another (a card with its own
+button) it never covers the inner one: a tap on that is the inner control's, with no haptic, and on iOS the outer
+control doesn't tick either. `useHaptics().play(effect)` plays `selection`, `light`, `success` or `error` later, after
+a save returns.
 
 - **Android Chrome:** `navigator.vibrate`, a 10 to 25 ms pulse or short pattern (`hapticPatterns`), once the page has
   had a tap. Firefox for Android has the API but doesn't vibrate.
