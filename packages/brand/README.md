@@ -89,8 +89,9 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 | `@angleos/brand/assets/*` | `dist/` files: `assets/logo/svg/angle-icon.svg`, `assets/app-icon/favicon.ico`, … |
 | `angle-brand <web\|logos\|app-icons\|email\|fonts> <dir>` | copies files where a tool needs real files (a web app's `public/`, Electron, Expo); run it in a build script and gitignore the output |
 
-Changing the brand: edit `lib/`, `npm run build`, bump `version` in `package.json`, push. CI releases it as
-`brand-v<version>` and every consumer gets a PR.
+Changing the brand: edit `lib/`, `npm run build`, add a change file, `.changes/<branch>.md` with `brand: patch` (or
+`minor`) and a one-line summary ([`.changes/README.md`](https://github.com/AngleOS/design/blob/master/.changes/README.md)), and open a PR. Never edit `version`: CI
+numbers the release `brand-v<version>` at merge, and every consumer gets a PR.
 
 ## The brand in brief
 
