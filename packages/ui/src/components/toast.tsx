@@ -245,7 +245,11 @@ export function Toaster({
   const hidden = useSyncExternalStore(subscribeToVisibility, () => document.hidden, () => false);
   // Where focus was before it came into the toasts: Escape, or the last toast leaving, returns it there.
   const returnTo = useRef<HTMLElement | null>(null);
-  const expanded = expand || hovered || focused || swiping;
+  // Whether the last press was the pointer's: a click on a toast focuses the list, which isn't the keyboard arriving.
+  const pointerPressed = useRef(false);
+  // Open while someone is reading or using the toasts, and then their timers wait; `expand` only lays them out open.
+  const engaged = hovered || focused || swiping;
+  const expanded = expand || engaged;
 
   const live = toasts.filter((each) => !each.leaving);
   const newest = live.at(-1)?.id;
@@ -279,6 +283,7 @@ export function Toaster({
   useEffect(() => {
     const hotkey = keys.split(" ");
     function onKeyDown(event: KeyboardEvent) {
+      pointerPressed.current = false;
       const pressed = hotkey.every((key) => (event as unknown as Record<string, unknown>)[key] === true || event.code === key);
       if (!pressed || !list.current || store.toasts.length === 0) return;
       event.preventDefault();
@@ -340,11 +345,15 @@ export function Toaster({
       onPointerEnter={(event) => event.pointerType === "mouse" && setHovered(true)}
       onPointerLeave={(event) => event.pointerType === "mouse" && setHovered(false)}
       onPointerDown={(event) => event.pointerType !== "mouse" && setHovered(true)}
+      onPointerDownCapture={() => {
+        pointerPressed.current = true;
+      }}
       onFocus={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
           returnTo.current = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null;
         }
-        setFocused(true);
+        // Keyboard focus holds the deck open until it leaves; a click holds it only while the pointer is over it.
+        setFocused(!pointerPressed.current);
       }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
@@ -379,7 +388,7 @@ export function Toaster({
             height={heights.get(each.id)}
             front={index === 0 && !each.leaving}
             beyond={index >= visibleToasts}
-            paused={expanded || hidden}
+            paused={engaged || hidden}
             duration={each.duration ?? duration}
             closeButton={each.closeButton ?? closeButton}
             onHeight={measured}

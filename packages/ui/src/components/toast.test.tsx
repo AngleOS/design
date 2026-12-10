@@ -11,7 +11,9 @@ afterEach(() => {
   });
 });
 
-const toastWith = (text: string) => screen.getByText(text).closest("li");
+// The toast itself: announce()'s status holds the same text.
+const toastWith = (text: string) =>
+  [...document.querySelectorAll<HTMLElement>("[data-slot=toast]")].find((li) => li.textContent?.includes(text));
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe("toast", () => {
@@ -135,6 +137,17 @@ describe("Toaster", () => {
     expect(toast.getToasts()).toEqual([]);
   });
 
+  it("closes toasts on their timers with expand, which only lays them out open", async () => {
+    const onAutoClose = vi.fn();
+    render(<Toaster expand duration={100} />);
+    act(() => {
+      toast("Draft saved", { onAutoClose });
+    });
+    expect(document.querySelector("[data-slot=toaster]")).toHaveAttribute("data-expanded");
+    await waitFor(() => expect(onAutoClose).toHaveBeenCalledOnce());
+    expect(toast.getToasts()).toEqual([]);
+  });
+
   it("keeps a loading toast, and one with duration Infinity, until dismissed", async () => {
     render(<Toaster duration={50} />);
     act(() => {
@@ -159,6 +172,43 @@ describe("Toaster", () => {
     expect(toast.getToasts()).toHaveLength(1);
 
     fireEvent.pointerLeave(region, { pointerType: "mouse" });
+    await waitFor(() => expect(toast.getToasts()).toEqual([]));
+  });
+
+  it("holds the deck open for keyboard focus, and for a click only while the pointer is over it", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Save</button>
+        <Toaster duration={150} />
+      </>,
+    );
+    act(() => {
+      toast("Draft saved");
+      toast("Moved Q1 report.pdf");
+    });
+    const region = document.querySelector("[data-slot=toaster]")!;
+    const text = toastWith("Draft saved")!.querySelector("p")!;
+
+    // A click on a toast's text focuses the list; once the pointer leaves, the timers run again.
+    await user.pointer({ keys: "[MouseLeft]", target: text });
+    fireEvent.pointerEnter(region, { pointerType: "mouse" });
+    expect(region.querySelector("ol")).toHaveFocus();
+    fireEvent.pointerLeave(region, { pointerType: "mouse" });
+    expect(region).not.toHaveAttribute("data-expanded");
+    await waitFor(() => expect(toast.getToasts()).toEqual([]));
+
+    // Alt+T holds it open, timers paused, until focus leaves.
+    screen.getByRole("button", { name: "Save" }).focus();
+    act(() => {
+      toast("Draft saved");
+    });
+    await user.keyboard("{Alt>}t{/Alt}");
+    expect(region).toHaveAttribute("data-expanded");
+    await pause(300);
+    expect(toast.getToasts()).toHaveLength(1);
+    await user.keyboard("{Escape}");
+    expect(region).not.toHaveAttribute("data-expanded");
     await waitFor(() => expect(toast.getToasts()).toEqual([]));
   });
 
