@@ -94,7 +94,8 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
       { module: "segmented-control", names: ["SegmentedControl"], use: "One choice of a few, all in view, always one picked: a list's filter (All · Running · Failed) or a view (Grid · List)." },
       { module: "haptic", names: ["Haptic"], use: "A haptic on a tap, opt in: `haptics` on `Switch`, `Toggle`, `SegmentedControl` or `Button`, or `<Haptic />` last inside another positioned control (on iOS, one that holds a control of its own doesn't tick). A tick on an iPhone, a vibration on Android, nothing on a desktop or under reduced motion; `HapticsProvider enabled={false}` is the app's off switch. Only for taps that change a setting or a choice, never on every button." },
       { module: "dropdown-menu", names: ["DropdownMenu"], use: "A thing's secondary actions behind a \"More\" button. On a phone, a `BottomSheet`." },
-      { module: "command", names: ["Command", "CommandDialog"], use: "A searchable list of commands or things (⌘K, a picker with many options)." },
+      { module: "command", names: ["Command", "CommandDialog", "CommandPopover", "useCommandPages"], use: "A searchable list of commands or things. `CommandPopover` anchors one to its button (a bottom sheet on a phone); `useCommandPages` steps into a page of choices, Backspace stepping back; `CommandLoading` and `CommandError` for results the server finds." },
+      { module: "command-palette", names: ["CommandPaletteProvider", "usePaletteCommands", "CommandPaletteGroups"], use: "The app's one ⌘K palette: the provider at the root, each page adding its commands while mounted, a CommandDialog rendering them." },
     ],
   },
   {
@@ -104,6 +105,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
       { module: "label", names: ["Label"], use: "A control's name where a `Field` doesn't fit." },
       { module: "input", names: ["Input"], use: "One line of text. `preset` says what it holds (`email`, `username`, `current-password`, `new-password`, `one-time-code`, `tel`, `name`, `street-address`, `postal-code`) and sets its type, autofill and keyboard; give it a `FieldLabel` and a `name`." },
       { module: "textarea", names: ["Textarea"], use: "Several lines of text." },
+      { module: "composer", names: ["Composer", "ComposerInput", "ComposerSubmit"], use: "A message to write and send: a chat's box, a comment, a reply. Enter sends (⌘/Ctrl+Enter with `submitOn=\"mod-enter\"`), Send turns into Stop while `busy`. A chat's, with commands, mentions and files, is `AIComposer` from `@angleos/ui/ai`." },
       { module: "input-group", names: ["InputGroup"], use: "An input with an icon, a prefix or a button inside its edge." },
       { module: "search-input", names: ["SearchInput"], use: "A list's search field: an icon, the query and a clear button; Escape clears it." },
       { module: "native-select", names: ["NativeSelect"], use: "One of a list, in a form: the platform's own picker, best on a phone." },
@@ -180,6 +182,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
 const blocksList: { path: string; names: string[]; use: string }[] = [
   { path: "marketing", names: ["SiteHeader", "Hero", "Section", "Steps", "ThemeScope", "FeatureGrid", "Screenshot", "DeviceFrame", "PricingGrid", "ComparisonTable", "FactList", "FaqList", "Cta", "PostIndex", "PostArticle", "SiteFooter", "JsonLd"], use: "a product's site, built from its blocks rather than from scratch" },
   { path: "docs", names: ["Callout", "Steps", "DocsCardGrid", "mdxComponents"], use: "documentation pages and MDX" },
+  { path: "ai", names: ["AIComposer", "MessageScroller", "Message", "Bubble", "StreamingMarkdown", "ToolCall", "Reasoning", "ModelPicker"], use: "a chat with a model: its composer, messages, streaming replies, tool calls and reasoning" },
 ];
 
 // What each semantic token is (README.md, "Theming"). A token missing here still gets its row.
@@ -467,9 +470,14 @@ export function designMd({ theme, brand = {}, themeImport = "./theme.css" }: Des
           "- Touch targets are 44 px on a coarse pointer.",
           "- Motion shows a change of state or where something went, never decoration. In app code a transition names its",
           "  properties (`transition-colors`, `transition-opacity`, `transition-[opacity,transform]`; never",
-          "  `transition-all` or `transition: all`), runs `duration-150` to `duration-250` with `ease-out`, and prefers",
-          "  `transform`, `opacity` and `clip-path`, which don't lay the page out again. Nothing loops while idle but a",
-          "  `Spinner` or `Skeleton` for work in progress. Motion honours `prefers-reduced-motion`.",
+          "  `transition-all` or `transition: all`), runs `duration-(--duration-fast)` (150 ms) to",
+          "  `duration-(--duration-slow)` (250 ms) with `ease-out`, and prefers `transform`, `opacity` and `clip-path`,",
+          "  which don't lay the page out again (the `layout-transition` check). Nothing loops while idle but a `Spinner`",
+          "  or `Skeleton` for work in progress. Motion honours `prefers-reduced-motion`.",
+          "- A press answers a finger at once, on a touch screen only: a control shrinks to `--press-scale`, a row takes its",
+          "  hover colour after `--press-delay`, and both settle back over `--duration-fast`. `@angleos/ui`'s components",
+          "  have it; give your own `pressControl` or `pressRow`. `data-press=\"off\"` on `<html>` or any element turns it",
+          "  off.",
           "- A route change in an app moves only through `PageTransition`: a link or push carries",
           "  `pageTransitionTypes.forward`, the app's own back `pageTransitionTypes.back`, and the browser's back gesture",
           "  gets no second animation. A multi-page site opts in with `@angleos/ui/transitions/cross-document.css`.",

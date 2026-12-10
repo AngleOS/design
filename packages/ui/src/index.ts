@@ -49,15 +49,43 @@ export { CodeBlock, type DiffSign } from "./components/code-block.js";
 export { CodeLine } from "./components/code-line.js";
 export {
   Command,
+  CommandBreadcrumb,
   CommandDialog,
   CommandEmpty,
+  CommandError,
+  CommandFooter,
   CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
+  CommandLoading,
+  CommandPopover,
   CommandSeparator,
   CommandShortcut,
+  commandFilter,
+  useCommandPages,
 } from "./components/command.js";
+export {
+  CommandPaletteGroups,
+  CommandPaletteProvider,
+  type PaletteCommand,
+  useCommandPalette,
+  usePaletteCommands,
+} from "./components/command-palette.js";
+export {
+  Composer,
+  ComposerActions,
+  ComposerAttachments,
+  ComposerBanner,
+  type ComposerHandle,
+  ComposerInput,
+  type ComposerInputProps,
+  type ComposerLayout,
+  type ComposerProps,
+  ComposerSubmit,
+  type ComposerSubmitProps,
+  useComposer,
+} from "./components/composer.js";
 export { ColorSchemeToggle } from "./components/color-scheme-toggle.js";
 export { CopyButton, CopyButtonView } from "./components/copy-button.js";
 export { ConfirmDialog } from "./components/confirm-dialog.js";
@@ -304,6 +332,7 @@ export { usePollWhileVisible } from "./hooks/use-poll-while-visible.js";
 export { useReturnFocus } from "./hooks/use-return-focus.js";
 export { type SaveState, type Saving, useSave } from "./hooks/use-save.js";
 export { useScrollEdges } from "./hooks/use-scroll-edges.js";
+export type { SheetDetent } from "./hooks/use-sheet-drag.js";
 export { useSidebarPeek } from "./hooks/use-sidebar-peek.js";
 export { useSidebarResize } from "./hooks/use-sidebar-resize.js";
 export { useSidebarSwipe } from "./hooks/use-sidebar-swipe.js";
@@ -318,6 +347,7 @@ export {
 } from "./lib/color-scheme.js";
 export { type HapticEffect, type HapticMode, hapticPatterns } from "./lib/haptics.js";
 export { MAIN_COLUMN_ID } from "./lib/main-column.js";
+export { pressControl, pressRow } from "./lib/press.js";
 export {
   type NavigationLike,
   type PageTransitionDirection,
