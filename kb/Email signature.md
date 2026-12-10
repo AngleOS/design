@@ -89,6 +89,7 @@ up to a day after an overwrite.
    ASCII and import-free (JXA and the page inline it).
 2. `npm run build` in `packages/brand`, then `UPDATE_SNAPSHOTS=1 node --test tests/signature.test.mjs` if the HTML
    changed on purpose; `npm test`.
-3. Bump `packages/brand` `version`, open a PR. On merge, CI publishes the page, installer and logos.
+3. Add a change file, `.changes/<branch>.md` with `brand: patch` (or `minor`) and a one-line summary, and open a PR.
+   On merge, CI numbers and publishes the release, and the page, installer and logos.
 4. People rerun their Mac command (same config) or copy again on iOS: an installed signature doesn't update itself,
    but the logo does, since it is loaded from the CDN.
