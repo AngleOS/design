@@ -119,7 +119,7 @@ test("the sidebar shows the “Angle Design” lockup: Angle's logo as is, then 
 });
 
 test("the welcome page comes first and the sidebar runs Foundations, Components, then the blocks", () => {
-  assert.match(read("main.ts"), /stories: \["\.\/Welcome\.mdx"/);
+  assert.match(read("main.ts"), /stories: async \(\) => \{[\s\S]*?return \["\.\/Welcome\.mdx"/);
   assert.match(read("Welcome.mdx"), /<Meta title="Welcome" \/>/);
   assert.match(read("main.ts"), /storySorts: \[\{ order: \["Welcome", "Foundations", "Components", "Marketing", "Docs"/);
   assert.match(read("preview.tsx"), /grid: \{ cellSize: 8\b/);
