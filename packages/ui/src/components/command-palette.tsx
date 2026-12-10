@@ -6,6 +6,8 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -26,16 +28,21 @@ export type PaletteCommand = {
 type Palette = {
   open: boolean;
   setOpen: (open: boolean) => void;
-  /** The registered groups, in the order they were registered. */
+  /** The registered groups, in the order each was first registered; callers that share a group name share its row. */
   groups: [group: string, commands: PaletteCommand[]][];
-  register: (group: string, commands: PaletteCommand[]) => () => void;
+  /** Adds or updates one caller's group in place, so an update keeps the group where it was. */
+  register: (caller: string, group: string, commands: PaletteCommand[]) => void;
+  unregister: (caller: string) => void;
 };
+
+type Registration = { caller: string; group: string; commands: PaletteCommand[] };
 
 const PaletteContext = createContext<Palette>({
   open: false,
   setOpen: () => {},
   groups: [],
-  register: () => () => {},
+  register: () => {},
+  unregister: () => {},
 });
 
 /**
@@ -52,15 +59,22 @@ export function CommandPaletteProvider({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const [groups, setGroups] = useState<Palette["groups"]>([]);
-  const register = useCallback((group: string, commands: PaletteCommand[]) => {
-    setGroups((shown) => {
-      const at = shown.findIndex(([name]) => name === group);
-      if (at === -1) return [...shown, [group, commands]];
-      return shown.map((entry, i) => (i === at ? [group, commands] : entry));
+  const [registrations, setRegistrations] = useState<Registration[]>([]);
+  const register = useCallback((caller: string, group: string, commands: PaletteCommand[]) => {
+    setRegistrations((shown) => {
+      const at = shown.findIndex((r) => r.caller === caller);
+      if (at === -1) return [...shown, { caller, group, commands }];
+      return shown.map((r, i) => (i === at ? { caller, group, commands } : r));
     });
-    return () => setGroups((shown) => shown.filter(([name]) => name !== group));
   }, []);
+  const unregister = useCallback((caller: string) => {
+    setRegistrations((shown) => shown.filter((r) => r.caller !== caller));
+  }, []);
+  const groups = useMemo(() => {
+    const byName = new Map<string, PaletteCommand[]>();
+    for (const { group, commands } of registrations) byName.set(group, [...(byName.get(group) ?? []), ...commands]);
+    return [...byName];
+  }, [registrations]);
 
   useEffect(() => {
     if (!shortcut) return;
@@ -74,11 +88,11 @@ export function CommandPaletteProvider({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [shortcut]);
 
-  return <PaletteContext value={{ open, setOpen, groups, register }}>{children}</PaletteContext>;
+  return <PaletteContext value={{ open, setOpen, groups, register, unregister }}>{children}</PaletteContext>;
 }
 
 /** Whether the palette is open, and the commands registered with it. */
-export function useCommandPalette(): Omit<Palette, "register"> {
+export function useCommandPalette(): Omit<Palette, "register" | "unregister"> {
   const { open, setOpen, groups } = useContext(PaletteContext);
   return { open, setOpen, groups };
 }
@@ -86,10 +100,12 @@ export function useCommandPalette(): Omit<Palette, "register"> {
 /**
  * Adds a group of commands to the palette while the calling component is mounted. They re-register only when what
  * the palette shows of them changes; run always calls the latest closure, so a caller can pass fresh functions on
- * every render. A group of what the user ran last goes first by convention, registered as "Recent".
+ * every render. A group keeps its place when its commands change. A group of what the user ran last goes first by
+ * convention, registered as "Recent".
  */
 export function usePaletteCommands(group: string, commands: PaletteCommand[]) {
-  const { register } = useContext(PaletteContext);
+  const { register, unregister } = useContext(PaletteContext);
+  const caller = useId();
   const latest = useRef(commands);
   useEffect(() => {
     latest.current = commands;
@@ -103,8 +119,9 @@ export function usePaletteCommands(group: string, commands: PaletteCommand[]) {
       ...c,
       run: () => latest.current.find((l) => l.id === c.id)?.run(),
     }));
-    return register(group, proxies);
-  }, [group, shown, register]);
+    register(caller, group, proxies);
+  }, [caller, group, shown, register]);
+  useEffect(() => () => unregister(caller), [caller, unregister]);
 }
 
 /**

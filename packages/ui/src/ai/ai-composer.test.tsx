@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { AIComposer, type AIComposerProps } from "./ai-composer.js";
+import { AIComposer, type AIComposerProps, acceptsFile } from "./ai-composer.js";
 
-function composer(props: Partial<AIComposerProps> = {}) {
+function composer(props: Partial<AIComposerProps<unknown>> = {}) {
   const onSend = props.onSend ?? vi.fn();
   const { container } = render(<AIComposer onSend={onSend} {...props} />);
   return { onSend, container, box: screen.getByRole("textbox", { name: "Message" }) };
@@ -116,5 +116,73 @@ describe("AIComposer", () => {
     rerender(<AIComposer onSend={vi.fn()} voice={{ onStart }} streaming onStop={onStop} />);
     await userEvent.click(screen.getByRole("button", { name: "Stop" }));
     expect(onStop).toHaveBeenCalled();
+  });
+
+  it("lists / commands in ui's Command, filtered by commandFilter", async () => {
+    const { box } = composer({
+      commands: [
+        { id: "image", label: "Create an image", run: vi.fn() },
+        { id: "research", label: "Deep research", keywords: ["report"], run: vi.fn() },
+      ],
+    });
+
+    await userEvent.type(box, "/rep");
+    const list = screen.getByRole("listbox", { name: "Commands" });
+    expect(list.closest("[data-slot=command]")).not.toBeNull();
+    expect(box).toHaveAttribute("aria-controls", list.id);
+    expect(screen.getByRole("option", { name: "Deep research" })).toHaveAttribute("data-slot", "command-item");
+  });
+
+  it("holds Send while onAdd uploads a file, shows a failure, and sends what it resolved", async () => {
+    const uploads: { file: File; signal: AbortSignal; resolve: (id: string) => void; reject: (e: Error) => void }[] =
+      [];
+    const onAdd = vi.fn(
+      (file: File, signal: AbortSignal) =>
+        new Promise<string>((resolve, reject) => uploads.push({ file, signal, resolve, reject })),
+    );
+    const onSend = vi.fn();
+    const { box } = composer({ onSend, attachments: { onAdd } });
+    const a = new File(["a"], "a.png", { type: "image/png" });
+    const b = new File(["b"], "b.txt", { type: "text/plain" });
+    const c = new File(["c"], "c.txt", { type: "text/plain" });
+
+    fireEvent.paste(box, { clipboardData: { files: [a, b, c] } });
+    expect(onAdd).toHaveBeenCalledTimes(3);
+    expect(screen.getAllByText("Uploading…")).toHaveLength(3);
+    await userEvent.type(box, "Look{Enter}");
+    expect(onSend).not.toHaveBeenCalled();
+
+    await act(async () => uploads[0]?.resolve("upload-a"));
+    await act(async () => uploads[1]?.reject(new Error("Too large")));
+    expect(screen.getByText("Too large").closest("[data-slot=attachment]")).toHaveAttribute("data-state", "error");
+    await userEvent.type(box, "{Enter}");
+    expect(onSend).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove c.txt" }));
+    expect(uploads[2]?.signal.aborted).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Remove b.txt" }));
+    await userEvent.type(box, "{Enter}");
+    expect(onSend).toHaveBeenCalledWith({ text: "Look", attachments: ["upload-a"], mentions: [] });
+  });
+
+  it("takes only the files accept names, pasted or dropped", () => {
+    const { box } = composer({ attachments: { accept: "image/*,.pdf" } });
+    const zip = new File(["z"], "notes.zip", { type: "application/zip" });
+    const pdf = new File(["%PDF"], "report.PDF", { type: "" });
+
+    fireEvent.paste(box, { clipboardData: { files: [zip, pdf] } });
+    expect(screen.getByText("report.PDF")).toBeInTheDocument();
+    expect(screen.queryByText("notes.zip")).not.toBeInTheDocument();
+  });
+});
+
+describe("acceptsFile", () => {
+  it("matches by extension, a type's family, or an exact type", () => {
+    const png = new File([""], "shot.png", { type: "image/png" });
+    expect(acceptsFile(undefined, png)).toBe(true);
+    expect(acceptsFile("image/*", png)).toBe(true);
+    expect(acceptsFile(".PNG", png)).toBe(true);
+    expect(acceptsFile("image/jpeg, .pdf", png)).toBe(false);
+    expect(acceptsFile("application/pdf,image/png", png)).toBe(true);
   });
 });

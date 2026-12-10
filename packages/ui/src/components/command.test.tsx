@@ -148,4 +148,34 @@ describe("CommandPaletteProvider", () => {
     );
     expect(screen.queryByRole("option", { name: "Fast model" })).not.toBeInTheDocument();
   });
+
+  it("keeps a group in its place when its commands change, and shares a group name between callers", () => {
+    function Group({ name, ids }: { name: string; ids: string[] }) {
+      usePaletteCommands(
+        name,
+        ids.map((id) => ({ id, label: id, run: () => {} })),
+      );
+      return null;
+    }
+    function Shown() {
+      const { groups } = useCommandPalette();
+      return <output>{groups.map(([name, commands]) => `${name}:${commands.map((c) => c.id).join(",")}`).join(" ")}</output>;
+    }
+    const page = (recent: string[], second: boolean) => (
+      <CommandPaletteProvider>
+        <Group name="Recent" ids={recent} />
+        <Group name="Navigate" ids={["home"]} />
+        {second && <Group name="Recent" ids={["b"]} />}
+        <Shown />
+      </CommandPaletteProvider>
+    );
+    const { rerender } = render(page(["a"], true));
+    expect(screen.getByRole("status")).toHaveTextContent("Recent:a,b Navigate:home");
+
+    rerender(page(["c", "a"], true));
+    expect(screen.getByRole("status")).toHaveTextContent("Recent:c,a,b Navigate:home");
+
+    rerender(page(["c", "a"], false));
+    expect(screen.getByRole("status")).toHaveTextContent("Recent:c,a Navigate:home");
+  });
 });

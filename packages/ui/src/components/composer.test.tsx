@@ -143,6 +143,18 @@ describe("Composer", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("gives a ref on ComposerInput the box, and keeps its own", () => {
+    const box = createRef<HTMLTextAreaElement>();
+    const handle = createRef<ComposerHandle>();
+    render(
+      <Composer ref={handle} onSubmit={vi.fn()}>
+        <ComposerInput ref={box} />
+      </Composer>,
+    );
+    expect(box.current).toBe(screen.getByRole("textbox"));
+    expect(handle.current?.textarea).toBe(box.current);
+  });
+
   it("writes at the caret through its ref", async () => {
     const ref = createRef<ComposerHandle>();
     render(

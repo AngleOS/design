@@ -54,7 +54,8 @@ Subpaths:
 - `@angleos/ui/og` — Satori / `next/og`-compatible Open Graph card and framed-screenshot layouts (`OgCard`, `OgFramedShot`, `drawableTitle`, `svgDataUri`, `OG_SIZE`, `SOCIAL_SIZES`). Pair with `@angleos/brand/og` for Angle presets or pass any client brand's theme, logo and art.
 - `@angleos/ui/ai` — a chat's parts, on the core components: `AIComposer`, `MessageScroller`, `Message`/`Bubble`,
   `StreamingMarkdown`, `ToolCall`, `Reasoning` and the rest ([Chat](#chat-composer-command-and-ai)). Its own entry, so
-  an app without a chat never loads Streamdown or the scroll primitive.
+  an app without a chat never loads Streamdown or the scroll primitive. Both are optional peer dependencies: an app
+  that imports `@angleos/ui/ai` installs `streamdown` and `@shadcn/react` itself.
 
 Dark mode is the `.dark` class on `<html>` (or any ancestor): the theme's dark tokens and Tailwind's `dark:` variants.
 
@@ -362,8 +363,10 @@ In `@angleos/ui`, for any app:
 In `@angleos/ui/ai`:
 
 - `AIComposer` is the `Composer` for a chat: files (a "+" button, paste or drop, shown as `Attachment` chips), "/"
-  `commands` and "@" `mentions` in a list over the text, Stop while `streaming`, a voice button while the box is
-  empty, a `tools` menu, and slots for the `model`, `context` and a `banner`.
+  `commands` and "@" `mentions` in a `Command` list over the text, Stop while `streaming`, a voice button while the
+  box is empty, a `tools` menu, and slots for the `model`, `context` and a `banner`. `attachments.accept` filters
+  what is picked, pasted or dropped; `attachments.onAdd(file, signal)` is the app's upload: its chip shows it
+  uploading and Send waits until it settles, a rejection marks the chip, and the message sends what it resolved.
 - `MessageScrollerProvider` / `MessageScroller` / `MessageScrollerViewport` / `MessageScrollerContent` /
   `MessageScrollerItem` / `MessageScrollerButton` (shadcn's `@shadcn/react` primitive) hold a conversation's scroll:
   they follow a streaming reply, stop following when the reader scrolls up, and scroll a sent message

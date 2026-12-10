@@ -1,15 +1,25 @@
 "use client";
 
 import { FileText, Mic, Plus, X } from "lucide-react";
+import { Command as CommandPrimitive } from "cmdk";
 import {
   type KeyboardEvent,
   type ReactNode,
   type Ref,
+  useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
 } from "react";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+  CommandShortcut,
+  commandFilter,
+} from "../components/command.js";
 import {
   Composer,
   ComposerActions,
@@ -29,7 +39,6 @@ import {
 } from "../components/dropdown-menu.js";
 import { IconAction } from "../components/icon-action.js";
 import { Popover, PopoverAnchor, PopoverContent } from "../components/popover.js";
-import { cn } from "../lib/utils.js";
 import {
   Attachment,
   AttachmentAction,
@@ -61,17 +70,34 @@ export type ComposerMention = {
   keywords?: string[];
 };
 
-/** What a message sends: its text, its files, and what it names with "@" that is still in its text. */
-export type AIComposerMessage = {
+/** What a message sends: its text, its files (each as attachments.onAdd prepared it), and what it names with "@" that
+ * is still in its text. */
+export type AIComposerMessage<P = File> = {
   text: string;
-  attachments: File[];
+  attachments: P[];
   mentions: ComposerMention[];
 };
 
-export type AIComposerProps = {
+/** Files, attached from "+", pasted or dropped. */
+export type AIComposerAttachments<P = File> = {
+  /** The types it takes, as a file input's accept ("image/*,.pdf"): it also filters what is pasted or dropped. */
+  accept?: string;
+  /** How many go with one message. */
+  max?: number;
+  /**
+   * The app's upload or prepare step, called once a file is added: its chip shows it uploading, and Send waits, until
+   * the promise settles. What it resolves is what the message sends for that file; a rejection marks the chip with
+   * its message, and Send waits until the file is removed. The signal aborts when the file is removed. Without it, the
+   * message sends the File itself.
+   */
+  onAdd?: (file: File, signal: AbortSignal) => Promise<P>;
+};
+
+export type AIComposerProps<P = File> = {
   ref?: Ref<ComposerHandle>;
   /** Sends the message. A promise resolving false keeps it in the box, as when the server refuses it. */
-  onSend: (message: AIComposerMessage) => void | Promise<boolean>;
+  // biome-ignore lint/suspicious/noConfusingVoidType: a send that answers at once returns nothing
+  onSend: (message: AIComposerMessage<P>) => void | Promise<boolean>;
   /** A reply is streaming: Send is Stop, and Enter waits. */
   streaming?: boolean;
   onStop?: () => void;
@@ -86,8 +112,7 @@ export type AIComposerProps = {
   commands?: ComposerCommand[];
   /** What "@" names: "@" typed at a word's start opens the list, and picking one writes "@label". */
   mentions?: ComposerMention[];
-  /** Files, attached from "+", pasted or dropped. accept is the file input's; max is how many go with one message. */
-  attachments?: { accept?: string; max?: number };
+  attachments?: AIComposerAttachments<P>;
   /** Voice: while the box is empty, Send's place starts it. */
   voice?: { onStart: () => void; label?: string };
   /** Rows of the "+" menu after "Add files": DropdownMenuItems, such as a tool to turn on. */
@@ -103,11 +128,39 @@ export type AIComposerProps = {
   className?: string;
 };
 
+type Attached<P> = {
+  key: number;
+  file: File;
+  state: "uploading" | "error" | "done";
+  prepared?: P;
+  error?: string;
+  abort: AbortController;
+};
+
+/** Whether a file is one of accept's types: ".pdf" by its name, "image/*" or "application/pdf" by its type. */
+export function acceptsFile(accept: string | undefined, file: File): boolean {
+  if (!accept?.trim()) return true;
+  const name = file.name.toLowerCase();
+  const type = file.type.toLowerCase();
+  return accept
+    .split(",")
+    .map((token) => token.trim().toLowerCase())
+    .some((token) =>
+      token.startsWith(".")
+        ? name.endsWith(token)
+        : token.endsWith("/*")
+          ? type.startsWith(token.slice(0, -1))
+          : token !== "" && type === token,
+    );
+}
+
+let nextKey = 0;
+
 /**
  * A chat's composer: the core Composer, with a "/" menu of commands, "@" mentions, files, voice, the "+" menu, and
  * the model's picker beside Send. Every part is optional; what it leaves out, an app composes from Composer's parts.
  */
-export function AIComposer({
+export function AIComposer<P = File>({
   ref,
   onSend,
   streaming = false,
@@ -128,21 +181,61 @@ export function AIComposer({
   model,
   banner,
   className,
-}: AIComposerProps) {
-  const [files, setFiles] = useState<File[]>([]);
+}: AIComposerProps<P>) {
+  const [files, setFiles] = useState<Attached<P>[]>([]);
   const [picked, setPicked] = useState<ComposerMention[]>([]);
   const max = attachments?.max ?? Number.POSITIVE_INFINITY;
+  const latest = useRef(attachments);
+  useEffect(() => {
+    latest.current = attachments;
+  });
+  // Uploads still running when the composer goes are aborted.
+  const shown = useRef(files);
+  useEffect(() => {
+    shown.current = files;
+  });
+  useEffect(() => () => shown.current.forEach((f) => f.abort.abort()), []);
+
+  const update = (key: number, change: Partial<Attached<P>>) =>
+    setFiles((now) => now.map((f) => (f.key === key ? { ...f, ...change } : f)));
 
   function addFiles(added: File[]): boolean {
-    if (!attachments || added.length === 0) return false;
-    setFiles((shown) => [...shown, ...added].slice(0, max));
+    if (!attachments) return false;
+    const taken = added.filter((file) => acceptsFile(attachments.accept, file)).slice(0, max - files.length);
+    if (taken.length === 0) return added.length > 0 && files.length >= max;
+    const entries = taken.map((file) => ({
+      key: nextKey++,
+      file,
+      state: attachments.onAdd ? ("uploading" as const) : ("done" as const),
+      abort: new AbortController(),
+    }));
+    setFiles((now) => [...now, ...entries]);
+    const onAdd = latest.current?.onAdd;
+    if (onAdd) {
+      for (const entry of entries) {
+        onAdd(entry.file, entry.abort.signal).then(
+          (prepared) => entry.abort.signal.aborted || update(entry.key, { state: "done", prepared }),
+          (error: unknown) =>
+            entry.abort.signal.aborted ||
+            update(entry.key, {
+              state: "error",
+              error: error instanceof Error && error.message ? error.message : "Couldn't upload",
+            }),
+        );
+      }
+    }
     return true;
   }
 
+  function remove(key: number) {
+    files.find((f) => f.key === key)?.abort.abort();
+    setFiles((now) => now.filter((f) => f.key !== key));
+  }
+
   function send(text: string) {
-    const message = {
+    const message: AIComposerMessage<P> = {
       text,
-      attachments: files,
+      attachments: files.map((f) => (attachments?.onAdd ? (f.prepared as P) : (f.file as P))),
       mentions: picked.filter((m) => text.includes(`@${m.label}`)),
     };
     const sent = () => {
@@ -164,6 +257,7 @@ export function AIComposer({
       busy={streaming}
       onStop={onStop}
       disabled={disabled}
+      preparing={files.some((f) => f.state !== "done")}
       allowEmpty={files.length > 0}
       value={value}
       defaultValue={defaultValue}
@@ -175,12 +269,8 @@ export function AIComposer({
       {banner && <ComposerBanner>{banner}</ComposerBanner>}
       {files.length > 0 && (
         <ComposerAttachments aria-label="Attachments">
-          {files.map((file, i) => (
-            <AttachedFile
-              key={`${file.name}-${file.size}-${file.lastModified}`}
-              file={file}
-              onRemove={() => setFiles((shown) => shown.filter((_, at) => at !== i))}
-            />
+          {files.map((f) => (
+            <AttachedFile key={f.key} attached={f} onRemove={() => remove(f.key)} />
           ))}
         </ComposerAttachments>
       )}
@@ -224,7 +314,7 @@ function PlusMenu({
   onFiles,
   tools,
 }: {
-  attachments: AIComposerProps["attachments"];
+  attachments: { accept?: string; max?: number } | undefined;
   full: boolean;
   onFiles: (files: File[]) => void;
   tools: ReactNode;
@@ -282,7 +372,13 @@ function PlusMenu({
   );
 }
 
-function AttachedFile({ file, onRemove }: { file: File; onRemove: () => void }) {
+function AttachedFile({
+  attached: { file, state, error },
+  onRemove,
+}: {
+  attached: { file: File; state: "uploading" | "error" | "done"; error?: string };
+  onRemove: () => void;
+}) {
   const [preview, setPreview] = useState<string>();
   useEffect(() => {
     if (!file.type.startsWith("image/")) return;
@@ -291,13 +387,15 @@ function AttachedFile({ file, onRemove }: { file: File; onRemove: () => void }) 
     return () => URL.revokeObjectURL(url);
   }, [file]);
   return (
-    <Attachment size="sm">
+    <Attachment size="sm" state={state} aria-busy={state === "uploading" || undefined}>
       <AttachmentMedia variant={preview ? "image" : "icon"}>
         {preview ? <img src={preview} alt="" /> : <FileText />}
       </AttachmentMedia>
       <AttachmentContent>
         <AttachmentTitle>{file.name}</AttachmentTitle>
-        <AttachmentDescription>{fileSize(file.size)}</AttachmentDescription>
+        <AttachmentDescription>
+          {state === "uploading" ? "Uploading…" : state === "error" ? error : fileSize(file.size)}
+        </AttachmentDescription>
       </AttachmentContent>
       <AttachmentActions>
         <AttachmentAction label={`Remove ${file.name}`} onClick={onRemove}>
@@ -327,18 +425,14 @@ function typedQuery(text: string, caret: number, trigger: "/" | "@") {
   return { at, query };
 }
 
-// Every word typed is in the option's label or keywords.
-function matching(option: Option, query: string): boolean {
-  const words = [option.label, ...(option.keywords ?? [])].join(" ").toLowerCase();
-  return query
-    .toLowerCase()
-    .split(/\s+/)
-    .every((word) => words.includes(word));
-}
+const words = (option: Option) => [option.label, ...(option.keywords ?? [])];
 
-// The message box, and the "/" and "@" lists it drives. Focus stays in the box, which keeps a phone's keyboard up and
-// points at the active row with aria-activedescendant; the arrows move through the list, Enter or Tab picks, Esc
-// closes it.
+// The keys the message box hands to the list's Command, which moves through and picks its rows as its own input would.
+const LIST_KEYS = new Set(["ArrowDown", "ArrowUp", "Enter"]);
+
+// The message box, and the "/" and "@" lists it drives: a ui Command each, filtered by commandFilter. Focus stays in
+// the box, which keeps a phone's keyboard up; the query goes to the Command's hidden search, the box's arrows, Enter
+// and Tab go to the Command, and aria-activedescendant follows the row it selects. Esc closes the list.
 function MessageInput({
   placeholder,
   commands,
@@ -351,32 +445,50 @@ function MessageInput({
   onMention: (mention: ComposerMention) => void;
 }) {
   const { text, setText, textarea } = useComposer();
-  const listId = useId();
   // The list opens over the whole composer, which the box is in.
   const form = useRef<HTMLFormElement | null>(null);
+  const list = useRef<HTMLDivElement>(null);
   const [caret, setCaret] = useState(text.length);
-  const [active, setActive] = useState(0);
   // The trigger's place once Esc closed its list, so it stays closed until another is typed.
   const [dismissed, setDismissed] = useState<number | null>(null);
+  const [aria, setAria] = useState<{ list?: string; active?: string }>({});
 
   const slash = commands.length > 0 ? typedQuery(text, caret, "/") : null;
   const at = mentions.length > 0 ? typedQuery(text, caret, "@") : null;
-  const typed = slash && (!at || slash.at > at.at) ? { ...slash, kind: "command" as const } : at && { ...at, kind: "mention" as const };
+  const typed =
+    slash && (!at || slash.at > at.at)
+      ? { ...slash, kind: "command" as const }
+      : at && { ...at, kind: "mention" as const };
   const options: Option[] = typed?.kind === "command" ? commands : mentions;
-  const matches = typed ? options.filter((o) => matching(o, typed.query)) : [];
+  const count = typed
+    ? options.filter((o) => commandFilter(o.id, typed.query, words(o)) > 0).length
+    : 0;
   // A space after what matches nothing was a "/" meant as text.
-  const meantAsText = typed?.kind === "command" && matches.length === 0 && /\s$/.test(typed.query);
+  const meantAsText = typed?.kind === "command" && count === 0 && /\s$/.test(typed.query);
   const open = !!typed && typed.at !== dismissed && !meantAsText;
-  const current = matches[Math.min(active, matches.length - 1)];
-  const optionId = (option: Option) => `${listId}-${option.id}`;
-  const activeId = open && current ? optionId(current) : undefined;
 
   useEffect(() => {
     form.current = textarea.current?.closest("form") ?? null;
   });
-  useEffect(() => {
-    if (activeId) document.getElementById(activeId)?.scrollIntoView({ block: "nearest" });
-  }, [activeId]);
+  // The Command's list and selected row, as cmdk names them, for the box's aria-controls and aria-activedescendant.
+  // Watched from the Command's ref: the popover mounts it after this component's effects run.
+  const watchList = useCallback((root: HTMLDivElement | null) => {
+    list.current = root;
+    if (!root) return;
+    const read = () => {
+      const list = root.querySelector("[cmdk-list]")?.id;
+      const active = root.querySelector("[cmdk-item][aria-selected=true]")?.id;
+      setAria((now) => (now.list === list && now.active === active ? now : { list, active }));
+    };
+    read();
+    const watch = new MutationObserver(read);
+    watch.observe(root, { subtree: true, childList: true, attributeFilter: ["aria-selected"] });
+    return () => {
+      watch.disconnect();
+      list.current = null;
+      setAria((now) => (now.list || now.active ? {} : now));
+    };
+  }, []);
 
   function place(next: string, caretAt: number) {
     setText(next);
@@ -402,17 +514,13 @@ function MessageInput({
     if (!open || !typed || event.nativeEvent.isComposing) return;
     if (event.key === "Escape") {
       setDismissed(typed.at);
-    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      if (matches.length === 0) return;
-      const step = event.key === "ArrowDown" ? 1 : -1;
-      const from = current ? matches.indexOf(current) : 0;
-      setActive((from + step + matches.length) % matches.length);
-    } else if ((event.key === "Enter" || event.key === "Tab") && !event.shiftKey && current) {
-      pick(current);
-    } else {
+      event.preventDefault();
       return;
     }
+    const key = event.key === "Tab" && !event.shiftKey ? "Enter" : event.key;
+    if (!LIST_KEYS.has(key) || event.shiftKey || (key === "Enter" && count === 0)) return;
     event.preventDefault();
+    list.current?.dispatchEvent(new globalThis.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
   }
 
   const noun = typed?.kind === "command" ? ["command", "commands"] : ["match", "matches"];
@@ -422,7 +530,6 @@ function MessageInput({
         placeholder={placeholder}
         onChange={(event) => {
           setCaret(event.target.selectionStart);
-          setActive(0);
           if (dismissed !== null && event.target.value[dismissed] !== text[dismissed]) setDismissed(null);
         }}
         onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
@@ -433,9 +540,9 @@ function MessageInput({
           ? {
               role: "combobox",
               "aria-expanded": true,
-              "aria-controls": listId,
+              "aria-controls": aria.list,
               "aria-autocomplete": "list" as const,
-              "aria-activedescendant": activeId,
+              "aria-activedescendant": aria.active,
             }
           : {})}
       />
@@ -448,48 +555,46 @@ function MessageInput({
           onOpenAutoFocus={(event) => event.preventDefault()}
           onCloseAutoFocus={(event) => event.preventDefault()}
         >
-          <div
-            id={listId}
-            role="listbox"
-            aria-label={typed?.kind === "command" ? "Commands" : "Mentions"}
-            className="no-scrollbar max-h-72 overflow-y-auto p-1"
+          <Command
+            ref={watchList}
+            label={typed?.kind === "command" ? "Commands" : "Mentions"}
+            filter={commandFilter}
+            loop
           >
-            {matches.length === 0 && (
-              <p className="px-2 py-1.5 text-muted-foreground text-sm">
+            {/* The search, hidden: the message box is where the query is typed. */}
+            <CommandPrimitive.Input hidden tabIndex={-1} value={typed?.query ?? ""} />
+            <CommandList
+              label={typed?.kind === "command" ? "Commands" : "Mentions"}
+              className="max-h-72 pb-0"
+            >
+              <CommandEmpty className="px-2 py-1.5 text-start text-muted-foreground">
                 {typed?.kind === "command" ? "No command matches." : "Nothing matches."}
-              </p>
-            )}
-            {matches.map((option, i) => (
-              // biome-ignore lint/a11y/useKeyWithClickEvents: the keys are the message box's, which keeps focus
-              <div
-                key={option.id}
-                id={optionId(option)}
-                role="option"
-                tabIndex={-1}
-                aria-selected={option === current}
-                data-selected={option === current}
-                onPointerMove={() => setActive(i)}
-                // A press would take focus from the message box, dropping a phone's keyboard.
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => pick(option)}
-                className={cn(
-                  "flex cursor-default select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm pointer-coarse:min-h-11",
-                  "data-[selected=true]:bg-muted [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
-                )}
-              >
-                {option.icon}
-                <span className="truncate">{option.label}</span>
-                {option.hint && (
-                  <span className="ms-auto truncate text-muted-foreground text-xs">{option.hint}</span>
-                )}
-              </div>
-            ))}
-          </div>
+              </CommandEmpty>
+              <CommandGroup value="options" className="p-0">
+                {options.map((option) => (
+                  <CommandItem
+                    key={option.id}
+                    value={option.id}
+                    keywords={words(option)}
+                    onSelect={() => pick(option)}
+                    // A press would take focus from the message box, dropping a phone's keyboard.
+                    onMouseDown={(event) => event.preventDefault()}
+                  >
+                    {option.icon}
+                    <span className="truncate">{option.label}</span>
+                    {option.hint && (
+                      <CommandShortcut className="truncate tracking-normal">{option.hint}</CommandShortcut>
+                    )}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
         </PopoverContent>
       </Popover>
       {/* Kept in the page while closed, so the count is announced as the list opens and filters. */}
       <p aria-live="polite" className="sr-only">
-        {open && `${matches.length} ${noun[matches.length === 1 ? 0 : 1]}`}
+        {open && `${count} ${noun[count === 1 ? 0 : 1]}`}
       </p>
     </>
   );

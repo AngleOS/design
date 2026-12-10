@@ -11,6 +11,7 @@ import {
   type ReactNode,
   type Ref,
   type RefObject,
+  useCallback,
   useContext,
   useImperativeHandle,
   useLayoutEffect,
@@ -252,6 +253,7 @@ export type ComposerInputProps = Omit<ComponentProps<"textarea">, "value" | "def
  * one that calls preventDefault keeps Enter from sending, as a list open over the composer does.
  */
 export function ComposerInput({
+  ref,
   maxRows,
   className,
   style,
@@ -263,6 +265,15 @@ export function ComposerInput({
 }: ComposerInputProps) {
   const composer = useComposer();
   const { text, setWrapped, textarea } = composer;
+  // The composer keeps its own ref to the box (its handle, wrap detection), and a caller's ref reaches it too.
+  const setBox = useCallback(
+    (box: HTMLTextAreaElement | null) => {
+      textarea.current = box;
+      if (typeof ref === "function") ref(box);
+      else if (ref) ref.current = box;
+    },
+    [ref, textarea],
+  );
 
   // Once the text wraps it takes a row of its own, and keeps it until it is emptied: measured at full width it may fit
   // one line again, and collapsing then would flip the layout back and forth while typing.
@@ -285,7 +296,7 @@ export function ComposerInput({
 
   return (
     <textarea
-      ref={textarea}
+      ref={setBox}
       data-slot="composer-input"
       aria-label={label}
       dir="auto"
