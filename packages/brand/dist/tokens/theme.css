@@ -5,9 +5,9 @@
    .angle-<colourway>; give the dark ones (night, jet, castleton) .dark as well, for the dark: variants.
    The fonts are named, not loaded: @import "@angleos/brand/fonts.css" too, or next/font. */
 :root {
-  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --font-display: "Michroma", "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-display: "Michroma", "Michroma Fallback", "Geist", ui-sans-serif, system-ui, sans-serif;
   --radius: 0.625rem;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);

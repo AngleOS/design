@@ -52,9 +52,9 @@ As tokens: `@angleos/brand/css` (`--angle-<name>`, `--angle-pear-500`), `@angleo
 
 | Role | Family | Use | CSS stack |
 | --- | --- | --- | --- |
-| sans | **Geist** | UI and body text | `"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif` |
-| mono | **Geist Mono** | Code, labels, technical surfaces | `"Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace` |
-| display | **Michroma** | Brand moments, 18 px and up, uppercase; stands in for Mugen Grotesk SemiBold (the guide's display face; needs a licence) (p. 16) | `"Michroma", "Geist", ui-sans-serif, system-ui, sans-serif` |
+| sans | **Geist** | UI and body text | `"Geist", "Geist Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif` |
+| mono | **Geist Mono** | Code, labels, technical surfaces | `"Geist Mono", "Geist Mono Fallback", ui-monospace, "SF Mono", Menlo, Consolas, monospace` |
+| display | **Michroma** | Brand moments, 18 px and up, uppercase; stands in for Mugen Grotesk SemiBold (the guide's display face; needs a licence) (p. 16) | `"Michroma", "Michroma Fallback", "Geist", ui-sans-serif, system-ui, sans-serif` |
 
 - The theme names the families as `--font-sans`, `--font-mono` and `--font-display` (`font-sans`, `font-mono`,
   `font-display`) and loads them itself (`@font-face` or `next/font`); components never name a family.
@@ -70,7 +70,9 @@ As tokens: `@angleos/brand/css` (`--angle-<name>`, `--angle-pear-500`), `@angleo
 - `font-display` only at 18 px and up, for brand moments; never for dense UI, table cells or controls.
 
 - The guide's body face is Roboto (pp. 17–18); the apps keep Geist, tuned for dense UI. Switching is an owner call.
-- Load the fonts with `@import "@angleos/brand/fonts.css"` (self-hosted woff2) or `next/font`.
+- Load the fonts with `@import "@angleos/brand/fonts.css"` (self-hosted woff2) or `next/font`. fonts.css also declares
+  "Geist Fallback", "Geist Mono Fallback" and "Michroma Fallback" (Arial and Courier New resized to each font), so text
+  keeps its size when the font swaps in; a stack you write names each right after its font, as the stacks above do.
 - Angle's `font-display` is set uppercase.
 
 ## 4. Semantic tokens and themes
