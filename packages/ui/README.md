@@ -394,6 +394,44 @@ each section.
 `PageHeader`'s h1 and `SectionCard`'s h2 don't set the heading context, so a `Heading` inside a titled `SectionCard`
 takes `level={3}`.
 
+### React Native
+
+An Expo app imports the same layout layer from `@angleos/ui`: Metro resolves the package's `react-native` export
+condition to a build on `View`, `Text`, `ScrollView` and `react-native-safe-area-context`'s `SafeAreaView`. `Page`,
+`Stack`, `VStack`, `HStack`, `Wrap`, `Spacer`, `Grid`, `Text`, `Heading`, `HeadingLevelProvider`, `SectionCard` and
+`EmptyState` take the web build's props (`src/layout-props.ts`), less `as` and `className`, plus their host's (a
+`View`'s `style`, a `Text`'s `numberOfLines`). The rest of the library is web only.
+
+```tsx
+import { themes } from "@angleos/brand";
+import { Page, SectionCard, ShellProvider, Text, ThemeProvider, VStack } from "@angleos/ui";
+import { router } from "expo-router";
+
+<ThemeProvider theme={themes.night}>
+  <ShellProvider navigate={(href) => router.push(href)}>
+    <Page>
+      <SectionCard title="Voice" description="How replies sound.">
+        <VStack gap="sm">
+          <Text>Read replies aloud</Text>
+        </VStack>
+      </SectionCard>
+    </Page>
+  </ShellProvider>
+</ThemeProvider>;
+```
+
+- React Native has no CSS custom properties, so the app hands its theme to `ThemeProvider` as JS values: the
+  theming contract's colours by token, and `radius` in points (10 unless set). There is no default theme; a layout
+  component outside a `ThemeProvider` throws.
+- The spacing scale is in points (`space.md` is 16), and responsive props resolve at the window's width against
+  Tailwind's breakpoints (`breakpointWidths`), again when it changes.
+- `Page` scrolls, and keeps a `center` or `document` page clear of the notch and the home indicator; a `column` page
+  sits between the app's header and tab bar, which keep them clear. The app wraps its root in `SafeAreaProvider`.
+- `ShellProvider` takes `mark` and `navigate`: an empty state's `href` action goes through `navigate`, or opens with
+  `Linking` without it.
+- `Heading` has the heading role; React Native has no heading levels, so the level sets the size alone.
+- The types need `"customConditions": ["react-native"]` in the app's `tsconfig.json`.
+
 ### Moving an app over: `angleos-ui codemod layout`
 
 The codemod rewrites an app's hand-written flex and grid boxes as layout components, and its `@/components/shell/*`
