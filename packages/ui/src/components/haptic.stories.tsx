@@ -362,6 +362,7 @@ export const InAForm: Story = {
 function Lockable() {
   const [locked, setLocked] = useState(false);
   const [deleted, setDeleted] = useState(0);
+  const [archived, setArchived] = useState(0);
   return (
     <div className="flex max-w-sm flex-col items-start gap-3">
       <div className="flex items-center gap-2">
@@ -371,14 +372,26 @@ function Lockable() {
       <Button variant="destructive" haptics disabled={locked} onClick={() => setDeleted((count) => count + 1)}>
         Delete
       </Button>
+      {/* Stays focusable while locked, as a disabled button would not: its click handler checks the lock itself. */}
+      <Button
+        variant="outline"
+        haptics
+        aria-disabled={locked}
+        onClick={() => {
+          if (!locked) setArchived((count) => count + 1);
+        }}
+      >
+        Archive
+      </Button>
       <p className="text-sm text-muted-foreground">
-        Deleted: <output aria-label="Deleted">{deleted}</output>
+        Deleted: <output aria-label="Deleted">{deleted}</output>, archived: <output aria-label="Archived">{archived}</output>
       </p>
     </div>
   );
 }
 
-// A control disabled while it is on the page neither ticks nor acts, and ticks again once it is enabled.
+// A control disabled while it is on the page neither ticks nor acts, and ticks again once it is enabled. Archive is
+// disabled with `aria-disabled`, which hides the tick the same way.
 export const DisabledWhileMounted: Story = {
   render: () => <Lockable />,
   beforeEach: pretendIPhone,
@@ -386,19 +399,31 @@ export const DisabledWhileMounted: Story = {
   play: async ({ canvas }) => {
     if (!pretending) return;
     const remove = canvas.getByRole("button", { name: "Delete" });
+    const archive = canvas.getByRole("button", { name: "Archive" });
     const deleted = canvas.getByRole("status", { name: "Deleted" });
+    const archived = canvas.getByRole("status", { name: "Archived" });
     await tap(remove);
     await expect(deleted).toHaveTextContent("1");
+    await tap(archive);
+    await expect(archived).toHaveTextContent("1");
 
     await userEvent.click(canvas.getByRole("switch", { name: "Locked" }));
     await expect(remove).toBeDisabled();
     await expect(label(remove)).not.toBeVisible();
     await expect(under(remove)).not.toBe(label(remove));
+    await expect(archive).toHaveAttribute("aria-disabled", "true");
+    await expect(label(archive)).not.toBeVisible();
+    await expect(under(archive)).not.toBe(label(archive));
+    await userEvent.click(archive);
+    await expect(archived).toHaveTextContent("1");
 
     await userEvent.click(canvas.getByRole("switch", { name: "Locked" }));
     await expect(remove).toBeEnabled();
     await tap(remove);
     await expect(deleted).toHaveTextContent("2");
+    await expect(label(archive)).toBeVisible();
+    await tap(archive);
+    await expect(archived).toHaveTextContent("2");
   },
 };
 
@@ -519,10 +544,15 @@ const matrix: [story: string, tap: string, cells: [string, string, string]][] = 
   ["Around another control", "The card", ["ticks", "ticks", "ticks"]],
   ["Around another control", "Archive, inside the card", ["ticks", "ticks", "ticks"]],
   ["On a link", "Settings, the North pier card", ["ticks", "ticks", "ticks"]],
-  ["On a link", "A long press: the link's preview", ["silent (expected)", "silent (expected)", "silent (expected)"]],
+  [
+    "On a link",
+    "A long press on Settings",
+    ["preview opens, silent (expected)", "preview opens, silent (expected)", "menu opens, silent (expected)"],
+  ],
   ["In a form", "Save: submits once", ["ticks", "ticks", "ticks"]],
   ["Disabled while mounted", "Delete, locked", ["silent (expected)", "silent (expected)", "silent (expected)"]],
-  ["Disabled while mounted", "Delete, unlocked again", ["ticks", "ticks", "ticks"]],
+  ["Disabled while mounted", "Archive, locked", ["silent (expected)", "silent (expected)", "silent (expected)"]],
+  ["Disabled while mounted", "Delete and Archive, unlocked again", ["ticks", "ticks", "ticks"]],
   ["In a sheet", "Copy link as the sheet rises", ["ticks", "ticks", "ticks"]],
   ["In a scrolling list", "A swipe that scrolls the list", ["silent (expected)", "silent (expected)", "silent (expected)"]],
   ["In a scrolling list", "A tap on a row", ["ticks", "ticks", "ticks"]],
