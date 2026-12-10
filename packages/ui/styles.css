@@ -130,6 +130,40 @@
   }
 }
 
+/* Text that shimmers while what it names is under way, such as a tool call still running: a fainter band sweeps
+   across it. A mask fades the text toward what is behind it, so it keeps its own colour and contrast between sweeps.
+   With reduced motion the text stays still and whole. */
+@utility shimmer {
+  --shimmer-spread: calc(3ch + 40px);
+  mask-image: linear-gradient(
+    110deg,
+    currentColor calc(50% - var(--shimmer-spread)),
+    color-mix(in oklch, currentColor 45%, transparent) 50%,
+    currentColor calc(50% + var(--shimmer-spread))
+  );
+  mask-size: calc(200% + var(--shimmer-spread) * 2) 100%;
+  mask-repeat: no-repeat;
+  animation: shimmer 2s linear infinite;
+
+  &:where([dir="rtl"], [dir="rtl"] *) {
+    animation-direction: reverse;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    mask-image: none;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+
 /* Tailwind's colour, radius and font utilities, read from the theme's tokens. The fonts need nothing here: a theme's
    --font-sans and --font-mono replace Tailwind's defaults, and --font-display falls back to the sans. */
 @theme inline {

@@ -28,6 +28,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./ai": {
+      "types": "./dist/ai/index.d.ts",
+      "default": "./dist/ai/index.js"
+    },
     "./checks": {
       "types": "./dist/checks/index.d.ts",
       "default": "./dist/checks/index.js"
@@ -86,14 +90,19 @@
     "node": ">=22"
   },
   "peerDependencies": {
+    "@shadcn/react": "^0.3.1",
     "react": ">=19",
     "react-dom": ">=19",
     "tailwindcss": ">=4",
     "react-native": ">=0.80",
     "react-native-safe-area-context": ">=5",
-    "react-email": ">=6"
+    "react-email": ">=6",
+    "streamdown": "^2.8.2"
   },
   "peerDependenciesMeta": {
+    "@shadcn/react": {
+      "optional": true
+    },
     "react-native": {
       "optional": true
     },
@@ -102,10 +111,14 @@
     },
     "react-email": {
       "optional": true
+    },
+    "streamdown": {
+      "optional": true
     }
   },
   "devDependencies": {
     "@angleos/brand": "^1.4.0",
+    "@shadcn/react": "^0.3.1",
     "@storybook-community/storybook-dark-mode": "^8.0.0",
     "@storybook/addon-a11y": "11.0.2",
     "@storybook/addon-docs": "^11.0.2",
@@ -135,6 +148,7 @@
     "react-native-safe-area-context": "^5.11.1",
     "react-native-web": "^0.21.4",
     "storybook": "11.0.2",
+    "streamdown": "^2.8.2",
     "tailwindcss": "4.3.5",
     "vite": "8.4.1",
     "vitest": "5.1.2"
