@@ -23,8 +23,10 @@ const guarded = (property, value) =>
   (property === "scroll-behavior" && value !== "auto");
 
 // Rules ui itself scopes to a state it sets or an element it renders: the sidebar's resize drag selects nothing while
-// it lasts, and a toast takes the pointer for its swipe (touch-action: none) and selects nothing while swiped.
-const scopedByUi = ["html[data-sidebar-resizing]", '[data-slot="toaster"]', '[data-slot="toast"]'];
+// it lasts, a Sidebar with swipe="anywhere" gives the main column's sideways pans to the page while it's a phone's
+// sheet, and a toast takes the pointer for its swipe (touch-action: none) and selects nothing while swiped.
+const SWIPE_ANYWHERE = '[data-sidebar-swipe="anywhere"]';
+const scopedByUi = ["html[data-sidebar-resizing]", SWIPE_ANYWHERE, '[data-slot="toaster"]', '[data-slot="toast"]'];
 const ownedByUi = (selector) => selectors(selector).every((s) => scopedByUi.some((u) => s.startsWith(u)));
 
 const built = (async () => {
@@ -89,4 +91,14 @@ test("every app-shell rule is under <html data-app-shell>, and data-app-shell=fa
     ["caret-color", "var(--primary)"],
   ]);
   assert.ok(shell.every(({ selector }) => !/[\s(,]a[\s),]/.test(selector)), "no app-shell rule names a link");
+});
+
+test("swipe=anywhere gives the main column and the lists marked in it pan-y and pinch zoom, nothing else", async () => {
+  const swipe = (await built).filter(({ selector }) => selector.includes("data-sidebar-swipe"));
+  assert.equal(swipe.length, 1, swipe.map((r) => r.selector).join("\n"));
+  const [rule] = swipe;
+  for (const part of selectors(rule.selector)) assert.ok(part.startsWith(`${SWIPE_ANYWHERE} `), part);
+  assert.ok(rule.selector.includes('[data-slot="sidebar-inset"]'));
+  assert.ok(rule.selector.includes('[data-sidebar-swipe-area]:not([data-sidebar-swipe-area="false"])'));
+  assert.deepEqual(rule.declarations, [["touch-action", "pan-y pinch-zoom"]]);
 });
