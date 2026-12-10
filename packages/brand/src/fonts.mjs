@@ -5,7 +5,8 @@
 // fonts.css also declares "Geist Fallback" and "Geist Mono Fallback": Arial and Courier New resized to Geist's
 // average letter width, with Geist's ascent, descent and line gap, so text barely moves when the web font swaps in
 // (font-display: swap). The overrides are next/font's (capsize's): size-adjust = Geist's average width / the system
-// font's, and each vertical metric is Geist's, divided by size-adjust.
+// font's, and each vertical metric is Geist's, divided by size-adjust. The self-hosted lib/fonts.css declares the same
+// faces and "Michroma Fallback" (FALLBACKS); tests/fonts.test.mjs fails when its copy differs from fallbackFaces().
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
@@ -22,20 +23,35 @@ export const CDN_FACES = [
 ];
 
 // English letter frequencies (per cent of letters), with a space after every 4.7 letters (the average word length):
-// the text whose average width size-adjust matches.
+// the text whose average width size-adjust matches. Michroma is set in capitals (lib/brand.js), so its fallback
+// matches the same letters in upper case.
 const FREQ = { e: 12.7, t: 9.06, a: 8.17, o: 7.51, i: 6.97, n: 6.75, s: 6.33, h: 6.09, r: 5.99, d: 4.25, l: 4.03, c: 2.78,
   u: 2.76, m: 2.41, w: 2.36, f: 2.23, g: 2.02, y: 1.97, p: 1.93, b: 1.29, v: 0.98, k: 0.77, j: 0.15, x: 0.15, q: 0.1, z: 0.07 };
 FREQ[" "] = 100 / 4.7;
 
 /**
- * The system fonts the fallbacks resize: `width` is avgWidth() of the font, in its own units, measured from Liberation
- * Sans and Liberation Mono, which have Arial's and Courier New's advance widths (tests/fonts.test.mjs re-measures them
- * where they're installed).
+ * The system fonts the fallbacks resize: `width` and `capsWidth` are avgWidth() of the font, in its own units, in lower
+ * and upper case, measured from Liberation Sans and Liberation Mono, which have Arial's and Courier New's advance widths
+ * (tests/fonts.test.mjs re-measures them, or Arial and Courier New, where they're installed).
  */
 export const SYSTEM_FONTS = {
-  sans: { local: ["Arial", "ArialMT", "Liberation Sans"], generic: "Arial, sans-serif", unitsPerEm: 2048, width: 905.64 },
-  mono: { local: ["Courier New", "CourierNewPSMT", "Liberation Mono"], generic: '"Courier New", monospace', unitsPerEm: 2048, width: 1229 },
+  sans: { local: ["Arial", "ArialMT", "Liberation Sans"], generic: "Arial, sans-serif", unitsPerEm: 2048, width: 905.64, capsWidth: 1223.9 },
+  mono: { local: ["Courier New", "CourierNewPSMT", "Liberation Mono"], generic: '"Courier New", monospace', unitsPerEm: 2048, width: 1229, capsWidth: 1229 },
 };
+
+/** The Latin subset's unicode-range (Google Fonts' "latin"): lib/fonts.css's subsets and Michroma's only file cover it. */
+export const LATIN = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+2212, U+2215, U+FEFF, U+FFFD";
+
+/**
+ * The metric-matched fallback faces, "<family> Fallback", each a system font resized to the regular weight `file`
+ * (under fonts/). Michroma's covers only LATIN, as Michroma's file does, so other scripts fall through to Geist as
+ * they did before, not to an Arial blown up to Michroma's width.
+ */
+export const FALLBACKS = [
+  { family: "Geist", file: "geist/Geist-Regular.ttf", system: "sans" },
+  { family: "Geist Mono", file: "geist/GeistMono-Regular.ttf", system: "mono" },
+  { family: "Michroma", file: "michroma/Michroma-Regular.ttf", system: "sans", caps: true, unicodeRange: LATIN },
+];
 
 /** Reads a TrueType font's em size, vertical metrics (OS/2 typo metrics when USE_TYPO_METRICS is set, else hhea) and a function giving a character's advance width. */
 export function ttfMetrics(buf) {
@@ -70,19 +86,34 @@ export function ttfMetrics(buf) {
   return { unitsPerEm, ascent, descent: Math.abs(descent), lineGap, advance: (ch) => advanceOf(glyphOf(ch.codePointAt(0))) };
 }
 
-/** A font's average advance width over English text (FREQ), in its own units. */
-export function avgWidth(metrics) {
+/** A font's average advance width over English text (FREQ), in its own units; `caps` sets the text in upper case. */
+export function avgWidth(metrics, { caps = false } = {}) {
   const total = Object.values(FREQ).reduce((a, b) => a + b, 0);
-  return Object.entries(FREQ).reduce((sum, [ch, f]) => sum + metrics.advance(ch) * f, 0) / total;
+  return Object.entries(FREQ).reduce((sum, [ch, f]) => sum + metrics.advance(caps ? ch.toUpperCase() : ch) * f, 0) / total;
 }
 
 const pct = (x) => `${(x * 100).toFixed(2)}%`;
 
 /** The @font-face overrides that make `system` (a SYSTEM_FONTS entry) take up the space of the font `metrics` describes. */
-export function fallbackOverrides(metrics, system) {
-  const sizeAdjust = avgWidth(metrics) / metrics.unitsPerEm / (system.width / system.unitsPerEm);
+export function fallbackOverrides(metrics, system, { caps = false } = {}) {
+  const sizeAdjust = avgWidth(metrics, { caps }) / metrics.unitsPerEm / ((caps ? system.capsWidth : system.width) / system.unitsPerEm);
   const per = (v) => pct(v / metrics.unitsPerEm / sizeAdjust);
   return { "size-adjust": pct(sizeAdjust), "ascent-override": per(metrics.ascent), "descent-override": per(metrics.descent), "line-gap-override": per(metrics.lineGap) };
+}
+
+const rule = (props) => `@font-face { ${Object.entries(props).map(([k, v]) => `${k}: ${v};`).join(" ")} }`;
+
+/** The @font-face rules of the FALLBACKS for `families`, one per line. `root` is packages/brand/. */
+export function fallbackFaces(families = FALLBACKS.map((f) => f.family), root = new URL("../", import.meta.url)) {
+  return families.map((family) => {
+    const { file, system, caps, unicodeRange } = FALLBACKS.find((f) => f.family === family);
+    const sys = SYSTEM_FONTS[system];
+    return rule({
+      "font-family": `"${family} Fallback"`, src: sys.local.map((n) => `local("${n}")`).join(", "),
+      ...fallbackOverrides(ttfMetrics(readFileSync(new URL(`fonts/${file}`, root))), sys, { caps }),
+      ...(unicodeRange ? { "unicode-range": unicodeRange } : {}),
+    });
+  }).join("\n");
 }
 
 /** dist/fonts/ for the CDN: [{ path, data, note }], paths relative to dist/. `root` is packages/brand/. */
@@ -92,11 +123,6 @@ export function cdnFonts(root = new URL("../", import.meta.url)) {
     const data = read(`fonts/geist/${face.file}-latin.woff2`);
     const hash = createHash("sha256").update(data).digest("hex").slice(0, 8);
     return { ...face, path: `fonts/geist/${face.file}-latin.${hash}.woff2`, data };
-  });
-  const rule = (props) => `@font-face { ${Object.entries(props).map(([k, v]) => `${k}: ${v};`).join(" ")} }`;
-  const fallback = (family, file, system) => rule({
-    "font-family": `"${family} Fallback"`, src: system.local.map((n) => `local("${n}")`).join(", "),
-    ...fallbackOverrides(ttfMetrics(read(`fonts/geist/${file}.ttf`)), system),
   });
   const css = `/* Geist and Geist Mono for emails and sites, from ${CDN_FONTS_URL} (Latin only). SIL Open Font License:
    ${CDN_FONTS_URL}geist/OFL.txt. Generated by packages/brand/src/fonts.mjs; the URLs change when a font does.
@@ -108,8 +134,7 @@ export function cdnFonts(root = new URL("../", import.meta.url)) {
    The Fallback faces are ${SYSTEM_FONTS.sans.local[0]} and ${SYSTEM_FONTS.mono.local[0]} resized to Geist's metrics, so text barely moves when Geist arrives. */
 ${files.map((f) => rule({ "font-family": `"${f.family}"`, src: `url("${CDN_FONTS_URL}${f.path.slice("fonts/".length)}") format("woff2")`,
     "font-weight": f.weight, "font-style": "normal", "font-display": "swap" })).join("\n")}
-${fallback("Geist", "Geist-Regular", SYSTEM_FONTS.sans)}
-${fallback("Geist Mono", "GeistMono-Regular", SYSTEM_FONTS.mono)}
+${fallbackFaces(["Geist", "Geist Mono"], root)}
 `;
   return [
     ...files.map((f) => ({ path: f.path, data: f.data, note: `${f.family} ${f.weight}, Latin subset` })),
