@@ -9,6 +9,10 @@ them, and so is every rendered asset: everything in `dist/` except `dist/tokens/
 social and email images, signatures, folder and infra icons, wallpapers, the brand board and the brand book). They are
 **not** covered by the MIT licence.
 
+The same goes for **Angle Games**, Angle's game studio and a client brand here: its name and logo, and everything in
+`dist/angle-games/` except `dist/angle-games/tokens/` and the Geist and Nunito fonts (SIL OFL 1.1, `fonts/`), are
+Angle's trademarks, not under the MIT licence.
+
 The Angle HQ photography (`photography/`, `dist/photography/`) and the owner's brand guidelines
 (`guidelines/Branding Guidelines_Angle.pdf`) are © Angle, all rights reserved.
 

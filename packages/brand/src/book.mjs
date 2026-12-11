@@ -282,6 +282,7 @@ ${group("Wallpapers", "wallpaper")}
 ${group("Photography", "photo", "Angle HQ. <code>-lossless.webp</code> and <code>.png</code> are lossless; <code>.jpg</code>, <code>.webp</code> and <code>.heic</code> lossy.")}
 ${group("Tokens and swatches", "tokens")}
 ${group("Board", "board")}
+${group("Angle Games (client brand)", "angle-games", "A client brand built on Angle's marks: logos, app icons, social art, the <code>@angleos/brand/angle-games/theme.css</code> theme and tokens, and Godot 4 themes and fonts. Its contrast report and board are in <code>angle-games/</code>.")}
 </section>
 
 <footer>The Angle name, logo, icon and wordmark are Angle's trademarks (<code>TRADEMARKS.md</code>). Source: the owner's

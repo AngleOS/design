@@ -10,6 +10,7 @@ import { book } from "./book.mjs";
 import { designMd } from "./design.mjs";
 import { installerScript, signaturePage } from "./signature.mjs";
 import { cdnFonts } from "./fonts.mjs";
+import { buildAngleGames } from "./angle-games/build.mjs";
 
 const DIST = new URL("../dist/", import.meta.url).pathname;
 const manifest = [];
@@ -158,6 +159,9 @@ const swatches = [
 out("tokens/angle.ase", ase(swatches), "tokens", "Adobe Swatch Exchange: Illustrator, Photoshop, InDesign, Affinity");
 out("tokens/angle.gpl", gpl("Angle", swatches), "tokens", "GIMP, Inkscape, Krita");
 out("DESIGN.md", designMd(), "tokens", "the design system for coding agents: read it before writing UI");
+
+// Angle Games, a client brand built on Angle's marks (D-20261211-client-brands-live-in-design): dist/angle-games/.
+await buildAngleGames({ out, png, ico });
 
 // The board, the brand book, and the manifest (last, so it lists everything else).
 await art("angle-brand-board", C.board(), "board", [2400], "one-glance overview");

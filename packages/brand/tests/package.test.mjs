@@ -19,7 +19,7 @@ test("every export in package.json resolves to a file", () => {
   for (const [key, target] of Object.entries(exports)) {
     const files = typeof target === "string" ? [target] : Object.values(target);
     for (const f of files) {
-      const path = join(root, f.replace("*", key.endsWith("/*") ? (key.startsWith("./fonts") ? "geist/Geist-Regular.woff2" : "logo/svg/angle-icon.svg") : ""));
+      const path = join(root, f.replace("*", key.endsWith("/*") ? (key.startsWith("./fonts") ? "geist/Geist-Regular.woff2" : key.startsWith("./angle-games") ? "godot/angle_games_cream.tres" : "logo/svg/angle-icon.svg") : ""));
       assert.ok(existsSync(path), `${key} → ${f}`);
     }
   }

@@ -31,6 +31,1316 @@
    "bytes": 22811
   },
   {
+   "path": "angle-games/angle-games-brand-board.png",
+   "group": "angle-games",
+   "note": "one-glance overview",
+   "bytes": 155499,
+   "w": 1600,
+   "h": 1624
+  },
+  {
+   "path": "angle-games/angle-games-brand-board.svg",
+   "group": "angle-games",
+   "note": "one-glance overview",
+   "bytes": 305719
+  },
+  {
+   "path": "angle-games/app-icon/angle-games-icon-cream.svg",
+   "group": "angle-games",
+   "note": "",
+   "bytes": 1042
+  },
+  {
+   "path": "angle-games/app-icon/angle-games-icon-dusk.svg",
+   "group": "angle-games",
+   "note": "",
+   "bytes": 1042
+  },
+  {
+   "path": "angle-games/app-icon/apple-touch-icon.png",
+   "group": "angle-games",
+   "note": "iOS rounds it",
+   "bytes": 1686,
+   "w": 180,
+   "h": 180
+  },
+  {
+   "path": "angle-games/app-icon/favicon-32.png",
+   "group": "angle-games",
+   "note": "",
+   "bytes": 599,
+   "w": 32,
+   "h": 32
+  },
+  {
+   "path": "angle-games/app-icon/favicon.ico",
+   "group": "angle-games",
+   "note": "16, 32 and 48 px",
+   "bytes": 1942
+  },
+  {
+   "path": "angle-games/app-icon/favicon.svg",
+   "group": "angle-games",
+   "note": "",
+   "bytes": 1019
+  },
+  {
+   "path": "angle-games/app-icon/icon-1024-cream.png",
+   "group": "angle-games",
+   "note": "store listings",
+   "bytes": 20708,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "angle-games/app-icon/icon-1024-dusk.png",
+   "group": "angle-games",
+   "note": "store listings",
+   "bytes": 21090,
+   "w": 1024,
+   "h": 1024
+  },
+  {
+   "path": "angle-games/app-icon/icon-192.png",
+   "group": "angle-games",
+   "note": "PWA manifest",
+   "bytes": 3388,
+   "w": 192,
+   "h": 192
+  },
+  {
+   "path": "angle-games/app-icon/icon-512.png",
+   "group": "angle-games",
+   "note": "PWA manifest",
+   "bytes": 9145,
+   "w": 512,
+   "h": 512
+  },
+  {
+   "path": "angle-games/app-icon/site.webmanifest",
+   "group": "angle-games",
+   "note": "a starting manifest",
+   "bytes": 352
+  },
+  {
+   "path": "angle-games/CONTRAST.md",
+   "group": "angle-games",
+   "note": "",
+   "bytes": 3919
+  },
+  {
+   "path": "angle-games/godot/angle_games_cream.tres",
+   "group": "angle-games",
+   "note": "for a game's res://brand/",
+   "bytes": 17618
+  },
+  {
+   "path": "angle-games/godot/angle_games_dusk.tres",
+   "group": "angle-games",
+   "note": "for a game's res://brand/",
+   "bytes": 17678
+  },
+  {
+   "path": "angle-games/godot/angle_games_tokens.cfg",
+   "group": "angle-games",
+   "note": "for a game's res://brand/",
+   "bytes": 4160
+  },
+  {
+   "path": "angle-games/godot/angle_games_tokens.json",
+   "group": "angle-games",
+   "note": "for a game's res://brand/",
+   "bytes": 3311
+  },
+  {
+   "path": "angle-games/godot/boot_splash.png",
+   "group": "angle-games",
+   "note": "boot splash",
+   "bytes": 57789,
+   "w": 1280,
+   "h": 720
+  },
+  {
+   "path": "angle-games/godot/fonts/Geist-Medium.ttf",
+   "group": "angle-games",
+   "note": "for a game's res://brand/",
+   "bytes": 127660
+  },
+  {
+   "path": "angle-games/godot/fonts/Geist-Regular.ttf",
+   "group": "angle-games",
+   "note": "for a game's res://brand/",
+   "bytes": 126048
+  },
+  {
+   "path": "angle-games/godot/fonts/Geist-SemiBold.ttf",
+   "group": "angle-games",
+   "note": "for a game's res://brand/",
+   "bytes": 127872
+  },
+  {
+   "path": "angle-games/godot/fonts/Nunito-Bold.ttf",
+   "group": "angle-games",
+   "note": "for a game's res://brand/",
+   "bytes": 131684
+  },
+  {
+   "path": "angle-games/godot/fonts/Nunito-SemiBold.ttf",
+   "group": "angle-games",
+   "note": "for a game's res://brand/",
+   "bytes": 131684
+  },
+  {
+   "path": "angle-games/godot/fonts/OFL-Geist.txt",
+   "group": "angle-games",
+   "note": "for a game's res://brand/",
+   "bytes": 4368
+  },
+  {
+   "path": "angle-games/godot/fonts/OFL-Nunito.txt",
+   "group": "angle-games",
+   "note": "for a game's res://brand/",
+   "bytes": 4385
+  },
+  {
+   "path": "angle-games/godot/icon.svg",
+   "group": "angle-games",
+   "note": "a game's project icon",
+   "bytes": 1030
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt1-outline-blush.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 23693,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt1-outline-blush.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 7196
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt1-outline-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 23613,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt1-outline-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 7196
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt1-outline-dusk.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 23575,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt1-outline-dusk.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 7196
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt1-outline-fern.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 23182,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt1-outline-fern.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 7196
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt1-outline-mono-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 24933,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt1-outline-mono-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 7196
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt1-outline-mono-ink.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 25439,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt1-outline-mono-ink.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 7196
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt2-outline-accent-blush.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 23099,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt2-outline-accent-blush.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 7222
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt2-outline-accent-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 23247,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt2-outline-accent-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 7222
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt2-outline-accent-dusk.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 22918,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt2-outline-accent-dusk.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 7222
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt2-outline-accent-fern.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 22763,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt2-outline-accent-fern.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 7222
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt2-outline-accent-mono-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 24072,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt2-outline-accent-mono-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 7222
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt2-outline-accent-mono-ink.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 24412,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt2-outline-accent-mono-ink.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 7222
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt3-two-tone-blush.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 36214,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt3-two-tone-blush.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 7474
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt3-two-tone-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 26511,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt3-two-tone-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 7470
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt3-two-tone-dusk.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 32206,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt3-two-tone-dusk.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 7470
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt3-two-tone-fern.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 29992,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt3-two-tone-fern.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 7470
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt3-two-tone-mono-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 23081,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt3-two-tone-mono-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 7474
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt3-two-tone-mono-ink.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 24093,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-horizontal-alt3-two-tone-mono-ink.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 7474
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt1-outline-blush.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 8807,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt1-outline-blush.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 1029
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt1-outline-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 8760,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt1-outline-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 1029
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt1-outline-dusk.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 9105,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt1-outline-dusk.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 1029
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt1-outline-fern.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 8803,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt1-outline-fern.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 1029
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt1-outline-mono-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 9345,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt1-outline-mono-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 1029
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt1-outline-mono-ink.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 8920,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt1-outline-mono-ink.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 1029
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt2-outline-accent-blush.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 8303,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt2-outline-accent-blush.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 1055
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt2-outline-accent-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 8444,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt2-outline-accent-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 1055
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt2-outline-accent-dusk.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 8542,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt2-outline-accent-dusk.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 1055
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt2-outline-accent-fern.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 8323,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt2-outline-accent-fern.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 1055
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt2-outline-accent-mono-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 8440,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt2-outline-accent-mono-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 1055
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt2-outline-accent-mono-ink.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 8806,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt2-outline-accent-mono-ink.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 1055
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt3-two-tone-blush.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 40893,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt3-two-tone-blush.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 1307
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt3-two-tone-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 18392,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt3-two-tone-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 1303
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt3-two-tone-dusk.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 29664,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt3-two-tone-dusk.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 1303
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt3-two-tone-fern.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 25276,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt3-two-tone-fern.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 1303
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt3-two-tone-mono-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 8327,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt3-two-tone-mono-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 1307
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt3-two-tone-mono-ink.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 8760,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-mark-alt3-two-tone-mono-ink.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 1307
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt1-outline-blush.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 30081,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt1-outline-blush.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 7083
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt1-outline-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 29766,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt1-outline-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 7083
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt1-outline-dusk.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 29509,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt1-outline-dusk.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 7083
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt1-outline-fern.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 29265,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt1-outline-fern.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 7083
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt1-outline-mono-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 29778,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt1-outline-mono-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 7083
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt1-outline-mono-ink.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 30974,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt1-outline-mono-ink.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 1",
+   "bytes": 7083
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt2-outline-accent-blush.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 29860,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt2-outline-accent-blush.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 7109
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt2-outline-accent-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 29571,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt2-outline-accent-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 7109
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt2-outline-accent-dusk.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 29402,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt2-outline-accent-dusk.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 7109
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt2-outline-accent-fern.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 29036,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt2-outline-accent-fern.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 7109
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt2-outline-accent-mono-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 29552,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt2-outline-accent-mono-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 7109
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt2-outline-accent-mono-ink.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 30702,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt2-outline-accent-mono-ink.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 2",
+   "bytes": 7109
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt3-two-tone-blush.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 49408,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt3-two-tone-blush.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 7361
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt3-two-tone-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 34077,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt3-two-tone-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 7357
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt3-two-tone-dusk.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 42676,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt3-two-tone-dusk.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 7357
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt3-two-tone-fern.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 39479,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt3-two-tone-fern.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 7357
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt3-two-tone-mono-cream.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 29125,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt3-two-tone-mono-cream.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 7361
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt3-two-tone-mono-ink.png",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 30443,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/alternates/angle-games-vertical-alt3-two-tone-mono-ink.svg",
+   "group": "angle-games",
+   "note": "approved alternate mark 3",
+   "bytes": 7361
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-horizontal-blush.png",
+   "group": "angle-games",
+   "note": "secondary: soft pink panels, posters and gentle variants; dusk and cream lead",
+   "bytes": 22951,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-horizontal-cream.png",
+   "group": "angle-games",
+   "note": "light UI and print: the light default",
+   "bytes": 23129,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-horizontal-dusk.png",
+   "group": "angle-games",
+   "note": "the default: dark UI, splash screens, store art",
+   "bytes": 22777,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-horizontal-fern.png",
+   "group": "angle-games",
+   "note": "the tie to Angle's Castleton Green",
+   "bytes": 22594,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-horizontal-mono-cream.png",
+   "group": "angle-games",
+   "note": "on dark photos",
+   "bytes": 23081,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-horizontal-mono-ink.png",
+   "group": "angle-games",
+   "note": "on light photos and one-colour print",
+   "bytes": 24093,
+   "w": 1600,
+   "h": 160
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-mark-blush.png",
+   "group": "angle-games",
+   "note": "secondary: soft pink panels, posters and gentle variants; dusk and cream lead",
+   "bytes": 8240,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-mark-cream.png",
+   "group": "angle-games",
+   "note": "light UI and print: the light default",
+   "bytes": 8664,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-mark-dusk.png",
+   "group": "angle-games",
+   "note": "the default: dark UI, splash screens, store art",
+   "bytes": 8331,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-mark-fern.png",
+   "group": "angle-games",
+   "note": "the tie to Angle's Castleton Green",
+   "bytes": 8249,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-mark-mono-cream.png",
+   "group": "angle-games",
+   "note": "on dark photos",
+   "bytes": 8327,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-mark-mono-ink.png",
+   "group": "angle-games",
+   "note": "on light photos and one-colour print",
+   "bytes": 8760,
+   "w": 800,
+   "h": 290
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-vertical-blush.png",
+   "group": "angle-games",
+   "note": "secondary: soft pink panels, posters and gentle variants; dusk and cream lead",
+   "bytes": 29504,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-vertical-cream.png",
+   "group": "angle-games",
+   "note": "light UI and print: the light default",
+   "bytes": 29307,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-vertical-dusk.png",
+   "group": "angle-games",
+   "note": "the default: dark UI, splash screens, store art",
+   "bytes": 29498,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-vertical-fern.png",
+   "group": "angle-games",
+   "note": "the tie to Angle's Castleton Green",
+   "bytes": 28708,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-vertical-mono-cream.png",
+   "group": "angle-games",
+   "note": "on dark photos",
+   "bytes": 29125,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/png/angle-games-vertical-mono-ink.png",
+   "group": "angle-games",
+   "note": "on light photos and one-colour print",
+   "bytes": 30443,
+   "w": 800,
+   "h": 546
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-horizontal-blush.svg",
+   "group": "angle-games",
+   "note": "secondary: soft pink panels, posters and gentle variants; dusk and cream lead",
+   "bytes": 7139
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-horizontal-cream.svg",
+   "group": "angle-games",
+   "note": "light UI and print: the light default",
+   "bytes": 7139
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-horizontal-dusk.svg",
+   "group": "angle-games",
+   "note": "the default: dark UI, splash screens, store art",
+   "bytes": 7139
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-horizontal-fern.svg",
+   "group": "angle-games",
+   "note": "the tie to Angle's Castleton Green",
+   "bytes": 7139
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-horizontal-mono-cream.svg",
+   "group": "angle-games",
+   "note": "on dark photos",
+   "bytes": 7139
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-horizontal-mono-ink.svg",
+   "group": "angle-games",
+   "note": "on light photos and one-colour print",
+   "bytes": 7139
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-mark-blush.svg",
+   "group": "angle-games",
+   "note": "secondary: soft pink panels, posters and gentle variants; dusk and cream lead",
+   "bytes": 972
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-mark-cream.svg",
+   "group": "angle-games",
+   "note": "light UI and print: the light default",
+   "bytes": 972
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-mark-dusk.svg",
+   "group": "angle-games",
+   "note": "the default: dark UI, splash screens, store art",
+   "bytes": 972
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-mark-fern.svg",
+   "group": "angle-games",
+   "note": "the tie to Angle's Castleton Green",
+   "bytes": 972
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-mark-mono-cream.svg",
+   "group": "angle-games",
+   "note": "on dark photos",
+   "bytes": 972
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-mark-mono-ink.svg",
+   "group": "angle-games",
+   "note": "on light photos and one-colour print",
+   "bytes": 972
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-vertical-blush.svg",
+   "group": "angle-games",
+   "note": "secondary: soft pink panels, posters and gentle variants; dusk and cream lead",
+   "bytes": 7035
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-vertical-cream.svg",
+   "group": "angle-games",
+   "note": "light UI and print: the light default",
+   "bytes": 7035
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-vertical-dusk.svg",
+   "group": "angle-games",
+   "note": "the default: dark UI, splash screens, store art",
+   "bytes": 7035
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-vertical-fern.svg",
+   "group": "angle-games",
+   "note": "the tie to Angle's Castleton Green",
+   "bytes": 7035
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-vertical-mono-cream.svg",
+   "group": "angle-games",
+   "note": "on dark photos",
+   "bytes": 7035
+  },
+  {
+   "path": "angle-games/logo/svg/angle-games-vertical-mono-ink.svg",
+   "group": "angle-games",
+   "note": "on light photos and one-colour print",
+   "bytes": 7035
+  },
+  {
+   "path": "angle-games/readme/badge-first-game-cream.svg",
+   "group": "angle-games",
+   "note": "README status badge",
+   "bytes": 6908
+  },
+  {
+   "path": "angle-games/readme/badge-first-game-dusk.svg",
+   "group": "angle-games",
+   "note": "README status badge",
+   "bytes": 6908
+  },
+  {
+   "path": "angle-games/readme/badge-in-development-cream.svg",
+   "group": "angle-games",
+   "note": "README status badge",
+   "bytes": 8802
+  },
+  {
+   "path": "angle-games/readme/badge-in-development-dusk.svg",
+   "group": "angle-games",
+   "note": "README status badge",
+   "bytes": 8802
+  },
+  {
+   "path": "angle-games/readme/divider-cream.svg",
+   "group": "angle-games",
+   "note": "README section divider",
+   "bytes": 1072
+  },
+  {
+   "path": "angle-games/readme/divider-dusk.svg",
+   "group": "angle-games",
+   "note": "README section divider",
+   "bytes": 1072
+  },
+  {
+   "path": "angle-games/readme/hero-cream.png",
+   "group": "angle-games",
+   "note": "README hero, 1600×560",
+   "bytes": 59106,
+   "w": 1600,
+   "h": 560
+  },
+  {
+   "path": "angle-games/readme/hero-cream.svg",
+   "group": "angle-games",
+   "note": "README hero, 1600×560",
+   "bytes": 33453
+  },
+  {
+   "path": "angle-games/readme/hero-dusk.png",
+   "group": "angle-games",
+   "note": "README hero, 1600×560",
+   "bytes": 67103,
+   "w": 1600,
+   "h": 560
+  },
+  {
+   "path": "angle-games/readme/hero-dusk.svg",
+   "group": "angle-games",
+   "note": "README hero, 1600×560",
+   "bytes": 33453
+  },
+  {
+   "path": "angle-games/social/github-social-preview.png",
+   "group": "angle-games",
+   "note": "a repo's social preview",
+   "bytes": 51642,
+   "w": 1280,
+   "h": 640
+  },
+  {
+   "path": "angle-games/social/og-cream.png",
+   "group": "angle-games",
+   "note": "Open Graph, 1200×630",
+   "bytes": 46662,
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "path": "angle-games/social/og-cream.svg",
+   "group": "angle-games",
+   "note": "Open Graph, 1200×630",
+   "bytes": 32421
+  },
+  {
+   "path": "angle-games/social/og-dusk.png",
+   "group": "angle-games",
+   "note": "Open Graph, 1200×630",
+   "bytes": 51742,
+   "w": 1200,
+   "h": 630
+  },
+  {
+   "path": "angle-games/social/og-dusk.svg",
+   "group": "angle-games",
+   "note": "Open Graph, 1200×630",
+   "bytes": 32421
+  },
+  {
+   "path": "angle-games/tokens/angle-games.css",
+   "group": "angle-games",
+   "note": "",
+   "bytes": 2572
+  },
+  {
+   "path": "angle-games/tokens/angle-games.tokens.json",
+   "group": "angle-games",
+   "note": "",
+   "bytes": 9706
+  },
+  {
+   "path": "angle-games/tokens/fonts.css",
+   "group": "angle-games",
+   "note": "",
+   "bytes": 612
+  },
+  {
+   "path": "angle-games/tokens/theme.css",
+   "group": "angle-games",
+   "note": "",
+   "bytes": 5088
+  },
+  {
    "path": "app-icon/angle.icns",
    "group": "app-icon",
    "note": "macOS app bundle icon",
@@ -616,7 +1926,7 @@
    "path": "index.html",
    "group": "book",
    "note": "the brand book: open in a browser",
-   "bytes": 90358
+   "bytes": 133377
   },
   {
    "path": "infra/angle-infra-1024.png",
