@@ -10,3 +10,8 @@ export interface Template<P> {
   /** Example props: the preview (`npm run dev`) and the snapshot tests render them. */
   sample: P;
 }
+
+/** A preheader cut to 140 characters, about the most an inbox shows beside the subject. */
+export function clip(line: string): string {
+  return line.length > 140 ? `${line.slice(0, 139).trimEnd()}…` : line;
+}

@@ -1,0 +1,26 @@
+Subject: New sign-in to your Angle account
+Preheader: At 14:02 UTC on 10 December 2026. If it was you, there's nothing to do.
+
+New sign-in to your Angle account
+
+Someone signed in to your account, ada@example.com, on a device it hadn't been
+used on before.
+
+When         14:02 UTC on 10 December 2026
+Device       Firefox on macOS
+Where        near Toronto, Canada
+IP address   203.0.113.42
+
+If this was you, there's nothing to do.
+
+Wasn't you?
+
+Someone else may be able to get into your account. Secure it now: you can sign
+out every device and change your password there.
+
+Secure your account https://anglehq.net/account/security?token=sample-token
+
+You got this email because a security setting changed on the Angle account for
+ada@example.com. These emails can't be turned off.
+
+Angle
