@@ -86,34 +86,19 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 | `@angleos/brand/fonts.css` · `/fonts/*` | the fonts, self-hosted, with their metric-matched fallbacks |
 | `@angleos/brand/cdn-fonts.css` | `@font-face` for Geist and Geist Mono from `cdn.anglehq.net`, with size-matched Arial and Courier New fallbacks: for email templates, which can't load the package's files |
 | `@angleos/brand/DESIGN.md` | the design system for coding agents (`dist/DESIGN.md`): point the app's AGENTS.md at it |
+| `@angleos/brand/angle-games/*` | Angle Games, a client brand: see [Client brands: Angle Games](#client-brands-angle-games) |
 | `@angleos/brand/assets/*` | `dist/` files: `assets/logo/svg/angle-icon.svg`, `assets/app-icon/favicon.ico`, … |
 | `angle-brand <web\|logos\|app-icons\|email\|fonts> <dir>` | copies files where a tool needs real files (a web app's `public/`, Electron, Expo); run it in a build script and gitignore the output |
-| `@angleos/brand/angle-games` · `/angle-games/godot` | Angle Games, a client brand: its palette, scales, `themes` (cream, dusk), `colourways`; `themeTres(name, resPath)` for Godot |
-| `@angleos/brand/angle-games/theme.css` · `/angle-games/css` · `/angle-games/tokens.json` | its `@angleos/ui` theme (Cream light, Dusk on `.dark`) and its tokens |
-| `@angleos/brand/angle-games/assets/*` | `dist/angle-games/` files: logos, app icons, social art, the Godot folder (`assets/godot/angle_games_dusk.tres`, …) |
-| `angle-brand angle-games-web <dir>` · `angle-brand angle-games-godot <dir> [--res res://brand/]` | Angle Games' web icons; its Godot themes, tokens, fonts, icon and splash, with the game's resource path |
 
 Changing the brand: edit `lib/`, `npm run build`, add a change file, `.changes/<branch>.md` with `brand: patch` (or
 `minor`) and a one-line summary ([`.changes/README.md`](https://github.com/AngleOS/design/blob/master/.changes/README.md)), and open a PR. Never edit `version`: CI
 numbers the release `brand-v<version>` at merge, and every consumer gets a PR.
 
-## Client brands
-
-A brand Angle builds for a client it owns lives here as a subpath, not a package of its own
-(`kb/decisions/D-20261211-client-brands-live-in-design.md`). The package is public, so its files are too; the
-client's name and marks are reserved like Angle's (`TRADEMARKS.md`).
-
-**Angle Games** (`lib/angle-games.js`, rendered by `src/angle-games/` into `dist/angle-games/`): Angle's icon and
-wordmark unchanged, plus a twinkle and "games" in Geist; Petal, Lilac, Sage and Honey on Cream and Dusk. A web app
-imports `@angleos/brand/angle-games/theme.css` after `@angleos/ui/styles.css`, in place of Angle's theme. A Godot game
-runs `npx angle-brand angle-games-godot brand --res res://brand/` and sets `res://brand/angle_games_dusk.tres` (or
-cream) as the project theme; game code reads `theme.get_color("petal", "AngleGames")`. Its contrast report is
-`dist/angle-games/CONTRAST.md`; `tests/angle-games.test.mjs` holds the web and Godot themes to the same colours.
-
 ## Client brands: Angle Games
 
 A client brand lives here too, beside Angle's, as a subpath of this package: no package of its own
-(`kb/decisions/D-20261211-client-brands-live-in-design.md`). Angle Games is the first: Angle's icon and wordmark
+(`kb/decisions/D-20261211-client-brands-live-in-design.md`). The package is public, so a client brand's files are
+too; its name and marks are reserved like Angle's (`TRADEMARKS.md`). Angle Games is the first: Angle's icon and wordmark
 unchanged, plus a twinkle and a lowercase "games" in Nunito SemiBold, four soft hues (petal, lilac, sage, honey) and
 warm neutrals (cream, dusk, ink). Nunito sets titles and headings; Geist sets body and UI text. Its source is `lib/angle-games.js`; `npm run build` renders `dist/angle-games/` from it.
 

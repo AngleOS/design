@@ -1,5 +1,5 @@
 // Types for @angleos/brand/angle-games/godot (lib/angle-games-godot.js): Angle Games' Godot 4 resources.
-/** The Geist file each font role in the themes loads, relative to the resource path. */
+/** The font file (Geist or Nunito) each font role in the themes loads, from `<resPath>fonts/`. */
 export const FONT_FILES: Record<string, string>;
 /** The Theme resource (.tres, text format 3) for `name`, loading its fonts from `resPath` + "fonts/". */
 export function themeTres(name: "cream" | "dusk", resPath?: string): string;
