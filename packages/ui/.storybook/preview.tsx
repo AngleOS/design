@@ -1,12 +1,13 @@
 // Every story under any theme, from the toolbar: Angle's (from @angleos/brand, including its colourways: paper, night,
 // jet, castleton, pear, silver), the library's neutral default, Saltmarsh, a fictional client brand, and Angle Games, a
-// real client brand (@angleos/brand/angle-games: Cream light, Dusk dark). A theme is one
-// stylesheet of tokens (README.md, "Theming"), swapped in whole. Light or dark follows the dark-mode addon's 🌙 (the
+// real client brand (@angleos/brand/angle-games: Cream light, Dusk dark; Nunito for headings, from its fonts.css). A
+// theme is one stylesheet of tokens (README.md, "Theming"), swapped in whole. Light or dark follows the dark-mode addon's 🌙 (the
 // "Angle Design" chrome, chrome.ts); the tests set it with the hidden `scheme` global (vitest.config.ts).
 import type { Decorator, Preview } from "@storybook/react-vite";
 import { useDarkMode } from "@storybook-community/storybook-dark-mode";
 import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 import "@angleos/brand/fonts.css";
+import "@angleos/brand/angle-games/fonts.css";
 import angle from "@angleos/brand/theme.css?inline";
 import angleGames from "@angleos/brand/angle-games/theme.css?inline";
 import neutral from "../themes/neutral.css?inline";

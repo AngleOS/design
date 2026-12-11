@@ -5,6 +5,7 @@
 import { createContext, useContext } from "react";
 import { Logo, Motif } from "@angleos/brand/react";
 import { ogPreset, type OgColourway } from "@angleos/brand/og";
+import { color as angleGamesColor, themes as angleGamesThemes } from "@angleos/brand/angle-games";
 import angleGamesCream from "@angleos/brand/angle-games/assets/logo/svg/angle-games-horizontal-cream.svg?raw";
 import angleGamesDusk from "@angleos/brand/angle-games/assets/logo/svg/angle-games-horizontal-dusk.svg?raw";
 import { OG_SIZE, svgDataUri, type ImageSize, type OgBackgroundArt, type OgLogo, type OgTheme } from "../src/og/index.js";
@@ -38,7 +39,8 @@ export function useStoryTheme() {
   return useContext(StoryThemeContext);
 }
 
-// Angle Games' ground colours (dusk, cream) and its drifting petals, for the motif slot and the OG card.
+// Angle Games' logo for the scheme and its drifting petals, for the motif slot and the OG card: every colour from its
+// tokens (@angleos/brand/angle-games), so the stories can't drift from the brand.
 const angleGamesLogo = (scheme: StoryScheme) => (scheme === "dark" ? angleGamesDusk : angleGamesCream);
 const PETALS = [
   [300, 330, 26, 30],
@@ -166,17 +168,17 @@ export function useStoryOgPreset(size: ImageSize = OG_SIZE): StoryOgPreset {
 
   if (theme === "angle-games") {
     const dark = scheme === "dark";
-    const fg = dark ? "#F8EEE6" : "#2B1F33";
-    const artSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${artSize}" height="${artSize}" viewBox="0 0 420 420" opacity="0.35">${petalsSvg(dark ? "#DDACBB" : "#C7758D")}</svg>`;
+    const c = angleGamesThemes[dark ? "dusk" : "cream"].colors;
+    const artSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${artSize}" height="${artSize}" viewBox="0 0 420 420" opacity="0.35">${petalsSvg(angleGamesColor(dark ? "petal-300" : "petal-500"))}</svg>`;
     return {
       size,
       theme: {
-        background: dark ? "#241B2F" : "#FFF7EC",
-        foreground: fg,
-        muted: dark ? "#CDBFD8" : "#6A5873",
-        frameBackground: dark ? "#2D2339" : "#FFFDF8",
-        frameBorder: dark ? "#46385A" : "#EBDCCB",
-        fontFamily: "Geist, ui-sans-serif, system-ui, sans-serif",
+        background: c.background,
+        foreground: c.foreground,
+        muted: c["muted-foreground"],
+        frameBackground: c.card,
+        frameBorder: c.border,
+        fontFamily: "Nunito, Geist, ui-sans-serif, system-ui, sans-serif",
         bodyFontFamily: "Geist, ui-sans-serif, system-ui, sans-serif",
       },
       logo: { src: svgDataUri(angleGamesLogo(scheme)), width: Math.round(320 * scale), height: Math.round(31 * scale), alt: "Angle Games" },

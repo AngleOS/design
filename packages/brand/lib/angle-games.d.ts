@@ -19,7 +19,13 @@ export const spacing: number[];
 export const fontSizes: Record<"caption" | "body" | "callout" | "title3" | "title2" | "title1" | "display", number>;
 
 export type ThemeName = "cream" | "dusk";
-export interface Theme { scheme: "light" | "dark"; colors: Record<string, string> }
+/** The semantic tokens @angleos/ui reads, plus `highlight`. */
+export type ThemeToken =
+  | "background" | "foreground" | "card" | "card-foreground" | "popover" | "popover-foreground"
+  | "primary" | "primary-foreground" | "secondary" | "secondary-foreground" | "muted" | "muted-foreground"
+  | "accent" | "accent-foreground" | "destructive" | "caution" | "success" | "border" | "input" | "ring"
+  | "highlight" | "highlight-foreground";
+export interface Theme { scheme: "light" | "dark"; colors: Record<ThemeToken, string> }
 export const themes: Record<ThemeName, Theme>;
 export interface Pair { fg: string; bg: string; ratio: number; min: number }
 export function themePairs(theme: ThemeName): Pair[];
