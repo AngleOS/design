@@ -277,6 +277,18 @@ A saved template is promoted from the console's builder: export the draft, save 
 open a PR. The package checks each file when it loads, and `tests/blocks.test.mjs` renders each one's sample against a
 snapshot and runs the checks.
 
+## Keycloak
+
+`@angleos/email/keycloak/angle/email/*` is the email theme of Angle's sign-in service (AngleOS/infra `keycloak/`):
+email verification, password reset, an administrator's "update your account", a new address to confirm, the SMTP
+test, and the security notices (a failed sign-in, a changed password, two-step verification on or off, a sign-in
+method changed or removed). `src/keycloak.tsx` draws each with `Layout` and `@angleos/ui/email` like the templates
+above, renders it to HTML and plain text, and writes Keycloak's values in as FreeMarker (`${link}`,
+`${user.email}`, …); `npm run build` writes them to `dist/keycloak/`. Keycloak's other emails put its own words in
+`html/template.ftl`, the same layout. `messages/messages_en.properties` holds the subjects, and `theme.properties`
+the account console's address, where the notices' "Secure your account" button goes. See
+[D-20261211-keycloak-theme](../../kb/decisions/D-20261211-keycloak-theme.md).
+
 ## Checks
 
 `@angleos/email/checks` holds the checks every template passes in CI (`tests/checks.test.mjs`), and you can run
