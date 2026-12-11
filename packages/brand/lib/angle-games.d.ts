@@ -14,6 +14,8 @@ export const scales: Record<Hue, Scale>;
 /** A palette name ("petal", "dusk", "fern"), a scale step ("petal-700") or a hex, as a hex. */
 export function color(ref: string): string;
 export function mix(a: string, b: string, t: number): string;
+/** Font stacks: Geist for UI and body (`sans`), Nunito for titles and display (`display`). */
+export const fonts: { sans: string; display: string };
 export const radius: { sm: number; md: number; lg: number; xl: number; pill: number };
 export const spacing: number[];
 export const fontSizes: Record<"caption" | "body" | "callout" | "title3" | "title2" | "title1" | "display", number>;

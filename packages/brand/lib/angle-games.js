@@ -54,6 +54,11 @@ export const mix = (a, b, t) => toHex(rgb(a).map((v, i) => v + (rgb(b)[i] - v) *
 
 // ---------------------------------------------------------------- shape tokens
 
+/** Angle Games' font stacks: Geist (Angle's, with its metric-matched fallback) for UI and body, Nunito for titles and
+ *  display. The theme's --font-sans and --font-display; Nunito loads from @angleos/brand/angle-games/fonts.css. */
+const sans = `"Geist", "Geist Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`;
+export const fonts = { sans, display: `"Nunito", ${sans}` };
+
 export const radius = { sm: 8, md: 14, lg: 20, xl: 28, pill: 999 }; // px; Angle's own is 10 (0.625rem): ours is rounder
 export const spacing = [4, 8, 12, 16, 24, 32, 48, 64]; // px, Angle's 4 px grid
 export const fontSizes = { caption: 14, body: 18, callout: 20, title3: 24, title2: 32, title1: 44, display: 64 }; // px, for games

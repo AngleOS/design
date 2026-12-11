@@ -13,6 +13,8 @@ import { themeTres, tokenCfg, FONT_FILES } from "../lib/angle-games-godot.js";
 import { pngSize } from "../src/formats.mjs";
 import { godotFiles } from "../src/angle-games/build.mjs";
 import { tokens } from "../src/angle-games/tokens.mjs";
+import { stacks } from "../src/tokens.mjs";
+import { fonts } from "../lib/angle-games.js";
 
 const root = new URL("..", import.meta.url).pathname;
 const dist = join(root, "dist/angle-games");
@@ -41,6 +43,11 @@ test("theme.css passes @angleos/ui's checkThemeTokens and checkThemeContrast, an
   assert.equal(css, tokens()["theme.css"], "dist/angle-games/tokens/ is stale: run npm run build");
   assert.deepEqual(checkThemeTokens(css, { file: "angle-games/theme.css", extraSelectors: EXTRA }), []);
   assert.deepEqual(checkThemeContrast(css, { file: "angle-games/theme.css", selectors: [":root", ".dark", ...EXTRA] }), []);
+});
+
+test("Angle Games' sans stack is Angle's own, and its display stack is Nunito over it", () => {
+  assert.equal(fonts.sans, stacks.sans);
+  assert.equal(fonts.display, `"Nunito", ${stacks.sans}`);
 });
 
 test("the Nunito licence declares no Reserved Font Name, and fonts.css loads files that exist", () => {

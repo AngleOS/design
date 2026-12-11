@@ -5,7 +5,7 @@
 import { createContext, useContext } from "react";
 import { Logo, Motif } from "@angleos/brand/react";
 import { ogPreset, type OgColourway } from "@angleos/brand/og";
-import { color as angleGamesColor, themes as angleGamesThemes } from "@angleos/brand/angle-games";
+import { color as angleGamesColor, fonts as angleGamesFonts, themes as angleGamesThemes } from "@angleos/brand/angle-games";
 import angleGamesCream from "@angleos/brand/angle-games/assets/logo/svg/angle-games-horizontal-cream.svg?raw";
 import angleGamesDusk from "@angleos/brand/angle-games/assets/logo/svg/angle-games-horizontal-dusk.svg?raw";
 import { OG_SIZE, svgDataUri, type ImageSize, type OgBackgroundArt, type OgLogo, type OgTheme } from "../src/og/index.js";
@@ -178,8 +178,8 @@ export function useStoryOgPreset(size: ImageSize = OG_SIZE): StoryOgPreset {
         muted: c["muted-foreground"],
         frameBackground: c.card,
         frameBorder: c.border,
-        fontFamily: "Nunito, Geist, ui-sans-serif, system-ui, sans-serif",
-        bodyFontFamily: "Geist, ui-sans-serif, system-ui, sans-serif",
+        fontFamily: angleGamesFonts.display,
+        bodyFontFamily: angleGamesFonts.sans,
       },
       logo: { src: svgDataUri(angleGamesLogo(scheme)), width: Math.round(320 * scale), height: Math.round(31 * scale), alt: "Angle Games" },
       backgroundArt: { src: svgDataUri(artSvg), width: artSize, height: artSize, position: "bottom-right" },
