@@ -3,6 +3,7 @@
 import { MenuIcon, XIcon } from "lucide-react";
 import * as React from "react";
 import { Button } from "../components/button.js";
+import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 import { type ContainerWidth, containerWidthClass, type LinkComponent, linkProps, type NavLink } from "./types.js";
 
@@ -246,7 +247,8 @@ export function SiteHeader({
                 <Link
                   {...linkProps(link)}
                   className={cn(
-                    "flex min-h-11 items-center rounded-md px-3 text-base text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
+                    pressRow,
+                    "flex min-h-11 items-center rounded-md px-3 text-base text-muted-foreground transition-colors hover:bg-muted hover:text-foreground press:bg-muted press:text-foreground",
                     link.current && "bg-muted font-medium text-foreground",
                     "outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   )}

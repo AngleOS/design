@@ -13,7 +13,7 @@ import {
 import { Fragment } from "react";
 import { Layout } from "../layout.js";
 import type { EmailTheme } from "../theme.js";
-import type { Template } from "./template.js";
+import { clip, type Template } from "./template.js";
 
 export interface DigestItem {
   /** What it is: "Q3 plan". */
@@ -38,6 +38,7 @@ export interface DigestProps {
   period: string;
   /** A sentence before the sections. */
   intro?: string;
+  /** A section with no items is left out. Send a digest only when it has at least one item. */
   sections: readonly DigestSection[];
   /** The app, for everything else. */
   url: string;
@@ -46,6 +47,10 @@ export interface DigestProps {
   /** The app's page for choosing which emails the reader gets, and how often. */
   settingsUrl?: string;
   lang?: string;
+}
+
+function filled({ sections }: DigestProps) {
+  return sections.filter((s) => s.items.length > 0);
 }
 
 function count({ sections }: DigestProps) {
@@ -57,12 +62,12 @@ function subject(props: DigestProps, theme: EmailTheme) {
   return `${props.period} in ${theme.name}: ${n} ${n === 1 ? "update" : "updates"}`;
 }
 
-function preheader({ sections }: DigestProps) {
-  return sections.map((s) => `${s.title}: ${s.items.map((i) => i.title).join(", ")}`).join(". ") + ".";
+function preheader(props: DigestProps) {
+  return clip(filled(props).map((s) => `${s.title}: ${s.items.map((i) => i.title).join(", ")}`).join(". ") + ".");
 }
 
 function Digest(props: DigestProps & { theme: EmailTheme }) {
-  const { theme, period, intro, sections, url, email, settingsUrl, lang } = props;
+  const { theme, period, intro, url, email, settingsUrl, lang } = props;
   return (
     <Layout
       theme={theme}
@@ -85,8 +90,8 @@ function Digest(props: DigestProps & { theme: EmailTheme }) {
         {period} in {theme.name}
       </Heading>
       {intro && <Text className="mt-4">{intro}</Text>}
-      {sections.map((section) => (
-        <Fragment key={section.title}>
+      {filled(props).map((section, s) => (
+        <Fragment key={s}>
           <Heading variant="headline" className="mt-10">
             {section.title}
           </Heading>

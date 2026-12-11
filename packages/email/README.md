@@ -146,7 +146,9 @@ The preheader is `summary`, or else the quote, cut to 140 characters.
 
 ### digest
 
-What happened over a period, in sections. The subject counts the items: "This week in Angle: 1 update".
+What happened over a period, in sections. The subject counts the items: "This week in Angle: 1 update". A section
+with no items is left out, so send a digest only when it has at least one. The preheader lists the item titles, cut to
+140 characters.
 
 | Prop | Type | |
 |---|---|---|

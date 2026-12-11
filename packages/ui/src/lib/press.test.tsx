@@ -1,0 +1,287 @@
+// Every pressable ui component takes the one press treatment (src/lib/press.ts, design#139): the gallery below renders
+// each, and every button, link, menu item, tab, switch, checkbox, radio and option in it has to carry pressControl or
+// pressRow. The source scan fails on a component file with something pressable in it that is neither in the gallery
+// nor exempt with a reason, so a new pressable component can't skip it.
+import { render } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { Badge } from "../components/badge.js";
+import { BottomSheetRow } from "../components/bottom-sheet.js";
+import { Button } from "../components/button.js";
+import { Checkbox } from "../components/checkbox.js";
+import { ColorSchemeToggle } from "../components/color-scheme-toggle.js";
+import { Command, CommandGroup, CommandItem, CommandList } from "../components/command.js";
+import { CopyButton } from "../components/copy-button.js";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "../components/dropdown-menu.js";
+import { Field, FieldLabel } from "../components/field.js";
+import { IconAction } from "../components/icon-action.js";
+import { Item, ItemContent, ItemTitle } from "../components/item.js";
+import { BackLink } from "../components/page-header.js";
+import { RadioGroup, RadioGroupItem } from "../components/radio-group.js";
+import { SectionNav } from "../components/section-nav.js";
+import { SegmentedControl } from "../components/segmented-control.js";
+import { ShellProvider } from "../components/shell.js";
+import {
+  SidebarGroupAction,
+  SidebarMenuAction,
+  SidebarMenuButton,
+  SidebarMenuSubButton,
+  SidebarProvider,
+} from "../components/sidebar.js";
+import { Switch } from "../components/switch.js";
+import { Tabs, TabsList, TabsTrigger } from "../components/tabs.js";
+import { Toggle } from "../components/toggle.js";
+import { ToggleGroup, ToggleGroupItem } from "../components/toggle-group.js";
+import { DocsCard } from "../docs/docs-card.js";
+import { SiteHeader } from "../marketing/site-header.js";
+import { pressControl, pressRow } from "./press.js";
+
+const CONTROL = "press:scale-(--press-scale)";
+const ROW = "press:delay-(--press-delay)";
+
+// What a finger can press: the elements the sweep checks.
+const PRESSABLE =
+  "button, a[href], summary, [role=menuitem], [role=menuitemcheckbox], [role=menuitemradio], [role=option], [role=tab], [role=switch], [role=checkbox], [role=radio]";
+
+// Pressable elements the gallery renders that take no press, and why.
+const EXEMPT: [selector: string, reason: string][] = [
+  ['[data-slot="site-header-nav"] a', "a text link in a row of text links: its colour is its hover, as for inline links"],
+  ['[data-slot="site-header-brand"] a', "the brand mark's link, as a text link"],
+];
+
+// The rendered element's press: its own, or the row's it belongs to. A link Item's press is on the Item, under the
+// ItemTitle's link stretched over it.
+function pressOf(el: Element): "control" | "row" | undefined {
+  const host = el.closest('[data-slot="item"][data-link]') ?? el;
+  const classes = host.getAttribute("class") ?? "";
+  if (classes.includes(CONTROL)) return "control";
+  if (classes.includes(ROW)) return "row";
+  return undefined;
+}
+
+function Gallery() {
+  return (
+    <ShellProvider path="/console/keys">
+      <SidebarProvider>
+        <Button>Save</Button>
+        <Button variant="outline">Outline</Button>
+        <Button variant="ghost">Ghost</Button>
+        <Button variant="link">Link</Button>
+        <Button asChild>
+          <a href="/docs">Docs</a>
+        </Button>
+        <IconAction label="Edit">✎</IconAction>
+        <CopyButton text="npm i @angleos/ui" label="Copy command" />
+        <ColorSchemeToggle />
+        <BackLink href="/console" label="Console" />
+        <Toggle aria-label="Bold">B</Toggle>
+        <ToggleGroup type="single" aria-label="Align">
+          <ToggleGroupItem value="left">Left</ToggleGroupItem>
+          <ToggleGroupItem value="right">Right</ToggleGroupItem>
+        </ToggleGroup>
+        <SegmentedControl
+          label="Show"
+          value="all"
+          onValueChange={() => {}}
+          segments={[
+            { value: "all", label: "All" },
+            { value: "failed", label: "Failed" },
+          ]}
+        />
+        <Tabs defaultValue="a">
+          <TabsList>
+            <TabsTrigger value="a">A</TabsTrigger>
+            <TabsTrigger value="b">B</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <Switch aria-label="Notifications" />
+        <Checkbox aria-label="Remember me" />
+        <RadioGroup aria-label="Plan">
+          <RadioGroupItem value="free" aria-label="Free" />
+        </RadioGroup>
+        <Item href="/projects/rome">
+          <ItemContent>
+            <ItemTitle>Trip to Rome</ItemTitle>
+          </ItemContent>
+        </Item>
+        <BottomSheetRow>Rename</BottomSheetRow>
+        <Badge asChild>
+          <a href="/changelog">New</a>
+        </Badge>
+        <Command>
+          <CommandList>
+            <CommandGroup>
+              <CommandItem>Open file</CommandItem>
+            </CommandGroup>
+          </CommandList>
+        </Command>
+        <SidebarMenuButton>Inbox</SidebarMenuButton>
+        <SidebarMenuSubButton href="/inbox/starred">Starred</SidebarMenuSubButton>
+        <SidebarMenuAction aria-label="More" />
+        <SidebarGroupAction aria-label="Add project" />
+        <SectionNav
+          area="Console"
+          groups={[
+            {
+              title: "Account",
+              pages: [
+                { href: "/console/keys", label: "Keys" },
+                { href: "/console/billing", label: "Billing" },
+              ],
+            },
+          ]}
+          footer={{ href: "/help", label: "Help" }}
+        />
+        <DocsCard href="/docs/start" title="Start" description="Install and set up." />
+        <SiteHeader
+          brand="Acme"
+          brandLabel="Acme home"
+          links={[
+            { href: "/pricing", label: "Pricing" },
+            { href: "/blog", label: "Blog" },
+          ]}
+        />
+        <DropdownMenu open modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button>Menu</Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>Rename</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
+            <DropdownMenuCheckboxItem checked>Pinned</DropdownMenuCheckboxItem>
+            <DropdownMenuRadioGroup value="a">
+              <DropdownMenuRadioItem value="a">Newest</DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>Move to</DropdownMenuSubTrigger>
+            </DropdownMenuSub>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarProvider>
+    </ShellProvider>
+  );
+}
+
+describe("the press treatment", () => {
+  it("is on every pressable element of every pressable component", () => {
+    render(<Gallery />);
+    const exempt = EXEMPT.map(([selector]) => selector).join(", ");
+    const pressables = [...document.body.querySelectorAll(PRESSABLE)].filter((el) => !el.matches(exempt));
+    expect(pressables.length).toBeGreaterThan(40);
+    const bare = pressables.filter((el) => !pressOf(el)).map((el) => el.outerHTML.slice(0, 160));
+    expect(bare).toEqual([]);
+  });
+
+  it("shrinks a control and lights a row", () => {
+    render(<Gallery />);
+    const kind = (selector: string) => pressOf(document.querySelector(selector) as Element);
+    for (const control of ["button", "toggle", "tabs-trigger", "switch", "checkbox", "radio-group-item"]) {
+      expect(kind(`[data-slot="${control}"]`), control).toBe("control");
+    }
+    for (const row of ["dropdown-menu-item", "command-item", "sidebar-menu-button", "docs-card"]) {
+      expect(kind(`[data-slot="${row}"]`), row).toBe("row");
+    }
+    // A bottom sheet's row is a ghost Button that lights rather than shrinks.
+    const sheetRow = document.querySelector('[data-slot="button"].h-11') as Element;
+    expect(pressOf(sheetRow)).toBe("row");
+    expect(sheetRow.className).toContain("press:scale-100");
+    expect(sheetRow.className).not.toContain(CONTROL);
+  });
+
+  it("lights a choice card, a label around a field", () => {
+    render(
+      <FieldLabel>
+        <Field orientation="horizontal">
+          <Checkbox aria-label="Email me" />
+        </Field>
+      </FieldLabel>,
+    );
+    expect(document.querySelector('[data-slot="field-label"]')?.className).toContain(ROW);
+  });
+
+  it("presses only on touch, and lets go over --duration-fast", () => {
+    for (const press of [pressControl, pressRow]) {
+      const variants = press.split(" ").filter((c) => c.includes(":"));
+      expect(variants.every((c) => c.startsWith("press:") || c.startsWith("pointer-coarse:"))).toBe(true);
+      expect(press).toContain("duration-(--duration-fast)");
+      expect(press).toContain("press:duration-0");
+      expect(press).not.toMatch(/\btransition-all\b|width|height|padding|margin|\btop\b|\bleft\b/);
+    }
+  });
+});
+
+// Every component file with something pressable in it (a button, link, summary, Radix item or trigger, a Button it
+// renders, or an asChild Comp), and where its press comes from.
+const sources = import.meta.glob<string>(
+  ["../components/*.tsx", "../marketing/*.tsx", "../docs/*.tsx", "!../**/*.test.tsx", "!../**/*.stories.tsx"],
+  { query: "?raw", import: "default", eager: true },
+);
+const PRESSABLE_SOURCE =
+  /<(button|a|Link|summary|Comp|Button|BottomSheetRow|IconAction|CopyButton)\b|Primitive\.(Trigger|Item|CheckboxItem|RadioItem|SubTrigger|Close|Action|Cancel)\b|(Switch|Checkbox|Toggle)Primitive\.Root\b/;
+
+const COVERED: Record<string, string> = {
+  "components/alert-dialog.tsx": "Action and Cancel are Buttons; the Trigger is unstyled",
+  "components/badge.tsx": "the gallery's link badge",
+  "components/bottom-sheet.tsx": "BottomSheetRow, and its close is a Button",
+  "components/button.tsx": "Button",
+  "components/checkbox.tsx": "Checkbox",
+  "components/code-block.tsx": "its wrap, copy and unfold buttons are Buttons",
+  "components/code-line.tsx": "its copy is a CopyButton",
+  "components/color-scheme-toggle.tsx": "ColorSchemeToggle",
+  "components/command.tsx": "CommandItem",
+  "components/composer.tsx": "ComposerSubmit is a Button",
+  "components/copy-button.tsx": "CopyButton",
+  "components/dialog.tsx": "its close is a Button; the Trigger and Close are unstyled",
+  "components/dropdown-menu.tsx": "every item and the sub-trigger; the Trigger is unstyled",
+  "components/empty-state.tsx": "its action is a Button",
+  "components/icon-action.tsx": "IconAction",
+  "components/input-group.tsx": "InputGroupButton is a Button",
+  "components/item.tsx": "a link Item",
+  "components/page-header.tsx": "BackLink",
+  "components/radio-group.tsx": "RadioGroupItem",
+  "components/section-nav.tsx": "the rail's links and footer; the sheet's are BottomSheetRows",
+  "components/sheet.tsx": "its close is a Button; the Trigger and Close are unstyled",
+  "components/sidebar.tsx": "the menu and sub buttons and both actions; its trigger is a Button",
+  "components/switch.tsx": "Switch",
+  "components/tabs.tsx": "TabsTrigger",
+  "components/toast.tsx": "its action, cancel and close are Buttons",
+  "components/toggle-group.tsx": "ToggleGroupItem",
+  "components/toggle.tsx": "Toggle",
+  "docs/docs-card.tsx": "DocsCard",
+  "marketing/site-header.tsx": "the menu's links and buttons; the bar's links are exempt above",
+};
+const EXEMPT_FILES: Record<string, string> = {
+  "components/alert.tsx": "an inline text link",
+  "components/popover.tsx": "the Trigger is unstyled: it takes the element it wraps, usually a Button",
+  "components/shell.tsx": "no element of its own; the link in its comment",
+  "components/tooltip.tsx": "the Trigger is unstyled: it takes the element it wraps, usually a Button",
+  "docs/link.tsx": "an inline text link",
+  "docs/mdx.tsx": "inline text links",
+  "marketing/faq-list.tsx": "a disclosure's summary with no fill to light; the answer opening under it is the feedback",
+  "marketing/feature-grid.tsx": "an inline text link",
+  "marketing/posts.tsx": "text links: a post's title, its feeds and its back link",
+  "marketing/site-footer.tsx": "text links",
+};
+
+describe("every pressable component file", () => {
+  it("is in the gallery or exempt with a reason", () => {
+    const files = Object.entries(sources)
+      .filter(([, source]) => PRESSABLE_SOURCE.test(source))
+      .map(([file]) => file.replace("../", ""));
+    expect(files.length).toBeGreaterThan(30);
+    expect(files.filter((file) => !(file in COVERED) && !(file in EXEMPT_FILES))).toEqual([]);
+    // And neither list names a file that has gone.
+    expect([...Object.keys(COVERED), ...Object.keys(EXEMPT_FILES)].filter((file) => !files.includes(file))).toEqual(
+      [],
+    );
+  });
+});

@@ -143,6 +143,15 @@ test("digest: one update is singular", async () => {
   assert.equal(email.subject, "This week in Angle: 1 update");
 });
 
+test("digest: a section with no items is left out, and a long preheader is cut to 140 characters", async () => {
+  const template = templates.digest;
+  const items = Array.from({ length: 20 }, (_, i) => ({ title: `Item ${i + 1}`, url: `https://anglehq.net/app/${i}` }));
+  const email = await renderEmail(template, { ...template.sample, sections: [{ title: "Quiet", items: [] }, { title: "Busy", items }] });
+  assert.doesNotMatch(email.text + email.preheader, /Quiet/);
+  assert.ok(email.preheader.length <= 140 && email.preheader.endsWith("…"), email.preheader);
+  assert.equal(email.subject, "This week in Angle: 20 updates");
+});
+
 test("receipt without a subtotal, adjustments, payment method or link: the total, and no button", async () => {
   const template = templates.receipt;
   const { subtotal: _s, adjustments: _a, paymentMethod: _p, url: _u, ...props } = template.sample;

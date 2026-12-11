@@ -22,6 +22,7 @@ import { Button } from "@angleos/ui";
 import { Hero, SiteHeader, SiteFooter, Section, FeatureGrid, FactList, FaqList, PostIndex, PricingGrid, ComparisonTable, Cta, Screenshot, DeviceFrame, JsonLd } from "@angleos/ui/marketing";
 import { mdxComponents, createMdxComponents, Callout, Steps, Step, DocsCard, DocsCardGrid, StaticAwareLink } from "@angleos/ui/docs";
 import { OgCard, createOgCard, OgFramedShot, drawableTitle, OG_SIZE } from "@angleos/ui/og";
+import { AIComposer, MessageScroller, Message, StreamingMarkdown, ToolCall } from "@angleos/ui/ai";
 
 <Button variant="outline" size="sm">Cancel</Button>
 <Button asChild><a href="/start">Start</a></Button>
@@ -51,6 +52,10 @@ Subpaths:
   - `Hero size="lg"` sets the headline a size up for a home page's first screen.
 - `@angleos/ui/docs` — documentation & MDX blocks (`mdxComponents`, `createMdxComponents`, `Callout`, `Steps`/`Step`, `DocsCard`/`DocsCardGrid`, `StaticAwareLink`, `isStaticFileHref`).
 - `@angleos/ui/og` — Satori / `next/og`-compatible Open Graph card and framed-screenshot layouts (`OgCard`, `OgFramedShot`, `drawableTitle`, `svgDataUri`, `OG_SIZE`, `SOCIAL_SIZES`). Pair with `@angleos/brand/og` for Angle presets or pass any client brand's theme, logo and art.
+- `@angleos/ui/ai` — a chat's parts, on the core components: `AIComposer`, `MessageScroller`, `Message`/`Bubble`,
+  `StreamingMarkdown`, `ToolCall`, `Reasoning` and the rest ([Chat](#chat-composer-command-and-ai)). Its own entry, so
+  an app without a chat never loads Streamdown or the scroll primitive. Both are optional peer dependencies: an app
+  that imports `@angleos/ui/ai` installs `streamdown` and `@shadcn/react` itself.
 
 Dark mode is the `.dark` class on `<html>` (or any ancestor): the theme's dark tokens and Tailwind's `dark:` variants.
 
@@ -107,6 +112,29 @@ Lists in an app shell scroll in their own `overscroll-contain` container (Sheet,
 Safari applies `overscroll-behavior` only to a container that overflows (MDN's compatibility data, Safari 16 on). Size
 full-height frames with `h-dvh` or `min-h-svh`, never `h-screen`: on iOS `100vh` is the height with the toolbars
 hidden, so a bottom bar sized to it sits under Safari's toolbar.
+
+### Press and motion
+
+Every component a finger can press answers it. The press happens on a touch screen only (`pointer: coarse`). A mouse
+or trackpad still gets the hover colour and nothing scales.
+
+- A control (`Button`, `Toggle`, `TabsTrigger`, `Switch`, `Checkbox`, `RadioGroupItem`, the sidebar's actions)
+  shrinks to `--press-scale` (0.97) at the moment of touch and settles back over `--duration-fast` (150 ms) with
+  `ease-out`.
+- A row (`Item`, menu and command items, sidebar and section-nav links, `BottomSheetRow`, `DocsCard`) takes its hover
+  colour instead of shrinking. It waits `--press-delay` (60 ms) first, so a finger that starts a scroll on it doesn't
+  flash it.
+- `data-press="off"` on an element or any ancestor turns the press off. `<html data-press="off">` turns it off for a
+  whole site.
+- iOS Safari shows `:active`, and so the press, only on a page that listens for `touchstart`. A React app does at its
+  root. A page with no script adds `document.addEventListener("touchstart", () => {}, { passive: true })`.
+- Your own component gets the same press from `pressControl` or `pressRow`. A row also gives its colour through the
+  `press:` variant: `cn(pressRow, "hover:bg-muted press:bg-muted")`.
+
+`styles.css` sets the motion tokens: `--duration-fast` (150 ms), `--duration-base` (200 ms) and `--duration-slow`
+(250 ms), used as `duration-(--duration-base)`, plus `ease-spring`, a spring that settles without overshoot. A
+dialog's backdrop fades over `--duration-fast`, a `Sheet` slides over `--duration-base` on the spring, and the desktop
+sidebar collapses over `--duration-slow`. Under `prefers-reduced-motion: reduce`, all of them finish at once.
 
 ### Page transitions
 
@@ -281,6 +309,7 @@ lets through. An app that has finished moving onto the layout layer can name a r
 | `idle-animation` | `animate-pulse`, `animate-ping` or `animate-bounce` outside `Spinner` and `Skeleton`. |
 | `gradient-text` | `bg-clip-text` over a gradient. |
 | `badge-over-hero` | A `Badge` or pill as the first child of a centred `Hero`. |
+| `layout-transition` | `transition-all`, or a `transition-[…]` naming width, height, an inset (`top`, `left`), margin or padding: the browser lays the page out again on every frame. Animate `translate`, `scale` and `opacity`. |
 | `credential-field` | A password, username or one-time-code field with no label (`FieldLabel` `htmlFor`, a wrapping `Label` or `aria-label`), or a password field without `preset` or `autoComplete`. |
 
 ```ts
@@ -426,6 +455,15 @@ Runtime UX helpers exported from `@angleos/ui`:
   theme's tokens.
 - `ItemGroup` / `Item` (shadcn's) for any list of things: an `Item` with `href` is a link from edge to edge, named by its
   `ItemTitle`, and its `ItemActions` stay buttons. The link is an `<a>`; pass `linkComponent={Link}` for Next's.
+- `BottomSheet` is what a phone shows instead of a popover or menu. It follows a drag down its header, and down its
+  body once the body is scrolled to the top; past its top it stretches with resistance, and on release it goes where
+  the finger's speed would carry it in 200 ms: the nearest detent, or closed once that is 80 px past the lowest. By
+  default it rests at its content's height. `detents={["medium", "large"]}` rests it at half the visible height and
+  lets it drag up to 85% (`"fit"` is the content's height); it opens at the first listed or at `defaultDetent`, and
+  `onDetentChange` hears where it settles. Focusing a text field raises it to its tallest detent. Dragging up the body
+  raises the sheet until it is at its tallest, then scrolls. `bodyDrag={false}` leaves the body to scrolling and the
+  header to dragging, and `data-sheet-no-drag` does the same for one element inside (a slider, a horizontal list).
+  Under reduced motion it moves to a detent at once.
 - `CopyButton` (an icon named in a tooltip, or `variant="labelled"`), over `useCopy` and `writeText`, which fall back to
   the copy command where `navigator.clipboard` is missing or refuses. When even that fails, the button shows an alert
   icon, a labelled one reads "Couldn't copy", and a status says so; `onFailed` can show the text to copy by hand. It
@@ -438,6 +476,46 @@ Runtime UX helpers exported from `@angleos/ui`:
 
 The site's own `button`, `card` and `tabs` (apps/site) are older copies of these: `card` is the same, and `Button` and
 `Tabs` here keep every variant and size it uses (`variant="outline"`, `size="lg"`), so it can import them as they are.
+
+## Chat: composer, command and AI
+
+In `@angleos/ui`, for any app:
+
+- `Composer` is a box to write a message in, sent with Enter or its `ComposerSubmit`: a chat's composer, a comment box,
+  a one-line reply. Its parts go in order: `ComposerBanner`, `ComposerAttachments`, `ComposerActions side="start"`,
+  `ComposerInput`, `ComposerActions side="end"`. `layout="responsive"` (the default, a chat's) is one row on a phone
+  until the text wraps, and from `md` the text is a row of its own above the actions; `stacked` (a comment box) puts
+  the text above them at every width, and `inline` keeps one row until it wraps. Enter sends (`submitOn="mod-enter"`
+  for ⌘/Ctrl+Enter); `onFiles` takes files pasted or dropped. `onSubmit` returning a promise keeps the text, and the
+  submit button waiting, until it settles, and empties the box only if it resolves `true`.
+  `ComposerSubmit` turns into Stop while `busy`, as one button, so the focus stays on it. The ref reaches the text box
+  (`focus()`, `value`); `useComposer()` gives a part the text and whether it can be sent.
+- `Command` (cmdk) adds `commandFilter` (rows whose value is an id match by their `keywords`), `CommandLoading` and
+  `CommandError` (a server search on its way, or failed with a retry), `useCommandPages` with `CommandBreadcrumb`
+  (pages opened in place; Backspace in the empty search goes back), `CommandFooter` (the keys, shown only with a
+  mouse) and `CommandPopover` (anchored to its trigger from `md`, a bottom sheet on a phone).
+- `CommandPaletteProvider` once at the root opens the app's palette with ⌘K (Ctrl+K off a Mac); each page adds its
+  commands while it is mounted with `usePaletteCommands`, and `CommandPaletteGroups` renders them in the app's
+  `CommandDialog`.
+
+In `@angleos/ui/ai`:
+
+- `AIComposer` is the `Composer` for a chat: files (a "+" button, paste or drop, shown as `Attachment` chips), "/"
+  `commands` and "@" `mentions` in a `Command` list over the text, Stop while `streaming`, a voice button while the
+  box is empty, a `tools` menu, and slots for the `model`, `context` and a `banner`. `attachments.accept` filters
+  what is picked, pasted or dropped; `attachments.onAdd(file, signal)` is the app's upload: its chip shows it
+  uploading and Send waits until it settles, a rejection marks the chip, and the message sends what it resolved.
+- `MessageScrollerProvider` / `MessageScroller` / `MessageScrollerViewport` / `MessageScrollerContent` /
+  `MessageScrollerItem` / `MessageScrollerButton` (shadcn's `@shadcn/react` primitive) hold a conversation's scroll:
+  they follow a streaming reply, stop following when the reader scrolls up, and scroll a sent message
+  (`scrollAnchor`) to the top. Give the viewport an `aria-label`.
+- `Message` and `Bubble` (with their groups, headers, footers and reactions) lay out who said what.
+- `StreamingMarkdown` renders a reply as it streams (Streamdown): fenced code is a `CodeBlock`, links open in a new
+  tab, an image shows as a link to it, and raw HTML shows as text. Its type comes from the theme's tokens.
+- A model's work: `ToolCall` (a tool's input, output and state), `Reasoning` and `ChainOfThought`, `Task`, `Plan`,
+  `Queue`, `Confirmation` (a tool waiting on the user's approval), `Sources` and `InlineCitation`.
+- Around the composer: `ModelPicker` (a searchable list of models in a `CommandPopover`), `Suggestions`, and
+  `Context` (the context window used, from `tokensOfWindow` and `percentUsed`).
 
 ## Forms: fields that autofill
 
@@ -579,8 +657,8 @@ An Expo app imports the same layout layer from `@angleos/ui`: Metro resolves the
 condition to a build on `View`, `Text`, `ScrollView` and `react-native-safe-area-context`'s `SafeAreaView`. `Page`,
 `Stack`, `VStack`, `HStack`, `Wrap`, `Spacer`, `Grid`, `Text`, `Heading`, `HeadingLevelProvider`, `SectionCard` and
 `EmptyState` take the web build's props (`src/layout-props.ts`), less `as` and `className`, plus their host's (a
-`View`'s `style`, a `Text`'s `numberOfLines`). The rest of the library is web only. It ships from 0.16.1:
-0.16.0 was published without it.
+`View`'s `style`, a `Text`'s `numberOfLines`). The rest of the library is web only. It ships from 0.17.0:
+0.16.0 was published without it, and 0.16.1 was never published.
 
 ```tsx
 import { themes } from "@angleos/brand";
@@ -659,8 +737,8 @@ It counts a keyboard only while a text field has focus, so a collapsing toolbar 
 `data-keyboard="open"` is on `<html>` while it is up. In Chromium, a page that sets
 `navigator.virtualKeyboard.overlaysContent` gets the keyboard's own size from the browser.
 
-Every `Input`, `Textarea`, `SearchInput`, `Dialog`, `AlertDialog`, `Sheet`, `BottomSheet` and `CommandDialog` starts
-the engine while it is on the page, and it stops when the last one goes. With it:
+Every `Input`, `Textarea`, `ComposerInput` (and so `AIComposer`), `SearchInput`, `Dialog`, `AlertDialog`, `Sheet`,
+`BottomSheet` and `CommandDialog` starts the engine while it is on the page, and it stops when the last one goes. With it:
 
 - A dialog stays centred in what the keyboard leaves, and a bottom sheet rides on top of the keyboard, both moving with
   it on a 250 ms curve close to iOS's own (`keyboard-follow`, `--keyboard-duration`, `--keyboard-ease`). Reduced

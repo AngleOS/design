@@ -53,9 +53,10 @@ function Stack({ gap, children }: { gap?: string; children: React.ReactNode }) {
 }
 
 /** A recipe's flex or grid gap (`gap-1`, `gap-(--card-spacing)`), in px, for Stack. */
-function useGap(classes: string): string | undefined {
+function useGap(classes: string, own?: Vars): string | undefined {
   const gap = /(?:^|\s)gap-(?:y-)?(\S+)/.exec(classes);
-  const vars = use(VarsContext);
+  // A component's gap may read a variable it sets itself (a card's --card-spacing), which isn't in the context yet.
+  const vars = { ...use(VarsContext), ...own };
   return gap ? useStyles().resolve(`pt-${gap[1]}`, { vars }).style.paddingTop : undefined;
 }
 
@@ -404,10 +405,11 @@ export interface CardProps extends BlockProps {
 /** Card's box as a table cell, its parts one under another --card-spacing apart. */
 export function Card({ size = "default", className, children }: CardProps) {
   const r = useResolved(cardVariants(), className, { size });
+  const gap = useGap(cardVariants(), r.vars);
   return (
     <VarsContext value={r.vars}>
       <Block className={r.className} style={r.style}>
-        <Stack gap={useGap(cardVariants())}>{children}</Stack>
+        <Stack gap={gap}>{children}</Stack>
       </Block>
     </VarsContext>
   );

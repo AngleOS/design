@@ -1,5 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import type * as React from "react";
+import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 import type { LinkComponent } from "../marketing/types.js";
 
@@ -28,7 +29,8 @@ export function DocsCard({
       href={href}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className={cn(
-        "group flex h-full flex-col gap-2 rounded-xl border border-border bg-card p-5 text-card-foreground outline-none transition-colors hover:border-foreground/30 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        pressRow,
+        "group flex h-full flex-col gap-2 rounded-xl border border-border bg-card p-5 text-card-foreground outline-none transition-colors hover:border-foreground/30 hover:bg-muted/40 press:border-foreground/30 press:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,
       )}
       {...props}

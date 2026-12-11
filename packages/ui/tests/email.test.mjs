@@ -11,6 +11,7 @@ import {
   Badge,
   Button,
   Card,
+  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -212,4 +213,19 @@ test("Badge, Card and KeyValue: presentation tables, the recipes' styles, and a 
   const text = await render(element, { plainText: true });
   assert.match(text, /Pro plan +\$12\.00/);
   assert.match(text, /Total +\$12\.00/);
+});
+
+test("a card's parts sit --card-spacing apart, 16 px or 12 px at sm, as the web Card's gap", async () => {
+  for (const [size, gap] of [["default", "16px"], ["sm", "12px"]]) {
+    const html = await render(
+      h(
+        EmailDocument,
+        { tokens, title: "Subject", preview: "Preheader" },
+        h(Card, { size }, h(CardHeader, null, h(CardTitle, null, "Title")), h(CardContent, null, h(Text, null, "Body"))),
+      ),
+    );
+    // The content's row is the first after the header's, so it alone carries the gap.
+    const between = html.slice(html.indexOf(">Title<"), html.indexOf(">Body<"));
+    assert.match(between, new RegExp(`padding-top:${gap}`), `${size}: no ${gap} gap between the header and the content`);
+  }
 });

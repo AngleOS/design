@@ -41,3 +41,20 @@ test("Toaster and CopyButton bundle no toast library and write no <style> elemen
     assert.doesNotMatch(code, /createElement\(\s*["']style["']/, "something creates a <style> element");
   }
 });
+
+// A chat's parts come from @angleos/ui/ai, which brings Streamdown (and its parser) and the scroll primitive: an app
+// that takes only the core, as a composer on a settings page does, leaves them out.
+test("the core's Composer and Command leave the chat's dependencies out; @angleos/ui/ai brings them", async () => {
+  const core = await bundle(
+    'import { Command, CommandPopover, Composer, ComposerInput } from "@angleos/ui"; console.log(Command, CommandPopover, Composer, ComposerInput);',
+  );
+  assert.ok(core.includes("composer-input"), "the bundle holds the composer");
+  assert.ok(!core.includes("parseIncompleteMarkdown"), "Streamdown is in the core's bundle");
+  assert.ok(!core.includes("message-scroller"), "the scroll primitive is in the core's bundle");
+
+  const ai = await bundle(
+    'import { AIComposer, MessageScroller, StreamingMarkdown } from "@angleos/ui/ai"; console.log(AIComposer, MessageScroller, StreamingMarkdown);',
+  );
+  assert.ok(ai.includes("parseIncompleteMarkdown"), "the check would see Streamdown if it were there");
+  assert.ok(ai.includes("message-scroller"), "the check would see the scroll primitive if it were there");
+});

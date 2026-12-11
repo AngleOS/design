@@ -54,8 +54,8 @@ function Welcome(props: WelcomeProps & { theme: EmailTheme }) {
           <Heading variant="headline" className="mt-10">
             Where to start
           </Heading>
-          {steps.map((step) => (
-            <Card key={step.title} className="mt-4">
+          {steps.map((step, i) => (
+            <Card key={i} className="mt-4">
               <CardHeader>
                 <CardTitle as="h3">{step.url ? <Link href={step.url}>{step.title}</Link> : step.title}</CardTitle>
                 {step.description && <CardDescription>{step.description}</CardDescription>}

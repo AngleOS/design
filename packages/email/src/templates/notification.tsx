@@ -1,7 +1,7 @@
 import { Button, Card, CardContent, CardDescription, CardHeader, CardTitle, Heading, Link, Text } from "@angleos/ui/email";
 import { Layout } from "../layout.js";
 import type { EmailTheme } from "../theme.js";
-import type { Template } from "./template.js";
+import { clip, type Template } from "./template.js";
 
 export interface NotificationProps {
   /** What happened, in a line: "Grace Hopper replied to your comment on Q3 plan". The subject and the heading. */
@@ -32,8 +32,7 @@ function subject({ title }: NotificationProps) {
 }
 
 function preheader({ summary, quote }: NotificationProps) {
-  const line = summary ?? quote?.text ?? "";
-  return line.length > 140 ? `${line.slice(0, 139).trimEnd()}…` : line;
+  return clip(summary ?? quote?.text ?? "");
 }
 
 function Notification(props: NotificationProps & { theme: EmailTheme }) {

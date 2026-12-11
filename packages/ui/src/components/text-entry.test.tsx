@@ -1,6 +1,7 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Command, CommandInput, CommandList } from "./command.js";
+import { Composer, ComposerInput } from "./composer.js";
 import { Input } from "./input.js";
 import { InputGroup, InputGroupInput, InputGroupTextarea } from "./input-group.js";
 import { SearchInput } from "./search-input.js";
@@ -12,6 +13,11 @@ import { Textarea } from "./textarea.js";
 const fields = {
   Input: <Input aria-label="Field" />,
   Textarea: <Textarea aria-label="Field" />,
+  ComposerInput: (
+    <Composer onSubmit={() => {}}>
+      <ComposerInput />
+    </Composer>
+  ),
   InputGroupInput: (
     <InputGroup>
       <InputGroupInput aria-label="Field" />

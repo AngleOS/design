@@ -78,6 +78,17 @@
   }
 }
 
+/* The press treatment (src/lib/press.ts): a touch screen's finger on a control or row. Only under pointer: coarse, so
+   a mouse or trackpad keeps hover alone and never scales; and off inside data-press="off", on the element or any
+   ancestor (<html data-press="off"> turns it off for a whole site). */
+@custom-variant press {
+  @media (pointer: coarse) {
+    &:active:not(:where([data-press="off"], [data-press="off"] *)) {
+      @slot;
+    }
+  }
+}
+
 /* Room beside a page's first row for the sidebar's bar, where the bar floats over the page (PageSidebarTrigger): its
    width less what the page's margin, inside its @container, already leaves. */
 @utility sidebar-room {
@@ -116,6 +127,40 @@
 
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* Text that shimmers while what it names is under way, such as a tool call still running: a fainter band sweeps
+   across it. A mask fades the text toward what is behind it, so it keeps its own colour and contrast between sweeps.
+   With reduced motion the text stays still and whole. */
+@utility shimmer {
+  --shimmer-spread: calc(3ch + 40px);
+  mask-image: linear-gradient(
+    110deg,
+    currentColor calc(50% - var(--shimmer-spread)),
+    color-mix(in oklch, currentColor 45%, transparent) 50%,
+    currentColor calc(50% + var(--shimmer-spread))
+  );
+  mask-size: calc(200% + var(--shimmer-spread) * 2) 100%;
+  mask-repeat: no-repeat;
+  animation: shimmer 2s linear infinite;
+
+  &:where([dir="rtl"], [dir="rtl"] *) {
+    animation-direction: reverse;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    mask-image: none;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
   }
 }
 
@@ -173,6 +218,12 @@
 @theme {
   --font-heading: var(--font-sans);
   --font-display: var(--font-sans);
+  /* A critically damped spring, sampled: fast off the mark, settling without overshoot, so a sheet never pulls away
+     from the edge it slides out of. ease-spring; Sheet's slide uses it. */
+  --ease-spring: linear(
+    0, 0.079, 0.236, 0.403, 0.551, 0.671, 0.764, 0.833, 0.883, 0.919, 0.944, 0.962, 0.974, 0.983, 0.988, 0.992, 0.995,
+    0.997, 0.998, 0.998, 1
+  );
 }
 
 @layer base {
@@ -207,6 +258,15 @@
     --space-xl: 2rem;
     --space-2xl: 3rem;
     --space-3xl: 4rem;
+    /* Motion: how long a state change, a press's release, an overlay or a panel takes. duration-(--duration-fast).
+       Not theme tokens, for the same reason as the spacing. */
+    --duration-fast: 150ms;
+    --duration-base: 200ms;
+    --duration-slow: 250ms;
+    /* The press (src/lib/press.ts): how far a control shrinks under a finger, and how long a row waits before it
+       lights, so a finger that starts a scroll on it doesn't flash it. */
+    --press-scale: 0.97;
+    --press-delay: 60ms;
   }
   @supports (-webkit-touch-callout: none) {
     @media (display-mode: standalone) {

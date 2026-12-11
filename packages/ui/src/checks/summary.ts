@@ -17,6 +17,7 @@ const RULE_HELP: Record<CheckRuleId, string> = {
   "idle-animation": "`animate-pulse`, `animate-ping` or `animate-bounce` outside Spinner and Skeleton.",
   "gradient-text": "Text filled with a gradient (`bg-clip-text`).",
   "badge-over-hero": "A Badge or pill as the first thing in a centred Hero.",
+  "layout-transition": "`transition-all`, or a transition on width, height, top, left, margin or padding.",
   "credential-field": "A password, username or one-time-code field with no label, or a password field without autocomplete.",
 };
 
