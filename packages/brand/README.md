@@ -171,6 +171,17 @@ npm run photos    # dist/photography/ from photography/ (needs ImageMagick; HEIC
 CI fails when `dist/` doesn't match `src/`. The Angle name and marks are trademarks: see
 [`TRADEMARKS.md`](TRADEMARKS.md).
 
+## Keycloak
+
+`dist/keycloak/angle/` is Angle's theme for the sign-in service's login pages and account console
+(`auth.anglehq.net`, AngleOS/infra `keycloak/`), built by `src/keycloak.mjs`. Each part is a child of Keycloak's own
+theme (`keycloak.v2` login, `keycloak.v3` account) that adds one stylesheet: PatternFly 5's variables set from the
+Paper (light) and Night (dark) colourways, Geist, and the logo and favicon this build draws. It overrides no
+template, so a Keycloak upgrade keeps every page. `tests/keycloak.test.mjs` checks every colour comes from
+`lib/theme.js` and passes WCAG AA in both modes. The email theme is `@angleos/email`'s; infra vendors both at a
+released version (`keycloak/scripts/theme-sync.sh`). Take files from `@angleos/brand/assets/keycloak/angle/*`. See
+[D-20261211-keycloak-theme](../../kb/decisions/D-20261211-keycloak-theme.md).
+
 ## On the CDN
 
 On every master push that changes this package, `.github/workflows/cdn.yml` copies `dist/email/`, `dist/fonts/`,
