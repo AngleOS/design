@@ -1,5 +1,10 @@
 # Angle design
 
+[![CI](https://github.com/AngleOS/design/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/AngleOS/design/actions/workflows/ci.yml)
+[![@angleos/brand on packages.anglehq.net](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackages.anglehq.net%2F%40angleos%252Fbrand&query=%24%5B%27dist-tags%27%5D.latest&label=%40angleos%2Fbrand&prefix=v&color=E3EF26&labelColor=07120F)](packages/brand/README.md)
+[![@angleos/ui on packages.anglehq.net](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackages.anglehq.net%2F%40angleos%252Fui&query=%24%5B%27dist-tags%27%5D.latest&label=%40angleos%2Fui&prefix=v&color=E3EF26&labelColor=07120F)](packages/ui/README.md)
+[![@angleos/email on packages.anglehq.net](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackages.anglehq.net%2F%40angleos%252Femail&query=%24%5B%27dist-tags%27%5D.latest&label=%40angleos%2Femail&prefix=v&color=E3EF26&labelColor=07120F)](packages/email/README.md)
+
 Angle's design system, one npm workspace of three packages. Every project takes them from here, never from its own
 copies.
 

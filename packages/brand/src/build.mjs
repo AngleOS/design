@@ -119,6 +119,12 @@ for (const v of Object.keys(C.FOLDERS)) {
 // Social.
 for (const g of ["night", "castleton", "pear"]) await art(`social/og-${g}`, C.card(1200, 630, g), "social", [1200], "Open Graph / link preview, 1200×630");
 await art("social/github-social-preview", C.card(1280, 640, "night"), "social", [1280], "GitHub repo social preview, 1280×640");
+// The AngleOS org profile README (AngleOS/.github profile/README.md) shows one per GitHub theme in a <picture>.
+for (const [cw, theme] of [["paper", "light"], ["night", "dark"]])
+  await art(`social/github-profile-${theme}`, C.profile(cw), "social", [1600], `AngleOS GitHub profile cover, GitHub's ${theme} theme, shown 800 wide`);
+// One per public repo: upload in the repo's Settings → General → Social preview (GitHub has no API for it).
+for (const [repo, line] of [["design", "Brand, design tokens and React components"], ["filmkit", "A brief in; finished films out, in four aspect ratios"]])
+  await art(`social/github-${repo}`, C.card(1280, 640, "night", { label: { title: repo, line } }), "social", [1280], `GitHub social preview for AngleOS/${repo}, 1280×640`);
 await art("social/x-header", C.card(1500, 500, "night", { logo: { cx: 0.42, cy: 0.46, w: 0.3 } }), "social", [1500], "X / Twitter header, 1500×500");
 await art("social/linkedin-banner", C.card(1584, 396, "night", { logo: { cx: 0.47, cy: 0.5, w: 0.26 } }), "social", [1584], "LinkedIn banner, 1584×396");
 for (const cw of ["light", "night"]) out(`email/angle-email-logo-${cw}.png`, await png(C.emailLogo(cw), 800), "email", "email header, shown 400 px wide (2×)");
