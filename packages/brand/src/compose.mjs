@@ -1,6 +1,7 @@
 // Every composed artwork as an SVG document: avatars, the infrastructure badge, app icons, social cards, wallpapers
 // and the brand board. Pure functions of their arguments; build.mjs renders and writes them.
 import { colourways, doc, grid, hex, lockups, motif, n, palette, place, heightAt } from "../lib/brand.js";
+import { SIGNATURE } from "../lib/signature.js";
 
 const P = (k) => palette[k].hex;
 
@@ -250,6 +251,16 @@ export function card(W, H, g, { logo: l = { cx: 0.3, cy: 0.5, w: 0.36 }, size = 
   return doc(W, H, `<rect width="${W}" height="${H}" fill="${P(c.ground)}"/>` +
     motif({ W, H, size, x0, color: P(c.line), peak: c.peak }) +
     place("horizontal", { cx: W * l.cx, cy: H * l.cy, width: W * l.w, mark: P(c.mark), word: P(c.word) }) + text);
+}
+
+/** The AngleOS GitHub organisation's profile README cover: the horizontal logo centred over the email signature's
+ * tagline (SIGNATURE.tagline, so the two can't drift), on a transparent ground so it sits on GitHub's own page.
+ * `paper` (Castleton and Night) for GitHub's light theme, `night`'s Pear and white for its dark one. */
+export function profile(cw) {
+  const c = colourways[cw], W = 1600, H = 300;
+  return doc(W, H, place("horizontal", { cx: W / 2, cy: 104, width: 640, mark: P(c.mark), word: P(c.word) }) +
+    `<text x="${W / 2}" y="246" text-anchor="middle" font-family="Geist" font-size="40" fill="${P(c.word)}">` +
+    `${xml(SIGNATURE.tagline.join(" \u2022 "))}</text>`, `Angle: ${SIGNATURE.tagline.join(", ")}`);
 }
 
 /** Desktop wallpaper: the guide's cover (p. 1), with the small horizontal logo top left. */

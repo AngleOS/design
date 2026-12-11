@@ -131,6 +131,18 @@ test("a labelled card escapes its text, aligns it with the logo's left edge and 
   for (const [W, H] of [[1200, 630], [1280, 640], [1500, 500], [1584, 396]]) assert.ok(!card(W, H, "night").includes("<text"), `${W}×${H}`);
 });
 
+test("the GitHub profile cover sets the signature's tagline under the logo, on a transparent ground", async () => {
+  const { profile } = await import("../src/compose.mjs");
+  const { SIGNATURE } = await import("../lib/signature.js");
+  for (const [cw, mark] of [["paper", "castleton"], ["night", "pear"]]) {
+    const svg = profile(cw);
+    assert.ok(svg.includes(`>${SIGNATURE.tagline.join(" \u2022 ")}</text>`), `${cw}: the tagline, verbatim`);
+    assert.ok(svg.includes(P(mark)), `${cw}: the mark in ${mark}`);
+    assert.ok(!svg.includes("<rect"), `${cw}: no ground`);
+    assert.deepEqual(pngSize(await pngAsync(svg, 1600)), { w: 1600, h: 300 });
+  }
+});
+
 test("pngAsync matches png output and reclaims native resvg memory across large renders", async () => {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="#07120F"/></svg>';
   assert.deepEqual(await pngAsync(svg, 64), png(svg, 64));

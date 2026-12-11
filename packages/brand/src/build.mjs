@@ -118,6 +118,9 @@ for (const v of Object.keys(C.FOLDERS)) {
 // Social.
 for (const g of ["night", "castleton", "pear"]) await art(`social/og-${g}`, C.card(1200, 630, g), "social", [1200], "Open Graph / link preview, 1200×630");
 await art("social/github-social-preview", C.card(1280, 640, "night"), "social", [1280], "GitHub repo social preview, 1280×640");
+// The AngleOS org profile README (AngleOS/.github profile/README.md) shows one per GitHub theme in a <picture>.
+for (const [cw, theme] of [["paper", "light"], ["night", "dark"]])
+  await art(`social/github-profile-${theme}`, C.profile(cw), "social", [1600], `AngleOS GitHub profile cover, GitHub's ${theme} theme, shown 800 wide`);
 // One per public repo: upload in the repo's Settings → General → Social preview (GitHub has no API for it).
 for (const [repo, line] of [["design", "Brand, design tokens and React components"], ["filmkit", "A brief in; finished films out, in four aspect ratios"]])
   await art(`social/github-${repo}`, C.card(1280, 640, "night", { label: { title: repo, line } }), "social", [1280], `GitHub social preview for AngleOS/${repo}, 1280×640`);

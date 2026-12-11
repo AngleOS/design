@@ -616,7 +616,7 @@
    "path": "index.html",
    "group": "book",
    "note": "the brand book: open in a browser",
-   "bytes": 89540
+   "bytes": 90358
   },
   {
    "path": "infra/angle-infra-1024.png",
@@ -1697,6 +1697,34 @@
    "group": "social",
    "note": "GitHub social preview for AngleOS/filmkit, 1280×640",
    "bytes": 6097
+  },
+  {
+   "path": "social/github-profile-dark.png",
+   "group": "social",
+   "note": "AngleOS GitHub profile cover, GitHub's dark theme, shown 800 wide",
+   "bytes": 31170,
+   "w": 1600,
+   "h": 300
+  },
+  {
+   "path": "social/github-profile-dark.svg",
+   "group": "social",
+   "note": "AngleOS GitHub profile cover, GitHub's dark theme, shown 800 wide",
+   "bytes": 2722
+  },
+  {
+   "path": "social/github-profile-light.png",
+   "group": "social",
+   "note": "AngleOS GitHub profile cover, GitHub's light theme, shown 800 wide",
+   "bytes": 27718,
+   "w": 1600,
+   "h": 300
+  },
+  {
+   "path": "social/github-profile-light.svg",
+   "group": "social",
+   "note": "AngleOS GitHub profile cover, GitHub's light theme, shown 800 wide",
+   "bytes": 2722
   },
   {
    "path": "social/github-social-preview.png",
