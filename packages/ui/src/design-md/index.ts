@@ -182,7 +182,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
 const blocksList: { path: string; names: string[]; use: string }[] = [
   { path: "marketing", names: ["SiteHeader", "Hero", "Section", "Steps", "ThemeScope", "FeatureGrid", "Screenshot", "DeviceFrame", "PricingGrid", "ComparisonTable", "FactList", "FaqList", "Cta", "PostIndex", "PostArticle", "SiteFooter", "JsonLd"], use: "a product's site, built from its blocks rather than from scratch" },
   { path: "docs", names: ["Callout", "Steps", "DocsCardGrid", "mdxComponents"], use: "documentation pages and MDX" },
-  { path: "ai", names: ["AIComposer", "MessageScroller", "Message", "Bubble", "StreamingMarkdown", "ToolCall", "Reasoning", "ModelPicker"], use: "a chat with a model: its composer, messages, streaming replies, tool calls and reasoning" },
+  { path: "ai", names: ["AIComposer", "ActiveTools", "DictateButton", "MessageScroller", "Message", "Bubble", "StreamingMarkdown", "ToolCall", "Reasoning", "ModelPicker"], use: "a chat with a model: its composer, messages, streaming replies, tool calls and reasoning" },
 ];
 
 // What each semantic token is (README.md, "Theming"). A token missing here still gets its row.

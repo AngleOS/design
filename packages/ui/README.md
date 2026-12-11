@@ -555,7 +555,14 @@ In `@angleos/ui/ai`:
   `commands` and "@" `mentions` in a `Command` list over the text, Stop while `streaming`, a voice button while the
   box is empty, a `tools` menu, and slots for the `model`, `context` and a `banner`. `attachments.accept` filters
   what is picked, pasted or dropped; `attachments.onAdd(file, signal)` is the app's upload: its chip shows it
-  uploading and Send waits until it settles, a rejection marks the chip, and the message sends what it resolved.
+  uploading (with `progress({ value, label })` if it reports one) and Send waits until it settles, a rejection marks
+  the chip with a retry, and the message sends what it resolved; `onRemove(prepared)` is told of an upload the user
+  took off, and `onRefuse(files, reason)` of files it would not take. `mentions` takes groups too, each under its
+  heading, its items given or read by `load()` each time "@" opens (a spinner until then, and a retry if it fails).
+  `queue.onAdd` takes a message sent while a reply streams, and `queue.list` shows what waits. `pastes` turns a long
+  paste into a chip (`PastedTextChips`) the message sends in `pastes`. The app's own controls go in `plus` (instead of
+  the "+"), `active` (`ActiveTools`: chips of what is on), `actions` (its own row on a phone) and `trailing` (beside
+  Send, as `DictateButton`); the ref adds `addFiles`, `attach` and `setPastes`.
 - `MessageScrollerProvider` / `MessageScroller` / `MessageScrollerViewport` / `MessageScrollerContent` /
   `MessageScrollerItem` / `MessageScrollerButton` (shadcn's `@shadcn/react` primitive) hold a conversation's scroll:
   they follow a streaming reply, stop following when the reader scrolls up, and scroll a sent message
