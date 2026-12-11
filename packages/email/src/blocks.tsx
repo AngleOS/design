@@ -196,10 +196,12 @@ function checkString(
   value: unknown,
   { required = false, max = blockLimits.string, multiline = false } = {},
 ): value is string {
-  if (value === undefined || value === null) {
+  // Only a field left out is absent: null is a value, and not a string (the JSON Schema says the same).
+  if (value === undefined || (value === null && required)) {
     if (required) problem(path, "is required");
     return false;
   }
+  if (value === null) return problem(path, "must be a string: leave the field out to have none"), false;
   if (typeof value !== "string") return problem(path, "must be a string"), false;
   if (required && !value.trim()) return problem(path, "is empty"), false;
   if (value.length > max) return problem(path, `is ${value.length} characters; at most ${max}`), false;
@@ -267,7 +269,7 @@ function checkUrl(problem: (path: string, message: string) => void, path: string
 /** The problems with the values placeholders are filled from. */
 function checkData(data: unknown, path: string): BlockProblem[] {
   const problems: BlockProblem[] = [];
-  if (data === undefined || data === null) return problems;
+  if (data === undefined) return problems;
   if (!isObject(data)) return [{ path, message: "must be an object of name: text" }];
   const keys = Object.keys(data);
   if (keys.length > blockLimits.dataKeys) problems.push({ path, message: `has ${keys.length} entries; at most ${blockLimits.dataKeys}` });

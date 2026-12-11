@@ -157,6 +157,7 @@ test("a placeholder data has no value for, or a bad value, is refused with its p
   await assert.rejects(renderBlocks(doc, { name: "A\nB", title: "T" }), (e) => e.path === "data.name");
   await assert.rejects(renderBlocks(doc, { name: { first: "Ada" }, title: "T" }), (e) => e.path === "data.name");
   await assert.rejects(renderBlocks(doc, "Ada"), (e) => e.path === "data");
+  await assert.rejects(renderBlocks(doc, null), (e) => e instanceof BlocksError && e.path === "data");
   const email = await renderBlocks(doc, { name: "Ada", title: 42, unused: "fine" });
   assert.equal(email.subject, "Hi Ada");
   assert.deepEqual(blockPlaceholders(everything), ["plan", "date", "name", "from", "code", "email"]);
@@ -198,6 +199,17 @@ const invalid = [
   [{ schema: "angle.email.blocks/v1", subject: "x", blocks: [{ type: "callout" }] }, "blocks[0].title"],
   [{ schema: "angle.email.blocks/v1", subject: "x", blocks: [{ type: "code", text: "a\nb" }] }, "blocks[0].text"],
   [{ schema: "angle.email.blocks/v1", subject: "x", blocks: [{ type: "text", text: "a" }], sample: { "a b": "x" } }, "sample.a b"],
+  // null is a value, not a field left out
+  [{ schema: "angle.email.blocks/v1", subject: null, blocks: [{ type: "text", text: "a" }] }, "subject"],
+  [{ schema: "angle.email.blocks/v1", subject: "x", preheader: null, blocks: [{ type: "text", text: "a" }] }, "preheader"],
+  [{ schema: "angle.email.blocks/v1", subject: "x", blocks: [{ type: "callout", title: "Hi", text: null }] }, "blocks[0].text"],
+  [{ schema: "angle.email.blocks/v1", subject: "x", blocks: [{ type: "image", src: "https://x.example/a.png", width: 10, height: 10, alt: "a", href: null }] }, "blocks[0].href"],
+  [{ schema: "angle.email.blocks/v1", subject: "x", blocks: [{ type: "text", text: "a", tone: null }] }, "blocks[0].tone"],
+  [{ schema: "angle.email.blocks/v1", subject: "x", blocks: [{ type: "image", src: "https://x.example/a.png", width: null, height: 10, alt: "a" }] }, "blocks[0].width"],
+  [{ schema: "angle.email.blocks/v1", subject: "x", lang: null, blocks: [{ type: "text", text: "a" }] }, "lang"],
+  [{ schema: "angle.email.blocks/v1", subject: "x", dir: null, blocks: [{ type: "text", text: "a" }] }, "dir"],
+  [{ schema: "angle.email.blocks/v1", subject: "x", theme: null, blocks: [{ type: "text", text: "a" }] }, "theme"],
+  [{ schema: "angle.email.blocks/v1", subject: "x", blocks: [{ type: "text", text: "a" }], sample: null }, "sample"],
 ];
 
 test("an invalid document is refused, naming the path at fault", async () => {
