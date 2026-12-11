@@ -29,29 +29,14 @@ jobs:
     runs-on: [self-hosted, ca-server, deploy-design]
     timeout-minutes: 15
     steps:
-      # node_modules stays between deploys (infra#644): deleting and rewriting its 41k files took `npm ci` 76-270 s on
-      # ca-server's loaded disk, and checkout's own clean 13 s more. Everything else untracked goes; checkout still
-      # resets every tracked file to the commit.
+      # node_modules stays between this runner's jobs, this one and ci.yml's verdaccio (.github/actions/warm-install).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           clean: false
-      - run: git clean -ffdx -e node_modules
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      # The stamp is written only once `npm ci` succeeds, and `npm ci` empties every node_modules first, so a failed or
-      # interrupted install never leaves a stamp that matches.
-      - name: Install dependencies (skipped while package-lock.json, node and npm are unchanged)
-        run: |
-          stamp=node_modules/.deploy-install-stamp
-          want=$({ sha256sum package-lock.json; node -v; npm -v; } | sha256sum | cut -d' ' -f1)
-          if [ "$(cat "$stamp" 2> /dev/null)" = "$want" ]; then
-            echo "node_modules matches package-lock.json, node $(node -v), npm $(npm -v): npm ci skipped"
-          else
-            rm -f "$stamp"
-            npm ci --no-audit --no-fund
-            echo "$want" > "$stamp"
-          fi
+      - uses: ./.github/actions/warm-install
       - run: npm run build-storybook -w @angleos/ui -- --quiet
       - name: Write build.json
         run: |
