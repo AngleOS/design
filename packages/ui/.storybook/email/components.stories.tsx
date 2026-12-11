@@ -19,6 +19,8 @@ import {
   Footer,
   Heading,
   type HeadingProps,
+  Image,
+  type ImageProps,
   Link,
   Logo,
   type LogoProps,
@@ -233,6 +235,31 @@ export const LogoStory: StoryObj<LogoProps> = {
   play: async ({ canvasElement, args }) => {
     const doc = await emailDocument(canvasElement);
     await expect(doc.querySelector("img")?.getAttribute("alt")).toBe(args.alt);
+  },
+};
+
+export const ImageStory: StoryObj<ImageProps> = {
+  name: "Image",
+  args: {
+    // The brand's logo chip as a stand-in picture (384 by 92): any https PNG or JPEG at twice the size it shows at.
+    src: "https://cdn.anglehq.net/brand/email/angle-email-logo-chip.png",
+    width: 192,
+    height: 46,
+    alt: "Angle",
+    align: "left",
+  },
+  argTypes: { align: { control: "inline-radio", options: ["left", "center"] } },
+  render: (args) => (
+    <EmailPreview name="Image">
+      <Text>Above the image.</Text>
+      <Image {...args} className="mt-6" />
+    </EmailPreview>
+  ),
+  play: async ({ canvasElement, args }) => {
+    const doc = await emailDocument(canvasElement);
+    const img = doc.querySelector("img");
+    await expect(img?.getAttribute("alt")).toBe(args.alt);
+    await expect(img?.getAttribute("width")).toBe(String(args.width));
   },
 };
 

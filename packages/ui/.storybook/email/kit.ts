@@ -1,9 +1,10 @@
-// The email kit as sent, for Storybook (Email/*): @angleos/email's every template, rendered in Node by its own
-// renderEmail() with its sample props and Angle's theme, checked by its own checkEmail(), and served to the stories as
-// `virtual:email-kit` (email-kit.d.ts). The package is loaded from its source through Vite (runnerImport), with
-// @angleos/ui/email from this package's source too: neither needs building first, and an edit to either shows on save.
-// Template stories are generated, one file per entry of `templates` (writeTemplateStories), so a new template shows
-// up with no story to write.
+// The email kit as sent, for Storybook (Email/*): @angleos/email's every template, code (renderEmail()) and saved block
+// template (renderBlocks()), rendered in Node by the package itself with its sample props and Angle's theme, checked by
+// its own checkEmail(), and served to the stories as `virtual:email-kit` (email-kit.d.ts). The package is loaded from
+// its source through Vite (runnerImport), with @angleos/ui/email from this package's source too: neither needs building
+// first, and an edit to either shows on save.
+// Template stories are generated, one file per entry of `templates` and `blockTemplates` (writeTemplateStories), so a
+// new template shows up with no story to write.
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,12 +14,16 @@ import type { EmailKit } from "virtual:email-kit";
 const uiDir = fileURLToPath(new URL("../../", import.meta.url));
 const emailDir = join(uiDir, "../email/");
 /** What a change to re-renders the emails. */
-const sources = [join(emailDir, "src") + sep, join(uiDir, "src/email") + sep, join(uiDir, "src/recipes") + sep];
+const sources = [join(emailDir, "src"), join(emailDir, "templates"), join(uiDir, "src/email"), join(uiDir, "src/recipes")].map(
+  (dir) => dir + sep,
+);
 
 /** The slice of @angleos/email the kit uses. Typed here, as packages/ui type-checks before @angleos/email is built. */
 interface EmailPackage {
   templates: Record<string, { name: string; sample: unknown }>;
   renderEmail(template: unknown, props: unknown): Promise<{ subject: string; preheader: string; html: string; text: string }>;
+  blockTemplates: Record<string, { sample?: unknown }>;
+  renderBlocks(doc: unknown, data: unknown): Promise<{ subject: string; preheader: string; html: string; text: string }>;
   angleTheme: { name: string; tokens: EmailKit["theme"]["tokens"]; logo: EmailKit["theme"]["logo"]; url?: string };
 }
 interface ChecksModule {
@@ -37,18 +42,23 @@ async function load<T>(file: string): Promise<T> {
   return module;
 }
 
-/** Every template's name, in `templates`' order. */
+/** Every template's name: `templates`', then `blockTemplates'`. */
 export async function templateNames(): Promise<string[]> {
-  return Object.keys((await load<EmailPackage>("src/render.ts")).templates);
+  const pkg = await load<EmailPackage>("src/index.ts");
+  return [...Object.keys(pkg.templates), ...Object.keys(pkg.blockTemplates)];
 }
 
-/** Every template as renderEmail() sends it, with its checks, and the theme the components render in. */
+/** Every template as renderEmail() or renderBlocks() sends it, with its checks, and the theme the components render in. */
 export async function renderKit(): Promise<EmailKit> {
   const [pkg, checks] = await Promise.all([load<EmailPackage>("src/index.ts"), load<ChecksModule>("src/checks.ts")]);
+  const rendered = [
+    ...Object.entries(pkg.templates).map(([name, template]) => [name, "code", pkg.renderEmail(template, template.sample)] as const),
+    ...Object.entries(pkg.blockTemplates).map(([name, doc]) => [name, "blocks", pkg.renderBlocks(doc, doc.sample)] as const),
+  ];
   const templates = await Promise.all(
-    Object.entries(pkg.templates).map(async ([name, template]) => {
-      const email = await pkg.renderEmail(template, template.sample);
-      return { name, ...email, checks: checks.checkEmail(email.html) };
+    rendered.map(async ([name, kind, render]) => {
+      const email = await render;
+      return { name, kind, ...email, checks: checks.checkEmail(email.html) };
     }),
   );
   const { name, tokens, logo, url } = pkg.angleTheme;
@@ -71,7 +81,7 @@ export function writeTemplateStories(dir: string, names: string[]): void {
   for (const name of names) {
     writeFileSync(
       join(dir, `${name}.stories.tsx`),
-      `// Generated from @angleos/email's \`templates\` by .storybook/email/kit.ts on every Storybook start: don't edit.
+      `// Generated from @angleos/email's templates by .storybook/email/kit.ts on every Storybook start: don't edit.
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { stories, templateMeta } from "${shared.startsWith(".") ? shared : `./${shared}`}";
 
@@ -117,7 +127,7 @@ export function emailKit(): Plugin {
       return code;
     },
     configureServer(server: ViteDevServer) {
-      server.watcher.add(join(emailDir, "src"));
+      server.watcher.add([join(emailDir, "src"), join(emailDir, "templates")]);
       server.watcher.on("change", (file) => {
         if (!sources.some((dir) => file.startsWith(dir))) return;
         const mod = server.moduleGraph.getModuleById(resolved);

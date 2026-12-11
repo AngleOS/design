@@ -22,6 +22,7 @@ import {
   EmailDocument,
   emailTypeScale,
   Heading,
+  Image,
   KeyValue,
   Logo,
   radiusPx,
@@ -213,6 +214,31 @@ test("Badge, Card and KeyValue: presentation tables, the recipes' styles, and a 
   const text = await render(element, { plainText: true });
   assert.match(text, /Pro plan +\$12\.00/);
   assert.match(text, /Total +\$12\.00/);
+});
+
+test("Image: an https picture at its width and height with alt text, narrowing on a phone, linked or not, and not in the plain text", async () => {
+  const element = h(
+    EmailDocument,
+    { tokens, title: "Subject", preview: "Preheader" },
+    h(Text, null, "Above"),
+    h(Image, { src: "https://example.com/p.png", width: 552, height: 276, alt: "A chart of sends by day", align: "center", className: "mt-6" }),
+    h(Image, { src: "https://example.com/q.jpg", width: 200, height: 100, alt: "A photo", href: "https://example.com/more" }),
+  );
+  const html = await render(element);
+  const img = /<img\b[^>]*src="https:\/\/example\.com\/p\.png"[^>]*>/.exec(html)?.[0];
+  assert.ok(img, "the image");
+  assert.match(img, /width="552"/);
+  assert.match(img, /height="276"/);
+  assert.match(img, /alt="A chart of sends by day"/);
+  assert.match(img, /max-width:552px/);
+  assert.match(img, /height:auto/);
+  assert.match(img, /margin:0 auto/);
+  assert.match(html, /padding-top:24px/, "mt-6 above it");
+  assert.match(html, /<a href="https:\/\/example\.com\/more"><img\b[^>]*src="https:\/\/example\.com\/q\.jpg"/);
+  for (const [table] of html.matchAll(/<table\b[^>]*>/g)) assert.match(table, /role="presentation"/);
+  const text = await render(element, { plainText: true, htmlToTextOptions: { selectors: [{ selector: "img", format: "skip" }] } });
+  assert.match(text, /Above/);
+  assert.doesNotMatch(text, /example\.com/);
 });
 
 test("a card's parts sit --card-spacing apart, 16 px or 12 px at sm, as the web Card's gap", async () => {
