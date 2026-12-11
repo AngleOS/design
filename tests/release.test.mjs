@@ -3,7 +3,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { X509Certificate } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -311,8 +310,8 @@ const npmOpts = (gh, npm, extra = {}) => ({
 });
 
 test("normalizeRegistryUrl and encodePackageName handle scoped names and trailing slashes", () => {
-  assert.equal(normalizeRegistryUrl("https://npm.ca-server"), "https://npm.ca-server/");
-  assert.equal(normalizeRegistryUrl("https://npm.ca-server/"), "https://npm.ca-server/");
+  assert.equal(normalizeRegistryUrl("https://packages.anglehq.net"), "https://packages.anglehq.net/");
+  assert.equal(normalizeRegistryUrl("https://packages.anglehq.net/"), "https://packages.anglehq.net/");
   assert.equal(encodePackageName("@angleos/brand"), "@angleos%2Fbrand");
   assert.equal(encodePackageName("plain-pkg"), "plain-pkg");
   assert.throws(() => normalizeRegistryUrl("file:///tmp/reg"), /Unsupported registry protocol/);
@@ -1053,13 +1052,6 @@ test("packages publish publicly to npm, and ci.yml wires trusted publishing and 
   const rootPkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8"));
   assert.equal(rootPkg.private, true, "the workspace root is never published");
 
-  // Local DNS CA public certificate for https://npm.ca-server.
-  const caPath = join(repoRoot, ".github/certs/ca-server-localca.crt");
-  assert.ok(existsSync(caPath), "Local DNS CA cert must exist");
-  const cert = new X509Certificate(readFileSync(caPath));
-  assert.match(cert.subject, /CN=Local DNS CA P-384/);
-  assert.ok(cert.ca, "certificate must be a CA");
-
   const ciYml = readFileSync(join(repoRoot, ".github/workflows/ci.yml"), "utf8");
   const job = (name) => {
     const m = new RegExp(`^  ${name}:\\n((?:(?:    .*)?\\n)+)`, "m").exec(ciYml);
@@ -1078,10 +1070,10 @@ test("packages publish publicly to npm, and ci.yml wires trusted publishing and 
   assert.doesNotMatch(release, /NPM_TOKEN|NODE_AUTH_TOKEN|secrets\./, "no stored npm token");
   const verdaccio = job("verdaccio");
   assert.match(verdaccio, /needs: \[release\]/);
-  assert.match(verdaccio, /runs-on:\s*\[self-hosted,\s*ca-server,\s*deploy-design\]/, "ca-server's deploy runner reaches npm.ca-server; the CI VMs don't, and the Mac is optional (infra#625)");
+  assert.match(verdaccio, /runs-on:\s*\[self-hosted,\s*ca-server,\s*deploy-design\]/, "the publisher token stays on the master-only deploy runner");
   assert.match(verdaccio, /fetch-depth: 0/);
   assert.match(verdaccio, /VERDACCIO_PUBLISH_TOKEN:\s*\$\{\{\s*secrets\.VERDACCIO_PUBLISH_TOKEN\s*\}\}/);
-  assert.match(verdaccio, /VERDACCIO_REGISTRY:\s*https:\/\/npm\.ca-server\//);
-  assert.match(verdaccio, /NODE_EXTRA_CA_CERTS:\s*\$\{\{\s*github\.workspace\s*\}\}\/\.github\/certs\/ca-server-localca\.crt/);
+  assert.match(verdaccio, /VERDACCIO_REGISTRY:\s*https:\/\/packages\.anglehq\.net\//);
+  assert.doesNotMatch(verdaccio, /npm\.ca-server|NODE_EXTRA_CA_CERTS/, "a public certificate: no Local DNS CA");
   assert.match(verdaccio, /node scripts\/release\.mjs verdaccio/);
 });

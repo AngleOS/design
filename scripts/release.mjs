@@ -13,7 +13,7 @@
 //                                       trusted publishing (npm takes the job's OIDC token in place of a stored one and
 //                                       attaches provenance; that needs npm >= 11.5.1 on a GitHub-hosted runner), then
 //                                       the GitHub Release <pkg>-v<version>, a note with the change files' summaries.
-//   node scripts/release.mjs verdaccio  On ca-server, through npm.ca-server (tailnet, publisher token): mirrors that
+//   node scripts/release.mjs verdaccio  To packages.anglehq.net with the publisher token: mirrors that
 //                                       release, the very tarball npmjs serves, so a project whose .npmrc points the
 //                                       scope at https://packages.anglehq.net/ keeps getting releases with the same
 //                                       integrity hash; and publishes a canary of each package under the `canary`
@@ -43,10 +43,10 @@ import { fileURLToPath } from "node:url";
 
 // Releases: where anyone installs from with no .npmrc.
 export const NPM_REGISTRY = "https://registry.npmjs.org/";
-// Mirrored releases and canaries are published to Verdaccio here, on the tailnet with the publisher token...
-export const DEFAULT_REGISTRY = "https://npm.ca-server/";
-// ...and anyone reads them here, a public read-only route to the same Verdaccio (AngleOS/infra#522).
+// Our Verdaccio: anyone reads mirrored releases and canaries here (AngleOS/infra#522), and the publisher token
+// publishes them here too (AngleOS/infra D-20261211-packages-single-registry).
 export const PUBLIC_REGISTRY = "https://packages.anglehq.net/";
+export const DEFAULT_REGISTRY = PUBLIC_REGISTRY;
 // The first npm with trusted publishing (https://docs.npmjs.com/trusted-publishers/).
 export const MIN_NPM_VERSION = "11.5.1";
 export const CANARY_TAG = "canary";

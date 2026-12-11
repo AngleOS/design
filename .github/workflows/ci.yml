@@ -167,15 +167,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/release.mjs npm
 
-  # On ca-server, through npm.ca-server (tailnet, publisher token), to the Verdaccio that serves
-  # https://packages.anglehq.net/: each release `release` tagged, as npmjs serves it (same tarball, same integrity), so a project that
+  # To our Verdaccio at https://packages.anglehq.net/, with the publisher token: each release `release` tagged, as npmjs serves it (same tarball, same integrity), so a project that
   # still points the scope there keeps getting releases; and a canary of each package changed on master,
   # <major>.<minor>.<patch+1>-canary.<time>.g<sha> under the `canary` dist-tag. Until a package's first version is
   # on npmjs (design#92), its release is packed from the workspace here instead, as before npm. Master only: PR
-  # branches never reach the publisher token. On ca-server's design deploy runner, like deploy.yml: a publish to
-  # ca-server's registry is a deploy there. The CI VMs can't reach https://npm.ca-server, ca-server runs no CI runner,
-  # and no job may need the MacBook, which is often away (infra#625). The deploy runner group admits this workflow
-  # from master only (its Selected workflows).
+  # branches never reach the publisher token. On ca-server's design deploy runner, like deploy.yml: the deploy
+  # runner group admits this workflow from master only (its Selected workflows), so the token never reaches a runner
+  # that also runs PR code, and it shares deploy.yml's warm node_modules (.github/actions/warm-install).
   verdaccio:
     needs: [release]
     if: github.event_name == 'push'
@@ -196,7 +194,6 @@ jobs:
       - uses: ./.github/actions/warm-install
       - name: Mirror releases and publish canaries to Verdaccio
         env:
-          VERDACCIO_REGISTRY: https://npm.ca-server/
+          VERDACCIO_REGISTRY: https://packages.anglehq.net/
           VERDACCIO_PUBLISH_TOKEN: ${{ secrets.VERDACCIO_PUBLISH_TOKEN }}
-          NODE_EXTRA_CA_CERTS: ${{ github.workspace }}/.github/certs/ca-server-localca.crt
         run: node scripts/release.mjs verdaccio
