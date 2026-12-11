@@ -1,38 +1,55 @@
 name: deploy
+run-name: deploy ${{ github.sha }}
 
 # Publishes Storybook (@angleos/ui at /) and the Angle brand book (/brand/) to https://design.ca-server
-# (AngleOS/infra#395, D-009) after master CI passes. Runs on ca-server's dedicated deploy-design runner.
+# (AngleOS/infra#395, D-009) on every push to master. Runs on ca-server's dedicated deploy-design runner.
+#
+# It doesn't wait for master's `ci` (design#204): that run also waits for `ci-light` runners, `verdaccio` and the
+# release, and a queued master `ci` that a newer push replaces ends `cancelled`, so deploying on its success left
+# merged commits off the site for up to 2 h. The PR's own CI has already tested the code, and building Storybook here
+# is the gate: if it fails, nothing is published. A newer push cancels an older deploy still in progress, so the newest
+# commit is the one published; publish.sh swaps the release in with one rename, so a cancelled deploy leaves the live
+# site as it was. kb/ isn't on the site, so a push that changes only kb/ doesn't deploy (as `ci` skips it).
+# `build.json` names the commit the live site was built from: https://design.ca-server/build.json and the Welcome page.
 on:
-  workflow_run:
-    workflows: [ci]
-    types: [completed]
+  push:
     branches: [master]
+    paths-ignore: ['kb/**']
   workflow_dispatch:
 
 concurrency:
   group: deploy-design
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: [self-hosted, ca-server, deploy-design]
     timeout-minutes: 15
     steps:
+      # node_modules stays between this runner's jobs, this one and ci.yml's verdaccio (.github/actions/warm-install).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          clean: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: npm ci --no-audit --no-fund
+      - uses: ./.github/actions/warm-install
       - run: npm run build-storybook -w @angleos/ui -- --quiet
-      - name: Publish to design.ca-server
-        env:
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Write build.json
         run: |
-          ~/deploy/infra/design/scripts/publish.sh "$GITHUB_WORKSPACE" "${SHA:0:12}"
+          printf '{"sha": "%s", "built_at": "%s"}\n' "$GITHUB_SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            > packages/ui/storybook-static/build.json
+          cat packages/ui/storybook-static/build.json
+      - name: Publish to design.ca-server
+        run: |
+          ~/deploy/infra/design/scripts/publish.sh "$GITHUB_WORKSPACE" "${GITHUB_SHA:0:12}"
           ~/deploy/infra/design/scripts/smoke-test.sh --published
+      - name: The site serves this commit
+        run: |
+          live=$(curl -fsS --max-time 10 https://design.ca-server/build.json)
+          echo "$live"
+          [ "$(node -p 'JSON.parse(process.argv[1]).sha' "$live")" = "$GITHUB_SHA" ] ||
+            { echo "::error::https://design.ca-server/build.json does not name $GITHUB_SHA"; exit 1; }

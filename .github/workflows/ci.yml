@@ -59,8 +59,8 @@ jobs:
   # Never ask for `ci` and `ci-priority` both: no runner carries the two.
   ui:
     runs-on: ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'agentd/train/')) && fromJSON('["self-hosted","ci-priority","Linux","e2e-fast"]') || fromJSON('["self-hosted","ci","Linux","e2e-fast"]') }}
-    # `npm test` took 10-14 min on a loaded `ci` runner before design#38 (~80 s since), and 15 cancelled master CI,
-    # which skips `deploy` (design#37). 30 still ends a hung Chromium.
+    # `npm test` took 10-14 min on a loaded `ci` runner before design#38 (~80 s since), and 15 cancelled master CI
+    # (design#37). 30 still ends a hung Chromium.
     timeout-minutes: 30
     defaults:
       run:
@@ -187,10 +187,12 @@ jobs:
           # tags, without the blobs.
           fetch-depth: 0
           filter: blob:none
+          # deploy.yml's node_modules, kept in this runner's shared workspace (.github/actions/warm-install).
+          clean: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: npm ci --no-audit --no-fund
+      - uses: ./.github/actions/warm-install
       - name: Mirror releases and publish canaries to Verdaccio
         env:
           VERDACCIO_REGISTRY: https://npm.ca-server/

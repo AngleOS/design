@@ -1,0 +1,33 @@
+name: Warm install
+description: >-
+  Cleans the checkout but node_modules, then runs `npm ci` only if package-lock.json, node or npm changed since the
+  last install there.
+
+# For the jobs on ca-server's deploy-design runner: deploy.yml's deploy and ci.yml's verdaccio. GitHub gives every
+# workflow of a repo on a runner the same workspace, so both keep one node_modules, and each skips `npm ci` while it
+# matches (infra#644, design#204). Deleting and rewriting its 41k files took `npm ci` 76-270 s on ca-server's loaded
+# disk, and checkout's own clean 13 s more; an install over a matching node_modules takes 2 s. So every job that uses
+# this workspace must check out with `clean: false` and install through here: a default checkout's `git clean -ffdx`
+# deletes node_modules and its stamp, and the next job installs cold.
+#
+# Run it after `actions/checkout` (`clean: false`, which still resets every tracked file to the commit) and
+# `actions/setup-node`. The stamp is written only once `npm ci` succeeds, and `npm ci` empties every node_modules first,
+# so a failed or interrupted install never leaves a stamp that matches.
+runs:
+  using: composite
+  steps:
+    - name: Remove untracked files but node_modules
+      shell: bash
+      run: git clean -ffdx -e node_modules
+    - name: Install dependencies (skipped while package-lock.json, node and npm are unchanged)
+      shell: bash
+      run: |
+        stamp=node_modules/.deploy-install-stamp
+        want=$({ sha256sum package-lock.json; node -v; npm -v; } | sha256sum | cut -d' ' -f1)
+        if [ "$(cat "$stamp" 2> /dev/null)" = "$want" ]; then
+          echo "node_modules matches package-lock.json, node $(node -v), npm $(npm -v): npm ci skipped"
+        else
+          rm -f "$stamp"
+          npm ci --no-audit --no-fund
+          echo "$want" > "$stamp"
+        fi
