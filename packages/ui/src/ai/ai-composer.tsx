@@ -137,6 +137,11 @@ export type AIComposerAttachments<P = File> = {
   onRemove?: (prepared: P) => void;
   /** Told the files that weren't attached: of a type accept leaves out, or more than max. */
   onRefuse?: (files: File[], reason: "type" | "full") => void;
+  /**
+   * Told the files pasted, dropped, picked or added from the ref, before accept and max: returns those to attach. For
+   * an app with limits of its own, as on each kind of file, which says itself why it left the others out.
+   */
+  filter?: (files: File[]) => File[];
 };
 
 /** Where a message sent while a reply streams waits: onAdd takes it, and list shows what waits, above the box. */
@@ -357,14 +362,16 @@ export function AIComposer<P = File>({
     );
   }
 
-  function addFiles(added: File[]): boolean {
+  function addFiles(offered: File[]): boolean {
     if (!attachments) return false;
+    const added = attachments.filter && offered.length > 0 ? attachments.filter(offered) : offered;
     const typed = added.filter((file) => acceptsFile(attachments.accept, file));
     const refused = added.filter((file) => !typed.includes(file));
     const taken = typed.slice(0, Math.max(0, max - files.length));
     if (refused.length > 0) attachments.onRefuse?.(refused, "type");
     if (taken.length < typed.length) attachments.onRefuse?.(typed.slice(taken.length), "full");
-    if (taken.length === 0) return typed.length > 0;
+    // Files the app's filter turned away were still taken from a paste, which would otherwise write their names.
+    if (taken.length === 0) return typed.length > 0 || added.length < offered.length;
     const onAdd = attachments.onAdd;
     const entries: Attached<P>[] = taken.map((file) => ({
       key: fileKey(),

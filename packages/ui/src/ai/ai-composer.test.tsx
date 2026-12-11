@@ -389,6 +389,23 @@ describe("AIComposer for an app's composer", () => {
     expect(screen.getByText("1.png")).toBeInTheDocument();
   });
 
+  it("attaches what the app's filter takes, from a paste or its ref", () => {
+    const ref = createRef<AIComposerHandle>();
+    const filter = vi.fn((files: File[]) => files.filter((file) => file.size < 3));
+    const onRefuse = vi.fn();
+    render(<AIComposer ref={ref} onSend={vi.fn()} attachments={{ filter, onRefuse }} />);
+    const small = new File(["1"], "small.png", { type: "image/png" });
+    const large = new File(["123"], "large.png", { type: "image/png" });
+
+    const paste = fireEvent.paste(screen.getByRole("textbox"), { clipboardData: { files: [large] } });
+    expect(paste).toBe(false);
+    act(() => ref.current?.addFiles([small, large]));
+    expect(filter).toHaveBeenLastCalledWith([small, large]);
+    expect(screen.getByText("small.png")).toBeInTheDocument();
+    expect(screen.queryByText("large.png")).not.toBeInTheDocument();
+    expect(onRefuse).not.toHaveBeenCalled();
+  });
+
   it("makes a long paste a chip, sent as a paste, unless Shift is held", async () => {
     const onSend = vi.fn();
     const { box } = composer({ onSend, pastes: { lines: 3 } });
