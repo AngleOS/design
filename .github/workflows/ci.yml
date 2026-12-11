@@ -21,8 +21,9 @@ permissions:
   contents: read
 
 jobs:
+  # On the `ci` pool: ci-light's slots are for the minute-long jobs every repo's runs start and end with (infra#625).
   brand:
-    runs-on: [self-hosted, ci-light, Linux]
+    runs-on: [self-hosted, ci, Linux]
     timeout-minutes: 10
     defaults:
       run:
@@ -170,12 +171,14 @@ jobs:
   # still points the scope there keeps getting releases; and a canary of each package changed on master,
   # <major>.<minor>.<patch+1>-canary.<time>.g<sha> under the `canary` dist-tag. Until a package's first version is
   # on npmjs (design#92), its release is packed from the workspace here instead, as before npm. Master only: PR
-  # branches never reach the publisher token. Pinned to X64 so it lands on ca-server's ci-light pool (LAN access to https://npm.ca-server;
-  # the MacBook's ARM64 ci-light runner may be off-LAN).
+  # branches never reach the publisher token. On ca-server's design deploy runner, like deploy.yml: a publish to
+  # ca-server's registry is a deploy there. The CI VMs can't reach https://npm.ca-server, ca-server runs no CI runner,
+  # and no job may need the MacBook, which is often away (infra#625). The deploy runner group admits this workflow
+  # from master only (its Selected workflows).
   verdaccio:
     needs: [release]
     if: github.event_name == 'push'
-    runs-on: [self-hosted, ci-light, Linux, X64]
+    runs-on: [self-hosted, ca-server, deploy-design]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
