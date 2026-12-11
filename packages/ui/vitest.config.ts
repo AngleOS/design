@@ -5,12 +5,16 @@
 // @storybook/addon-vitest sizes the page to 1200×900 for each story (a story's `viewport` global can change it), so a
 // play plays the desktop layout. Nothing compares screenshots: a story whose layout can break (the sidebar's collapsed
 // rail) measures it in its play. A failed play fails `vitest run`.
+// Every project but `unit (uncompiled)` runs the client modules through the React Compiler, as `npm run build` ships
+// them (scripts/react-compiler.mjs); `unit (uncompiled)` runs the unit tests on the source as written, so a test that
+// passes only one way shows which (react.dev/reference/react-compiler/compiling-libraries, "Testing Strategy").
 import path from "node:path";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
+import { reactCompiler } from "./scripts/react-compiler.mjs";
 
 const configDir = path.join(import.meta.dirname, ".storybook");
 const browser = { enabled: true, headless: true, provider: playwright() };
@@ -20,22 +24,28 @@ const instance = (theme: string, scheme: string, colourway = "default") => ({
   provide: { "storybook/test-initial-globals": { theme, scheme, colourway } },
 });
 
+const unit = (name: string) => ({
+  name,
+  environment: "jsdom" as const,
+  include: ["src/**/*.test.{ts,tsx}"],
+  exclude: ["src/native/**"],
+  setupFiles: ["./src/test-setup.ts"],
+  // A busy CI or agent host takes seconds over a first Radix render or a lazily loaded grammar.
+  testTimeout: 15_000,
+});
+
 export default defineConfig({
   test: {
     maxWorkers: 1,
     fileParallelism: false,
     projects: [
       {
+        plugins: [reactCompiler(), react()],
+        test: unit("unit"),
+      },
+      {
         plugins: [react()],
-        test: {
-          name: "unit",
-          environment: "jsdom",
-          include: ["src/**/*.test.{ts,tsx}"],
-          exclude: ["src/native/**"],
-          setupFiles: ["./src/test-setup.ts"],
-          // A busy CI or agent host takes seconds over a first Radix render or a lazily loaded grammar.
-          testTimeout: 15_000,
-        },
+        test: unit("unit (uncompiled)"),
       },
       {
         // The React Native build (src/native) on react-native-web, which renders View and Text to the DOM with their
@@ -60,7 +70,7 @@ export default defineConfig({
         test: { name: "storybook", browser: { ...browser, instances: [instance("neutral", "light")] } },
       },
       {
-        plugins: [react(), tailwindcss()],
+        plugins: [reactCompiler(), react(), tailwindcss()],
         test: {
           name: "themes",
           include: [".storybook/colour-contrast.test.tsx"],

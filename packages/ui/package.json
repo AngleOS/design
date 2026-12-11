@@ -78,7 +78,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.native.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p tsconfig.native.build.json && node scripts/react-compiler.mjs",
     "prepack": "npm run build",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
     "test": "npm run typecheck && npm run build && node --experimental-strip-types --test tests/*.test.mjs && vitest run",
@@ -118,6 +118,9 @@
   },
   "devDependencies": {
     "@angleos/brand": "^1.4.0",
+    "@babel/core": "^7.29.17",
+    "@babel/plugin-transform-react-jsx": "^7.29.17",
+    "@babel/preset-typescript": "^7.29.17",
     "@shadcn/react": "^0.3.1",
     "@storybook-community/storybook-dark-mode": "^8.0.0",
     "@storybook/addon-a11y": "11.0.2",
@@ -137,6 +140,7 @@
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/browser-playwright": "5.1.2",
     "axe-core": "^4.14.1",
+    "babel-plugin-react-compiler": "^1.0.0",
     "caniemail": "^2.0.2",
     "jsdom": "^29.0.1",
     "lightningcss": "^1.33.0",

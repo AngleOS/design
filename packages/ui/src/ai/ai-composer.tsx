@@ -155,6 +155,7 @@ export function acceptsFile(accept: string | undefined, file: File): boolean {
 }
 
 let nextKey = 0;
+const fileKey = () => nextKey++;
 
 /**
  * A chat's composer: the core Composer, with a "/" menu of commands, "@" mentions, files, voice, the "+" menu, and
@@ -204,7 +205,7 @@ export function AIComposer<P = File>({
     const taken = added.filter((file) => acceptsFile(attachments.accept, file)).slice(0, max - files.length);
     if (taken.length === 0) return added.length > 0 && files.length >= max;
     const entries = taken.map((file) => ({
-      key: nextKey++,
+      key: fileKey(),
       file,
       state: attachments.onAdd ? ("uploading" as const) : ("done" as const),
       abort: new AbortController(),
