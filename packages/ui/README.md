@@ -52,6 +52,10 @@ Subpaths:
   - `Hero size="lg"` sets the headline a size up for a home page's first screen.
 - `@angleos/ui/docs` — documentation & MDX blocks (`mdxComponents`, `createMdxComponents`, `Callout`, `Steps`/`Step`, `DocsCard`/`DocsCardGrid`, `StaticAwareLink`, `isStaticFileHref`).
 - `@angleos/ui/og` — Satori / `next/og`-compatible Open Graph card and framed-screenshot layouts (`OgCard`, `OgFramedShot`, `drawableTitle`, `svgDataUri`, `OG_SIZE`, `SOCIAL_SIZES`). Pair with `@angleos/brand/og` for Angle presets or pass any client brand's theme, logo and art.
+- `@angleos/ui/agent` — what AI agents read on a site: `/llms.txt`, `/llms-full.txt` and `/.well-known/ard.json`,
+  their response headers, and WebMCP tools ([Agents](#agents-llmstxt-ard-and-webmcp)). No Node APIs and nothing that
+  touches the DOM on import, so it runs in SSR and in any browser; `@angleos/ui/agent/build` adds `writeAgentFiles()`
+  for a build script in Node.
 - `@angleos/ui/ai` — a chat's parts, on the core components: `AIComposer`, `MessageScroller`, `Message`/`Bubble`,
   `StreamingMarkdown`, `ToolCall`, `Reasoning` and the rest ([Chat](#chat-composer-command-and-ai)). Its own entry, so
   an app without a chat never loads Streamdown or the scroll primitive. Both are optional peer dependencies: an app
@@ -909,6 +913,107 @@ in `npm test`, before it ships.
 
 Storybook's Email section shows each component and each `@angleos/email` template as sent ([Storybook:
 Email](#storybook-email)).
+
+## Agents: llms.txt, ARD and WebMCP
+
+`@angleos/ui/agent` builds the files and tools Lighthouse 13.8's Agentic Browsing category audits (`llms-txt`,
+`ard-schema`, `webmcp-form-coverage`, `webmcp-registered-tools`, `webmcp-schema-validity`). Each builder checks its
+output the way the audit does and throws `AgentFileError` (with `.problems`) instead of returning a file that would
+fail. anglehq.net hand-wrote the same three (AngleOS/website#80, [website#83](https://github.com/AngleOS/website/pull/83));
+this is that work as a library, so the next site calls it from its build.
+
+```ts
+import { writeAgentFiles } from "@angleos/ui/agent/build";
+
+await writeAgentFiles("dist", {
+  llms: {
+    name: "Example Co",
+    summary: "Example Co builds booking software for dental clinics in Ohio.",
+    baseUrl: "https://example.com",
+    sections: [{ title: "Product", links: [{ title: "Booking", url: "/booking", description: "Online booking." }] }],
+    optional: [{ title: "Full text", url: "/llms-full.txt" }],
+  },
+  llmsFull: { name: "Example Co", summary: "…", url: "/", baseUrl: "https://example.com", sections: [{ title: "Booking", body: "…" }] },
+  ard: {
+    publisher: "example.com",
+    baseUrl: "https://example.com",
+    entries: [
+      { name: "website", kind: "prices", displayName: "Example Co prices", type: "application/pdf", url: "/prices.pdf",
+        representativeQueries: ["Example Co pricing", "How much does dental booking software cost?"] },
+    ],
+  },
+});
+```
+
+- `buildLlmsTxt()` writes llmstxt.org's format: the H1, the summary as a blockquote, `details` paragraphs, an H2 per
+  section of links, and `optional` last as `## Optional`. `buildLlmsFullTxt()` writes the site's text under the same
+  H1, with nested `sections` as H3 and below. Relative URLs resolve against `baseUrl`; give one, since the file is read
+  off-site.
+- `checkLlmsTxt(text | { body, status, contentType })` returns the audit's complaints about a served file: a 4xx
+  (which the audit reads as no llms.txt), a 5xx or 429, an HTML fallback page, no H1, no `[text](url)` link, under 50
+  characters. `assertLlmsTxt()` throws them.
+- `buildArdManifest({ publisher, entries })` writes an [ARD v0.91](https://agenticresourcediscovery.org) manifest.
+  An entry's `name` and `kind` make its identifier, `urn:air:<publisher>:<name>[:<kind>]`; it has exactly one of
+  `url` or `data`, and two to five `representativeQueries` (fewer is the audit's warning, which scores 0.9).
+  `checkArdManifest()` returns `{ errors, warnings }` for a manifest from anywhere; `serializeArdManifest()` is the
+  file's text.
+- Point pages at the manifest with `ardLinkTag()` (a `<link rel="ard">` string, for Astro's `set:html` or a template)
+  or `<link {...ardLinkProps()} />` in React, the `Link` header (`agentHeaderRules({ linkHeader: true })`), or
+  `ardAgentmapLine(url)` in robots.txt. The audit finds `/.well-known/ard.json` without any of them, too.
+- In a server route instead of files: `agentFiles(config)` returns each file's `path`, `body` and `headers`.
+
+### Serving them
+
+llms.txt goes out as `text/plain; charset=utf-8` and ard.json as `application/json` with
+`Access-Control-Allow-Origin: *`, since agents read it from other origins. `agentHeaderRules()` lists those rules;
+format them for the host:
+
+```ts
+import { appendFile } from "node:fs/promises";
+import { agentHeaderRules, headersFile, nextHeaders } from "@angleos/ui/agent";
+
+// A static host that reads a _headers file: append it to yours.
+await appendFile("dist/_headers", "\n" + headersFile());
+
+// Next.js (next.config.ts): files under public/, from a prebuild script that calls writeAgentFiles("public", …).
+export default { headers: async () => nextHeaders(agentHeaderRules({ linkHeader: true })) };
+```
+
+In Astro, call `writeAgentFiles(dir, config)` from an integration's `astro:build:done` hook (its `dir` is the output
+URL), or return `agentFiles(config)`'s bodies from `src/pages/llms.txt.ts`-style endpoints.
+
+### WebMCP
+
+```tsx
+import { useWebMcpTool, webMcpFormProps, webMcpParamProps } from "@angleos/ui/agent";
+
+<form {...webMcpFormProps({ name: "book_appointment", description: "Book a check-up at a clinic." })} action="/book">
+  <Label htmlFor="date">Date</Label>
+  <Input id="date" name="date" type="date" required {...webMcpParamProps("The day, as YYYY-MM-DD.")} />
+</form>
+
+useWebMcpTool({
+  name: "get_opening_hours",
+  description: "Opening hours of a clinic.",
+  inputSchema: { type: "object", properties: { clinic: { type: "string" } }, required: ["clinic"] },
+  annotations: { readOnlyHint: true },
+  execute: ({ clinic }) => hours(clinic),
+});
+```
+
+- `webMcpFormProps({ name, description, autoSubmit })` returns `toolname`, `tooldescription` and, with `autoSubmit`,
+  `toolautosubmit`, typed on React's `<form>`. Each named field is a parameter: its `<label>` describes it, or
+  `webMcpParamProps()` where the label isn't enough. Browsers without WebMCP ignore the attributes.
+- `registerWebMcpTool(tool, { signal })` registers with `document.modelContext` (or `navigator.modelContext`, its
+  older name) and returns a function that unregisters it. Without WebMCP, or on the server, it registers nothing. It
+  throws on a bad name or schema, a name already registered on the page, or a 41st tool (counting `<form toolname>`),
+  past which the audit warns; a browser's own refusal is logged, not thrown.
+- `useWebMcpTool(tool | null | false)` registers while the component is mounted. A new `execute` each render doesn't
+  register again; a new name, description, schema or annotations does.
+- Chrome 159 has WebMCP behind `--enable-features=WebMCP`; the audits are not applicable in a browser without it.
+
+`npm run test:agent` serves a fixture site built with these and runs Lighthouse's five audits on headless Chromium
+with WebMCP on; CI's `ui` job runs it.
 
 ## Hooks
 

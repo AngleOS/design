@@ -56,6 +56,14 @@
       "types": "./dist/og/index.d.ts",
       "default": "./dist/og/index.js"
     },
+    "./agent": {
+      "types": "./dist/agent/index.d.ts",
+      "default": "./dist/agent/index.js"
+    },
+    "./agent/build": {
+      "types": "./dist/agent/build.d.ts",
+      "default": "./dist/agent/build.js"
+    },
     "./codemod": {
       "types": "./dist/codemod/layout.d.ts",
       "default": "./dist/codemod/layout.js"
@@ -84,7 +92,8 @@
     "test": "npm run typecheck && npm run build && node --experimental-strip-types --test tests/*.test.mjs && vitest run",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "test:mobile": "node --test tests/mobile.e2e.mjs"
+    "test:mobile": "node --test tests/mobile.e2e.mjs",
+    "test:agent": "node --test tests/agent.e2e.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -143,6 +152,7 @@
     "babel-plugin-react-compiler": "^1.0.0",
     "caniemail": "^2.0.2",
     "jsdom": "^29.0.1",
+    "lighthouse": "^13.8.0",
     "lightningcss": "^1.33.0",
     "opentype.js": "^2.0.0",
     "playwright": "1.65.2",
