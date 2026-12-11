@@ -300,7 +300,7 @@ test("checkThemeTokens fails a theme that sets the spacing scale", () => {
   assert.ok(issues.some((v) => v.message.startsWith('"--space-md" in .dark: a theme doesn\'t set the spacing scale')));
 });
 
-test("neutral, demo, and Angle themes pass checkThemeTokens and checkThemeContrast", () => {
+test("neutral, demo, Angle and Angle Games themes pass checkThemeTokens and checkThemeContrast", () => {
   const themes = [
     ["neutral.css", join(root, "themes/neutral.css"), []],
     ["demo-theme.css", join(root, ".storybook/demo-theme.css"), []],
@@ -308,6 +308,11 @@ test("neutral, demo, and Angle themes pass checkThemeTokens and checkThemeContra
       "brand/theme.css",
       fileURLToPath(import.meta.resolve("@angleos/brand/theme.css")),
       [".angle-night", ".angle-jet", ".angle-castleton", ".angle-pear", ".angle-silver", ".angle-paper"],
+    ],
+    [
+      "brand/angle-games/theme.css",
+      fileURLToPath(import.meta.resolve("@angleos/brand/angle-games/theme.css")),
+      [".angle-games-cream", ".angle-games-dusk"],
     ],
   ];
 

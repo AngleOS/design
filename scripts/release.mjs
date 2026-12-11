@@ -36,7 +36,7 @@ import { execFile as execFileCb } from "node:child_process";
 import { promisify } from "node:util";
 
 const execFile = promisify(execFileCb);
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -559,9 +559,13 @@ export async function createGithubRelease({ githubApiUrl, repository, sha, token
 
 /** Tags `sha` as `tag` on GitHub (a lightweight tag: the git refs API, which `contents: write` allows; no push to
  * master), then in the checkout, so the rest of the job sees it. A tag already on `sha` is fine (a rerun); on another
- * commit it's an error. */
-export async function createTag({ rootDir, githubApiUrl, repository, token, tag, sha }) {
-  const base = `${githubApiUrl.replace(/\/+$/, "")}/repos/${repository}/git`;
+ * commit it's an error. Returns `branch`'s newer head, without tagging, when GitHub refuses the tag with a 403 and
+ * `branch` has moved past `sha`: the job's token has no `workflows` permission, so GitHub won't let it make a ref
+ * whose workflow files differ from the default branch's, as `sha`'s do once a later commit changes them
+ * (angle-mail#32). */
+export async function createTag({ rootDir, githubApiUrl, repository, token, tag, sha, branch = "master" }) {
+  const api = `${githubApiUrl.replace(/\/+$/, "")}/repos/${repository}`;
+  const base = `${api}/git`;
   const res = await githubFetch(`${base}/refs`, {
     token,
     method: "POST",
@@ -570,6 +574,11 @@ export async function createTag({ rootDir, githubApiUrl, repository, token, tag,
   });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
+    if (res.status === 403) {
+      const tip = await githubFetch(`${api}/commits/${encodeURIComponent(branch)}`, { token });
+      const head = tip.ok ? (await tip.json()).sha : undefined;
+      if (head && head !== sha) return head;
+    }
     if (res.status !== 422) throw new Error(`Failed to tag ${tag} on GitHub: HTTP ${res.status}${text ? ` — ${text}` : ""}`);
     const existing = await githubFetch(`${base}/ref/tags/${encodeURIComponent(tag)}`, { token });
     const at = existing.ok ? (await existing.json()).object?.sha : undefined;
@@ -642,14 +651,18 @@ export async function publishTarball({ tarballPath, packageName, registry, token
 
 /** The `npm` job: each package's release (planRelease) is tagged on GitHub at this commit, published to npmjs when
  * npmjs lacks it, then released on GitHub. A package npmjs has no version of yet is tagged but not published (npm:
- * "awaiting-first-publish"), with no GitHub Release: its first publish is the owner's (design#92). `authToken` is for
- * tests against a fake registry only: CI passes none, and npm uses the job's OIDC token. */
+ * "awaiting-first-publish"), with no GitHub Release: its first publish is the owner's (design#92). A run that GitHub
+ * won't let tag this commit because master has moved on (createTag) stops there and sets the step output
+ * `superseded=true`. `authToken` is for tests against a fake registry only: CI passes none, and npm uses the job's
+ * OIDC token. */
 export async function releaseToNpm({
   rootDir = process.cwd(),
   githubApiUrl = process.env.GITHUB_API_URL || "https://api.github.com",
   repository = process.env.GITHUB_REPOSITORY || "",
   sha = process.env.GITHUB_SHA || "",
   ghToken = process.env.GH_TOKEN || "",
+  branch = process.env.GITHUB_REF_NAME || "master",
+  githubOutput = process.env.GITHUB_OUTPUT || "",
   registry = NPM_REGISTRY,
   // Where a version may already be taken: npm, and Verdaccio's public route, which has the releases made before a
   // package's first npm publish (design#92).
@@ -680,6 +693,7 @@ export async function releaseToNpm({
 
   const summary = [];
   const stale = [];
+  let superseded = false;
   const tmpDir = mkdtempSync(join(tmpdir(), "angleos-release-"));
   try {
     // Every package's release first: a dependent's tarball names each sibling's release.
@@ -709,7 +723,17 @@ export async function releaseToNpm({
         continue;
       }
       if (tag !== from.tag) {
-        await createTag({ rootDir, githubApiUrl, repository, token: ghToken, tag, sha });
+        const newer = await createTag({ rootDir, githubApiUrl, repository, token: ghToken, tag, sha, branch });
+        if (newer) {
+          // Change files carry over: the newer commit's run counts every one added since each package's last tag.
+          log(
+            `${name}: GitHub refused ${tag} at ${sha.slice(0, 7)} (HTTP 403), and ${branch} has moved on to ` +
+              `${newer.slice(0, 7)}, whose workflow files differ; its run releases these changes, so this one stops here`,
+          );
+          summary.push({ name, version, tag, github: "superseded", npm: "superseded" });
+          superseded = true;
+          break;
+        }
         log(
           plan.level
             ? `tagged ${tag} at ${sha.slice(0, 7)}: ${plan.level} above ${from.version}, from ${plan.changes.map((c) => c.file).join(", ")}`
@@ -750,6 +774,8 @@ export async function releaseToNpm({
       }
       summary.push({ name, version, tag, github: githubStatus, npm: npmStatus });
     }
+    // The verdaccio job mirrors this run's tags, which a superseded run doesn't make; the newer run's job does both.
+    if (githubOutput) appendFileSync(githubOutput, `superseded=${superseded}\n`);
     if (stale.length) throw new Error(stale.join("\n\n"));
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });

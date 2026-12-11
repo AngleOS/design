@@ -2,10 +2,12 @@
 // angle-brand: copies brand files into a project, for the places that need real files rather than imports (a web
 // app's public/ directory, an Electron or Expo build). Run it from a build script; gitignore what it writes.
 // `angle-brand signature` renders the email signature (lib/signature.js) from flags, for scripts and the Mac installer.
-import { cpSync, mkdirSync, readdirSync } from "node:fs";
+// `angle-brand angle-games-godot <dir>` writes the Angle Games Godot theme into a game (lib/angle-games-godot.js).
+import { cpSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { encodeSignatureConfig, macInstallCommand, renderSignature, signatureProblems, SIGNATURE } from "./signature.js";
+import { FONT_FILES, themeTres, tokenCfg, tokenData } from "./angle-games-godot.js";
 
 const root = new URL("..", import.meta.url).pathname;
 const SETS = {
@@ -18,7 +20,44 @@ const SETS = {
   email: readdirSync(join(root, "dist/email")).map((f) => `dist/email/${f}`),
   fonts: ["michroma/Michroma-Regular-latin.woff2", "michroma/Michroma-Regular.ttf", "michroma/OFL.txt",
     ...readdirSync(join(root, "fonts/geist")).map((f) => `geist/${f}`)].map((f) => `fonts/${f}`),
+  // Angle Games' web app files (its client brand: dist/angle-games/).
+  "angle-games-web": ["favicon.ico", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png",
+    "site.webmanifest"].map((f) => `dist/angle-games/app-icon/${f}`),
 };
+
+const GODOT_USAGE = `usage: angle-brand angle-games-godot <dir> [--res res://brand/]
+
+Writes the Angle Games Godot 4 theme into <dir>: angle_games_{cream,dusk}.tres, angle_games_tokens.{cfg,json}, the
+Geist and Nunito fonts the themes load (fonts/), icon.svg and boot_splash.png. --res is where <dir> sits in the game, so the
+themes find their fonts (default res://brand/).`;
+
+/** Writes the Godot theme with the game's own resource path; the fonts, icon and splash are copied from the package. */
+function angleGamesGodot(args) {
+  let values, positionals;
+  try {
+    ({ values, positionals } = parseArgs({ args, allowPositionals: true, options: { res: { type: "string" }, help: { type: "boolean", short: "h" } } }));
+  } catch (e) {
+    console.error(`${e.message}\n\n${GODOT_USAGE}`);
+    return 2;
+  }
+  if (values.help) return console.log(GODOT_USAGE), 0;
+  const [dir] = positionals;
+  const res = values.res ?? "res://brand/";
+  if (!dir || positionals.length > 1 || !/^res:\/\/(.*\/)?$/.test(res)) {
+    console.error(GODOT_USAGE);
+    return 2;
+  }
+  mkdirSync(join(dir, "fonts"), { recursive: true });
+  for (const name of ["cream", "dusk"]) writeFileSync(join(dir, `angle_games_${name}.tres`), themeTres(name, res));
+  writeFileSync(join(dir, "angle_games_tokens.cfg"), tokenCfg() + "\n");
+  writeFileSync(join(dir, "angle_games_tokens.json"), JSON.stringify(tokenData(), null, 2) + "\n");
+  for (const f of new Set(Object.values(FONT_FILES))) cpSync(join(root, "fonts", f.startsWith("Nunito") ? "nunito" : "geist", f), join(dir, "fonts", f));
+  cpSync(join(root, "fonts/geist/OFL.txt"), join(dir, "fonts/OFL-Geist.txt"));
+  cpSync(join(root, "fonts/nunito/OFL.txt"), join(dir, "fonts/OFL-Nunito.txt"));
+  for (const f of ["icon.svg", "boot_splash.png"]) cpSync(join(root, "dist/angle-games/godot", f), join(dir, f));
+  console.log(`angle-brand: the Angle Games Godot theme → ${dir} (${res})`);
+  return 0;
+}
 
 const SIGNATURE_USAGE = `usage: angle-brand signature --name <name> --email <address> [--title <title>]
          [--phone "Work: (555) 555-0100"]... [--logo ${Object.keys(SIGNATURE.logos).join("|")}] [--html|--text|--json|--config|--command]
@@ -60,8 +99,9 @@ function signature(args) {
 
 const [set, dest] = process.argv.slice(2);
 if (set === "signature") process.exit(signature(process.argv.slice(3)));
+if (set === "angle-games-godot") process.exit(angleGamesGodot(process.argv.slice(3)));
 if (!SETS[set] || !dest) {
-  console.error(`usage: angle-brand <${Object.keys(SETS).join("|")}> <dir>\n       angle-brand signature --help\n\nCopies that set of brand files into <dir>.`);
+  console.error(`usage: angle-brand <${Object.keys(SETS).join("|")}> <dir>\n       angle-brand signature --help\n       angle-brand angle-games-godot --help\n\nCopies that set of brand files into <dir>.`);
   process.exit(2);
 }
 mkdirSync(dest, { recursive: true });

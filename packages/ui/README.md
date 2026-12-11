@@ -943,12 +943,13 @@ npm run build-storybook  # a static Storybook in storybook-static/
 npm run test:mobile      # the keyboard pages on an emulated iPhone and Pixel, against storybook-static/
 ```
 
-Storybook shows every story under three themes: neutral, Angle (`@angleos/brand/theme.css`, plus its colourways:
-Paper, Night, Jet, Castleton, Pear and Silver), and Saltmarsh, a fictional client brand (`.storybook/demo-theme.css`)
-that proves nothing here is Angle's. `npm test` runs each story's `play` function and every check of the a11y addon
+Storybook shows every story under four themes: neutral, Angle (`@angleos/brand/theme.css`, plus its colourways:
+Paper, Night, Jet, Castleton, Pear and Silver), Saltmarsh, a fictional client brand (`.storybook/demo-theme.css`)
+that proves nothing here is Angle's, and Angle Games, a real client brand (`@angleos/brand/angle-games/theme.css`,
+with Nunito from its `fonts.css`). `npm test` runs each story's `play` function and every check of the a11y addon
 once, in the neutral light theme (project `storybook` in `vitest.config.ts`). Behaviour doesn't change with the theme;
 colours do, so `.storybook/colour-contrast.test.tsx` renders every story again, without its `play` function, in each
-other theme, scheme and Angle colourway (project `themes`, nine instances) and checks it with axe's colour rules alone
+other theme, scheme and Angle colourway (project `themes`, eleven instances) and checks it with axe's colour rules alone
 (`color-contrast`, `link-in-text-block`). A menu or dialog that only a `play` function opens has its colours checked in
 neutral light only. Nothing in this package may name Angle's colours, fonts or marks, or hard-code colours outside
 theme files (`tests/package.test.mjs`); only the Storybook wiring loads Angle's theme.

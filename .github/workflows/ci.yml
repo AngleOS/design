@@ -140,7 +140,9 @@ jobs:
   # published, with no GitHub Release: its first publish is the owner's (design#92). A package whose source changed
   # since its last tag with no change file fails the job rather than being skipped (design#99). The other packages
   # still release, but `verdaccio` waits on this job, so it mirrors nothing and publishes no canary until a PR adds
-  # the missing change file.
+  # the missing change file. GitHub won't let this job's token (no `workflows` permission) tag a commit whose workflow
+  # files differ from master's, so once a later push changes them it refuses the tag with a 403. The job then stops
+  # without failing and skips `verdaccio`: the newer master run releases the same change files (angle-mail#32).
   release:
     needs: [brand, ui, email, repo]
     if: github.event_name == 'push'
@@ -149,6 +151,8 @@ jobs:
     permissions:
       contents: write
       id-token: write # trusted publishing: npm takes this run's OIDC token in place of a stored one
+    outputs:
+      superseded: ${{ steps.npm.outputs.superseded }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -163,6 +167,7 @@ jobs:
       # React Compiler pass), which need none.
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Publish new versions to npm, then release them on GitHub
+        id: npm
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/release.mjs npm
@@ -178,7 +183,8 @@ jobs:
   # from master only (its Selected workflows).
   verdaccio:
     needs: [release]
-    if: github.event_name == 'push'
+    # A superseded release run tags nothing: the newer master run's verdaccio job mirrors its releases and canaries.
+    if: github.event_name == 'push' && needs.release.outputs.superseded != 'true'
     runs-on: [self-hosted, ca-server, deploy-design]
     timeout-minutes: 10
     steps:

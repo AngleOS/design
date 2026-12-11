@@ -42,6 +42,19 @@
     "./cdn-fonts.css": "./dist/fonts/fonts.css",
     "./fonts/*": "./fonts/*",
     "./assets/*": "./dist/*",
+    "./angle-games": {
+      "types": "./lib/angle-games.d.ts",
+      "default": "./lib/angle-games.js"
+    },
+    "./angle-games/godot": {
+      "types": "./lib/angle-games-godot.d.ts",
+      "default": "./lib/angle-games-godot.js"
+    },
+    "./angle-games/theme.css": "./dist/angle-games/tokens/theme.css",
+    "./angle-games/fonts.css": "./dist/angle-games/tokens/fonts.css",
+    "./angle-games/css": "./dist/angle-games/tokens/angle-games.css",
+    "./angle-games/tokens.json": "./dist/angle-games/tokens/angle-games.tokens.json",
+    "./angle-games/assets/*": "./dist/angle-games/*",
     "./package.json": "./package.json"
   },
   "bin": {
@@ -59,6 +72,11 @@
     "dist/social/",
     "dist/tokens/",
     "dist/DESIGN.md",
+    "dist/angle-games/",
+    "!dist/angle-games/angle-games-brand-board.*",
+    "!dist/angle-games/logo/alternates/*.png",
+    "!dist/angle-games/readme/*.png",
+    "!dist/angle-games/godot/fonts/",
     "TRADEMARKS.md",
     "README.md"
   ],
@@ -83,6 +101,7 @@
   "devDependencies": {
     "@angleos/ui": "^0.22.0",
     "@resvg/resvg-js": "2.6.2",
+    "fontkit": "3.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   }

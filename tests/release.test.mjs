@@ -52,6 +52,9 @@ function createFakeGithub({ initialTags = [] } = {}) {
   }
   const refs = new Map();
   const calls = { created: [], uploaded: [], tagged: [] };
+  // `refuseTags`: every tag gets the 403 GitHub gives a token without `workflows` permission; `master`: the branch's
+  // head commit.
+  const state = { refuseTags: false, master: undefined };
   let baseUrl = "";
 
   const handler = async (req, res) => {
@@ -64,6 +67,11 @@ function createFakeGithub({ initialTags = [] } = {}) {
 
     if (req.method === "POST" && u.pathname === "/repos/AngleOS/design/git/refs") {
       const { ref, sha } = JSON.parse((await readBody(req)).toString("utf8"));
+      if (state.refuseTags) {
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ message: "Resource not accessible by integration", status: "403" }));
+        return;
+      }
       if (refs.has(ref)) {
         res.writeHead(422, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ message: "Reference already exists" }));
@@ -80,6 +88,12 @@ function createFakeGithub({ initialTags = [] } = {}) {
       const ref = `refs/${decodeURIComponent(refMatch[1])}`;
       res.writeHead(refs.has(ref) ? 200 : 404, { "Content-Type": "application/json" });
       res.end(JSON.stringify(refs.has(ref) ? { ref, object: { sha: refs.get(ref), type: "commit" } } : { message: "Not Found" }));
+      return;
+    }
+
+    if (req.method === "GET" && u.pathname === "/repos/AngleOS/design/commits/master" && state.master) {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ sha: state.master }));
       return;
     }
 
@@ -136,6 +150,7 @@ function createFakeGithub({ initialTags = [] } = {}) {
     releases,
     refs,
     calls,
+    state,
     async start() {
       const srv = await startServer(handler);
       baseUrl = srv.url;
@@ -299,6 +314,8 @@ const npmOpts = (gh, npm, extra = {}) => ({
   repository: "AngleOS/design",
   sha: "", // the fixture's HEAD, never the runner's GITHUB_SHA
   ghToken: "test-gh-token",
+  branch: "master",
+  githubOutput: "", // never the runner's own step output
   registry: npm.url,
   registries: [npm.url],
   authToken: "secret-token",
@@ -846,6 +863,58 @@ test("a rerun of an older master run, after a newer one released, does nothing; 
       /ui-v0\.2\.0 is at [0-9a-f]{7}, which isn't in HEAD's history or after it: release from master/,
     );
   } finally {
+    ws.cleanup();
+    await Promise.all([ghSrv.close(), npmSrv.close()]);
+  }
+});
+
+test("a run GitHub won't let tag its commit, once master has moved on, stops and leaves the release to the newer run", async () => {
+  const gh = createFakeGithub();
+  const npm = createFakeRegistry();
+  seedFirstPublish(npm);
+  const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
+  const ws = createFixtureWorkspace();
+  const output = `${ws.dir}-github-output`;
+  try {
+    git(ws.dir, "tag", "brand-v1.2.0");
+    git(ws.dir, "tag", "ui-v0.1.0");
+    commitFiles(ws.dir, { "packages/ui/src/a.ts": "export const a = 1;\n", ".changes/agent-a.md": "ui: minor\n\nA added.\n" });
+    const older = git(ws.dir, "rev-parse", "HEAD").trim();
+    commitFiles(ws.dir, { ".github/workflows/ci.yml": "on: push\n" });
+    const newer = git(ws.dir, "rev-parse", "HEAD").trim();
+
+    // design's master run at cd2eaed: a later commit changed ci.yml, so GitHub refused ui-v0.26.0 (angle-mail#32).
+    git(ws.dir, "checkout", "-q", older);
+    Object.assign(gh.state, { refuseTags: true, master: newer });
+    const logs = [];
+    const superseded = await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv), githubOutput: output, log: (m) => logs.push(m) });
+    assert.deepEqual(superseded.map((r) => [r.tag, r.npm]), [["brand-v1.2.0", "published"], ["ui-v0.2.0", "superseded"]]);
+    assert.ok(
+      logs.some((m) => /^@angleos\/ui: GitHub refused ui-v0\.2\.0 at [0-9a-f]{7} \(HTTP 403\), and master has moved on to [0-9a-f]{7}/.test(m)),
+      logs.join("\n"),
+    );
+    assert.deepEqual(gh.calls.tagged, []);
+    assert.equal(git(ws.dir, "tag", "--list", "ui-v0.2.0"), "");
+    assert.deepEqual(npm.calls.publishes.map((p) => `${p.name}@${p.version}`), ["@angleos/brand@1.2.0"]);
+    assert.equal(readFileSync(output, "utf8"), "superseded=true\n");
+
+    // With master still at this commit, the 403 is a real failure.
+    gh.state.master = older;
+    await assert.rejects(
+      releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) }),
+      /Failed to tag ui-v0\.2\.0 on GitHub: HTTP 403 — .*Resource not accessible by integration/,
+    );
+
+    // The newer run, at master's head, tags and releases the older commit's change file.
+    git(ws.dir, "checkout", "-q", newer);
+    Object.assign(gh.state, { refuseTags: false, master: newer });
+    rmSync(output);
+    const released = await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv), githubOutput: output });
+    assert.deepEqual(released.map((r) => [r.tag, r.npm]), [["brand-v1.2.0", "skipped"], ["ui-v0.2.0", "published"]]);
+    assert.equal(gh.refs.get("refs/tags/ui-v0.2.0"), newer);
+    assert.equal(readFileSync(output, "utf8"), "superseded=false\n");
+  } finally {
+    rmSync(output, { force: true });
     ws.cleanup();
     await Promise.all([ghSrv.close(), npmSrv.close()]);
   }
