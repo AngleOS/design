@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Bot, FileText, FolderGit2, Globe, ImagePlus, Telescope } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../components/button.js";
 import { DropdownMenuCheckboxItem } from "../components/dropdown-menu.js";
 import { type ActiveTool, ActiveTools } from "./active-tools.js";
-import { AIComposer } from "./ai-composer.js";
+import { AIComposer, type AIComposerHandle, type AttachmentProgress } from "./ai-composer.js";
 import { type DictationState, DictateButton } from "./dictate-button.js";
 import { ModelPicker } from "./model-picker.js";
 
@@ -200,6 +200,7 @@ export const MentionGroups: Story = {
     mentions: [
       {
         heading: "Agents",
+        description: "Picking one starts a chat with it",
         icon: <Bot />,
         items: [
           { id: "researcher", label: "Researcher", kind: "agent" },
@@ -219,12 +220,54 @@ export const MentionGroups: Story = {
     await userEvent.type(box, "Compare @");
     await waitFor(() => expect(page.getByText("Loading…")).toBeVisible());
     await expect(page.getByText("Agents")).toBeVisible();
+    await expect(page.getByText("Picking one starts a chat with it")).toBeVisible();
 
     await userEvent.type(box, "laun");
     await userEvent.click(await page.findByRole("option", { name: /launch-plan.pdf/ }));
     await userEvent.type(box, "with last quarter{Enter}");
     await expect(args.onSend).toHaveBeenCalledWith(
       expect.objectContaining({ mentions: [files[0]], text: "Compare @launch-plan.pdf with last quarter" }),
+    );
+  },
+};
+
+// Files the app processes after they upload, as documents it reads: the message can go while one is read, and waits
+// on one that failed until it is retried or removed.
+function Processing(args: Parameters<typeof AIComposer<string>>[0]) {
+  const ref = useRef<AIComposerHandle<string>>(null);
+  const reports = useRef<((progress: AttachmentProgress) => void)[]>([]);
+  useEffect(() => {
+    const read = (id: string) => async (_signal: AbortSignal, progress: (p: AttachmentProgress) => void) => {
+      reports.current.push(progress);
+      return id;
+    };
+    ref.current?.attach({ name: "launch-plan.pdf", type: "application/pdf" }, read("launch-plan"));
+    ref.current?.attach({ name: "scan.pdf", type: "application/pdf" }, read("scan"));
+  }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      reports.current[0]?.({ label: "Reading 3 of 12 pages" });
+      reports.current[1]?.({ error: "Couldn't be read." });
+    });
+    return () => clearTimeout(timer);
+  }, []);
+  return <AIComposer<string> {...args} ref={ref} attachments={{ onAdd: async (file) => file.name }} />;
+}
+
+export const ProcessedFiles: Story = {
+  render: (args) => <Processing {...(args as Parameters<typeof Processing>[0])} />,
+  play: async ({ args, canvas }) => {
+    const reading = await canvas.findByText("Reading 3 of 12 pages");
+    await expect(reading.closest("[data-slot=attachment]")).toHaveAttribute("data-state", "processing");
+    await expect(await canvas.findByText("Couldn't be read.")).toBeVisible();
+    const box = canvas.getByRole("textbox", { name: "Message" });
+    await userEvent.type(box, "Summarise these{Enter}");
+    await expect(args.onSend).not.toHaveBeenCalled();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Remove scan.pdf" }));
+    await userEvent.type(box, "{Enter}");
+    await expect(args.onSend).toHaveBeenCalledWith(
+      expect.objectContaining({ text: "Summarise these", attachments: ["launch-plan"] }),
     );
   },
 };

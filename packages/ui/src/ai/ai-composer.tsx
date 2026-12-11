@@ -85,10 +85,12 @@ export type ComposerMention = {
 /**
  * A section of the "@" list, under its heading: its items, or load, which reads them each time the list opens (most
  * recent first, say), the list saying it is loading until then. icon goes on its rows that have none; onPick is told
- * the one picked, as a file attached once it is named.
+ * the one picked, as a file attached once it is named. description is said under the heading, as what picking one
+ * does when it is more than naming it.
  */
 export type ComposerMentionGroup = {
   heading: string;
+  description?: string;
   icon?: ReactNode;
   items?: ComposerMention[];
   load?: () => Promise<ComposerMention[]>;
@@ -106,8 +108,12 @@ export type AIComposerMessage<P = File> = {
   pastes: string[];
 };
 
-/** How far a file's upload has got: value from 0 to 1, and what it is doing now ("Reading…") in place of "Uploading". */
-export type AttachmentProgress = { value?: number; label?: string };
+/**
+ * How far a file's upload has got: value from 0 to 1, and what it is doing now ("Reading…") in place of "Uploading".
+ * Told after onAdd resolved, it is still being processed, as a document being read: the message can go with it
+ * meanwhile. done says the processing finished; error that it failed, which Send then waits on, as on a failed upload.
+ */
+export type AttachmentProgress = { value?: number; label?: string; done?: boolean; error?: string };
 
 /** Prepares something attached for sending, as an upload: told when it is removed, and how far it has got. */
 export type PrepareAttachment<P> = (signal: AbortSignal, progress: (progress: AttachmentProgress) => void) => Promise<P>;
@@ -122,7 +128,8 @@ export type AIComposerAttachments<P = File> = {
    * The app's upload or prepare step, called once a file is added: its chip shows it uploading, with what progress
    * reports, and Send waits until the promise settles. What it resolves is what the message sends for that file; a
    * rejection marks the chip with its message and a retry, and Send waits until the file is retried or removed. The
-   * signal aborts when the file is removed. Without it, the message sends the File itself.
+   * signal aborts when the file is removed. Without it, the message sends the File itself. Progress told after it
+   * resolved shows the file still being processed (AttachmentProgress); a retry calls onAdd again.
    */
   onAdd?: (file: File, signal: AbortSignal, progress: (progress: AttachmentProgress) => void) => Promise<P>;
   /** Told what onAdd resolved for a file removed before it was sent, or that resolved after it was removed: to delete
@@ -180,6 +187,8 @@ export type AIComposerProps<P = File> = {
   /** Long pastes become chips, which the message sends as pastes, rather than filling the box. A paste with Shift held
    * (⌘⇧V, Ctrl+Shift+V) still goes in as text. */
   pastes?: boolean | PasteLimits;
+  /** Told the long pastes whenever they change, as to keep them in a draft with the text. */
+  onPastesChange?: (texts: string[]) => void;
   /** Voice: while the box is empty, Send's place starts it. */
   voice?: { onStart: () => void; label?: string };
   /** Rows of the "+" menu after "Add files": DropdownMenuItems, such as a tool to turn on. */
@@ -212,7 +221,9 @@ type Attached<P> = {
   size?: number;
   file?: File;
   prepare?: PrepareAttachment<P>;
-  state: "uploading" | "error" | "done";
+  state: "uploading" | "processing" | "error" | "done";
+  /** onAdd or prepare resolved prepared: the app has a copy to delete if it is removed. */
+  resolved?: boolean;
   prepared?: P;
   error?: string;
   progress?: AttachmentProgress;
@@ -275,6 +286,7 @@ export function AIComposer<P = File>({
   onMenuOpen,
   attachments,
   pastes: pasteLimits,
+  onPastesChange,
   voice,
   tools,
   plus,
@@ -302,17 +314,38 @@ export function AIComposer<P = File>({
     shown.current = files;
   });
   useEffect(() => () => shown.current.forEach((f) => f.abort.abort()), []);
+  // The pastes, told once they change.
+  const toldPastes = useRef(pastes);
+  const pastesChanged = useRef(onPastesChange);
+  useEffect(() => {
+    pastesChanged.current = onPastesChange;
+  });
+  useEffect(() => {
+    if (toldPastes.current === pastes) return;
+    toldPastes.current = pastes;
+    pastesChanged.current?.(pastes.map((paste) => paste.text));
+  }, [pastes]);
 
   const update = (key: number, change: Partial<Attached<P>>) =>
     setFiles((now) => now.map((f) => (f.key === key ? { ...f, ...change } : f)));
 
   // Runs an attachment's prepare step. One that resolves after it was removed is told to onRemove, to delete it.
+  // Progress told after it resolved is the processing that follows (AttachmentProgress).
   function start(entry: Attached<P>) {
     const { signal } = entry.abort;
-    entry.prepare?.(signal, (progress) => signal.aborted || update(entry.key, { progress })).then(
+    let resolved = false;
+    const report = (progress: AttachmentProgress) => {
+      if (signal.aborted) return;
+      if (!resolved) update(entry.key, { progress });
+      else if (progress.error) update(entry.key, { state: "error", error: progress.error, progress: undefined });
+      else if (progress.done) update(entry.key, { state: "done", progress: undefined });
+      else update(entry.key, { state: "processing", progress });
+    };
+    entry.prepare?.(signal, report).then(
       (prepared) => {
+        resolved = true;
         if (signal.aborted) latest.current?.onRemove?.(prepared);
-        else update(entry.key, { state: "done", prepared, progress: undefined });
+        else update(entry.key, { state: "done", resolved: true, prepared, progress: undefined });
       },
       (error: unknown) =>
         signal.aborted ||
@@ -367,7 +400,13 @@ export function AIComposer<P = File>({
   function retry(key: number) {
     const failed = files.find((f) => f.key === key);
     if (!failed?.prepare) return;
-    const entry: Attached<P> = { ...failed, state: "uploading", error: undefined, abort: new AbortController() };
+    const entry: Attached<P> = {
+      ...failed,
+      state: "uploading",
+      resolved: false,
+      error: undefined,
+      abort: new AbortController(),
+    };
     setFiles((now) => now.map((f) => (f.key === key ? entry : f)));
     start(entry);
   }
@@ -375,7 +414,7 @@ export function AIComposer<P = File>({
   function remove(key: number) {
     const gone = files.find((f) => f.key === key);
     gone?.abort.abort();
-    if (gone?.prepare && gone.state === "done") attachments?.onRemove?.(gone.prepared as P);
+    if (gone?.prepare && gone.resolved) attachments?.onRemove?.(gone.prepared as P);
     setFiles((now) => now.filter((f) => f.key !== key));
   }
 
@@ -421,7 +460,8 @@ export function AIComposer<P = File>({
         onStop={onStop}
         submitWhileBusy={queue !== undefined}
         disabled={disabled}
-        preparing={files.some((f) => f.state !== "done")}
+        // A file being processed can go; one uploading or failed is waited for.
+        preparing={files.some((f) => f.state === "uploading" || f.state === "error")}
         allowEmpty={extras}
         value={value}
         defaultValue={defaultValue}
@@ -596,8 +636,8 @@ function AttachedFile({
     return () => URL.revokeObjectURL(url);
   }, [file]);
   const described =
-    state === "uploading"
-      ? uploading(progress)
+    state === "uploading" || state === "processing"
+      ? uploading(progress, state === "processing" ? "Processing…" : "Uploading…")
       : state === "error"
         ? error
         : size !== undefined
@@ -606,7 +646,7 @@ function AttachedFile({
             ? "Image"
             : "File";
   return (
-    <Attachment size="sm" state={state} aria-busy={state === "uploading" || undefined}>
+    <Attachment size="sm" state={state} aria-busy={state === "uploading" || state === "processing" || undefined}>
       <AttachmentMedia variant={preview ? "image" : "icon"}>
         {preview ? <img src={preview} alt="" /> : <FileText />}
       </AttachmentMedia>
@@ -628,8 +668,8 @@ function AttachedFile({
   );
 }
 
-function uploading(progress: AttachmentProgress | undefined): string {
-  const label = progress?.label ?? "Uploading…";
+function uploading(progress: AttachmentProgress | undefined, fallback: string): string {
+  const label = progress?.label ?? fallback;
   if (progress?.value === undefined) return label;
   return `${label.replace(/…$/, "")} ${Math.round(Math.min(1, Math.max(0, progress.value)) * 100)}%`;
 }
@@ -915,7 +955,21 @@ function MessageInput({
                 </CommandEmpty>
               )}
               {sections.map(({ group, index, options }) => (
-                <CommandGroup key={index} heading={group?.heading || undefined} value={`group-${index}`} className="p-0">
+                <CommandGroup
+                  key={index}
+                  heading={
+                    group?.description ? (
+                      <>
+                        {group.heading}
+                        <span className="block font-normal">{group.description}</span>
+                      </>
+                    ) : (
+                      group?.heading || undefined
+                    )
+                  }
+                  value={`group-${index}`}
+                  className="p-0"
+                >
                   {options.map((option) => (
                     <CommandItem
                       key={option.id}

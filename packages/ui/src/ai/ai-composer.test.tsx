@@ -212,6 +212,20 @@ describe("AIComposer for an app's composer", () => {
     );
   });
 
+  it("says under a group's heading what picking from it does", async () => {
+    const { box } = composer({
+      mentions: [
+        {
+          heading: "Agents",
+          description: "Agents start a new chat.",
+          items: [{ id: "writer", label: "Writer" }],
+        },
+      ],
+    });
+    await userEvent.type(box, "@");
+    expect(screen.getByText("Agents start a new chat.")).toBeInTheDocument();
+  });
+
   it("says a group's list couldn't load, and tries again", async () => {
     const load = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue([{ id: "a", label: "Alpha" }]);
     const onMenuOpen = vi.fn();
@@ -296,6 +310,59 @@ describe("AIComposer for an app's composer", () => {
     expect(onRemove).toHaveBeenCalledWith("id-1");
   });
 
+  it("sends a file still being processed, and waits on one whose processing failed until it is retried", async () => {
+    const reports: ((p: { value?: number; label?: string; done?: boolean; error?: string }) => void)[] = [];
+    const onAdd = vi.fn(async (file: File, _signal: AbortSignal, progress: (typeof reports)[number]) => {
+      reports.push(progress);
+      return `id-${file.name}`;
+    });
+    const onRemove = vi.fn();
+    const onSend = vi.fn();
+    const { box } = composer({ onSend, attachments: { onAdd, onRemove } });
+    fireEvent.paste(box, { clipboardData: { files: [new File(["a"], "a.pdf"), new File(["b"], "b.pdf")] } });
+    await act(async () => {});
+
+    act(() => reports[0]?.({ label: "Reading…", value: 0.5 }));
+    const reading = screen.getByText("Reading 50%").closest("[data-slot=attachment]");
+    expect(reading).toHaveAttribute("data-state", "processing");
+    act(() => reports[1]?.({ error: "Couldn't be read." }));
+    expect(screen.getByText("Couldn't be read.").closest("[data-slot=attachment]")).toHaveAttribute(
+      "data-state",
+      "error",
+    );
+    await userEvent.type(box, "Compare{Enter}");
+    expect(onSend).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Retry b.pdf" }));
+    expect(onAdd).toHaveBeenCalledTimes(3);
+    await act(async () => {});
+    act(() => reports[0]?.({ done: true }));
+    expect(reading).toHaveAttribute("data-state", "done");
+    await userEvent.type(box, "{Enter}");
+    expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ attachments: ["id-a.pdf", "id-b.pdf"] }));
+    expect(onRemove).not.toHaveBeenCalled();
+  });
+
+  it("has the app delete a file removed while it is processed", async () => {
+    let report: (p: { label?: string }) => void = () => {};
+    const onRemove = vi.fn();
+    const { box } = composer({
+      attachments: {
+        onAdd: async (_file, _signal, progress) => {
+          report = progress;
+          return "id-a";
+        },
+        onRemove,
+      },
+    });
+    fireEvent.paste(box, { clipboardData: { files: [new File(["a"], "a.pdf")] } });
+    await act(async () => {});
+    act(() => report({}));
+    expect(screen.getByText("Processing…")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove a.pdf" }));
+    expect(onRemove).toHaveBeenCalledWith("id-a");
+  });
+
   it("has the app delete an upload that finishes after its file was removed", async () => {
     let finish: (id: string) => void = () => {};
     const onRemove = vi.fn();
@@ -340,6 +407,18 @@ describe("AIComposer for an app's composer", () => {
     await userEvent.type(box, "Summarise this{Enter}");
     expect(onSend).toHaveBeenCalledWith({ text: "Summarise this", attachments: [], mentions: [], pastes: [long] });
     expect(screen.queryByText("Pasted text")).not.toBeInTheDocument();
+  });
+
+  it("tells the app its pastes as they change, and takes them back from its ref", async () => {
+    const ref = createRef<AIComposerHandle>();
+    const onPastesChange = vi.fn();
+    render(<AIComposer ref={ref} onSend={vi.fn()} pastes={{ lines: 3 }} onPastesChange={onPastesChange} />);
+    expect(onPastesChange).not.toHaveBeenCalled();
+
+    act(() => ref.current?.setPastes(["one\ntwo\nthree\nfour"]));
+    expect(onPastesChange).toHaveBeenLastCalledWith(["one\ntwo\nthree\nfour"]);
+    await userEvent.click(screen.getByRole("button", { name: /Remove/ }));
+    expect(onPastesChange).toHaveBeenLastCalledWith([]);
   });
 
   it("puts a paste back as text from its dialog", async () => {
