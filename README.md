@@ -89,10 +89,10 @@ package's last `<package>-v*` tag, bumps the package once by the largest level a
 on `ui-v0.21.0` make `0.22.0`), and tags the commit `ui-v0.22.0` through the GitHub API. Nothing is pushed to master:
 the tag is the release's record, and the tarball is packed at its version. The job publishes it to npm by trusted
 publishing, with no stored npm token, and creates a GitHub Release whose note lists the change files' summaries. Then
-the `verdaccio` job (`scripts/release.mjs verdaccio`, on ca-server) copies that release to Verdaccio through
-`https://npm.ca-server/` with the publisher token and publishes the canaries (D-20261209-npmjs-releases in
-`kb/02 - Decisions.md`). Each package's trusted publisher on npmjs.com names AngleOS/design and `ci.yml`. A rerun
-finds its tag on the commit and publishes only what's missing.
+the `verdaccio` job (`scripts/release.mjs verdaccio`, on ca-server's deploy runner) copies that release to
+Verdaccio through `https://packages.anglehq.net/` with the publisher token and publishes the canaries
+(D-20261209-npmjs-releases in `kb/02 - Decisions.md`). Each package's trusted publisher on npmjs.com names
+AngleOS/design and `ci.yml`. A rerun finds its tag on the commit and publishes only what's missing.
 
 CI's `repo` job runs `scripts/release.mjs check` on each PR's merged result. It fails a PR that changes a package's
 source (anything in `packages/<package>/` but its tests and stories, devDependencies, and new ranges for dependencies
