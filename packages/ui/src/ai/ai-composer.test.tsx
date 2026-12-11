@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { createRef } from "react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { AIComposer, type AIComposerProps, acceptsFile } from "./ai-composer.js";
+import { AIComposer, type AIComposerHandle, type AIComposerProps, acceptsFile } from "./ai-composer.js";
 
 function composer(props: Partial<AIComposerProps<unknown>> = {}) {
   const onSend = props.onSend ?? vi.fn();
@@ -16,7 +17,7 @@ describe("AIComposer", () => {
     expect(container.querySelector("form[data-slot=composer]")).toContainElement(box);
     await userEvent.type(box, "Hello{Enter}");
 
-    expect(onSend).toHaveBeenCalledWith({ text: "Hello", attachments: [], mentions: [] });
+    expect(onSend).toHaveBeenCalledWith({ text: "Hello", attachments: [], mentions: [], pastes: [] });
   });
 
   it("runs a command picked from the / menu with the message around it", async () => {
@@ -73,6 +74,7 @@ describe("AIComposer", () => {
       text: "Ask @Writer for a draft",
       attachments: [],
       mentions: [writer],
+      pastes: [],
     });
   });
 
@@ -84,7 +86,7 @@ describe("AIComposer", () => {
     expect(screen.getByText("report.pdf")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
-    expect(onSend).toHaveBeenCalledWith({ text: "", attachments: [file], mentions: [] });
+    expect(onSend).toHaveBeenCalledWith({ text: "", attachments: [file], mentions: [], pastes: [] });
     expect(screen.queryByText("report.pdf")).not.toBeInTheDocument();
   });
 
@@ -162,7 +164,7 @@ describe("AIComposer", () => {
     expect(uploads[2]?.signal.aborted).toBe(true);
     await userEvent.click(screen.getByRole("button", { name: "Remove b.txt" }));
     await userEvent.type(box, "{Enter}");
-    expect(onSend).toHaveBeenCalledWith({ text: "Look", attachments: ["upload-a"], mentions: [] });
+    expect(onSend).toHaveBeenCalledWith({ text: "Look", attachments: ["upload-a"], mentions: [], pastes: [] });
   });
 
   it("takes only the files accept names, pasted or dropped", () => {
@@ -173,6 +175,211 @@ describe("AIComposer", () => {
     fireEvent.paste(box, { clipboardData: { files: [zip, pdf] } });
     expect(screen.getByText("report.PDF")).toBeInTheDocument();
     expect(screen.queryByText("notes.zip")).not.toBeInTheDocument();
+  });
+});
+
+describe("AIComposer for an app's composer", () => {
+  it("lists @ mentions in groups under their headings, loading a group's list as it opens", async () => {
+    let settle: (items: { id: string; label: string; kind: string }[]) => void = () => {};
+    const load = vi.fn(() => new Promise<{ id: string; label: string; kind: string }[]>((r) => (settle = r)));
+    const onPick = vi.fn();
+    const onSend = vi.fn();
+    const { box } = composer({
+      onSend,
+      mentions: [
+        { heading: "Agents", items: [{ id: "writer", label: "Writer", kind: "agent" }] },
+        { heading: "Files", load, onPick },
+      ],
+    });
+
+    await userEvent.type(box, "@");
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(screen.getByText("Agents")).toBeInTheDocument();
+    // Enter while the list loads would send a half-typed mention.
+    await userEvent.type(box, "pla{Enter}");
+    expect(onSend).not.toHaveBeenCalled();
+
+    await act(async () => settle([{ id: "f1", label: "plan.pdf", kind: "file" }]));
+    expect(screen.queryByText("Loading…")).not.toBeInTheDocument();
+    const files = screen.getByText("Files").closest("[cmdk-group]") as HTMLElement;
+    await userEvent.click(within(files).getByRole("option", { name: "plan.pdf" }));
+    expect(onPick).toHaveBeenCalledWith({ id: "f1", label: "plan.pdf", kind: "file" });
+
+    await userEvent.type(box, "{Enter}");
+    expect(onSend).toHaveBeenCalledWith(
+      expect.objectContaining({ text: "@plan.pdf ", mentions: [{ id: "f1", label: "plan.pdf", kind: "file" }] }),
+    );
+  });
+
+  it("says a group's list couldn't load, and tries again", async () => {
+    const load = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue([{ id: "a", label: "Alpha" }]);
+    const onMenuOpen = vi.fn();
+    const { box } = composer({ mentions: [{ heading: "Projects", load }], onMenuOpen });
+
+    await userEvent.type(box, "@");
+    expect(onMenuOpen).toHaveBeenCalledWith("mentions");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Projects couldn't load.");
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("option", { name: "Alpha" })).toBeInTheDocument();
+    expect(box).toHaveFocus();
+  });
+
+  it("sends to the queue while a reply streams, from Enter or Queue message beside Stop", async () => {
+    const onSend = vi.fn();
+    const onAdd = vi.fn();
+    const onStop = vi.fn();
+    const { box } = composer({ onSend, streaming: true, onStop, queue: { onAdd, list: <p>1 waiting</p> } });
+
+    expect(screen.getByText("1 waiting")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Queue message" })).not.toBeInTheDocument();
+    await userEvent.type(box, "Next{Enter}");
+    expect(onAdd).toHaveBeenCalledWith({ text: "Next", attachments: [], mentions: [], pastes: [] });
+    expect(box).toHaveValue("");
+
+    await userEvent.type(box, "Then");
+    await userEvent.click(screen.getByRole("button", { name: "Queue message" }));
+    expect(onAdd).toHaveBeenLastCalledWith(expect.objectContaining({ text: "Then" }));
+    await userEvent.click(screen.getByRole("button", { name: "Stop" }));
+    expect(onStop).toHaveBeenCalled();
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it("waits while a reply streams, with no queue", async () => {
+    const onSend = vi.fn();
+    const { box } = composer({ onSend, streaming: true, onStop: vi.fn() });
+    await userEvent.type(box, "Next{Enter}");
+    expect(onSend).not.toHaveBeenCalled();
+    expect(box).toHaveValue("Next");
+  });
+
+  it("attaches files and items from its ref, and shows an upload's progress", async () => {
+    const ref = createRef<AIComposerHandle<string>>();
+    const onSend = vi.fn();
+    let report: (p: { value?: number; label?: string }) => void = () => {};
+    let done: (id: string) => void = () => {};
+    render(
+      <AIComposer<string>
+        ref={ref}
+        onSend={onSend}
+        attachments={{ onAdd: async (file) => `id-${file.name}` }}
+      />,
+    );
+
+    await act(async () => ref.current?.addFiles([new File(["x"], "shot.png", { type: "image/png" })]));
+    act(() =>
+      ref.current?.attach({ name: "notes.md" }, (_signal, progress) => {
+        report = progress;
+        return new Promise((resolve) => (done = resolve));
+      }),
+    );
+    act(() => report({ value: 0.4, label: "Reading…" }));
+    expect(screen.getByText("Reading 40%")).toBeInTheDocument();
+    await act(async () => done("lib-notes"));
+
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ attachments: ["id-shot.png", "lib-notes"] }));
+  });
+
+  it("retries a failed upload, and has the app delete one removed after it uploaded", async () => {
+    const onRemove = vi.fn();
+    const onAdd = vi.fn().mockRejectedValueOnce(new Error("Network error")).mockResolvedValue("id-1");
+    const { box } = composer({ attachments: { onAdd, onRemove } });
+    fireEvent.paste(box, { clipboardData: { files: [new File(["a"], "a.txt")] } });
+
+    expect(await screen.findByText("Network error")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry a.txt" }));
+    expect(onAdd).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText("1 B")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove a.txt" }));
+    expect(onRemove).toHaveBeenCalledWith("id-1");
+  });
+
+  it("has the app delete an upload that finishes after its file was removed", async () => {
+    let finish: (id: string) => void = () => {};
+    const onRemove = vi.fn();
+    const { box } = composer({
+      attachments: { onAdd: () => new Promise((resolve) => (finish = resolve)), onRemove },
+    });
+    fireEvent.paste(box, { clipboardData: { files: [new File(["a"], "a.txt")] } });
+    await userEvent.click(screen.getByRole("button", { name: "Remove a.txt" }));
+    expect(onRemove).not.toHaveBeenCalled();
+    await act(async () => finish("late"));
+    expect(onRemove).toHaveBeenCalledWith("late");
+  });
+
+  it("tells the app which files it refused, and why", () => {
+    const onRefuse = vi.fn();
+    const { box } = composer({ attachments: { accept: "image/*", max: 1, onRefuse } });
+    const zip = new File(["z"], "a.zip", { type: "application/zip" });
+    const one = new File(["1"], "1.png", { type: "image/png" });
+    const two = new File(["2"], "2.png", { type: "image/png" });
+
+    fireEvent.paste(box, { clipboardData: { files: [zip, one, two] } });
+    expect(onRefuse).toHaveBeenCalledWith([zip], "type");
+    expect(onRefuse).toHaveBeenCalledWith([two], "full");
+    expect(screen.getByText("1.png")).toBeInTheDocument();
+  });
+
+  it("makes a long paste a chip, sent as a paste, unless Shift is held", async () => {
+    const onSend = vi.fn();
+    const { box } = composer({ onSend, pastes: { lines: 3 } });
+    const long = "one\ntwo\nthree\nfour";
+
+    fireEvent.paste(box, { clipboardData: { files: [], getData: () => long } });
+    expect(box).toHaveValue("");
+    expect(screen.getByText("Pasted text")).toBeInTheDocument();
+    expect(screen.getByText("4 lines")).toBeInTheDocument();
+
+    fireEvent.keyDown(box, { key: "Shift", shiftKey: true });
+    fireEvent.paste(box, { clipboardData: { files: [], getData: () => "a\nb\nc\nd" } });
+    fireEvent.keyUp(box, { key: "Shift" });
+    expect(screen.queryByText("Pasted text 2")).not.toBeInTheDocument();
+
+    await userEvent.type(box, "Summarise this{Enter}");
+    expect(onSend).toHaveBeenCalledWith({ text: "Summarise this", attachments: [], mentions: [], pastes: [long] });
+    expect(screen.queryByText("Pasted text")).not.toBeInTheDocument();
+  });
+
+  it("puts a paste back as text from its dialog", async () => {
+    const { box } = composer({ pastes: { chars: 5 } });
+    await userEvent.type(box, "Then");
+    fireEvent.paste(box, { clipboardData: { files: [], getData: () => "a long paste" } });
+
+    await userEvent.click(screen.getByRole("button", { name: "Open Pasted text" }));
+    await userEvent.click(screen.getByRole("button", { name: "Insert as text" }));
+    expect(box).toHaveValue("a long paste\n\nThen");
+    expect(screen.queryByText("Pasted text")).not.toBeInTheDocument();
+  });
+
+  it("puts the app's own +, controls and trailing buttons in their places", async () => {
+    const onKeyDown = vi.fn();
+    render(
+      <AIComposer
+        onSend={vi.fn()}
+        attachments={{}}
+        plus={<button type="button">Tools</button>}
+        actions={<button type="button">Repository</button>}
+        trailing={<button type="button">Dictate</button>}
+        commands={[{ id: "a", label: "Ask", run: vi.fn() }]}
+        inputProps={{ id: "message", "aria-label": "Message Code", onKeyDown }}
+      />,
+    );
+    const box = screen.getByRole("textbox", { name: "Message Code" });
+    expect(box).toHaveAttribute("id", "message");
+    expect(screen.queryByRole("button", { name: "Add files" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tools" }).closest("[data-side=start]")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Repository" }).closest("[data-slot=composer-controls]")).not.toBeNull();
+    const end = screen.getByRole("button", { name: "Dictate" }).closest("[data-side=end]") as HTMLElement;
+    expect(within(end).getByRole("button", { name: "Send" })).toBeInTheDocument();
+
+    await userEvent.type(box, "{ArrowUp}");
+    expect(onKeyDown).toHaveBeenCalledWith(expect.objectContaining({ key: "ArrowUp" }));
+    onKeyDown.mockClear();
+    // A key the "/" list takes is the list's.
+    await userEvent.type(box, "/{ArrowDown}");
+    expect(onKeyDown).not.toHaveBeenCalledWith(expect.objectContaining({ key: "ArrowDown" }));
   });
 });
 

@@ -273,7 +273,7 @@ One component per job: reach for the one below before building another, and keep
 
 - `@angleos/ui/marketing`, for a product's site, built from its blocks rather than from scratch: `SiteHeader`, `Hero`, `Section`, `Steps`, `ThemeScope`, `FeatureGrid`, `Screenshot`, `DeviceFrame`, `PricingGrid`, `ComparisonTable`, `FactList`, `FaqList`, `Cta`, `PostIndex`, `PostArticle`, `SiteFooter`, `JsonLd`.
 - `@angleos/ui/docs`, for documentation pages and MDX: `Callout`, `Steps`, `DocsCardGrid`, `mdxComponents`.
-- `@angleos/ui/ai`, for a chat with a model: its composer, messages, streaming replies, tool calls and reasoning: `AIComposer`, `MessageScroller`, `Message`, `Bubble`, `StreamingMarkdown`, `ToolCall`, `Reasoning`, `ModelPicker`.
+- `@angleos/ui/ai`, for a chat with a model: its composer, messages, streaming replies, tool calls and reasoning: `AIComposer`, `ActiveTools`, `DictateButton`, `MessageScroller`, `Message`, `Bubble`, `StreamingMarkdown`, `ToolCall`, `Reasoning`, `ModelPicker`.
 
 ## 6. Layout: spacing, radius, depth
 
