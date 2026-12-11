@@ -50,8 +50,11 @@ for (const [name, template] of Object.entries(templates)) {
   });
 
   test(`${name}: plain text has every word and link, without the HTML's extras`, async () => {
-    const { text } = await renderEmail(template, template.sample);
-    assert.ok(text.includes(template.sample.url), "the link");
+    const { html, text } = await renderEmail(template, template.sample);
+    // Every link in the HTML, other than the logo's, is in the text too.
+    const links = [...html.matchAll(/<a\b[^>]*href="(https:[^"]+)"[^>]*>(?!<img)/g)].map((m) => m[1].replaceAll("&amp;", "&"));
+    assert.ok(links.length > 0);
+    for (const link of links) assert.ok(text.includes(link), link);
     assert.doesNotMatch(text, /cdn\.anglehq\.net|\.png/, "no logo");
     assert.doesNotMatch(text, /If the button doesn't work/, "no HTML-only fallback");
     assert.doesNotMatch(text, /<|&[a-z]+;/, "no markup");
@@ -75,6 +78,87 @@ test("sign-in without a code: the subject and body say link only", async () => {
   assert.equal(email.subject, "Sign in to Angle");
   assert.doesNotMatch(email.text, /code/i);
   assert.match(email.text, /The link works once, for 10 minutes\./);
+});
+
+test("no template carries its own unsubscribe link: the relay adds one to notification mail and refuses it in transactional", async () => {
+  for (const [name, template] of Object.entries(templates)) {
+    const { html, text } = await renderEmail(template, template.sample);
+    assert.doesNotMatch(html + text, /unsubscribe/i, name);
+  }
+});
+
+test("verify-email without a code: the subject and body say link only", async () => {
+  const { code: _, ...props } = templates["verify-email"].sample;
+  const email = await renderEmail(templates["verify-email"], props);
+  assert.equal(email.subject, "Confirm your email address for Angle");
+  assert.doesNotMatch(email.text, /code/i);
+});
+
+test("security-alert: each event has its own subject, and email-changed names both addresses", async () => {
+  const template = templates["security-alert"];
+  const subjects = {
+    "new-sign-in": "New sign-in to your Angle account",
+    "password-changed": "Your Angle password was changed",
+    "email-changed": "Your Angle email address was changed",
+    "two-step-off": "Two-step verification was turned off",
+    "passkey-added": "A passkey was added to your account",
+  };
+  for (const [event, subject] of Object.entries(subjects)) {
+    const email = await renderEmail(template, { ...template.sample, event, newEmail: "lovelace@example.com" });
+    assert.equal(email.subject, subject);
+    assert.match(email.text, /Wasn't you\?/);
+    if (event === "email-changed") assert.match(email.text, /from ada@example\.com to\s+lovelace@example\.com/);
+  }
+  const { device: _d, location: _l, ipAddress: _i, ...bare } = template.sample;
+  const email = await renderEmail(template, bare);
+  assert.match(email.text, /When/);
+  assert.doesNotMatch(email.text, /Device|Where|IP address/);
+});
+
+test("welcome without steps or a help page: just the account and the button", async () => {
+  const template = templates.welcome;
+  const { name: _n, steps: _s, helpUrl: _h, ...props } = template.sample;
+  const email = await renderEmail(template, props);
+  assert.equal(email.subject, "Welcome to Angle");
+  assert.equal(email.preheader, "Your account for ada@example.com is ready.");
+  assert.doesNotMatch(email.text, /Where to start|help pages/);
+});
+
+test("notification without a quote: the summary leads, and a long one is cut to 140 characters for the preheader", async () => {
+  const template = templates.notification;
+  const { quote: _, ...props } = template.sample;
+  const summary = "word ".repeat(40).trim();
+  const email = await renderEmail(template, { ...props, summary });
+  assert.ok(email.preheader.length <= 140, email.preheader);
+  assert.ok(email.preheader.endsWith("…"));
+  assert.match(email.text, /word word/);
+  const { settingsUrl: _s, ...noSettings } = props;
+  assert.doesNotMatch((await renderEmail(template, noSettings)).text, /Choose which emails/);
+});
+
+test("digest: one update is singular", async () => {
+  const template = templates.digest;
+  const [section] = template.sample.sections;
+  const email = await renderEmail(template, { ...template.sample, sections: [{ ...section, items: section.items.slice(0, 1) }] });
+  assert.equal(email.subject, "This week in Angle: 1 update");
+});
+
+test("digest: a section with no items is left out, and a long preheader is cut to 140 characters", async () => {
+  const template = templates.digest;
+  const items = Array.from({ length: 20 }, (_, i) => ({ title: `Item ${i + 1}`, url: `https://anglehq.net/app/${i}` }));
+  const email = await renderEmail(template, { ...template.sample, sections: [{ title: "Quiet", items: [] }, { title: "Busy", items }] });
+  assert.doesNotMatch(email.text + email.preheader, /Quiet/);
+  assert.ok(email.preheader.length <= 140 && email.preheader.endsWith("…"), email.preheader);
+  assert.equal(email.subject, "This week in Angle: 20 updates");
+});
+
+test("receipt without a subtotal, adjustments, payment method or link: the total, and no button", async () => {
+  const template = templates.receipt;
+  const { subtotal: _s, adjustments: _a, paymentMethod: _p, url: _u, ...props } = template.sample;
+  const email = await renderEmail(template, props);
+  assert.doesNotMatch(email.html, /v:roundrect|View receipt/);
+  assert.doesNotMatch(email.text, /Subtotal|Paid with/);
+  assert.match(email.text, /Total +\$27\.12/);
 });
 
 test("a template in a client's theme carries the client's name, colours and logo", async () => {

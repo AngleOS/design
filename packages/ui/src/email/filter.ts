@@ -30,10 +30,20 @@ export const droppedUtilities: readonly { match: RegExp; reason: string }[] = [
   { match: /^(group|peer)(\/.*)?$/, reason: "a marker for relational variants, which email leaves out" },
   { match: /^(relative|absolute|static)$/, reason: "Gmail strips position" },
   {
-    match: /^(inline-flex|flex|grid|flex-\S+|grid-\S+|col-\S+|row-\S+|items-\S+|justify-\S+|self-\S+|shrink-0|grow|gap-\S+|gap-[xy]-\S+)$/,
+    match: /^(inline-flex|flex|grid|flex-\S+|grid-\S+|col-\S+|row-\S+|auto-(rows|cols)-\S+|items-\S+|justify-\S+|self-\S+|shrink-0|grow|gap-\S+|gap-[xy]-\S+)$/,
     reason: "Outlook for Windows and Gmail's apps ignore flex and grid: email components lay out with tables",
   },
   { match: /^bg-clip-padding$/, reason: "it keeps a fill inside a translucent border; email resolves every border to an opaque colour" },
+  { match: /^@container(\/.*)?$/, reason: "no mail client has container queries" },
+];
+
+/** Utilities email draws another way, with the same look. */
+export const rewrittenUtilities: readonly { match: RegExp; to: string; reason: string }[] = [
+  {
+    match: /^ring(-.+)?$/,
+    to: "border$1",
+    reason: "a ring is a box-shadow, which classic Outlook and Gmail's apps don't draw: email draws it as a border of the same width and colour",
+  },
 ];
 
 export type Classified =
@@ -58,13 +68,32 @@ export function splitVariants(cls: string): { variants: string[]; utility: strin
   return { variants: parts, utility: cls.slice(start) };
 }
 
-export function classify(cls: string): Classified {
+/** A class with its utility rewritten as rewrittenUtilities says: `focus-visible:ring-3` → `focus-visible:border-3`. */
+export function rewrite(cls: string): string {
+  const { variants, utility } = splitVariants(cls);
+  const rule = rewrittenUtilities.find((r) => r.match.test(utility));
+  return rule ? [...variants, utility.replace(rule.match, rule.to)].join(":") : cls;
+}
+
+/** The element's data attributes, without `data-`: `{ size: "sm" }` for `data-size="sm"`. */
+export type DataAttributes = Readonly<Record<string, string>>;
+
+/**
+ * Whether a class applies in email, and its utility if so. A `data-[name=value]:` variant applies when the
+ * element's `data` has that value, as the web component's data attribute would make it, and is left out otherwise.
+ */
+export function classify(cls: string, data: DataAttributes = {}): Classified {
   const { variants, utility } = splitVariants(cls);
   for (const v of variants) {
     const dropped = droppedVariants.find((d) => d.match.test(v));
     if (dropped) return { kind: "drop", reason: dropped.reason };
+    const attribute = /^data-\[([\w-]+)=([\w-]+)\]$/.exec(v);
+    if (attribute && data[attribute[1]!] !== attribute[2]) {
+      return { kind: "drop", reason: `it applies when data-${attribute[1]} is ${attribute[2]}, and this element's isn't` };
+    }
   }
   for (const v of variants) {
+    if (/^data-\[[\w-]+=[\w-]+\]$/.test(v)) continue;
     if (!appliedVariants.some((a) => a.match.test(v))) return { kind: "unknown-variant", variant: v };
   }
   const dropped = droppedUtilities.find((d) => d.match.test(utility));

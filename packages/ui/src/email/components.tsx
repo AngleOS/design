@@ -1,17 +1,25 @@
 // Email components: thin wrappers that render a recipe's classes (src/recipes) as the markup mail clients read,
 // tables and inline styles, so a change to a web component's variant reaches email with no change here.
 import type * as React from "react";
-import { createContext, use } from "react";
+import { Children, createContext, use } from "react";
 import { Column, Container, Head, Html, Preview, Row, Section } from "react-email";
 import { alertDescriptionVariants, alertTitleVariants, alertVariants } from "../recipes/alert.js";
+import { badgeVariants } from "../recipes/badge.js";
 import { buttonVariants } from "../recipes/button.js";
+import {
+  cardContentVariants,
+  cardDescriptionVariants,
+  cardHeaderVariants,
+  cardTitleVariants,
+  cardVariants,
+} from "../recipes/card.js";
 import { linkVariants } from "../recipes/link.js";
 import { separatorVariants } from "../recipes/separator.js";
 import { textVariants } from "../recipes/text.js";
 import type { TextTone, TextVariant } from "../layout-props.js";
 import { emailClasses } from "./classes.js";
 import { cssText, darkOnly, headCss, lightOnly, outlookDarkCss } from "./dark.js";
-import { createEmailStyles, type EmailStyles, type Resolved } from "./styles.js";
+import { createEmailStyles, type EmailStyles, type ResolveContext, type Resolved, type Vars } from "./styles.js";
 import type { EmailTokens } from "./tokens.js";
 
 const StylesContext = createContext<EmailStyles | null>(null);
@@ -22,8 +30,34 @@ function useStyles(): EmailStyles {
   return styles;
 }
 
-function useResolved(classes: string, className?: string): Resolved {
-  return useStyles().resolve(className ? `${classes} ${className}` : classes);
+/** The custom properties an element's children inherit: a Card's --card-spacing, for its parts. */
+const VarsContext = createContext<Vars>({});
+
+function useResolved(classes: string, className?: string, data?: ResolveContext["data"]): Resolved {
+  const vars = use(VarsContext);
+  return useStyles().resolve(className ? `${classes} ${className}` : classes, { data, vars });
+}
+
+/** Children one under another, `gap` apart: what a flex column's gap does on the web. */
+function Stack({ gap, children }: { gap?: string; children: React.ReactNode }) {
+  const items = Children.toArray(children);
+  return (
+    <Section style={{ width: "100%" }}>
+      {items.map((child, i) => (
+        <Row key={i}>
+          <Column style={{ paddingTop: i > 0 ? gap : undefined }}>{child}</Column>
+        </Row>
+      ))}
+    </Section>
+  );
+}
+
+/** A recipe's flex or grid gap (`gap-1`, `gap-(--card-spacing)`), in px, for Stack. */
+function useGap(classes: string, own?: Vars): string | undefined {
+  const gap = /(?:^|\s)gap-(?:y-)?(\S+)/.exec(classes);
+  // A component's gap may read a variable it sets itself (a card's --card-spacing), which isn't in the context yet.
+  const vars = { ...use(VarsContext), ...own };
+  return gap ? useStyles().resolve(`pt-${gap[1]}`, { vars }).style.paddingTop : undefined;
 }
 
 /** A table cell across the column. Classic Outlook ignores margin and padding on a table, so the style goes on the
@@ -224,7 +258,9 @@ export interface ButtonProps extends BlockProps {
  */
 export function Button({ href, children: label, variant = "default", size = "default", width, className }: ButtonProps) {
   const { tokens } = useStyles();
-  const r = useResolved(buttonVariants({ variant, size }), className);
+  // A link takes the client's link blue, not the text colour around it, so the variants that inherit their colour on
+  // the web (outline, ghost) start from the foreground they'd inherit there.
+  const r = useResolved(`text-foreground ${buttonVariants({ variant, size })}`, className);
   const s = r.style;
   const height = px(s.height) ?? 44;
   const lineHeight = px(s.lineHeight) ?? 24;
@@ -338,6 +374,169 @@ export function Footer({ className, children }: BlockProps & { children: React.R
     <Block className={r.className} style={r.style}>
       <Divider className="mb-6" />
       {children}
+    </Block>
+  );
+}
+
+export interface BadgeProps {
+  variant?: "default" | "secondary" | "destructive" | "outline" | "ghost" | "link";
+  className?: string;
+  children: React.ReactNode;
+}
+
+/** Badge's variant on a span, inline with the text around it: a status or a label beside a title. */
+export function Badge({ variant = "default", className, children }: BadgeProps) {
+  const r = useResolved(badgeVariants({ variant }), className);
+  // A span flows with its line: a height or width would do nothing in most clients and something odd in some.
+  const { height: _h, width: _w, ...style } = r.style;
+  return (
+    <span className={r.className} style={style}>
+      {children}
+    </span>
+  );
+}
+
+export interface CardProps extends BlockProps {
+  /** `sm` pads it 12 px instead of 16. */
+  size?: "default" | "sm";
+  children: React.ReactNode;
+}
+
+/** Card's box as a table cell, its parts one under another --card-spacing apart. */
+export function Card({ size = "default", className, children }: CardProps) {
+  const r = useResolved(cardVariants(), className, { size });
+  const gap = useGap(cardVariants(), r.vars);
+  return (
+    <VarsContext value={r.vars}>
+      <Block className={r.className} style={r.style}>
+        <Stack gap={gap}>{children}</Stack>
+      </Block>
+    </VarsContext>
+  );
+}
+
+/** The card's title and description, at the card's padding. */
+export function CardHeader({ className, children }: BlockProps & { children: React.ReactNode }) {
+  const r = useResolved(cardHeaderVariants(), className);
+  return (
+    <Block className={r.className} style={r.style}>
+      <Stack gap={useGap(cardHeaderVariants())}>{children}</Stack>
+    </Block>
+  );
+}
+
+export interface CardTitleProps extends BlockProps {
+  /** A heading when the card is one of a list the reader may jump between: a digest's items. */
+  as?: "p" | "h2" | "h3";
+  children: React.ReactNode;
+}
+
+export function CardTitle({ as: Tag = "p", className, children }: CardTitleProps) {
+  const r = useResolved(cardTitleVariants(), className);
+  return (
+    <Tag className={r.className} style={{ margin: 0, ...r.style }}>
+      {children}
+    </Tag>
+  );
+}
+
+export function CardDescription({ className, children }: BlockProps & { children: React.ReactNode }) {
+  const r = useResolved(cardDescriptionVariants(), className);
+  return (
+    <p className={r.className} style={{ margin: 0, ...r.style }}>
+      {children}
+    </p>
+  );
+}
+
+export function CardContent({ className, children }: BlockProps & { children: React.ReactNode }) {
+  const r = useResolved(cardContentVariants(), className);
+  return (
+    <Block className={r.className} style={r.style}>
+      {children}
+    </Block>
+  );
+}
+
+export interface KeyValueRow {
+  label: React.ReactNode;
+  value: React.ReactNode;
+  /** A line under the label, in its small print: a line item's period or quantity. */
+  detail?: React.ReactNode;
+  /** The row that sums up the rest, a receipt's total: in Text's `callout` weight, the label in the text colour. */
+  strong?: boolean;
+}
+
+export interface KeyValueProps extends BlockProps {
+  rows: readonly KeyValueRow[];
+  /** `right` lines the values up at the right edge, as amounts are; `left` starts them in a column of their own. */
+  align?: "left" | "right";
+}
+
+/**
+ * Labelled values, one pair to a row: a receipt's lines and totals, or the when and where of a sign-in. Text's
+ * recipe, the label muted. The plain-text part puts each pair on a line, the label first.
+ */
+export function KeyValue({ rows, align = "left", className }: KeyValueProps) {
+  const styles = useStyles();
+  const vars = use(VarsContext);
+  const r = useResolved("", className);
+  const row = styles.resolve("pt-2", { vars }).style.paddingTop;
+  const gutter = styles.resolve("pl-4", { vars }).style.paddingLeft;
+  return (
+    <Block className={r.className} style={r.style}>
+      {/* One table, a row per pair (React Email's Row is a table of its own), marked for React Email's plain text,
+          which sets a dataTable out in columns. */}
+      <table
+        role="presentation"
+        width="100%"
+        border={0}
+        cellPadding={0}
+        cellSpacing={0}
+        style={{ width: "100%" }}
+        data-text-format="dataTable"
+      >
+        <tbody>
+          {rows.map(({ label, value, detail, strong }, i) => {
+            const l = styles.resolve(textVariants({ variant: strong ? "callout" : "body", tone: strong ? "default" : "muted" }), { vars });
+            const v = styles.resolve(textVariants({ variant: strong ? "callout" : "body" }), { vars });
+            const d = styles.resolve(textVariants({ variant: "footnote", tone: "muted" }), { vars });
+            const top = i > 0 ? row : undefined;
+            return (
+              <tr key={i}>
+                <td
+                  className={l.className}
+                  style={{ ...l.style, paddingTop: top, verticalAlign: "top", width: align === "left" ? "40%" : undefined }}
+                >
+                  {label}
+                  {detail && (
+                    <>
+                      <br />
+                      <span className={d.className} style={d.style}>
+                        {detail}
+                      </span>
+                    </>
+                  )}
+                </td>
+                <td
+                  align={align}
+                  className={v.className}
+                  style={{
+                    ...v.style,
+                    paddingTop: top,
+                    paddingLeft: gutter,
+                    verticalAlign: "top",
+                    textAlign: align,
+                    whiteSpace: align === "right" ? "nowrap" : undefined,
+                  }}
+                >
+                  {value}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </Block>
   );
 }

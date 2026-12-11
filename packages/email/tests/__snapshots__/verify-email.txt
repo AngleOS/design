@@ -1,0 +1,24 @@
+Subject: 730215 is your Angle confirmation code
+Preheader: Enter the code where you added this address, or use the link. Both work once, for 24 hours.
+
+Confirm your email address
+
+Confirm that ada@example.com is yours to use it with Angle.
+
+Confirm email address
+https://anglehq.net/auth/confirm-email?token=sample-token
+
+Or, in the app or page where you added this address, enter this code:
+
+730215
+
+The link and code work once, for 24 hours.
+
+Didn't add this address?
+
+You can ignore this email. Until it's confirmed, the address isn't used for
+anything.
+
+You got this email because someone entered ada@example.com at Angle.
+
+Angle

@@ -1,0 +1,33 @@
+Subject: Welcome to Angle, Ada
+Preheader: Your account for ada@example.com is ready. Here's where to start.
+
+Welcome to Angle, Ada
+
+Your account for ada@example.com is ready.
+
+Open Angle https://anglehq.net/app
+
+
+Where to start
+
+
+Invite your team https://anglehq.net/app/team
+
+Projects are shared with everyone you invite.
+
+
+Start a project https://anglehq.net/app/new
+
+Pick a template or start from a blank page.
+
+
+Get the app https://anglehq.net/download
+
+On iPhone, iPad and Mac.
+
+Questions? Start with the help pages https://anglehq.net/help.
+
+You got this email because someone made a new account at Angle with
+ada@example.com.
+
+Angle
