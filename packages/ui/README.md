@@ -1009,7 +1009,9 @@ useWebMcpTool({
   throws on a bad name or schema, a name already registered on the page, or a 41st tool (counting `<form toolname>`),
   past which the audit warns; a browser's own refusal is logged, not thrown.
 - `useWebMcpTool(tool | null | false)` registers while the component is mounted. A new `execute` each render doesn't
-  register again; a new name, description, schema or annotations does.
+  register again; a new name, title, description, schema or annotations does. A tool the page can't take (a name
+  already registered, a 41st tool, a bad schema) goes to `console.error` instead of throwing, so it can't unmount the
+  app.
 - Chrome 159 has WebMCP behind `--enable-features=WebMCP`; the audits are not applicable in a browser without it.
 
 `npm run test:agent` serves a fixture site built with these and runs Lighthouse's five audits on headless Chromium

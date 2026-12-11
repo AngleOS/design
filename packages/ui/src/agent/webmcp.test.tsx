@@ -136,6 +136,16 @@ function Tool({ description, count }: { description: string; count: number }) {
   return null;
 }
 
+function Titled({ title }: { title?: string }) {
+  useWebMcpTool({ name: "titled", ...(title !== undefined && { title }), description: "A tool.", execute: () => null });
+  return null;
+}
+
+function Twice() {
+  useWebMcpTool(tool("same"));
+  return null;
+}
+
 function Maybe({ on }: { on: boolean }) {
   useWebMcpTool(on && tool("maybe"));
   return null;
@@ -158,6 +168,35 @@ describe("useWebMcpTool", () => {
     view.unmount();
     expect(mc.tools.size).toBe(0);
     expect(webMcpToolCount()).toBe(0);
+  });
+
+  it("passes a title only when the tool has one", () => {
+    const mc = fakeModelContext();
+    install(document, mc);
+    const view = render(<Titled />);
+    const registered = mc.tools.get("titled")!.tool;
+    expect(registered).not.toHaveProperty("title");
+    expect(registered).not.toHaveProperty("annotations");
+    view.rerender(<Titled title="Titled tool" />);
+    expect(mc.tools.get("titled")!.tool.title).toBe("Titled tool");
+    view.unmount();
+  });
+
+  it("logs a tool the page can't take instead of throwing, and keeps the first", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const mc = fakeModelContext();
+    install(document, mc);
+    const view = render(
+      <>
+        <Twice />
+        <Twice />
+      </>,
+    );
+    expect(mc.registerTool).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith('WebMCP: "same" was not registered.', expect.any(Error));
+    view.unmount();
+    expect(webMcpToolCount()).toBe(0);
+    error.mockRestore();
   });
 
   it("registers nothing for false, and registers when it turns true", () => {
