@@ -81,6 +81,9 @@ jobs:
           fi
           npx playwright install --only-shell chromium
       - run: npm test
+      # @angleos/ui/agent's files, headers and WebMCP tools on a fixture site, through Lighthouse's Agentic Browsing
+      # audits on the same Chromium with WebMCP switched on (design#230). About 25 s.
+      - run: npm run test:agent
       - run: npm run build-storybook -- --quiet
       # The keyboard engine on an emulated iPhone and Pixel, against the Storybook just built (design#131).
       - run: npm run test:mobile
