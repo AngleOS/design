@@ -11,6 +11,7 @@ import { designMd } from "./design.mjs";
 import { installerScript, signaturePage } from "./signature.mjs";
 import { cdnFonts } from "./fonts.mjs";
 import { buildAngleGames } from "./angle-games/build.mjs";
+import { keycloakTheme } from "./keycloak.mjs";
 
 const DIST = new URL("../dist/", import.meta.url).pathname;
 const manifest = [];
@@ -81,10 +82,12 @@ for (const host of ["ca-macbook", "ca-server", "ca-server-2"]) {
 }
 
 // App icons: browsers, iOS, Android/PWA, macOS.
-out("app-icon/favicon.svg", C.tile(32, { radius: 0.22, markWidth: 0.8 }), "app-icon", "<link rel=icon type=image/svg+xml>");
+const faviconSvg = C.tile(32, { radius: 0.22, markWidth: 0.8 });
+out("app-icon/favicon.svg", faviconSvg, "app-icon", "<link rel=icon type=image/svg+xml>");
 const faviconPngs = [];
 for (const s of [16, 32, 48]) faviconPngs.push(await png(C.tile(s, { radius: 0.18, markWidth: s === 16 ? 0.86 : 0.8 }), s));
-out("app-icon/favicon.ico", ico(faviconPngs), "app-icon", "16, 32, 48");
+const faviconIco = ico(faviconPngs);
+out("app-icon/favicon.ico", faviconIco, "app-icon", "16, 32, 48");
 const app = C.appIcon("night");
 out("app-icon/apple-touch-icon.png", await png(app, 180), "app-icon", "iOS home screen: full bleed, iOS rounds it");
 for (const s of [192, 512]) {
@@ -142,6 +145,9 @@ for (const g of ["night", "castleton"]) {
     out(`wallpaper/angle-${g}-${label}.png`, await png(C.phone(w, h, g), w), "wallpaper", `${w}×${h}`);
   }
 }
+
+// The Keycloak login and account themes (src/keycloak.mjs): AngleOS/infra vendors them.
+for (const f of keycloakTheme({ faviconSvg, faviconIco })) out(f.path, f.data, "keycloak", f.note);
 
 // Tokens and swatches.
 const t = tokens();

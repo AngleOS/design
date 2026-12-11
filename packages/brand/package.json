@@ -68,6 +68,7 @@
     "!dist/app-icon/options/",
     "dist/avatar/",
     "dist/email/",
+    "dist/keycloak/",
     "dist/fonts/fonts.css",
     "dist/social/",
     "dist/tokens/",
