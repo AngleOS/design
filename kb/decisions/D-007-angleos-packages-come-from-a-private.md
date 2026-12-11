@@ -31,3 +31,5 @@ package?", then "is there really not a wya to have a private npm registry?" and 
   with the token stands.
 - Superseded in part by D-20261209-npmjs-releases (design#92): releases go to npmjs.com by trusted publishing;
   Verdaccio, through `npm.ca-server` with the token, gets a copy of each release and the master canaries.
+- Superseded in part by AngleOS/infra D-20261211-packages-single-registry (design#229): the release job publishes to
+  `https://packages.anglehq.net/` with the token; `npm.ca-server` and its Local DNS CA certificate go.
