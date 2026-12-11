@@ -19,20 +19,34 @@ export interface LayoutProps {
 export function Layout({ theme, subject, preheader, reason, lang, dir, children }: LayoutProps) {
   return (
     <EmailDocument tokens={theme.tokens} title={subject} preview={preheader} lang={lang} dir={dir}>
-      <EmailSection className="px-6 pt-8 pb-8">
-        <Logo {...theme.logo} href={theme.url} align="center" />
-      </EmailSection>
+      <LayoutHeader theme={theme} />
       <EmailSection className="px-6 pb-8">{children}</EmailSection>
-      <EmailSection className="px-6 pb-10">
-        <Footer>
-          <Text variant="footnote" tone="muted">
-            {reason}
-          </Text>
-          <Text variant="footnote" tone="muted" className="mt-2">
-            {theme.address ? `${theme.name}, ${theme.address}` : theme.name}
-          </Text>
-        </Footer>
-      </EmailSection>
+      <LayoutFooter theme={theme} reason={reason} />
     </EmailDocument>
+  );
+}
+
+/** The theme's logo, linked to its site, above the body. */
+export function LayoutHeader({ theme, align = "center" }: { theme: EmailTheme; align?: "left" | "center" }) {
+  return (
+    <EmailSection className="px-6 pt-8 pb-8">
+      <Logo {...theme.logo} href={theme.url} align={align} />
+    </EmailSection>
+  );
+}
+
+/** Below the body: why the reader got the email, then the sender's name and postal address. */
+export function LayoutFooter({ theme, reason }: { theme: EmailTheme; reason: React.ReactNode }) {
+  return (
+    <EmailSection className="px-6 pb-10">
+      <Footer>
+        <Text variant="footnote" tone="muted">
+          {reason}
+        </Text>
+        <Text variant="footnote" tone="muted" className="mt-2">
+          {theme.address ? `${theme.name}, ${theme.address}` : theme.name}
+        </Text>
+      </Footer>
+    </EmailSection>
   );
 }

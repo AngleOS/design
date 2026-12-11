@@ -4,7 +4,8 @@ Angle's emails to one person about their account: signing in, confirming an addr
 security alert, a notification, a digest and a receipt. Each renders to HTML and plain text with React Email. They're
 built from [`@angleos/ui/email`](../ui/README.md#email-the-components-as-email), `@angleos/ui`'s own components drawn
 with inline styles, so a button or a card in an email is the same recipe as in the apps. Each renders in Angle's theme
-(`@angleos/brand`) or in a client's.
+(`@angleos/brand`) or in a client's. An email can also be written as data, a list of blocks, and sent with no code of
+its own ([Block emails](#block-emails)).
 
 ## Use it
 
@@ -206,6 +207,76 @@ config, never a committed value; for Angle that is the value of `ANGLE_LEGAL_ADD
 const email = await renderEmail(signIn, props, { ...angleTheme, address: process.env.ANGLE_LEGAL_ADDRESS });
 ```
 
+## Block emails
+
+An email can also be data: a block document (`angle.email.blocks/v1`) is a subject, a preheader and a list of blocks,
+each one a `@angleos/ui/email` component. `renderBlocks(doc, data, theme)` draws it in the templates' layout and theme
+and returns what `renderEmail()` does. Angle Mail's send API takes one as `blocks`, and its console's builder edits
+one.
+
+```ts
+import { renderBlocks } from "@angleos/email";
+
+const email = await renderBlocks(
+  {
+    schema: "angle.email.blocks/v1",
+    subject: "Your {{plan}} plan renews on {{date}}",
+    preheader: "Nothing to do unless you want to change it.",
+    blocks: [
+      { type: "header" },
+      { type: "heading", text: "Your {{plan}} plan renews on {{date}}" },
+      { type: "text", text: "Hi {{name}},\nit renews by itself. [See your plan](https://anglehq.net/app/billing)." },
+      { type: "button", text: "Manage your plan", href: "https://anglehq.net/app/billing" },
+      { type: "footer", text: "You got this email because {{email}} has an Angle plan." },
+    ],
+  },
+  { plan: "Pro", date: "1 January 2027", name: "Ada", email: "ada@example.com" },
+);
+// { subject: "Your Pro plan renews on 1 January 2027", preheader, html, text }
+```
+
+| Block | Fields (required in bold) |
+|---|---|
+| `header` | `align`: `center` (default) or `left`. The theme's logo, linked to its site. Only as the first block |
+| `heading` | **`text`**, `level`: 1 for the first heading and 2 after it by default. One level-1 heading per email |
+| `text` | **`text`**, `tone`: `default` or `muted`, `size`: `body` or `small` |
+| `button` | **`text`**, **`href`**, `variant`: `default`, `outline` or `secondary` |
+| `image` | **`src`**, **`width`**, **`height`**, **`alt`**, `href`, `align`: `left` or `center` |
+| `callout` | **`title`**, `text`, `variant`: `info`, `caution` or `destructive` |
+| `code` | **`text`**: a code to type, large and spaced |
+| `divider` | none |
+| `footer` | **`text`**: why the reader got the email, above the theme's name and address. Only as the last block |
+
+- `text`, a callout's `text` and the footer keep their line breaks, and `[words](https://…)` in them is a link. A link
+  or a button's `href` is https, http or mailto.
+- An image is https PNG or JPEG at twice the size it shows at, at most 552 px wide (the column).
+- `{{name}}` in any text or URL takes `data.name`, a string or a number. A value is always text: markup or
+  `[words](url)` in it shows as typed. A URL with a placeholder is checked once it's filled in.
+- `sample` is the data the builder and the snapshots preview a document with. `lang` and `dir` set the language and
+  direction, and `theme` may only be `"angle"`: a client's theme is the third argument, as for `renderEmail()`.
+- A document holds at most 60 blocks, a 200-character subject and 5,000 characters of text in a block.
+
+`validateBlocks(doc)` lists each problem as `{ path, message }`, with paths like `blocks[2].href`. `renderBlocks()`
+throws a `BlocksError` with the same list in `problems`, plus `data.<name>` for a bad value and the block's path for a
+placeholder `data` has no value for. `blockPlaceholders(doc)` lists the names a document needs.
+`@angleos/email/blocks.schema.json` is the document as JSON Schema (draft 2020-12), for an editor or another
+language. It checks fields, types and limits; the order of the header and footer, the one level-1 heading, placeholders
+and URLs are checked only by `validateBlocks()`.
+
+### Saved block templates
+
+A saved block template is a block document in `templates/<name>.json`, with a `sample`. `blockTemplates` lists them
+by name; Angle Mail sends one as `template: "<name>"`, with its data as `props`, as it sends a code template. A saved
+template's name can't be a code template's.
+
+| Template | `X-Angle-Category` | Data |
+|---|---|---|
+| `announcement` | `marketing` | `title`, `summary`, `action`, `url`, `email` |
+
+A saved template is promoted from the console's builder: export the draft, save it here as `templates/<name>.json`, and
+open a PR. The package checks each file when it loads, and `tests/blocks.test.mjs` renders each one's sample against a
+snapshot and runs the checks.
+
 ## Checks
 
 `@angleos/email/checks` holds the checks every template passes in CI (`tests/checks.test.mjs`), and you can run
@@ -233,12 +304,13 @@ npm test         # builds @angleos/ui and this package, type-checks, runs tests/
 ```
 
 - A template is `src/templates/<name>.tsx` (a `Template`: subject, preheader, the body and sample props), listed in
-  `templates` in `src/render.ts`, with a preview file in `emails/` that renders it in `angleTheme`.
-- `tests/__snapshots__/` holds each template's HTML and plain text. A change to a template, or to `@angleos/ui` that
+  `templates` in `src/render.ts`, with a preview file in `emails/` that renders it in `angleTheme`. A saved block
+  template is `templates/<name>.json` (above), with no code.
+- `tests/__snapshots__/` holds each template's HTML and plain text (`block-<name>.*` for a saved block template). A change to a template, or to `@angleos/ui` that
   changes an email, fails `npm test` until you look at the diff and rerun with `UPDATE_SNAPSHOTS=1 npm test`.
   In CI a missing snapshot fails.
 - `@angleos/ui`'s Storybook (`npm run storybook -w @angleos/ui`, and design.ca-server) has a story for each entry in
-  `templates`, with no story to write: Email/Templates/\<name\> shows the HTML `renderEmail()` sends with the sample
+  `templates` and `blockTemplates`, with no story to write: Email/Templates/\<name\> shows the HTML `renderEmail()` sends with the sample
   props, light and dark, at 600 and 375 px, with its plain text, subject, preview text and `checkEmail()` result.
 - Copy says what happened and what to do, in the reader's terms: the address, how long the link works, where the
   request came from.
