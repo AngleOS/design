@@ -12,6 +12,7 @@ const dist = new URL("../dist/keycloak/angle/", import.meta.url).pathname;
 /** The HTML as Keycloak would send it: each FreeMarker expression swapped for a sample value. */
 const sample = (ftl) => ftl
   .replace(/<#if requiredActions\?\?>.*?<\/#if>/s, "Update Password")
+  .replace(/<#switch .*?<\/#switch>/s, "Passkey")
   .replace(/\$\{properties\.accountUrl\}/g, "https://auth.anglehq.net/realms/angle/account")
   .replace(/\$\{link\}/g, "https://auth.anglehq.net/realms/angle/login-actions/action-token?key=sample")
   .replace(/\$\{[^}]+\}/g, "sample");
@@ -39,6 +40,25 @@ for (const e of keycloakEmails) {
     assert.deepEqual(checkEmail(sample(files[`email/html/${e.file}`])).problems, []);
   });
 }
+
+test("the credential notices name each of Keycloak's credential types in Angle's words, never its identifier", () => {
+  const words = { password: "Password", otp: "Authenticator app", webauthn: "Security key",
+    "webauthn-passwordless": "Passkey", "recovery-authn-codes": "Recovery codes" };
+  for (const file of ["event-update_credential.ftl", "event-remove_credential.ftl"]) {
+    for (const part of ["html", "text"]) {
+      const ftl = files[`email/${part}/${file}`];
+      for (const [type, word] of Object.entries(words)) assert.ok(ftl.includes(`<#case "${type}">${word}<#break>`), `${part}/${file}: ${type}`);
+      assert.match(ftl, /<#default>Another sign-in method<\/#switch>/);
+      assert.doesNotMatch(ftl.replace(/<#switch .*?<\/#switch>/s, ""), /credential_type/);
+    }
+  }
+});
+
+test("the failed sign-in notice is true for any failed step: no wrong password, no changed setting", () => {
+  const text = files["email/text/event-login_error.ftl"];
+  assert.match(text, /didn't get in/);
+  assert.doesNotMatch(text, /password wrong|security setting changed/);
+});
 
 test("template.ftl: Keycloak's other emails nest their words in the same layout", () => {
   const t = files["email/html/template.ftl"];
