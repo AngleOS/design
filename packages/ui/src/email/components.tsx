@@ -357,6 +357,47 @@ export function Logo({ src, darkSrc, width, height, alt, href, align = "left", c
   );
 }
 
+export interface ImageProps extends BlockProps {
+  /** https, PNG or JPEG, at twice the size it shows at: no client draws SVG reliably, and Gmail blocks data: URIs. */
+  src: string;
+  /** The size it shows at, in px, at most the column's content width. It narrows with a phone's screen; classic
+   * Outlook takes the width and height attributes. */
+  width: number;
+  height: number;
+  /** What the image shows, read out in its place and shown while images are off. */
+  alt: string;
+  href?: string;
+  align?: "left" | "center";
+}
+
+/** A content image: a picture, a chart or a screenshot in the body of an email. Left out of the plain-text part, as
+ * an image says nothing there; its alt text says what it shows. */
+export function Image({ src, width, height, alt, href, align = "left", className }: ImageProps) {
+  const r = useResolved("", className);
+  const img = (
+    <img
+      src={src}
+      width={width}
+      height={height}
+      alt={alt}
+      style={{
+        display: "block",
+        width: "100%",
+        maxWidth: width,
+        height: "auto",
+        margin: align === "center" ? "0 auto" : undefined,
+        border: 0,
+        textDecoration: "none",
+      }}
+    />
+  );
+  return (
+    <Block className={r.className} style={r.style} align={align}>
+      <div data-skip-in-text>{href ? <a href={href}>{img}</a> : img}</div>
+    </Block>
+  );
+}
+
 /** What to type instead of following the link: an OTP. Large and spaced, so each character reads on its own. */
 export function Code({ children, className }: BlockProps & { children: string }) {
   const r = useResolved(emailClasses.code, className);

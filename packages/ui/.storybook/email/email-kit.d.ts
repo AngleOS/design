@@ -5,6 +5,8 @@ declare module "virtual:email-kit" {
   export interface RenderedTemplate {
     /** Its key in `templates`: "sign-in". */
     name: string;
+    /** A code template (renderEmail()) or a saved block template, templates/<name>.json (renderBlocks()). */
+    kind: "code" | "blocks";
     subject: string;
     preheader: string;
     html: string;

@@ -859,8 +859,11 @@ iPhone and Pixel (after `npm run build-storybook`); CI runs it on every pull req
 card) in a module with no DOM or React. `@angleos/ui/email` renders the same recipes for React Email (`react-email`):
 `EmailDocument`, `Logo`, `Heading`, `Text`, `Button`, `Link`, `Code`, `Callout`, `Badge`, `Card` (with `CardHeader`,
 `CardTitle`, `CardDescription` and `CardContent`), `Divider`, `EmailSection` and `Footer`, with the web components'
-names and props. A change to a variant reaches the web component and its email together.
+names and props, and `Image`. A change to a variant reaches the web component and its email together.
 [`@angleos/email`](../email/README.md) builds Angle's emails from them.
+
+`Image` is a picture in the body: https PNG or JPEG with `width`, `height` and `alt`, narrowing on a phone, linked
+with `href`, and left out of the plain text.
 
 `KeyValue` has no web component: it sets out `rows` of `{ label, value, detail?, strong? }` as two columns, a receipt's
 lines or a security alert's device and place, in `Text`'s styles. `align="right"` puts the values flush right, for amounts.

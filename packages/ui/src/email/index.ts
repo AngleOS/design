@@ -24,6 +24,8 @@ export {
   Footer,
   Heading,
   type HeadingProps,
+  Image,
+  type ImageProps,
   KeyValue,
   type KeyValueProps,
   type KeyValueRow,

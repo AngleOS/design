@@ -16,6 +16,8 @@ cleaned up of the old design sync stuff and just use npm package from now on".
   `@angleos:registry=https://packages.anglehq.net/` to its `.npmrc`, depends on a semver range, and builds from the
   installed package. A release reaches it when it bumps the range, like any dependency. Publishing is unchanged:
   the release job publishes through `https://npm.ca-server/` on the tailnet with the publisher token.
+  (Since 2026-12-11 it publishes to `https://packages.anglehq.net/` itself with that token, and `npm.ca-server`
+  goes: AngleOS/infra D-20261211-packages-single-registry, design#229.)
 - Gone: `consumers.json` and its test, the design-sync bot that read them
   ([projects#1023](https://github.com/AngleOS/projects/issues/1023)), vendored tarballs (angle-ai's
   `apps/mobile/vendor`), generate mode (filmkit's committed brand files), and the tarball attached to each GitHub

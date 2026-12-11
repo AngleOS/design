@@ -21,15 +21,17 @@
       "types": "./dist/checks.d.ts",
       "default": "./dist/checks.js"
     },
+    "./blocks.schema.json": "./dist/blocks.schema.json",
     "./keycloak/*": "./dist/keycloak/*",
     "./package.json": "./package.json"
   },
   "files": [
     "dist/",
+    "templates/",
     "README.md"
   ],
   "scripts": {
-    "build": "npm run build --prefix ../ui && rm -rf dist && tsc -p tsconfig.build.json && node scripts/keycloak.mjs",
+    "build": "npm run build --prefix ../ui && rm -rf dist && tsc -p tsconfig.build.json && node scripts/blocks-schema.mjs && node scripts/keycloak.mjs",
     "prepack": "npm run build",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && npm run typecheck && node --test tests/*.test.mjs",
@@ -53,6 +55,7 @@
     "@types/node": "22.20.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "ajv": "8.20.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   }
