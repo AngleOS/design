@@ -17,10 +17,15 @@ export const FTL = {
   email: "${user.email}",
   newEmail: "${newEmail}",
   realm: "${realmName}",
-  when: "${event.date?datetime}",
+  // An explicit format with the zone: Keycloak's server runs on UTC, and the reader may not.
+  when: '${event.date?string("d MMM yyyy, HH:mm zzz")}',
   ipAddress: "${event.ipAddress}",
   actions: '<#if requiredActions??><#list requiredActions as action>${msg("requiredAction." + action)}<#sep>, </#sep></#list></#if>',
-  credential: '${event.getDetail("credential_type")!"sign-in method"}',
+  // Keycloak's credential types in Angle's words: never its identifiers.
+  credential:
+    '<#switch event.getDetail("credential_type")!""><#case "password">Password<#break><#case "otp">Authenticator app<#break>' +
+    '<#case "webauthn">Security key<#break><#case "webauthn-passwordless">Passkey<#break>' +
+    '<#case "recovery-authn-codes">Recovery codes<#break><#default>Another sign-in method</#switch>',
   accountUrl: "${properties.accountUrl}",
   lang: "${locale.language}",
   nested: "<#nested>",
@@ -73,13 +78,14 @@ function linkEmail(o: { title: string; intro: ReactNode; action: string; ignore:
 }
 
 /** One security notice: what changed, when and from where, and where to secure the account. */
-function securityEmail(o: { title: (theme: EmailTheme) => string; what: string }) {
+function securityEmail(o: { title: (theme: EmailTheme) => string; what: string; method?: boolean }) {
   return (theme: EmailTheme) => (
     <>
       <Heading>{o.title(theme)}</Heading>
       <Text className="mt-4">{o.what}</Text>
       <KeyValue
         rows={[
+          ...(o.method ? [{ label: "Method", value: T.credential }] : []),
           { label: "When", value: T.when },
           { label: "IP address", value: T.ipAddress },
         ]}
@@ -173,8 +179,9 @@ export const keycloakEmails: KeycloakEmail[] = [
     file: "event-login_error.ftl",
     subject: ["eventLoginErrorSubject", (t) => `A failed sign-in to your ${t.name} account`],
     preheader: "If it was you, there's nothing to do.",
-    reason: securityReason,
-    body: securityEmail({ title: () => "A failed sign-in to your account", what: `Someone tried to sign in to ${T.email} and got the password wrong.` }),
+    // Keycloak sends it for any failed step with a known user: a wrong password, one-time code or passkey, or a lock.
+    reason: (t) => `You got this email because someone tried to sign in to the ${t.name} account for ${T.email}.`,
+    body: securityEmail({ title: () => "A failed sign-in to your account", what: `Someone tried to sign in to ${T.email} and didn't get in.` }),
   },
   {
     file: "event-update_password.ftl",
@@ -202,14 +209,14 @@ export const keycloakEmails: KeycloakEmail[] = [
     subject: ["eventUpdateCredentialSubject", (t) => `A sign-in method on your ${t.name} account changed`],
     preheader: "If it was you, there's nothing to do.",
     reason: securityReason,
-    body: securityEmail({ title: () => "A sign-in method changed", what: `A ${T.credential} for ${T.email} was added or changed.` }),
+    body: securityEmail({ title: () => "A sign-in method changed", what: `A sign-in method for ${T.email} was added or changed.`, method: true }),
   },
   {
     file: "event-remove_credential.ftl",
     subject: ["eventRemoveCredentialSubject", (t) => `A sign-in method was removed from your ${t.name} account`],
     preheader: "If it was you, there's nothing to do.",
     reason: securityReason,
-    body: securityEmail({ title: () => "A sign-in method was removed", what: `A ${T.credential} was removed from ${T.email}.` }),
+    body: securityEmail({ title: () => "A sign-in method was removed", what: `A sign-in method was removed from ${T.email}.`, method: true }),
   },
 ];
 
