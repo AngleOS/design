@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Globe, ImagePlus, Telescope } from "lucide-react";
+import { Bot, FileText, FolderGit2, Globe, ImagePlus, Telescope } from "lucide-react";
 import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { Button } from "../components/button.js";
 import { DropdownMenuCheckboxItem } from "../components/dropdown-menu.js";
+import { type ActiveTool, ActiveTools } from "./active-tools.js";
 import { AIComposer } from "./ai-composer.js";
+import { type DictationState, DictateButton } from "./dictate-button.js";
 import { ModelPicker } from "./model-picker.js";
 
 const meta = {
@@ -85,6 +88,7 @@ export const Default: Story = {
       text: "Ask @Writer for a summary /rese",
       attachments: [],
       mentions: [{ id: "writer", label: "Writer", hint: "Agent" }],
+      pastes: [],
     });
   },
 };
@@ -104,5 +108,150 @@ export const Offline: Story = {
   play: async ({ args, canvas }) => {
     await userEvent.type(canvas.getByRole("textbox", { name: "Message" }), "Later{Enter}");
     await expect(args.onSend).not.toHaveBeenCalled();
+  },
+};
+
+// An app's own controls in the composer's slots: chips for what is on, a repository picker that takes a row of its own on
+// a phone, and dictation beside Send.
+export const AppControls: Story = {
+  render: (args) => {
+    const [dictation, setDictation] = useState<DictationState>("idle");
+    const [tools, setTools] = useState<ActiveTool[]>([
+      {
+        id: "research",
+        label: "Deep research",
+        icon: <Telescope />,
+        off: { label: "turn off", run: () => setTools((now) => now.filter((t) => t.id !== "research")) },
+      },
+      { id: "web", label: "Web search", icon: <Globe /> },
+    ]);
+    return (
+      <AIComposer
+        {...args}
+        attachments={{ accept: "image/*" }}
+        active={<ActiveTools tools={tools} />}
+        actions={
+          <Button type="button" variant="ghost" size="sm">
+            <FolderGit2 />
+            acme/web
+          </Button>
+        }
+        trailing={
+          <DictateButton
+            state={dictation}
+            onStart={() => setDictation("recording")}
+            onStop={() => setDictation("idle")}
+          />
+        }
+      />
+    );
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Dictate" }));
+    await expect(canvas.getByRole("button", { name: "Stop dictating" })).toHaveFocus();
+    await userEvent.click(canvas.getByRole("button", { name: "Stop dictating" }));
+
+    await userEvent.click(canvas.getByRole("button", { name: "Deep research: turn off" }));
+    await waitFor(() => expect(canvas.queryByText("Deep research")).not.toBeInTheDocument());
+    await expect(canvas.getByRole("button", { name: "acme/web" }).closest("[data-slot=composer-controls]")).not.toBeNull();
+  },
+};
+
+// A message sent while a reply streams waits in the queue, above the box, until the reply ends.
+export const Queue: Story = {
+  args: { streaming: true, onStop: fn() },
+  render: (args) => {
+    const [waiting, setWaiting] = useState<string[]>([]);
+    return (
+      <AIComposer
+        {...args}
+        queue={{
+          onAdd: ({ text }) => setWaiting((now) => [...now, text]),
+          list: waiting.length > 0 && (
+            <ul aria-label="Waiting" className="mb-2 rounded-xl border bg-card px-3 py-2 text-muted-foreground text-sm">
+              {waiting.map((text, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: two waiting messages may say the same
+                <li key={i}>{text}</li>
+              ))}
+            </ul>
+          ),
+        }}
+      />
+    );
+  },
+  play: async ({ canvas }) => {
+    const box = canvas.getByRole("textbox", { name: "Message" });
+    await userEvent.type(box, "And add a summary");
+    await userEvent.click(canvas.getByRole("button", { name: "Queue message" }));
+    await expect(within(canvas.getByRole("list", { name: "Waiting" })).getByText("And add a summary")).toBeVisible();
+    await expect(box).toHaveValue("");
+    await expect(canvas.getByRole("button", { name: "Stop" })).toBeVisible();
+  },
+};
+
+const files = [
+  { id: "plan", label: "launch-plan.pdf", hint: "Yesterday", kind: "file" },
+  { id: "notes", label: "meeting-notes.md", hint: "Last week", kind: "file" },
+];
+
+// "@" lists its groups under their headings; a group the app reads as the list opens says it is loading until then.
+export const MentionGroups: Story = {
+  args: {
+    mentions: [
+      {
+        heading: "Agents",
+        icon: <Bot />,
+        items: [
+          { id: "researcher", label: "Researcher", kind: "agent" },
+          { id: "writer", label: "Writer", kind: "agent" },
+        ],
+      },
+      {
+        heading: "Files",
+        icon: <FileText />,
+        load: () => new Promise((resolve) => setTimeout(() => resolve(files), 600)),
+      },
+    ],
+  },
+  play: async ({ args, canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const box = canvas.getByRole("textbox", { name: "Message" });
+    await userEvent.type(box, "Compare @");
+    await waitFor(() => expect(page.getByText("Loading…")).toBeVisible());
+    await expect(page.getByText("Agents")).toBeVisible();
+
+    await userEvent.type(box, "laun");
+    await userEvent.click(await page.findByRole("option", { name: /launch-plan.pdf/ }));
+    await userEvent.type(box, "with last quarter{Enter}");
+    await expect(args.onSend).toHaveBeenCalledWith(
+      expect.objectContaining({ mentions: [files[0]], text: "Compare @launch-plan.pdf with last quarter" }),
+    );
+  },
+};
+
+const log = Array.from({ length: 60 }, (_, i) => `12:00:${String(i).padStart(2, "0")} GET /api/health 200`).join("\n");
+
+// A long paste is a chip, rather than filling the box: it opens to be edited, or put back as text.
+export const LongPaste: Story = {
+  args: { pastes: true },
+  play: async ({ args, canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const box = canvas.getByRole("textbox", { name: "Message" });
+    await userEvent.click(box);
+    await userEvent.paste(log);
+    await expect(box).toHaveValue("");
+    await expect(canvas.getByText("60 lines")).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Open Pasted text" }));
+    await expect(await page.findByRole("textbox", { name: "Pasted text" })).toHaveValue(log);
+    await userEvent.click(page.getByRole("button", { name: "Done" }));
+
+    await userEvent.type(box, "Why does this fail?{Enter}");
+    await expect(args.onSend).toHaveBeenCalledWith({
+      text: "Why does this fail?",
+      attachments: [],
+      mentions: [],
+      pastes: [log],
+    });
   },
 };
