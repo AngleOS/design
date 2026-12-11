@@ -95,14 +95,26 @@ export const PlainText: Story = stories.PlainText;
 const id = "virtual:email-kit";
 const resolved = `\0${id}`;
 
-/** Serves `virtual:email-kit`; in `storybook dev`, renders it again when a template or an email component changes. */
+/** Serves `virtual:email-kit`; in `storybook dev`, renders it again when a template or an email component changes.
+ * The first render runs in `buildStart`, before any module is transformed: rendered from `load`, mid-build, the kit's
+ * module requests wait behind the build's own transforms (the React Compiler's Babel pass runs on the same thread),
+ * and on a loaded host one waited past Vite's 60 s limit and failed the deploy (design#204). */
 export function emailKit(): Plugin {
+  let first: Promise<string> | undefined;
+  const render = async () => `export const emailKit = ${JSON.stringify(await renderKit())};`;
   return {
     name: "email-kit",
+    async buildStart() {
+      first = render();
+      // A failure surfaces in `load`, so a run that never imports the kit isn't failed by it.
+      await first.catch(() => {});
+    },
     resolveId: (source) => (source === id ? resolved : undefined),
     async load(source) {
       if (source !== resolved) return;
-      return `export const emailKit = ${JSON.stringify(await renderKit())};`;
+      const code = first ?? render();
+      first = undefined;
+      return code;
     },
     configureServer(server: ViteDevServer) {
       server.watcher.add(join(emailDir, "src"));

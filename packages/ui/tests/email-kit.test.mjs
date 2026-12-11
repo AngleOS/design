@@ -6,7 +6,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } fro
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderKit, templateNames, templateTitle, writeTemplateStories } from "../.storybook/email/kit.ts";
+import { emailKit, renderKit, templateNames, templateTitle, writeTemplateStories } from "../.storybook/email/kit.ts";
 
 const snapshots = fileURLToPath(new URL("../../email/tests/__snapshots__/", import.meta.url));
 const main = readFileSync(fileURLToPath(new URL("../.storybook/main.ts", import.meta.url)), "utf8");
@@ -37,6 +37,22 @@ test("Storybook writes the template stories before it indexes them, and serves t
   assert.match(main, /stories: async \(\) => \{\s*writeTemplateStories\(templateStoriesDir, await templateNames\(\)\);/);
   assert.match(main, /"\.\/email\/\*\*\/\*\.stories\.tsx"/);
   assert.match(main, /viteFinal: .*emailKit\(\)\]/);
+});
+
+// Rendered from `load`, mid-build, the kit's module requests waited behind the build's transforms and timed out on a
+// loaded host (design#204): `buildStart` renders it before any module is transformed, and `load` serves that render.
+test("the kit renders in buildStart, and load serves that render; a later load (dev, after an edit) renders again", async () => {
+  const plugin = emailKit();
+  const id = plugin.resolveId("virtual:email-kit");
+  assert.equal(plugin.resolveId("./other.js"), undefined);
+  await plugin.buildStart();
+  const start = performance.now();
+  const first = await plugin.load(id);
+  assert.ok(performance.now() - start < 200, `load took ${Math.round(performance.now() - start)} ms after buildStart`);
+  const kit = JSON.parse(first.replace(/^export const emailKit = /, "").replace(/;$/, ""));
+  assert.deepEqual(kit.templates.map((t) => t.name), await templateNames());
+  assert.equal(await plugin.load(id), first);
+  assert.equal(await plugin.load("/src/other.ts"), undefined);
 });
 
 test("the stories are every template in @angleos/email's `templates`", async () => {
