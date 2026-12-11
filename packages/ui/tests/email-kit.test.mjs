@@ -1,0 +1,61 @@
+// Storybook's Email/* section (.storybook/email/kit.ts): every template in @angleos/email's `templates` gets a stories
+// file, written before Storybook indexes them, and the kit serves each template as renderEmail() sends it.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { renderKit, templateNames, templateTitle, writeTemplateStories } from "../.storybook/email/kit.ts";
+
+const snapshots = fileURLToPath(new URL("../../email/tests/__snapshots__/", import.meta.url));
+const main = readFileSync(fileURLToPath(new URL("../.storybook/main.ts", import.meta.url)), "utf8");
+
+test("a template's title is its key in sentence case", () => {
+  assert.equal(templateTitle("sign-in"), "Sign in");
+  assert.equal(templateTitle("invite"), "Invite");
+  assert.equal(templateTitle("password_reset-code"), "Password reset code");
+});
+
+test("each template gets a stories file with its title and the four views; a removed one loses its file", () => {
+  const dir = mkdtempSync(join(tmpdir(), "email-kit-"));
+  writeFileSync(join(dir, "gone.stories.tsx"), "");
+  writeTemplateStories(dir, ["sign-in", "welcome-back"]);
+  assert.deepEqual(readdirSync(dir).sort(), ["sign-in.stories.tsx", "welcome-back.stories.tsx"]);
+  const file = readFileSync(join(dir, "welcome-back.stories.tsx"), "utf8");
+  // Storybook's indexer reads the title and tags without running the file, so both are literals.
+  assert.match(file, /templateMeta\("welcome-back"\)/);
+  assert.match(file, /title: "Email\/Templates\/Welcome back"/);
+  assert.match(file, /tags: \["autodocs"\]/);
+  for (const story of ["Light", "Dark", "Mobile", "PlainText"]) {
+    assert.match(file, new RegExp(`export const ${story}: Story = stories\\.${story};`));
+  }
+  assert.match(file, /from "\.\.?\/.*template-stories\.js"/);
+});
+
+test("Storybook writes the template stories before it indexes them, and serves the kit", () => {
+  assert.match(main, /stories: async \(\) => \{\s*writeTemplateStories\(templateStoriesDir, await templateNames\(\)\);/);
+  assert.match(main, /"\.\/email\/\*\*\/\*\.stories\.tsx"/);
+  assert.match(main, /viteFinal: .*emailKit\(\)\]/);
+});
+
+test("the stories are every template in @angleos/email's `templates`", async () => {
+  const names = await templateNames();
+  assert.ok(names.includes("sign-in") && names.includes("invite"), names.join(", "));
+  for (const name of names) assert.ok(existsSync(join(snapshots, `${name}.html`)), `${name} has a snapshot`);
+});
+
+test("each template is served as renderEmail() sends it: @angleos/email's own snapshots, and its checks", async () => {
+  const kit = await renderKit();
+  assert.deepEqual(kit.templates.map((t) => t.name), await templateNames());
+  for (const t of kit.templates) {
+    assert.equal(t.html, readFileSync(join(snapshots, `${t.name}.html`), "utf8"), `${t.name}.html`);
+    // render.test.mjs's snapshot of the text part heads it with the subject and preheader.
+    const text = `Subject: ${t.subject}\nPreheader: ${t.preheader}\n\n${t.text}`;
+    assert.equal(text, readFileSync(join(snapshots, `${t.name}.txt`), "utf8"), `${t.name}.txt`);
+    assert.equal(t.checks.ok, true, `${t.name}: ${t.checks.problems.join("; ")}`);
+    assert.equal(t.checks.bytes, Buffer.byteLength(t.html));
+  }
+  assert.ok(kit.theme.tokens.light.background && kit.theme.tokens.dark.background && kit.theme.logo.alt);
+  assert.ok(kit.maxBytes > 0 && Object.keys(kit.allowed).length > 0);
+});
