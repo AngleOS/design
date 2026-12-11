@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { render } from "react-email";
 import { digest } from "./templates/digest.js";
 import { invite } from "./templates/invite.js";
@@ -34,11 +34,16 @@ const textOptions = {
 /** Renders a template to its subject, HTML and plain text, in a theme (Angle's by default). */
 export async function renderEmail<P>(template: Template<P>, props: P, theme: EmailTheme = angleTheme): Promise<RenderedEmail> {
   const element = createElement(template.Email, { ...props, theme });
+  return renderElement(element, template.subject(props, theme), template.preheader(props, theme));
+}
+
+/** An email's element as HTML and plain text: what renderEmail() and renderBlocks() both return. */
+export async function renderElement(element: ReactElement, subject: string, preheader: string): Promise<RenderedEmail> {
   const [html, text] = await Promise.all([
     render(element),
     render(element, { plainText: true, htmlToTextOptions: textOptions }),
   ]);
-  return { subject: template.subject(props, theme), preheader: template.preheader(props, theme), html, text: text.trim() + "\n" };
+  return { subject, preheader, html, text: text.trim() + "\n" };
 }
 
 /** Every template, by name. */

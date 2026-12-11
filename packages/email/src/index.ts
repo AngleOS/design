@@ -1,5 +1,21 @@
 // @angleos/email: Angle's transactional emails, built from @angleos/ui/email and rendered with React Email.
-export { Layout, type LayoutProps } from "./layout.js";
+export {
+  type Block,
+  type BlockData,
+  type BlockDocument,
+  blockLimits,
+  blockPlaceholders,
+  type BlockProblem,
+  BlocksError,
+  blocksSchema,
+  blockTemplates,
+  type BlockType,
+  blockTypes,
+  renderBlocks,
+  validateBlocks,
+} from "./blocks.js";
+export { blocksJsonSchema } from "./blocks-schema.js";
+export { Layout, LayoutFooter, LayoutHeader, type LayoutProps } from "./layout.js";
 export { type RenderedEmail, renderEmail, type TemplateName, templates } from "./render.js";
 export { digest, type DigestItem, type DigestProps, type DigestSection } from "./templates/digest.js";
 export { invite, type InviteProps } from "./templates/invite.js";
