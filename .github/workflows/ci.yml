@@ -140,7 +140,9 @@ jobs:
   # published, with no GitHub Release: its first publish is the owner's (design#92). A package whose source changed
   # since its last tag with no change file fails the job rather than being skipped (design#99). The other packages
   # still release, but `verdaccio` waits on this job, so it mirrors nothing and publishes no canary until a PR adds
-  # the missing change file.
+  # the missing change file. GitHub refuses this job's token a tag on a commit whose workflow files differ from master's
+  # tip (a workflow change, which needs the `workflows` permission no GITHUB_TOKEN has), so once master has moved on
+  # with one, the job tags and publishes nothing, sets `superseded`, and the newer commit's run releases (ui 0.26.0).
   release:
     needs: [brand, ui, email, repo]
     if: github.event_name == 'push'
@@ -149,6 +151,8 @@ jobs:
     permissions:
       contents: write
       id-token: write # trusted publishing: npm takes this run's OIDC token in place of a stored one
+    outputs:
+      superseded: ${{ steps.npm.outputs.superseded }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -163,6 +167,7 @@ jobs:
       # React Compiler pass), which need none.
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Publish new versions to npm, then release them on GitHub
+        id: npm
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/release.mjs npm
@@ -175,10 +180,10 @@ jobs:
   # branches never reach the publisher token. On ca-server's design deploy runner, like deploy.yml: a publish to
   # ca-server's registry is a deploy there. The CI VMs can't reach https://npm.ca-server, ca-server runs no CI runner,
   # and no job may need the MacBook, which is often away (infra#625). The deploy runner group admits this workflow
-  # from master only (its Selected workflows).
+  # from master only (its Selected workflows). A superseded `release` tagged nothing, so it has nothing to mirror.
   verdaccio:
     needs: [release]
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && needs.release.outputs.superseded != 'true'
     runs-on: [self-hosted, ca-server, deploy-design]
     timeout-minutes: 10
     steps:

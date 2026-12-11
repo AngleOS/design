@@ -36,7 +36,7 @@ import { execFile as execFileCb } from "node:child_process";
 import { promisify } from "node:util";
 
 const execFile = promisify(execFileCb);
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -557,9 +557,34 @@ export async function createGithubRelease({ githubApiUrl, repository, sha, token
   return createRes.json();
 }
 
+/** createTag's refusal when master has moved past `sha`: see createTag. */
+export class SupersededError extends Error {
+  constructor({ tag, sha, tip }) {
+    super(
+      `${tag}: GitHub refused the tag at ${sha.slice(0, 7)} (HTTP 403): master has moved on to ${tip.slice(0, 7)}, and ` +
+        `GitHub takes a tag on a commit whose workflow files differ from master's as a workflow change, which needs ` +
+        `the \`workflows\` permission a GITHUB_TOKEN can't have. ${tip.slice(0, 7)}'s own run releases it; nothing is ` +
+        `tagged or published here.`,
+    );
+    this.tip = tip;
+  }
+}
+
+/** The commit the default branch is at. */
+async function defaultBranchTip({ githubApiUrl, repository, token }) {
+  const base = `${githubApiUrl.replace(/\/+$/, "")}/repos/${repository}`;
+  const repo = await githubFetch(base, { token });
+  if (!repo.ok) throw new Error(`GitHub repository lookup failed for ${repository}: HTTP ${repo.status}`);
+  const branch = (await repo.json()).default_branch;
+  const ref = await githubFetch(`${base}/git/ref/heads/${encodeURIComponent(branch)}`, { token });
+  if (!ref.ok) throw new Error(`GitHub branch lookup failed for ${repository}@${branch}: HTTP ${ref.status}`);
+  return (await ref.json()).object?.sha;
+}
+
 /** Tags `sha` as `tag` on GitHub (a lightweight tag: the git refs API, which `contents: write` allows; no push to
  * master), then in the checkout, so the rest of the job sees it. A tag already on `sha` is fine (a rerun); on another
- * commit it's an error. */
+ * commit it's an error. A 403 once master has moved past `sha` is a SupersededError: GitHub refuses the job's token
+ * a tag on a commit whose workflow files differ from master's tip (design run 48685434824, ui 0.26.0). */
 export async function createTag({ rootDir, githubApiUrl, repository, token, tag, sha }) {
   const base = `${githubApiUrl.replace(/\/+$/, "")}/repos/${repository}/git`;
   const res = await githubFetch(`${base}/refs`, {
@@ -570,6 +595,10 @@ export async function createTag({ rootDir, githubApiUrl, repository, token, tag,
   });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
+    if (res.status === 403) {
+      const tip = await defaultBranchTip({ githubApiUrl, repository, token });
+      if (tip && tip !== sha) throw new SupersededError({ tag, sha, tip });
+    }
     if (res.status !== 422) throw new Error(`Failed to tag ${tag} on GitHub: HTTP ${res.status}${text ? ` — ${text}` : ""}`);
     const existing = await githubFetch(`${base}/ref/tags/${encodeURIComponent(tag)}`, { token });
     const at = existing.ok ? (await existing.json()).object?.sha : undefined;
@@ -659,6 +688,8 @@ export async function releaseToNpm({
   minNpmVersion = MIN_NPM_VERSION,
   verifyAttempts = 10,
   verifyDelayMs = 6000,
+  // Where the step's outputs go: `superseded=true` when master had moved on (see createTag).
+  githubOutput = process.env.GITHUB_OUTPUT || "",
   log = (msg) => console.log(msg),
 } = {}) {
   const npmRegistry = normalizeRegistryUrl(registry);
@@ -680,6 +711,7 @@ export async function releaseToNpm({
 
   const summary = [];
   const stale = [];
+  let superseded;
   const tmpDir = mkdtempSync(join(tmpdir(), "angleos-release-"));
   try {
     // Every package's release first: a dependent's tarball names each sibling's release.
@@ -708,8 +740,22 @@ export async function releaseToNpm({
         );
         continue;
       }
+      if (superseded) {
+        summary.push({ name, version, tag, github: "superseded", npm: "skipped" });
+        continue;
+      }
       if (tag !== from.tag) {
-        await createTag({ rootDir, githubApiUrl, repository, token: ghToken, tag, sha });
+        try {
+          await createTag({ rootDir, githubApiUrl, repository, token: ghToken, tag, sha });
+        } catch (err) {
+          if (!(err instanceof SupersededError)) throw err;
+          // Every other tag at this commit would be refused too. `verdaccio` reads the output and skips.
+          log(err.message);
+          superseded = err.tip;
+          if (githubOutput) appendFileSync(githubOutput, "superseded=true\n");
+          summary.push({ name, version, tag, github: "superseded", npm: "skipped" });
+          continue;
+        }
         log(
           plan.level
             ? `tagged ${tag} at ${sha.slice(0, 7)}: ${plan.level} above ${from.version}, from ${plan.changes.map((c) => c.file).join(", ")}`

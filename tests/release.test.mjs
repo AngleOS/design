@@ -45,7 +45,10 @@ function readBody(req) {
   });
 }
 
-function createFakeGithub({ initialTags = [] } = {}) {
+// `masterTip`: master has moved on to that commit, changing workflow files, so GitHub refuses the job's token a tag on
+// any other commit, as it does a GITHUB_TOKEN, which can't have the `workflows` permission. `refuseTags`: it refuses
+// every tag, as for a token without `contents: write`.
+function createFakeGithub({ initialTags = [], masterTip, refuseTags = false } = {}) {
   const releases = new Map();
   for (const tag of initialTags) {
     releases.set(tag, { tag_name: tag, assets: [] });
@@ -64,6 +67,12 @@ function createFakeGithub({ initialTags = [] } = {}) {
 
     if (req.method === "POST" && u.pathname === "/repos/AngleOS/design/git/refs") {
       const { ref, sha } = JSON.parse((await readBody(req)).toString("utf8"));
+      if (refuseTags || (masterTip && sha !== masterTip)) {
+        // GitHub's own body for this refusal (design run 48685434824).
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ message: "Resource not accessible by integration", documentation_url: "https://docs.github.com/rest/git/refs#create-a-reference", status: "403" }));
+        return;
+      }
       if (refs.has(ref)) {
         res.writeHead(422, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ message: "Reference already exists" }));
@@ -73,6 +82,16 @@ function createFakeGithub({ initialTags = [] } = {}) {
       calls.tagged.push(ref.replace(/^refs\/tags\//, ""));
       res.writeHead(201, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ ref, object: { sha, type: "commit" } }));
+      return;
+    }
+    if (req.method === "GET" && u.pathname === "/repos/AngleOS/design") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ full_name: "AngleOS/design", default_branch: "master" }));
+      return;
+    }
+    if (req.method === "GET" && u.pathname === "/repos/AngleOS/design/git/ref/heads/master") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ref: "refs/heads/master", object: { sha: masterTip ?? "0".repeat(40), type: "commit" } }));
       return;
     }
     const refMatch = u.pathname.match(/^\/repos\/AngleOS\/design\/git\/ref\/(tags\/.+)$/);
@@ -306,6 +325,7 @@ const npmOpts = (gh, npm, extra = {}) => ({
   minNpmVersion: null,
   verifyAttempts: 3,
   verifyDelayMs: 10,
+  githubOutput: "", // never the runner's GITHUB_OUTPUT
   log: () => {},
   ...extra,
 });
@@ -435,6 +455,56 @@ test("releaseToNpm: a package that fails to pack gets no GitHub Release; the one
     await assert.rejects(releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) }), /npm pack/);
     assert.deepEqual(gh.calls.created.map((r) => r.tag_name), ["brand-v1.2.0"]);
     assert.deepEqual(npm.calls.publishes.map((p) => p.name), ["@angleos/brand"]);
+  } finally {
+    ws.cleanup();
+    await Promise.all([ghSrv.close(), npmSrv.close()]);
+  }
+});
+
+test("releaseToNpm tags and publishes nothing when master has moved on with a workflow change, and says so in GITHUB_OUTPUT", async () => {
+  const masterTip = "8268f818d4b9e120d1b9a655f01754f6761001da";
+  const gh = createFakeGithub({ masterTip });
+  const npm = createFakeRegistry();
+  seedFirstPublish(npm);
+  const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
+  const ws = createFixtureWorkspace();
+  const outDir = mkdtempSync(join(tmpdir(), "release-output-"));
+  const githubOutput = join(outDir, "output");
+  writeFileSync(githubOutput, "");
+  const logs = [];
+  try {
+    const result = await releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv), githubOutput, log: (m) => logs.push(m) });
+    assert.deepEqual(result, [
+      { name: "@angleos/brand", version: "1.2.0", tag: "brand-v1.2.0", github: "superseded", npm: "skipped" },
+      { name: "@angleos/ui", version: "0.1.0", tag: "ui-v0.1.0", github: "superseded", npm: "skipped" },
+    ]);
+    assert.deepEqual(gh.calls.tagged, []);
+    assert.deepEqual(gh.calls.created, []);
+    assert.deepEqual(npm.calls.publishes, []);
+    assert.equal(readFileSync(githubOutput, "utf8"), "superseded=true\n");
+    assert.match(logs.join("\n"), /master has moved on to 8268f81.*8268f81's own run releases/s);
+    // Nor in the checkout: the next run numbers these releases afresh.
+    assert.throws(() => execFileSync("git", ["rev-parse", "--verify", "-q", "refs/tags/brand-v1.2.0"], { cwd: ws.dir }));
+  } finally {
+    ws.cleanup();
+    rmSync(outDir, { recursive: true, force: true });
+    await Promise.all([ghSrv.close(), npmSrv.close()]);
+  }
+});
+
+test("releaseToNpm fails on a 403 for the commit master is at: that's a real permissions problem", async () => {
+  const ws = createFixtureWorkspace();
+  const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: ws.dir, encoding: "utf8" }).trim();
+  const gh = createFakeGithub({ masterTip: head, refuseTags: true });
+  const npm = createFakeRegistry();
+  seedFirstPublish(npm);
+  const [ghSrv, npmSrv] = await Promise.all([gh.start(), npm.start()]);
+  try {
+    await assert.rejects(
+      releaseToNpm({ rootDir: ws.dir, ...npmOpts(ghSrv, npmSrv) }),
+      /Failed to tag brand-v1\.2\.0 on GitHub: HTTP 403 — .*Resource not accessible by integration/,
+    );
+    assert.deepEqual(npm.calls.publishes, []);
   } finally {
     ws.cleanup();
     await Promise.all([ghSrv.close(), npmSrv.close()]);
