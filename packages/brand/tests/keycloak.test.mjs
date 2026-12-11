@@ -7,9 +7,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { contrast, themes } from "@angleos/brand";
 import { KEYCLOAK_FACES, accountCss, loginCss } from "../src/keycloak.mjs";
+import { CDN_FONTS_URL, cdnFonts } from "../src/fonts.mjs";
 
 const dist = new URL("../dist/keycloak/angle/", import.meta.url).pathname;
-const fonts = new URL("../fonts/geist/", import.meta.url).pathname;
 const css = { login: loginCss(), account: accountCss() };
 const props = (part) => Object.fromEntries(readFileSync(join(dist, part, "theme.properties"), "utf8").split("\n")
   .filter((l) => l && !l.startsWith("#")).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
@@ -52,14 +52,16 @@ test("every colour comes from the Paper and Night colourways: none is copied by 
   }
 });
 
-test("every url() in the CSS is a file in the theme, and the fonts are the package's own", () => {
+test("every url() in the CSS is a file in the theme or a font the CDN publishes", () => {
+  const published = new Set(cdnFonts().map((f) => CDN_FONTS_URL + f.path.slice("fonts/".length)));
   for (const [part, text] of Object.entries(css)) {
     for (const [, url] of text.matchAll(/url\("([^"]+)"\)/g)) {
-      assert.ok(existsSync(join(dist, part, "resources/css", url)), `${part}: ${url}`);
+      if (url.startsWith("https:")) assert.ok(published.has(url), `${part}: ${url} isn't on the CDN`);
+      else assert.ok(existsSync(join(dist, part, "resources/css", url)), `${part}: ${url}`);
     }
-    for (const f of KEYCLOAK_FACES) {
-      assert.deepEqual(readFileSync(join(dist, part, "resources/fonts", f.file)), readFileSync(join(fonts, f.file)), f.file);
-    }
+    for (const f of KEYCLOAK_FACES) assert.ok(text.includes(`url("${f.url}")`), `${part}: ${f.family} ${f.weight}`);
+    assert.deepEqual(KEYCLOAK_FACES.map((f) => `${f.family} ${f.weight}`),
+      ["Geist 400", "Geist 500", "Geist 600", "Geist 700", "Geist Mono 400"]);
   }
 });
 

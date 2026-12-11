@@ -1,24 +1,25 @@
 // The Angle theme for Keycloak's login pages and account console (AngleOS/infra keycloak/themes/angle; design
 // D-20261211-keycloak-theme). Each is a child of Keycloak's own theme (keycloak.v2 login, keycloak.v3 account) that
 // adds one stylesheet: PatternFly 5's global variables set from the Paper (light) and Night (dark) colourways of
-// lib/theme.js, Geist from fonts/, and the logo and favicon this build draws. No template is overridden, so a Keycloak
+// lib/theme.js, Geist from the brand's CDN (src/fonts.mjs), and the logo and favicon this build draws. No template is overridden, so a Keycloak
 // upgrade keeps every page working. build.mjs writes the files to dist/keycloak/angle/; the email theme is
 // @angleos/email's (its dist/keycloak/). infra vendors both with keycloak/scripts/theme-sync.sh.
-import { readFileSync } from "node:fs";
 import { lockups, type } from "../lib/brand.js";
 import { radius, themes } from "../lib/theme.js";
 import * as C from "./compose.mjs";
+import { CDN_FACES, CDN_FONTS_URL, cdnFonts } from "./fonts.mjs";
 
-const FONTS = new URL("../fonts/geist/", import.meta.url).pathname;
-
-/** The faces the pages use: Geist's Latin subsets (the realm is English only). */
-export const KEYCLOAK_FACES = [
-  { family: "Geist", weight: 400, file: "Geist-Regular-latin.woff2" },
-  { family: "Geist", weight: 500, file: "Geist-Medium-latin.woff2" },
-  { family: "Geist", weight: 600, file: "Geist-SemiBold-latin.woff2" },
-  { family: "Geist", weight: 700, file: "Geist-Bold-latin.woff2" },
-  { family: "Geist Mono", weight: 400, file: "GeistMono-Regular-latin.woff2" },
-];
+/**
+ * The faces the pages use: Geist's Latin subsets (the realm is English only), from the brand's CDN, where emails and
+ * sites take them too (immutable, content-hashed names; CORS open; Keycloak's CSP doesn't limit fonts). Loading them
+ * keeps four copies of the fonts out of the package (its size budget, tests/package.test.mjs).
+ */
+const cdnPaths = cdnFonts().map((f) => f.path);
+export const KEYCLOAK_FACES = CDN_FACES.filter((f) => f.family === "Geist" || f.weight === 400).map((f) => ({
+  family: f.family,
+  weight: f.weight,
+  url: CDN_FONTS_URL + cdnPaths.find((p) => p.startsWith(`fonts/geist/${f.file}-latin.`)).slice("fonts/".length),
+}));
 
 /** The header logo: the horizontal lockup, `LOGO_HEIGHT` px tall. */
 const LOGO_HEIGHT = 28;
@@ -94,7 +95,7 @@ const block = (selector, vars) => `${selector} {\n${Object.entries(vars).map(([k
 function fontFaces() {
   return KEYCLOAK_FACES.map((f) =>
     `@font-face {\n  font-family: "${f.family}";\n  font-style: normal;\n  font-weight: ${f.weight};\n  font-display: swap;\n` +
-    `  src: url("../fonts/${f.file}") format("woff2");\n}\n`).join("");
+    `  src: url("${f.url}") format("woff2");\n}\n`).join("");
 }
 
 // Both pages: Keycloak toggles .pf-v5-theme-dark on <html> from prefers-color-scheme. PatternFly's own dark values
@@ -297,7 +298,6 @@ export function keycloakTheme({ faviconSvg, faviconIco }) {
     add(`${part}/theme.properties`, properties(part), `Keycloak ${part} theme: keycloak.${part === "login" ? "v2" : "v3"}'s child`);
     add(`${part}/resources/css/angle.css`, part === "login" ? loginCss() : accountCss(), "PatternFly 5 variables from the Paper and Night colourways");
     for (const [mode, svg] of Object.entries(logos)) add(`${part}/resources/img/angle-logo-${mode}.svg`, svg, `the header logo, ${mode} mode`);
-    for (const f of KEYCLOAK_FACES) add(`${part}/resources/fonts/${f.file}`, readFileSync(FONTS + f.file), `${f.family} ${f.weight}, Latin`);
   }
   add("login/resources/img/favicon.ico", faviconIco, "the favicon keycloak.v2's template links");
   add("account/resources/img/favicon.svg", faviconSvg, "the account console's favicon");

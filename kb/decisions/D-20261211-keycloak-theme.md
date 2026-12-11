@@ -10,7 +10,7 @@ and the emails of `auth.anglehq.net`, realm `angle`).
 
 - **Where it comes from.** `@angleos/brand` builds the login and account themes (`src/keycloak.mjs` →
   `dist/keycloak/angle/{login,account}/`), `@angleos/email` the email theme (`src/keycloak.tsx` →
-  `dist/keycloak/angle/email/`). Colours come from `lib/theme.js` (Paper light, Night dark), type from `fonts/`, the
+  `dist/keycloak/angle/email/`). Colours come from `lib/theme.js` (Paper light, Night dark), Geist from the brand CDN (`cdn.anglehq.net/brand/fonts/`, as emails and sites load it), the
   logo and favicon from the same build as every other asset; `@angleos/email` draws the mail with its own `Layout`
   and `@angleos/ui/email`. Nothing is copied by hand: CI fails when `dist/` is stale, and the tests check every
   colour in the CSS is a token and passes WCAG AA in both modes.
