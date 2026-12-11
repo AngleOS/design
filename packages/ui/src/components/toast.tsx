@@ -322,12 +322,13 @@ export function Toaster({
   const front = heights.get(live.at(-1)?.id ?? "") ?? 0;
   let before = 0;
   let liveIndex = 0;
-  const placed = ordered.map((each) => {
+  // A loop, not a map: the React Compiler can't take a counter a callback updates.
+  const placed: { toast: Toast; index: number; before: number }[] = [];
+  for (const each of ordered) {
     const index = each.leaving ? Math.max(0, liveIndex - 1) : liveIndex++;
-    const place = { toast: each, index, before };
+    placed.push({ toast: each, index, before });
     if (!each.leaving) before += heights.get(each.id) ?? 0;
-    return place;
-  });
+  }
   const shown = Math.min(live.length, visibleToasts);
   const total = placed.filter((each) => !each.toast.leaving && each.index < shown).reduce((sum, each) => sum + (heights.get(each.toast.id) ?? 0), 0);
 

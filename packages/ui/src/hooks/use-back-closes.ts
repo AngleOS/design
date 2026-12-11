@@ -22,6 +22,7 @@ const open: Overlay[] = [];
 // A reload keeps history's entries, and the ids in them, but counts from 1 again.
 const page = Math.random().toString(36).slice(2, 8);
 let count = 0;
+const nextId = (kind: string) => `${kind}-${page}-${++count}`;
 let listening = false;
 let settling: number | undefined;
 // A step of ours back off our entries, under way, and what runs once it lands (null: nothing).
@@ -44,7 +45,7 @@ let leftIndex: number | undefined;
  * can, is stepped over when back reaches it.
  */
 export function useBackCloses(kind: string, isOpen: boolean, close: () => void) {
-  const [id] = useState(() => `${kind}-${page}-${++count}`);
+  const [id] = useState(() => nextId(kind));
   const latestClose = useRef(close);
   latestClose.current = close;
   useEffect(() => {
