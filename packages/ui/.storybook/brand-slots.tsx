@@ -1,12 +1,16 @@
 // Storybook-only brand slots for stories of marketing and OG blocks. Because this file lives under .storybook/
 // (Storybook wiring, not the library), it supplies each theme's real logo and decorative motif through the components'
-// slots: Angle's from @angleos/brand, a geometric default for Neutral, and Saltmarsh's fictional mark for the demo.
+// slots: Angle's from @angleos/brand, a geometric default for Neutral, Saltmarsh's fictional mark for the demo, and
+// Angle Games' logo from @angleos/brand/angle-games.
 import { createContext, useContext } from "react";
 import { Logo, Motif } from "@angleos/brand/react";
 import { ogPreset, type OgColourway } from "@angleos/brand/og";
+import { color as angleGamesColor, fonts as angleGamesFonts, themes as angleGamesThemes } from "@angleos/brand/angle-games";
+import angleGamesCream from "@angleos/brand/angle-games/assets/logo/svg/angle-games-horizontal-cream.svg?raw";
+import angleGamesDusk from "@angleos/brand/angle-games/assets/logo/svg/angle-games-horizontal-dusk.svg?raw";
 import { OG_SIZE, svgDataUri, type ImageSize, type OgBackgroundArt, type OgLogo, type OgTheme } from "../src/og/index.js";
 
-export type StoryThemeName = "neutral" | "angle" | "demo";
+export type StoryThemeName = "neutral" | "angle" | "demo" | "angle-games";
 export type StoryScheme = "light" | "dark";
 
 const ANGLE_COLOURWAYS = new Set<OgColourway>(["night", "jet", "castleton", "pear", "silver", "paper"]);
@@ -35,6 +39,22 @@ export function useStoryTheme() {
   return useContext(StoryThemeContext);
 }
 
+// Angle Games' logo for the scheme and its drifting petals, for the motif slot and the OG card: every colour from its
+// tokens (@angleos/brand/angle-games), so the stories can't drift from the brand.
+const angleGamesLogo = (scheme: StoryScheme) => (scheme === "dark" ? angleGamesDusk : angleGamesCream);
+const PETALS = [
+  [300, 330, 26, 30],
+  [360, 250, 20, -40],
+  [250, 390, 18, 70],
+  [385, 375, 30, 10],
+  [330, 180, 14, -70],
+] as const;
+const petalsSvg = (fill: string) =>
+  PETALS.map(
+    ([x, y, len, deg]) =>
+      `<path transform="translate(${x} ${y}) rotate(${deg})" d="M0 ${-len}C${len * 0.62} ${-len * 0.45} ${len * 0.62} ${len * 0.45} 0 ${len}C${-len * 0.62} ${len * 0.45} ${-len * 0.62} ${-len * 0.45} 0 ${-len}Z" fill="${fill}"/>`,
+  ).join("");
+
 function resolveAngleColourway(scheme: StoryScheme, colourway: string): OgColourway {
   if (ANGLE_COLOURWAYS.has(colourway as OgColourway)) return colourway as OgColourway;
   return scheme === "dark" ? "night" : "paper";
@@ -45,6 +65,9 @@ export function StoryBrandLogo({ className = "h-5 w-auto" }: { className?: strin
   const { theme, scheme, colourway } = useStoryTheme();
   if (theme === "angle") {
     return <Logo colourway={resolveAngleColourway(scheme, colourway)} className={className} />;
+  }
+  if (theme === "angle-games") {
+    return <img src={svgDataUri(angleGamesLogo(scheme))} alt="Angle Games" className={className} />;
   }
   if (theme === "demo") {
     return (
@@ -80,6 +103,16 @@ export function StoryMotif({ className }: { className?: string }) {
         width={680}
         height={680}
         className={className ?? "absolute right-0 bottom-0 size-[min(70vw,420px)]"}
+      />
+    );
+  }
+  if (theme === "angle-games") {
+    return (
+      <svg
+        viewBox="0 0 420 420"
+        aria-hidden="true"
+        className={className ?? "absolute right-0 bottom-0 size-[min(70vw,420px)] text-primary opacity-20"}
+        dangerouslySetInnerHTML={{ __html: petalsSvg("currentColor") }}
       />
     );
   }
@@ -131,6 +164,26 @@ export function useStoryOgPreset(size: ImageSize = OG_SIZE): StoryOgPreset {
 
   if (theme === "angle") {
     return ogPreset({ colourway: resolveAngleColourway(scheme, colourway), size });
+  }
+
+  if (theme === "angle-games") {
+    const dark = scheme === "dark";
+    const c = angleGamesThemes[dark ? "dusk" : "cream"].colors;
+    const artSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${artSize}" height="${artSize}" viewBox="0 0 420 420" opacity="0.35">${petalsSvg(angleGamesColor(dark ? "petal-300" : "petal-500"))}</svg>`;
+    return {
+      size,
+      theme: {
+        background: c.background,
+        foreground: c.foreground,
+        muted: c["muted-foreground"],
+        frameBackground: c.card,
+        frameBorder: c.border,
+        fontFamily: angleGamesFonts.display,
+        bodyFontFamily: angleGamesFonts.sans,
+      },
+      logo: { src: svgDataUri(angleGamesLogo(scheme)), width: Math.round(320 * scale), height: Math.round(31 * scale), alt: "Angle Games" },
+      backgroundArt: { src: svgDataUri(artSvg), width: artSize, height: artSize, position: "bottom-right" },
+    };
   }
 
   if (theme === "demo") {
