@@ -11,7 +11,11 @@ import { ChecksReport, findTemplate, TemplateViewer, type TemplateViewerProps, w
 
 /** The meta of a template's stories file; the file sets its title and tags (kit.ts). */
 export function templateMeta(template: string) {
-  const { subject } = findTemplate(template);
+  const { subject, kind } = findTemplate(template);
+  const how =
+    kind === "blocks"
+      ? `saved block template (templates/${template}.json) with its sample data, as \`renderBlocks()\``
+      : "template with its sample props, as `renderEmail()`";
   return {
     component: TemplateViewer,
     // The view's own switches set the story's args, so the controls and the canvas agree.
@@ -32,7 +36,7 @@ export function templateMeta(template: string) {
       layout: "fullscreen",
       docs: {
         description: {
-          component: `@angleos/email's \`${template}\` template with its sample props, as \`renderEmail()\` sends it: "${subject}".`,
+          component: `@angleos/email's \`${template}\` ${how} sends it: "${subject}".`,
         },
         page: () => (
           <>

@@ -55,20 +55,27 @@ test("the kit renders in buildStart, and load serves that render; a later load (
   assert.equal(await plugin.load("/src/other.ts"), undefined);
 });
 
-test("the stories are every template in @angleos/email's `templates`", async () => {
+// @angleos/email's blocks.test.mjs names a saved block template's snapshots block-<name>.
+const snapshot = (t, ext) => join(snapshots, `${t.kind === "blocks" ? "block-" : ""}${t.name}.${ext}`);
+
+test("the stories are every template in @angleos/email's `templates`, then its saved block templates", async () => {
   const names = await templateNames();
-  assert.ok(names.includes("sign-in") && names.includes("invite"), names.join(", "));
-  for (const name of names) assert.ok(existsSync(join(snapshots, `${name}.html`)), `${name} has a snapshot`);
+  assert.ok(names.includes("sign-in") && names.includes("invite") && names.includes("announcement"), names.join(", "));
+  assert.equal(new Set(names).size, names.length, "no two templates share a name");
+  for (const name of names) {
+    assert.ok(existsSync(join(snapshots, `${name}.html`)) || existsSync(join(snapshots, `block-${name}.html`)), `${name} has a snapshot`);
+  }
 });
 
-test("each template is served as renderEmail() sends it: @angleos/email's own snapshots, and its checks", async () => {
+test("each template is served as renderEmail() or renderBlocks() sends it: @angleos/email's own snapshots, and its checks", async () => {
   const kit = await renderKit();
   assert.deepEqual(kit.templates.map((t) => t.name), await templateNames());
+  assert.equal(kit.templates.find((t) => t.name === "announcement")?.kind, "blocks");
   for (const t of kit.templates) {
-    assert.equal(t.html, readFileSync(join(snapshots, `${t.name}.html`), "utf8"), `${t.name}.html`);
+    assert.equal(t.html, readFileSync(snapshot(t, "html"), "utf8"), `${t.name}.html`);
     // render.test.mjs's snapshot of the text part heads it with the subject and preheader.
     const text = `Subject: ${t.subject}\nPreheader: ${t.preheader}\n\n${t.text}`;
-    assert.equal(text, readFileSync(join(snapshots, `${t.name}.txt`), "utf8"), `${t.name}.txt`);
+    assert.equal(text, readFileSync(snapshot(t, "txt"), "utf8"), `${t.name}.txt`);
     assert.equal(t.checks.ok, true, `${t.name}: ${t.checks.problems.join("; ")}`);
     assert.equal(t.checks.bytes, Buffer.byteLength(t.html));
   }

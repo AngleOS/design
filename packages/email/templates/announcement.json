@@ -1,0 +1,20 @@
+{
+  "schema": "angle.email.blocks/v1",
+  "subject": "{{title}}",
+  "preheader": "{{summary}}",
+  "blocks": [
+    { "type": "header" },
+    { "type": "heading", "text": "{{title}}" },
+    { "type": "text", "text": "{{summary}}" },
+    { "type": "button", "text": "{{action}}", "href": "{{url}}" },
+    { "type": "text", "text": "Questions? Reply to this email.", "tone": "muted" },
+    { "type": "footer", "text": "You got this email because {{email}} signed up for product news." }
+  ],
+  "sample": {
+    "title": "Shared calendars are here",
+    "summary": "Share a calendar with your team, and see who's free before you book a meeting.",
+    "action": "Try shared calendars",
+    "url": "https://anglehq.net/app/calendar",
+    "email": "ada@example.com"
+  }
+}
