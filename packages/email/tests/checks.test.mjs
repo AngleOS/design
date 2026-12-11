@@ -4,8 +4,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderEmail, templates } from "@angleos/email";
 import { allowed, checkEmail, checkImages, maxBytes } from "@angleos/email/checks";
+import { keycloakEmailTheme } from "../dist/keycloak.js";
 
 const rendered = await Promise.all(Object.values(templates).map((t) => renderEmail(t, t.sample)));
+// The Keycloak theme's emails (src/keycloak.tsx), with sample values for its FreeMarker: tests/keycloak.test.mjs checks
+// each; their findings count here too.
+const keycloak = (await keycloakEmailTheme()).filter((f) => /^email\/html\/(?!template)/.test(f.path))
+  .map((f) => ({ html: f.data.replace(/<#[^>]*>|<\/#[^>]*>/g, "").replace(/\$\{[^}]*\}/g, "https://auth.anglehq.net/x") }));
 
 for (const [i, name] of Object.keys(templates).entries()) {
   test(`${name}: passes the size, image and caniemail checks`, () => {
@@ -16,7 +21,7 @@ for (const [i, name] of Object.keys(templates).entries()) {
 }
 
 test("every allowed caniemail finding comes up in some template: the list holds nothing stale", () => {
-  const used = new Set(rendered.flatMap((e) => checkEmail(e.html).degraded.map((d) => d.slice(0, d.lastIndexOf(": ")))));
+  const used = new Set([...rendered, ...keycloak].flatMap((e) => checkEmail(e.html).degraded.map((d) => d.slice(0, d.lastIndexOf(": ")))));
   assert.deepEqual(Object.keys(allowed).filter((f) => !used.has(f)), []);
 });
 

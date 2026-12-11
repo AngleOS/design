@@ -41,6 +41,7 @@ export const allowed: Record<string, string> = {
   "text-decoration-color": "The underline takes the text's colour.",
   "text-underline-offset": "The underline sits at the font's offset.",
   "white-space": "A long button label can wrap.",
+  "word-break": "A long link in the Keycloak emails' fallback line runs past the column; the button above it works.",
   "height property": "Yahoo and AOL read height as min-height: the logo's is auto and the divider's 1px line is held by font-size and line-height.",
   "width attribute": "HEY ignores it; the inline width sizes the image.",
   "height attribute": "HEY ignores it; height:auto keeps the image's proportions.",

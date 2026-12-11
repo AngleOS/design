@@ -21,6 +21,7 @@
       "types": "./dist/checks.d.ts",
       "default": "./dist/checks.js"
     },
+    "./keycloak/*": "./dist/keycloak/*",
     "./package.json": "./package.json"
   },
   "files": [
@@ -28,7 +29,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "npm run build --prefix ../ui && rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "npm run build --prefix ../ui && rm -rf dist && tsc -p tsconfig.build.json && node scripts/keycloak.mjs",
     "prepack": "npm run build",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && npm run typecheck && node --test tests/*.test.mjs",

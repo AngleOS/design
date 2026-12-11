@@ -2017,6 +2017,126 @@
    "bytes": 6391
   },
   {
+   "path": "keycloak/angle/account/resources/css/angle.css",
+   "group": "keycloak",
+   "note": "PatternFly 5 variables from the Paper and Night colourways",
+   "bytes": 11436
+  },
+  {
+   "path": "keycloak/angle/account/resources/fonts/Geist-Bold-latin.woff2",
+   "group": "keycloak",
+   "note": "Geist 700, Latin",
+   "bytes": 23200
+  },
+  {
+   "path": "keycloak/angle/account/resources/fonts/Geist-Medium-latin.woff2",
+   "group": "keycloak",
+   "note": "Geist 500, Latin",
+   "bytes": 23164
+  },
+  {
+   "path": "keycloak/angle/account/resources/fonts/Geist-Regular-latin.woff2",
+   "group": "keycloak",
+   "note": "Geist 400, Latin",
+   "bytes": 22456
+  },
+  {
+   "path": "keycloak/angle/account/resources/fonts/Geist-SemiBold-latin.woff2",
+   "group": "keycloak",
+   "note": "Geist 600, Latin",
+   "bytes": 23096
+  },
+  {
+   "path": "keycloak/angle/account/resources/fonts/GeistMono-Regular-latin.woff2",
+   "group": "keycloak",
+   "note": "Geist Mono 400, Latin",
+   "bytes": 25528
+  },
+  {
+   "path": "keycloak/angle/account/resources/img/angle-logo-dark.svg",
+   "group": "keycloak",
+   "note": "the header logo, dark mode",
+   "bytes": 2418
+  },
+  {
+   "path": "keycloak/angle/account/resources/img/angle-logo-light.svg",
+   "group": "keycloak",
+   "note": "the header logo, light mode",
+   "bytes": 2418
+  },
+  {
+   "path": "keycloak/angle/account/resources/img/favicon.svg",
+   "group": "keycloak",
+   "note": "the account console's favicon",
+   "bytes": 811
+  },
+  {
+   "path": "keycloak/angle/account/theme.properties",
+   "group": "keycloak",
+   "note": "Keycloak account theme: keycloak.v3's child",
+   "bytes": 342
+  },
+  {
+   "path": "keycloak/angle/login/resources/css/angle.css",
+   "group": "keycloak",
+   "note": "PatternFly 5 variables from the Paper and Night colourways",
+   "bytes": 10133
+  },
+  {
+   "path": "keycloak/angle/login/resources/fonts/Geist-Bold-latin.woff2",
+   "group": "keycloak",
+   "note": "Geist 700, Latin",
+   "bytes": 23200
+  },
+  {
+   "path": "keycloak/angle/login/resources/fonts/Geist-Medium-latin.woff2",
+   "group": "keycloak",
+   "note": "Geist 500, Latin",
+   "bytes": 23164
+  },
+  {
+   "path": "keycloak/angle/login/resources/fonts/Geist-Regular-latin.woff2",
+   "group": "keycloak",
+   "note": "Geist 400, Latin",
+   "bytes": 22456
+  },
+  {
+   "path": "keycloak/angle/login/resources/fonts/Geist-SemiBold-latin.woff2",
+   "group": "keycloak",
+   "note": "Geist 600, Latin",
+   "bytes": 23096
+  },
+  {
+   "path": "keycloak/angle/login/resources/fonts/GeistMono-Regular-latin.woff2",
+   "group": "keycloak",
+   "note": "Geist Mono 400, Latin",
+   "bytes": 25528
+  },
+  {
+   "path": "keycloak/angle/login/resources/img/angle-logo-dark.svg",
+   "group": "keycloak",
+   "note": "the header logo, dark mode",
+   "bytes": 2418
+  },
+  {
+   "path": "keycloak/angle/login/resources/img/angle-logo-light.svg",
+   "group": "keycloak",
+   "note": "the header logo, light mode",
+   "bytes": 2418
+  },
+  {
+   "path": "keycloak/angle/login/resources/img/favicon.ico",
+   "group": "keycloak",
+   "note": "the favicon keycloak.v2's template links",
+   "bytes": 1443
+  },
+  {
+   "path": "keycloak/angle/login/theme.properties",
+   "group": "keycloak",
+   "note": "Keycloak login theme: keycloak.v2's child",
+   "bytes": 217
+  },
+  {
    "path": "logo/plate/angle-horizontal-castleton.png",
    "group": "plate",
    "note": "",
