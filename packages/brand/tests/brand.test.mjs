@@ -119,6 +119,18 @@ test("each Finder folder renders at every icns size with the mark on its front",
   assert.ok(contrast(FOLDERS.castleton.mark, FOLDERS.castleton.front[0]) >= 3, "Pear reads on the Castleton front");
 });
 
+test("a labelled card escapes its text, aligns it with the logo's left edge and renders; an unlabelled one has no text", async () => {
+  const { card } = await import("../src/compose.mjs");
+  const svg = card(1280, 640, "night", { label: { title: "r&d", line: "a <b>" } });
+  assert.ok(svg.includes(">R&amp;D</text>"), "the title is upper-cased and escaped");
+  assert.ok(svg.includes(">a &lt;b&gt;</text>"), "the line is escaped");
+  const logoX = svg.match(/<g transform="translate\(([\d.]+) [\d.]+\) scale\(/)[1];   // place()'s lockup group
+  const xs = [...svg.matchAll(/<text x="([\d.]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(xs, [logoX, logoX], "title and line start at the logo's left edge");
+  assert.deepEqual(pngSize(await pngAsync(svg, 1280)), { w: 1280, h: 640 });
+  for (const [W, H] of [[1200, 630], [1280, 640], [1500, 500], [1584, 396]]) assert.ok(!card(W, H, "night").includes("<text"), `${W}×${H}`);
+});
+
 test("pngAsync matches png output and reclaims native resvg memory across large renders", async () => {
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9" fill="#07120F"/></svg>';
   assert.deepEqual(await pngAsync(svg, 64), png(svg, 64));
