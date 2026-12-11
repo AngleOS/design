@@ -616,7 +616,7 @@
    "path": "index.html",
    "group": "book",
    "note": "the brand book: open in a browser",
-   "bytes": 88826
+   "bytes": 89540
   },
   {
    "path": "infra/angle-infra-1024.png",
@@ -1669,6 +1669,34 @@
    "group": "signature",
    "note": "the Apple Mail installer the page's Mac command runs",
    "bytes": 34283
+  },
+  {
+   "path": "social/github-design.png",
+   "group": "social",
+   "note": "GitHub social preview for AngleOS/design, 1280×640",
+   "bytes": 70888,
+   "w": 1280,
+   "h": 640
+  },
+  {
+   "path": "social/github-design.svg",
+   "group": "social",
+   "note": "GitHub social preview for AngleOS/design, 1280×640",
+   "bytes": 6084
+  },
+  {
+   "path": "social/github-filmkit.png",
+   "group": "social",
+   "note": "GitHub social preview for AngleOS/filmkit, 1280×640",
+   "bytes": 70713,
+   "w": 1280,
+   "h": 640
+  },
+  {
+   "path": "social/github-filmkit.svg",
+   "group": "social",
+   "note": "GitHub social preview for AngleOS/filmkit, 1280×640",
+   "bytes": 6097
   },
   {
    "path": "social/github-social-preview.png",

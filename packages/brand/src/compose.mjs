@@ -234,12 +234,22 @@ const GROUNDS = {
   pear: { ground: "pear", line: "night", peak: 0.28, mark: "night", word: "night" },
 };
 
-/** A wide card: ground, the cover motif, and the horizontal logo at `logo` (cx, cy, width as fractions). */
-export function card(W, H, g, { logo: l = { cx: 0.3, cy: 0.5, w: 0.36 }, size = H, x0 } = {}) {
+const xml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** A wide card: ground, the cover motif, and the horizontal logo at `logo` (cx, cy, width as fractions). With
+ * `label` ({ title, line }), the logo moves up and the title (Michroma) and one line (Geist) sit under it, left-aligned
+ * with it: a repo's GitHub social preview. */
+export function card(W, H, g, { logo: l = { cx: 0.3, cy: 0.5, w: 0.36 }, size = H, x0, label } = {}) {
   const c = GROUNDS[g];
+  if (label) l = { cx: 0.07 + 0.13, cy: 0.3, w: 0.26 };
+  const x = n(W * (l.cx - l.w / 2));
+  const text = label ? `<text x="${x}" y="${n(H * 0.62)}" font-family="Michroma" font-size="${n(H * 0.1)}" ` +
+    `letter-spacing="${n(H * 0.008)}" fill="${P(c.word)}">${xml(label.title.toUpperCase())}</text>` +
+    `<text x="${x}" y="${n(H * 0.73)}" font-family="Geist" font-size="${n(H * 0.047)}" fill="${P(c.word)}" ` +
+    `fill-opacity="0.8">${xml(label.line)}</text>` : "";
   return doc(W, H, `<rect width="${W}" height="${H}" fill="${P(c.ground)}"/>` +
     motif({ W, H, size, x0, color: P(c.line), peak: c.peak }) +
-    place("horizontal", { cx: W * l.cx, cy: H * l.cy, width: W * l.w, mark: P(c.mark), word: P(c.word) }));
+    place("horizontal", { cx: W * l.cx, cy: H * l.cy, width: W * l.w, mark: P(c.mark), word: P(c.word) }) + text);
 }
 
 /** Desktop wallpaper: the guide's cover (p. 1), with the small horizontal logo top left. */
