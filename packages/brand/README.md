@@ -31,7 +31,7 @@ Angle's marks, colour, type and line motif, and every asset rendered from them. 
 ## Use it in a project
 
 Every Angle project takes the brand from here, never from its own copies: `@angleos/brand` is this repo as a
-package (4 MB: code, fonts, logos, web icons, tokens; no photography or wallpapers). Each release is published to
+package (under 6 MB: code, fonts, logos, web icons, tokens, Angle Games; no photography or wallpapers). Each release is published to
 npm (`kb/02 - Decisions.md`, D-20261209-npmjs-releases): depend on `"@angleos/brand": "^1.8.0"`, and install a
 master canary from `https://packages.anglehq.net/` as [the repo's README](https://github.com/AngleOS/design#canary-builds) describes. A project
 takes a new release by bumping that range, and builds from the installed package rather than committing copies of
@@ -88,10 +88,59 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 | `@angleos/brand/DESIGN.md` | the design system for coding agents (`dist/DESIGN.md`): point the app's AGENTS.md at it |
 | `@angleos/brand/assets/*` | `dist/` files: `assets/logo/svg/angle-icon.svg`, `assets/app-icon/favicon.ico`, … |
 | `angle-brand <web\|logos\|app-icons\|email\|fonts> <dir>` | copies files where a tool needs real files (a web app's `public/`, Electron, Expo); run it in a build script and gitignore the output |
+| `@angleos/brand/angle-games` · `/angle-games/godot` | Angle Games, a client brand: its palette, scales, `themes` (cream, dusk), `colourways`; `themeTres(name, resPath)` for Godot |
+| `@angleos/brand/angle-games/theme.css` · `/angle-games/css` · `/angle-games/tokens.json` | its `@angleos/ui` theme (Cream light, Dusk on `.dark`) and its tokens |
+| `@angleos/brand/angle-games/assets/*` | `dist/angle-games/` files: logos, app icons, social art, the Godot folder (`assets/godot/angle_games_dusk.tres`, …) |
+| `angle-brand angle-games-web <dir>` · `angle-brand angle-games-godot <dir> [--res res://brand/]` | Angle Games' web icons; its Godot themes, tokens, fonts, icon and splash, with the game's resource path |
 
 Changing the brand: edit `lib/`, `npm run build`, add a change file, `.changes/<branch>.md` with `brand: patch` (or
 `minor`) and a one-line summary ([`.changes/README.md`](https://github.com/AngleOS/design/blob/master/.changes/README.md)), and open a PR. Never edit `version`: CI
 numbers the release `brand-v<version>` at merge, and every consumer gets a PR.
+
+## Client brands
+
+A brand Angle builds for a client it owns lives here as a subpath, not a package of its own
+(`kb/decisions/D-20261211-client-brands-live-in-design.md`). The package is public, so its files are too; the
+client's name and marks are reserved like Angle's (`TRADEMARKS.md`).
+
+**Angle Games** (`lib/angle-games.js`, rendered by `src/angle-games/` into `dist/angle-games/`): Angle's icon and
+wordmark unchanged, plus a twinkle and "games" in Geist; Petal, Lilac, Sage and Honey on Cream and Dusk. A web app
+imports `@angleos/brand/angle-games/theme.css` after `@angleos/ui/styles.css`, in place of Angle's theme. A Godot game
+runs `npx angle-brand angle-games-godot brand --res res://brand/` and sets `res://brand/angle_games_dusk.tres` (or
+cream) as the project theme; game code reads `theme.get_color("petal", "AngleGames")`. Its contrast report is
+`dist/angle-games/CONTRAST.md`; `tests/angle-games.test.mjs` holds the web and Godot themes to the same colours.
+
+## Client brands: Angle Games
+
+A client brand lives here too, beside Angle's, as a subpath of this package: no package of its own
+(`kb/decisions/D-20261211-client-brands-live-in-design.md`). Angle Games is the first: Angle's icon and wordmark
+unchanged, plus a twinkle and a lowercase "games" in Nunito SemiBold, four soft hues (petal, lilac, sage, honey) and
+warm neutrals (cream, dusk, ink). Nunito sets titles and headings; Geist sets body and UI text. Its source is `lib/angle-games.js`; `npm run build` renders `dist/angle-games/` from it.
+
+```css
+@import "tailwindcss";
+@import "@angleos/ui/styles.css";
+@import "@angleos/brand/angle-games/theme.css";   /* Cream light, Dusk under .dark */
+@import "@angleos/brand/fonts.css";
+@import "@angleos/brand/angle-games/fonts.css";     /* Nunito, for --font-display */
+```
+
+| Entry | What |
+|---|---|
+| `@angleos/brand/angle-games` | hues, neutrals, scales, `color()`, `themes` (cream, dusk), colourways, radius, spacing, font sizes |
+| `@angleos/brand/angle-games/theme.css` | the Angle Games theme for `@angleos/ui`; `.angle-games-cream` and `.angle-games-dusk` set either on one surface |
+| `@angleos/brand/angle-games/fonts.css` | `@font-face` for Nunito SemiBold and Bold, from the package's `fonts/nunito/` |
+| `@angleos/brand/angle-games/css` · `/tokens.json` | the raw palette as `--angle-games-*` and as W3C design tokens |
+| `@angleos/brand/angle-games/godot` | `themeTres()`, `tokenCfg()`, `tokenData()`: the Godot 4 theme, from the same tokens as `theme.css` |
+| `@angleos/brand/angle-games/assets/*` | `dist/angle-games/` files: logos (`assets/logo/svg/angle-games-horizontal-dusk.svg`), the approved alternate marks (`assets/logo/alternates/*.svg`), app icons, social art, a repo README's hero, dividers and badges (`assets/readme/*.svg`) and the Godot themes. The alternates' and README art's PNGs, the brand board and the Godot fonts are in the repo's `dist/angle-games/`, not the package |
+| `angle-brand angle-games-web <dir>` | the favicons, touch and PWA icons and manifest, for a web app's `public/` |
+| `angle-brand angle-games-godot <dir> [--res res://brand/]` | both Godot themes, the tokens as `.cfg` and `.json`, the Geist and Nunito fonts the themes load, `icon.svg` and `boot_splash.png`, with fonts found under the game's `--res` path |
+
+A Godot game runs `npx angle-brand angle-games-godot brand --res res://brand/` from its project folder, then sets
+`gui/theme/custom` to `res://brand/angle_games_dusk.tres`; game code reads brand colours from the theme
+(`theme.get_color("petal", "AngleGames")`) or `angle_games_tokens.cfg`. tests/angle-games.test.mjs keeps the Godot
+themes and `theme.css` in step and runs `@angleos/ui`'s theme checks on it. `dist/angle-games/CONTRAST.md` lists every
+pair, and `dist/angle-games/angle-games-brand-board.png` shows the brand at a glance.
 
 ## The brand in brief
 

@@ -1,5 +1,6 @@
 // Every story under any theme, from the toolbar: Angle's (from @angleos/brand, including its colourways: paper, night,
-// jet, castleton, pear, silver), the library's neutral default, and Saltmarsh, a fictional client brand. A theme is one
+// jet, castleton, pear, silver), the library's neutral default, Saltmarsh, a fictional client brand, and Angle Games, a
+// real client brand (@angleos/brand/angle-games: Cream light, Dusk dark). A theme is one
 // stylesheet of tokens (README.md, "Theming"), swapped in whole. Light or dark follows the dark-mode addon's 🌙 (the
 // "Angle Design" chrome, chrome.ts); the tests set it with the hidden `scheme` global (vitest.config.ts).
 import type { Decorator, Preview } from "@storybook/react-vite";
@@ -7,13 +8,14 @@ import { useDarkMode } from "@storybook-community/storybook-dark-mode";
 import { MINIMAL_VIEWPORTS } from "storybook/viewport";
 import "@angleos/brand/fonts.css";
 import angle from "@angleos/brand/theme.css?inline";
+import angleGames from "@angleos/brand/angle-games/theme.css?inline";
 import neutral from "../themes/neutral.css?inline";
 import demo from "./demo-theme.css?inline";
 import { StoryThemeProvider, type StoryScheme, type StoryThemeName } from "./brand-slots.js";
 import { darkMode } from "./chrome.js";
 import "./storybook.css";
 
-const themes: Record<string, string> = { neutral, angle, demo };
+const themes: Record<string, string> = { neutral, angle, demo, "angle-games": angleGames };
 const colourways = ["night", "jet", "castleton", "pear", "silver", "paper"] as const;
 const darkColourways = new Set<string>(["night", "jet", "castleton"]);
 
@@ -61,6 +63,7 @@ const preview: Preview = {
           { value: "neutral", title: "Neutral (the default)" },
           { value: "angle", title: "Angle" },
           { value: "demo", title: "Saltmarsh (a fictional client)" },
+          { value: "angle-games", title: "Angle Games (client)" },
         ],
         dynamicTitle: true,
       },

@@ -82,6 +82,8 @@ export default defineConfig({
               instance("angle", "dark"),
               instance("demo", "light"),
               instance("demo", "dark"),
+              instance("angle-games", "light"),
+              instance("angle-games", "dark"),
               instance("angle", "dark", "jet"),
               instance("angle", "dark", "castleton"),
               instance("angle", "light", "pear"),
