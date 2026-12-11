@@ -102,6 +102,9 @@ npm test         # builds @angleos/ui and this package, type-checks, runs tests/
 - `tests/__snapshots__/` holds each template's HTML and plain text. A change to a template, or to `@angleos/ui` that
   changes an email, fails `npm test` until you look at the diff and rerun with `UPDATE_SNAPSHOTS=1 npm test`.
   In CI a missing snapshot fails.
+- `@angleos/ui`'s Storybook (`npm run storybook -w @angleos/ui`, and design.ca-server) has a story for each entry in
+  `templates`, with no story to write: Email/Templates/\<name\> shows the HTML `renderEmail()` sends with the sample
+  props, light and dark, at 600 and 375 px, with its plain text, subject, preview text and `checkEmail()` result.
 - Copy says what happened and what to do, in the reader's terms: the address, how long the link works, where the
   request came from.
 

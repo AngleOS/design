@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import type { StorybookConfig } from "@storybook/react-vite";
 import { palette } from "@angleos/brand";
 import { brandStatic, lockupStatic, managerCss, title } from "./chrome.js";
+import { emailKit, templateNames, templateStoriesDir, writeTemplateStories } from "./email/kit.js";
 import { writeLockups } from "./lockup.js";
 import { reactCompiler } from "../scripts/react-compiler.mjs";
 
@@ -17,9 +18,14 @@ const fontFaces = readFileSync(join(brandDir, "lib/fonts.css"), "utf8").replaceA
 
 const config: StorybookConfig = {
   framework: "@storybook/react-vite",
-  stories: ["./Welcome.mdx", "./*.stories.tsx", "../src/**/*.stories.tsx"],
-  // The sidebar: Welcome, then Foundations, Components and the blocks (Marketing, Docs).
-  storySorts: [{ order: ["Welcome", "Foundations", "Components", "Marketing", "Docs", "*"] }],
+  // Email/Templates/*: a stories file for each of @angleos/email's templates, written before Storybook indexes them
+  // (email/kit.ts), so a template added to `templates` shows up with no story to write.
+  stories: async () => {
+    writeTemplateStories(templateStoriesDir, await templateNames());
+    return ["./Welcome.mdx", "./*.stories.tsx", "./email/**/*.stories.tsx", "../src/**/*.stories.tsx"];
+  },
+  // The sidebar: Welcome, then Foundations, Components, the blocks (Marketing, Docs) and the email kit.
+  storySorts: [{ order: ["Welcome", "Foundations", "Components", "Marketing", "Docs", "Email", ["Components", "Templates"], "*"] }],
   addons: [
     "@storybook/addon-docs",
     "@storybook/addon-a11y",
@@ -44,7 +50,8 @@ const config: StorybookConfig = {
   features: { measure: true, outline: true, sidebarOnboardingChecklist: false, menuOnboardingChecklist: false },
   core: { disableTelemetry: true, disableWhatsNewNotifications: true },
   // The client modules through the React Compiler, as `npm run build` ships them (scripts/react-compiler.mjs), so the
-  // stories and their play tests run the compiled components.
-  viteFinal: (vite) => ({ ...vite, plugins: [reactCompiler(), ...(vite.plugins ?? []), tailwindcss()] }),
+  // stories and their play tests run the compiled components. emailKit() serves the templates as @angleos/email
+  // renders them (email/kit.ts).
+  viteFinal: (vite) => ({ ...vite, plugins: [reactCompiler(), ...(vite.plugins ?? []), tailwindcss(), emailKit()] }),
 };
 export default config;
