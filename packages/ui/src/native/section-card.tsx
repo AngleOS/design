@@ -1,12 +1,15 @@
-import { View } from "react-native";
-import type { SectionCardProps } from "../layout-props.js";
-import { space } from "./space.js";
+import type { ComponentRef } from "react";
+import { type Text as NativeText, View } from "react-native";
+import type { SectionCardOwnProps } from "../layout-props.js";
 import { Heading } from "./heading.js";
+import { space } from "./space.js";
 import { Text } from "./text.js";
 import { useTheme } from "./theme.js";
 
+export type SectionCardProps = SectionCardOwnProps<ComponentRef<typeof NativeText>>;
+
 /** A titled card holding one section of a screen, as a settings screen is made of. Without a title, no heading repeats the page's. */
-export function SectionCard({ id, title, description, children }: SectionCardProps) {
+export function SectionCard({ id, title, description, headingRef, children }: SectionCardProps) {
   const { colors, radius } = useTheme();
   return (
     <View
@@ -25,7 +28,11 @@ export function SectionCard({ id, title, description, children }: SectionCardPro
         <View style={{ paddingHorizontal: space.md, gap: space["2xs"] }}>
           {title && (
             // The web CardTitle's text-base, leading-snug and font-medium.
-            <Heading level={2} style={{ color: colors["card-foreground"], fontSize: 16, lineHeight: 22, fontWeight: "500" }}>
+            <Heading
+              ref={headingRef}
+              level={2}
+              style={{ color: colors["card-foreground"], fontSize: 16, lineHeight: 22, fontWeight: "500" }}
+            >
               {title}
             </Heading>
           )}

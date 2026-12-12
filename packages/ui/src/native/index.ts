@@ -6,7 +6,7 @@ export { type EmptyAction, EmptyState } from "./empty-state.js";
 export { Grid, type GridProps } from "./grid.js";
 export { Heading, HeadingLevelProvider, type HeadingProps, useHeadingLevel } from "./heading.js";
 export { Page, type PageProps } from "./page.js";
-export { SectionCard } from "./section-card.js";
+export { SectionCard, type SectionCardProps } from "./section-card.js";
 export { type Shell, ShellProvider, useShell } from "./shell.js";
 export { atWidth, breakpointWidths, space, useResponsive } from "./space.js";
 export { HStack, Spacer, Stack, type StackProps, VStack, type VStackProps, Wrap } from "./stack.js";
@@ -27,7 +27,7 @@ export type {
   PageLayout,
   PageOwnProps,
   PageWidth,
-  SectionCardProps,
+  SectionCardOwnProps,
   StackOwnProps,
   TextOwnProps,
   TextTone,
