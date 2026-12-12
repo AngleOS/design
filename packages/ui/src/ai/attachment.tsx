@@ -4,6 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import * as React from "react";
 import { IconAction } from "../components/icon-action.js";
+import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 
 // A file on a message or in the composer: a thumbnail or icon, its name and size, and actions such as removing it.
@@ -11,7 +12,10 @@ import { cn } from "../lib/utils.js";
 // (a slot waiting for a file) dashes its edge. An AttachmentTrigger over it opens the file.
 
 const attachmentVariants = cva(
-  "group/attachment relative flex w-fit max-w-full min-w-0 shrink-0 flex-wrap rounded-xl border bg-card text-card-foreground transition-colors duration-150 ease-out focus-within:ring-1 focus-within:ring-ring/50 has-[>a,>button]:hover:bg-muted/50 data-[state=error]:border-destructive/30 data-[state=idle]:border-dashed",
+  [
+    pressRow,
+    "group/attachment relative flex w-fit max-w-full min-w-0 shrink-0 flex-wrap rounded-xl border bg-card text-card-foreground transition-colors duration-150 ease-out focus-within:ring-1 focus-within:ring-ring/50 has-[>a,>button]:hover:bg-muted/50 has-[>:is(a,button):active]:press:bg-muted/50 data-[state=error]:border-destructive/30 data-[state=idle]:border-dashed",
+  ],
   {
     variants: {
       size: {

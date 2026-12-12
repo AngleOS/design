@@ -3,6 +3,7 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../components/collapsible.js";
+import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 
 // An agent's multi-step work in a card, headed by one line saying what it is doing (shimmering while it runs) or did,
@@ -20,7 +21,12 @@ export function Plan({ open, children }: { open: boolean; children: ReactNode })
 
 export function PlanTrigger({ icon: Icon, title, streaming }: { icon: LucideIcon; title: string; streaming: boolean }) {
   return (
-    <CollapsibleTrigger className="group/trigger flex w-full items-center gap-2 rounded-2xl px-4 py-2 text-muted-foreground transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:py-3">
+    <CollapsibleTrigger
+      className={cn(
+        pressRow,
+        "group/trigger flex w-full items-center gap-2 rounded-2xl px-4 py-2 text-muted-foreground transition-colors duration-150 ease-out outline-none hover:text-foreground press:bg-muted/50 press:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:py-3",
+      )}
+    >
       <Icon aria-hidden className="size-4 shrink-0" />
       <span className={cn("mr-auto text-left", streaming && "shimmer")}>{title}</span>
       <ChevronRight
