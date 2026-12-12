@@ -1,0 +1,35 @@
+{
+  "bundle": {
+    "rawBytes": 93514,
+    "gzipBytes": 31923
+  },
+  "runtimeDependencies": {
+    "@angleos/brand": [],
+    "@angleos/ui": [
+      "class-variance-authority",
+      "clsx",
+      "cmdk",
+      "lucide-react",
+      "radix-ui",
+      "shiki",
+      "tailwind-merge",
+      "ts-morph",
+      "tw-animate-css"
+    ],
+    "@angleos/email": [
+      "@adobe/css-tools",
+      "@angleos/brand",
+      "@angleos/ui",
+      "binary-search",
+      "css-what",
+      "domhandler",
+      "dot-prop",
+      "htmlparser2",
+      "micromatch",
+      "onetime",
+      "react-email",
+      "split-lines",
+      "style-to-object"
+    ]
+  }
+}
