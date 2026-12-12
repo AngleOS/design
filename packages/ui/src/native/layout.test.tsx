@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
-import { Linking } from "react-native";
+import { type ComponentRef, createRef, type ReactNode } from "react";
+import { Linking, type Text as NativeText } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as web from "../index.js";
@@ -277,6 +277,17 @@ describe("SectionCard", () => {
     expect(card?.style.borderTopLeftRadius).toBe("10px");
     expect(screen.getByText("How it sounds").style.color).toBe("rgb(33, 34, 35)");
     expect(within(card as HTMLElement).getByText("Row")).toBeInTheDocument();
+  });
+
+  it("attaches headingRef to the section heading", () => {
+    const headingRef = createRef<ComponentRef<typeof NativeText>>();
+    renderAt(
+      phone,
+      <SectionCard id="webhook" title="Webhook" headingRef={headingRef}>
+        <Text>Row</Text>
+      </SectionCard>,
+    );
+    expect(headingRef.current).toBe(screen.getByRole("heading", { name: "Webhook" }));
   });
 });
 

@@ -213,7 +213,7 @@ export { Progress } from "./components/progress.js";
 export { RadioGroup, RadioGroupItem } from "./components/radio-group.js";
 export { ResponsiveDialog } from "./components/responsive-dialog.js";
 export { SearchInput } from "./components/search-input.js";
-export { SectionCard } from "./components/section-card.js";
+export { SectionCard, type SectionCardProps } from "./components/section-card.js";
 export { GroupLabel, SectionHeader } from "./components/section-header.js";
 export {
   AreaHeader,
@@ -329,6 +329,7 @@ export {
 } from "./hooks/use-mobile.js";
 export { useColorScheme } from "./hooks/use-color-scheme.js";
 export { usePollWhileVisible } from "./hooks/use-poll-while-visible.js";
+export { prefersReducedMotion, useReducedMotion } from "./hooks/use-reduced-motion.js";
 export { useReturnFocus } from "./hooks/use-return-focus.js";
 export { type SaveState, type Saving, useSave } from "./hooks/use-save.js";
 export { useScrollEdges } from "./hooks/use-scroll-edges.js";
@@ -391,7 +392,7 @@ export {
   type HeadingOwnProps,
   type PageOwnProps,
   pageMaxWidths,
-  type SectionCardProps,
+  type SectionCardOwnProps,
   type StackOwnProps,
   type TextOwnProps,
 } from "./layout-props.js";

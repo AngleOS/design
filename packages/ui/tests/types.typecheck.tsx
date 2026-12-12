@@ -21,8 +21,10 @@ import {
   Item,
   ItemTitle,
   type LinkComponent as CoreLinkComponent,
+  prefersReducedMotion,
   Stack,
   Text,
+  useReducedMotion,
   VStack,
 } from "../src/index.js";
 
@@ -231,3 +233,6 @@ type _PresetNames = Assert<
     | "postal-code"
   >
 >;
+
+type _UseReducedMotion = Assert<Equal<typeof useReducedMotion, () => boolean>>;
+type _PrefersReducedMotion = Assert<Equal<typeof prefersReducedMotion, () => boolean>>;
