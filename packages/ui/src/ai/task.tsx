@@ -3,6 +3,7 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { Children, type ReactNode, useId } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../components/collapsible.js";
+import { Haptic } from "../components/haptic.js";
 import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 
@@ -49,7 +50,7 @@ export function Task({
         className={cn(
           pressRow,
           line,
-          "group/task w-full rounded-md font-medium outline-none hover:text-foreground press:text-foreground press:opacity-70 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11",
+          "group/task relative w-full rounded-md font-medium outline-none hover:text-foreground press:text-foreground press:opacity-70 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11",
         )}
       >
         {heading}
@@ -57,6 +58,7 @@ export function Task({
           aria-hidden
           className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 ease-out group-data-[state=open]/task:rotate-90"
         />
+        <Haptic kind="row" />
       </CollapsibleTrigger>
       <CollapsibleContent>
         <ul aria-labelledby={id} className={cn("mt-1 ml-2 space-y-1 border-l-2 pl-4", listClassName)}>

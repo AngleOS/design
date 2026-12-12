@@ -105,18 +105,25 @@ const deviceChecks = [
 ];
 
 const haptics = [
-  [<code key="c">{"<Switch haptics />"}</code>, "Switch, Toggle, SegmentedControl and Button take the prop; it is off by default."],
+  [
+    <code key="c">{"<Switch /> / <Checkbox />"}</code>,
+    "Selection controls (Switch, Toggle, ToggleGroup, SegmentedControl, Checkbox, RadioGroupItem, TabsTrigger) and sheet detents play by default; haptics={false} turns one off.",
+  ],
+  [
+    <code key="c">{"<Button haptics />"}</code>,
+    "Buttons, IconAction, menu items and rows stay off by default; haptics turns one on (a primary Send or Confirm).",
+  ],
   [
     <code key="c">{"<Haptic />"}</code>,
-    "Last inside any other positioned button, link or ARIA control: a tap on it gets a haptic. On iOS a control holding another (a card with its own button) gets none.",
+    "Last inside any other positioned button, link or ARIA control: a tap on it gets a haptic. A nested control is lifted above the overlay and ticks with its own.",
   ],
   [
     <code key="c">useHaptics().play(effect)</code>,
     "selection, light, success or error after the tap, when a save comes back. Android only.",
   ],
   [
-    <code key="c">{"<HapticsProvider enabled={false}>"}</code>,
-    "The app's off switch, for a setting. prefers-reduced-motion turns haptics off as well.",
+    <code key="c">{"<HapticsProvider level=\"…\">"}</code>,
+    '"selection" (default), "all" (adds buttons, icon actions, menu items and rows), or "off" (and enabled={false}). prefers-reduced-motion turns haptics off everywhere.',
   ],
 ];
 
@@ -247,7 +254,9 @@ function NativeFeelGuidelines() {
 
       <DocSection
         title="Haptics"
-        description="Opt in per control. Android Chrome vibrates through navigator.vibrate. iOS has no vibration API, so on an iPhone a transparent label over the control toggles a hidden switch input, which plays the system's tick (Safari 17.4 on). A tap from script doesn't tick since iOS 26.5, so iOS gets one tick per tap and nothing later."
+        description={
+          'On by default for selection controls and sheet detents ("selection"); buttons, menu items and rows stay off unless asked for or under HapticsProvider level="all". Android Chrome vibrates through navigator.vibrate. iOS has no vibration API, so on an iPhone a transparent label over the control toggles a hidden switch input, which plays the system\'s tick (Safari 17.4 on). A tap from script doesn\'t tick since iOS 26.5, so iOS gets one tick per tap and nothing later.'
+        }
       >
         <DataTable headers={["API", "Use"]} rows={haptics} />
         <DoDont

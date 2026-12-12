@@ -6,6 +6,7 @@ import { useFocusAfterRow } from "../lib/row-focus.js";
 import type { LinkComponent } from "../marketing/types.js";
 import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
+import { Haptic } from "./haptic.js";
 
 // shadcn's Item, as one shape for every list of things. An ItemGroup is the list: outline is one bordered box with a
 // line between rows, plain is borderless rows that light up under the pointer. An Item with href is a link from edge
@@ -15,7 +16,7 @@ import { cn } from "../lib/utils.js";
 type GroupVariant = "outline" | "plain";
 
 const GroupContext = createContext<GroupVariant | undefined>(undefined);
-const LinkContext = createContext<{ href: string; Link: LinkComponent } | undefined>(undefined);
+const LinkContext = createContext<{ href: string; Link: LinkComponent; haptics?: boolean } | undefined>(undefined);
 
 const groupVariants: Record<GroupVariant, string> = {
   outline: "divide-y divide-border/60 overflow-hidden rounded-xl border border-border/70 bg-card/50",
@@ -67,15 +68,16 @@ const itemVariants = cva(
 function Item({
   href,
   linkComponent = "a",
+  haptics,
   size,
   className,
   ...props
 }: ComponentProps<"div"> &
-  VariantProps<typeof itemVariants> & { href?: string; linkComponent?: LinkComponent }) {
+  VariantProps<typeof itemVariants> & { href?: string; linkComponent?: LinkComponent; haptics?: boolean }) {
   const group = useContext(GroupContext);
   const focus = useFocusAfterRow<HTMLDivElement>(group !== undefined);
   return (
-    <LinkContext value={href ? { href, Link: linkComponent } : undefined}>
+    <LinkContext value={href ? { href, Link: linkComponent, haptics } : undefined}>
       <div
         {...focus}
         role={group ? "listitem" : undefined}
@@ -145,6 +147,7 @@ function ItemTitle({ className, children, ...props }: ComponentProps<"div">) {
           )}
         >
           {children}
+          {link.haptics !== false && <Haptic kind="row" enabled={link.haptics} />}
         </link.Link>
       ) : (
         children
