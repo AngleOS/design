@@ -4,7 +4,7 @@
 
 ## Index
 
-- [index.json](https://cdn.anglehq.net/brand/index.json): JSON list of all 107 published CDN assets with media types and cache headers.
+- [index.json](https://cdn.anglehq.net/brand/index.json): JSON list of all 108 published CDN assets with media types and cache headers.
 
 ## Fonts
 
@@ -27,6 +27,10 @@
 
 - [signature/index.html](https://cdn.anglehq.net/brand/signature/index.html): the signature page: fill in, preview, copy or install (`text/html; charset=utf-8`, `public, max-age=300`)
 - [signature/install-mac.sh](https://cdn.anglehq.net/brand/signature/install-mac.sh): the Apple Mail installer the page's Mac command runs (`text/plain; charset=utf-8`, `public, max-age=300`)
+
+## Schemas
+
+- [schemas/brand-manifest-v1.json](https://cdn.anglehq.net/schemas/brand-manifest-v1.json): JSON Schema (Draft 2020-12) for client brand/brand.json manifests (`application/json; charset=utf-8`, `public, max-age=31536000, immutable`)
 
 ## Logos
 

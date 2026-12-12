@@ -1,8 +1,12 @@
 // Themes: Angle's passes WCAG AA as it is; a client's theme with a colour that doesn't is fixed, with a warning.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import Ajv2020 from "ajv/dist/2020.js";
 import { contrast } from "@angleos/brand";
-import { angleTheme, createTheme, minContrast, safeDark, safeLight } from "@angleos/email";
+import { angleBrand, createBrand, validateBrandManifest } from "@angleos/brand/manifest";
+import { angleTheme, createTheme, minContrast, renderEmail, safeDark, safeLight, welcome } from "@angleos/email";
 
 const logo = { src: "https://acme.example/logo.png", width: 120, height: 32, alt: "Acme" };
 const pairs = [
@@ -48,4 +52,54 @@ test("a colour that isn't #RRGGBB takes the safe default", () => {
   assert.equal(theme.tokens.light.primary, safeLight.primary);
   assert.equal(theme.tokens.dark.background, safeDark.background);
   assert.equal(theme.warnings.length, 2);
+});
+
+test("angleBrand().toEmailTheme() produces the exact angleTheme", () => {
+  const fromAdapter = createTheme(angleBrand().toEmailTheme());
+  assert.deepEqual(fromAdapter, angleTheme);
+});
+
+test("Saltmarsh client manifest produces a valid EmailTheme and renders emails with its CDN logo", async () => {
+  const fixtureDir = fileURLToPath(new URL("../../brand/tests/fixtures/saltmarsh", import.meta.url));
+  const manifest = JSON.parse(readFileSync(`${fixtureDir}/brand.json`, "utf8"));
+  const saltmarsh = createBrand(manifest, { baseDir: fixtureDir });
+  const theme = createTheme(saltmarsh.toEmailTheme());
+  assert.deepEqual(theme.warnings, []);
+  for (const scheme of ["light", "dark"]) {
+    for (const [text, surface] of pairs) {
+      const c = theme.tokens[scheme];
+      assert.ok(contrast(c[text], c[surface]) >= minContrast, `saltmarsh ${scheme} ${text} on ${surface}`);
+    }
+  }
+  const rendered = await renderEmail(
+    welcome,
+    { name: "Alex", email: "alex@saltmarsh.example", url: "https://saltmarsh.example/start" },
+    theme,
+  );
+  assert.ok(rendered.html.includes("https://cdn.anglehq.net/brands/saltmarsh/email/saltmarsh-email-light.png"));
+  assert.ok(rendered.html.includes("Saltmarsh"));
+});
+
+test("brand-manifest-v1.json is a valid Draft 2020-12 JSON Schema and agrees with the AOT validator", () => {
+  const schemaPath = fileURLToPath(new URL("../../brand/dist/schemas/brand-manifest-v1.json", import.meta.url));
+  const fixtureDir = fileURLToPath(new URL("../../brand/tests/fixtures/saltmarsh", import.meta.url));
+  const saltmarsh = JSON.parse(readFileSync(`${fixtureDir}/brand.json`, "utf8"));
+  const schema = JSON.parse(readFileSync(schemaPath, "utf8"));
+
+  const ajv = new Ajv2020({ allErrors: true });
+  const ajvValidate = ajv.compile(schema);
+
+  const samples = [
+    saltmarsh,
+    angleBrand().manifest,
+    { ...saltmarsh, slug: "BAD_SLUG" },
+    { ...saltmarsh, extra: 1 },
+    { ...saltmarsh, theme: "../escape.css" },
+    { ...saltmarsh, logos: { ...saltmarsh.logos, email: { light: "email/x.svg", width: 100, height: 30 } } },
+    { ...saltmarsh, publish: { public: ["logo/", "logo/"] } },
+  ];
+
+  for (const sample of samples) {
+    assert.equal(validateBrandManifest(sample).valid, Boolean(ajvValidate(sample)));
+  }
 });

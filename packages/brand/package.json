@@ -32,6 +32,11 @@
       "types": "./lib/signature.d.ts",
       "default": "./lib/signature.js"
     },
+    "./manifest": {
+      "types": "./lib/manifest.d.ts",
+      "default": "./lib/manifest.js"
+    },
+    "./schemas/brand-manifest-v1.json": "./dist/schemas/brand-manifest-v1.json",
     "./css": "./dist/tokens/angle.css",
     "./theme.css": "./dist/tokens/theme.css",
     "./tailwind.css": "./dist/tokens/tailwind.css",
@@ -76,6 +81,8 @@
     "dist/fonts/fonts.css",
     "dist/social/",
     "dist/tokens/",
+    "dist/schemas/",
+    "dist/manifest/",
     "dist/DESIGN.md",
     "dist/angle-games/",
     "!dist/angle-games/angle-games-brand-board.*",
