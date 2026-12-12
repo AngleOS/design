@@ -68,7 +68,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - run: npm ci --no-audit --no-fund
+      # Install at the workspace root so npm links @angleos/brand for Storybook and tests (packages/ui omits
+      # @angleos/brand from devDependencies to keep release-please's node-workspace graph acyclic).
+      - working-directory: .
+        run: npm ci --no-audit --no-fund
       - name: Chromium for the story tests
         run: |
           # The runner image's shared browser cache (PLAYWRIGHT_BROWSERS_PATH) keeps a directory per distro: Playwright
