@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import type * as React from "react";
+import { Haptic } from "../components/haptic.js";
 import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 
@@ -59,20 +60,26 @@ function Bubble({
 
 function BubbleContent({
   asChild = false,
+  haptics,
   className,
+  children,
   ...props
-}: React.ComponentProps<"div"> & { asChild?: boolean }) {
+}: React.ComponentProps<"div"> & { asChild?: boolean; haptics?: boolean }) {
   const Comp = asChild ? Slot.Root : "div";
+  const haptic = asChild && haptics !== false && <Haptic key="haptic" kind="row" enabled={haptics} />;
   return (
     <Comp
       data-slot="bubble-content"
       className={cn(
         asChild && pressRow,
+        asChild && "relative",
         "w-fit max-w-full min-w-0 overflow-hidden rounded-xl border border-transparent px-3 py-2 text-sm leading-relaxed wrap-break-word group-data-[align=end]/bubble:self-end [button]:text-left [button,a]:transition-colors [button,a]:duration-(--duration-fast) [button,a]:ease-out [button,a]:outline-none [button,a]:focus-visible:border-ring [button,a]:focus-visible:ring-3 [button,a]:focus-visible:ring-ring/50",
         className,
       )}
       {...props}
-    />
+    >
+      {!haptic ? children : [<Slot.Slottable key="children">{children}</Slot.Slottable>, haptic]}
+    </Comp>
   );
 }
 

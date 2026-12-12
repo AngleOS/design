@@ -1,23 +1,33 @@
 "use client";
 
 import { cva, type VariantProps } from "class-variance-authority";
-import { Tabs as TabsPrimitive } from "radix-ui";
-import type * as React from "react";
+import { Slot, Tabs as TabsPrimitive } from "radix-ui";
+import * as React from "react";
 import { pressControl } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
+import { Haptic } from "./haptic.js";
+
+const TabsContext = React.createContext<{ haptics?: boolean }>({});
 
 function Tabs({
   className,
   orientation = "horizontal",
+  haptics,
+  children,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.Root>) {
+}: React.ComponentProps<typeof TabsPrimitive.Root> & {
+  // Selection haptic for triggers in these tabs: on by default, off with `haptics={false}` or `level="off"`.
+  haptics?: boolean;
+}) {
   return (
     <TabsPrimitive.Root
       data-slot="tabs"
       data-orientation={orientation}
       className={cn("group/tabs flex gap-2 data-horizontal:flex-col", className)}
       {...props}
-    />
+    >
+      <TabsContext value={{ haptics }}>{children}</TabsContext>
+    </TabsPrimitive.Root>
   );
 }
 
@@ -53,8 +63,23 @@ function TabsList({
 
 function TabsTrigger({
   className,
+  haptics,
+  children,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+}: React.ComponentProps<typeof TabsPrimitive.Trigger> & {
+  // A selection haptic on tap (Haptic): on by default, off with `haptics={false}` or `level="off"`.
+  haptics?: boolean;
+}) {
+  const context = React.useContext(TabsContext);
+  const resolvedHaptics = haptics ?? context.haptics;
+  const haptic = resolvedHaptics !== false && (
+    <Haptic
+      key="haptic"
+      kind="selection"
+      enabled={resolvedHaptics}
+      className="pointer-coarse:inset-[min(0px,calc((100%-2.75rem)/2))]"
+    />
+  );
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
@@ -68,7 +93,18 @@ function TabsTrigger({
         className,
       )}
       {...props}
-    />
+    >
+      {!haptic ? (
+        children
+      ) : props.asChild ? (
+        [<Slot.Slottable key="children">{children}</Slot.Slottable>, haptic]
+      ) : (
+        <>
+          {children}
+          {haptic}
+        </>
+      )}
+    </TabsPrimitive.Trigger>
   );
 }
 

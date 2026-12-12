@@ -1,10 +1,11 @@
 "use client";
 
 import { CheckIcon, ChevronRightIcon } from "lucide-react";
-import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
+import { DropdownMenu as DropdownMenuPrimitive, Slot } from "radix-ui";
 import type * as React from "react";
 import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
+import { Haptic } from "./haptic.js";
 
 function DropdownMenu({ ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
   return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
@@ -52,11 +53,15 @@ function DropdownMenuItem({
   className,
   inset,
   variant = "default",
+  haptics,
+  children,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
   inset?: boolean;
   variant?: "default" | "destructive";
+  haptics?: boolean;
 }) {
+  const haptic = haptics !== false && <Haptic key="haptic" kind="row" enabled={haptics} />;
   return (
     <DropdownMenuPrimitive.Item
       data-slot="dropdown-menu-item"
@@ -68,7 +73,18 @@ function DropdownMenuItem({
         className,
       )}
       {...props}
-    />
+    >
+      {!haptic ? (
+        children
+      ) : props.asChild ? (
+        [<Slot.Slottable key="children">{children}</Slot.Slottable>, haptic]
+      ) : (
+        <>
+          {children}
+          {haptic}
+        </>
+      )}
+    </DropdownMenuPrimitive.Item>
   );
 }
 
@@ -77,9 +93,11 @@ function DropdownMenuCheckboxItem({
   children,
   checked,
   inset,
+  haptics,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem> & {
   inset?: boolean;
+  haptics?: boolean;
 }) {
   return (
     <DropdownMenuPrimitive.CheckboxItem
@@ -102,6 +120,7 @@ function DropdownMenuCheckboxItem({
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
+      {haptics !== false && <Haptic kind="row" effect="selection" enabled={haptics} />}
     </DropdownMenuPrimitive.CheckboxItem>
   );
 }
@@ -116,9 +135,11 @@ function DropdownMenuRadioItem({
   className,
   children,
   inset,
+  haptics,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem> & {
   inset?: boolean;
+  haptics?: boolean;
 }) {
   return (
     <DropdownMenuPrimitive.RadioItem
@@ -140,6 +161,7 @@ function DropdownMenuRadioItem({
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
+      {haptics !== false && <Haptic kind="row" effect="selection" enabled={haptics} />}
     </DropdownMenuPrimitive.RadioItem>
   );
 }
@@ -197,10 +219,12 @@ function DropdownMenuSub({ ...props }: React.ComponentProps<typeof DropdownMenuP
 function DropdownMenuSubTrigger({
   className,
   inset,
+  haptics,
   children,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubTrigger> & {
   inset?: boolean;
+  haptics?: boolean;
 }) {
   return (
     <DropdownMenuPrimitive.SubTrigger
@@ -208,13 +232,14 @@ function DropdownMenuSubTrigger({
       data-inset={inset}
       className={cn(
         pressRow,
-        "flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-1 pointer-coarse:min-h-11 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground press:bg-accent press:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-7 data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-1 pointer-coarse:min-h-11 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground press:bg-accent press:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-7 data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}
     >
       {children}
       <ChevronRightIcon className="ml-auto" />
+      {haptics !== false && <Haptic kind="row" enabled={haptics} />}
     </DropdownMenuPrimitive.SubTrigger>
   );
 }

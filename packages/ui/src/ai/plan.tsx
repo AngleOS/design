@@ -3,6 +3,7 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../components/collapsible.js";
+import { Haptic } from "../components/haptic.js";
 import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 
@@ -24,7 +25,7 @@ export function PlanTrigger({ icon: Icon, title, streaming }: { icon: LucideIcon
     <CollapsibleTrigger
       className={cn(
         pressRow,
-        "group/trigger flex w-full items-center gap-2 rounded-2xl px-4 py-2 text-muted-foreground transition-colors duration-150 ease-out outline-none hover:text-foreground press:bg-muted/50 press:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:py-3",
+        "group/trigger relative flex w-full items-center gap-2 rounded-2xl px-4 py-2 text-muted-foreground transition-colors duration-150 ease-out outline-none hover:text-foreground press:bg-muted/50 press:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:py-3",
       )}
     >
       <Icon aria-hidden className="size-4 shrink-0" />
@@ -33,6 +34,7 @@ export function PlanTrigger({ icon: Icon, title, streaming }: { icon: LucideIcon
         aria-hidden
         className="size-4 shrink-0 transition-transform duration-150 ease-out group-data-[state=open]/trigger:rotate-90"
       />
+      <Haptic kind="row" />
     </CollapsibleTrigger>
   );
 }
