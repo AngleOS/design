@@ -7,12 +7,12 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
 - [AI components in @angleos/ui: a generic Composer in core, AIComposer + messages and tool blocks in @angleos/ui/ai, and one shared Command](https://github.com/AngleOS/design/issues/130) `design#130`
 - [ci: reusable Lighthouse gate (performance budgets plus agent-readiness assertions) for every web repo](https://github.com/AngleOS/design/issues/233) `design#233`
-- [ui: responsive Screenshot with srcset widths, sizes and fetchpriority](https://github.com/AngleOS/design/issues/232) `design#232`
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
+- [Storybook and brand CDN: fix 29 mobile score (LCP 9.8 s, CLS 0.436, 790 KiB unused JS) and edge caching](https://github.com/AngleOS/design/issues/234) `design#234`
 
 ## Todo
 
@@ -26,10 +26,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Real-device session: haptics, keyboard, sidebar swipe, press feedback, sheet physics (design#179/#131/#143/#139/#140), speculation rules and React Compiler (angle-ai#6389/#6387)](https://github.com/AngleOS/design/issues/195) `design#195` · Medium
 - [@angleos/email: css-what <8.1 via caniemail 2.0.2 (3 medium advisories in consumers)](https://github.com/AngleOS/design/issues/250) `design#250` · Medium
 - [@angleos/email Keycloak emails: 'a Angle account' → 'an Angle account'; and duplicate password-change emails](https://github.com/AngleOS/design/issues/252) `design#252` · Low
-
-## Triage
-
-- [Storybook and brand CDN: fix 29 mobile score (LCP 9.8 s, CLS 0.436, 790 KiB unused JS) and edge caching](https://github.com/AngleOS/design/issues/234) `design#234`
 
 ## Backlog
 
