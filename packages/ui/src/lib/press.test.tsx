@@ -3,8 +3,29 @@
 // pressRow. The source scan fails on a component file with something pressable in it that is neither in the gallery
 // nor exempt with a reason, so a new pressable component can't skip it.
 import { render } from "@testing-library/react";
+import { FileText, Search, Wrench } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { pretendHapticDevice } from "../../.storybook/haptic-device.js";
+import {
+  Attachment,
+  AttachmentAction,
+  AttachmentActions,
+  AttachmentContent,
+  AttachmentTitle,
+  AttachmentTrigger,
+} from "../ai/attachment.js";
+import { Bubble, BubbleContent } from "../ai/bubble.js";
+import {
+  InlineCitationCard,
+  InlineCitationCardTrigger,
+  InlineCitationLink,
+  InlineCitationPageCard,
+} from "../ai/inline-citation.js";
+import { Plan, PlanTrigger } from "../ai/plan.js";
+import { Reasoning, ReasoningTrigger } from "../ai/reasoning.js";
+import { Source, Sources, SourcesContent, SourcesTrigger } from "../ai/sources.js";
+import { Task, TaskItem } from "../ai/task.js";
+import { ToolCall, ToolCallHeader } from "../ai/tool-call.js";
 import { HapticsProvider } from "../hooks/use-haptics.js";
 import { Badge } from "../components/badge.js";
 import { BottomSheetRow } from "../components/bottom-sheet.js";
@@ -58,6 +79,7 @@ const PRESSABLE =
 const EXEMPT: [selector: string, reason: string][] = [
   ['[data-slot="site-header-nav"] a', "a text link in a row of text links: its colour is its hover, as for inline links"],
   ['[data-slot="site-header-brand"] a', "the brand mark's link, as a text link"],
+  ['ol[aria-label="Sources"] a', "an inline text link in a sources list"],
 ];
 
 // Pressable elements that intentionally carry no haptic even under HapticsProvider level="all", and why.
@@ -79,9 +101,11 @@ const SELECTION_SLOTS = new Set([
 ]);
 
 // The rendered element's press: its own, or the row's it belongs to. A link Item's press is on the Item, under the
-// ItemTitle's link stretched over it.
+// ItemTitle's link stretched over it; an AttachmentTrigger's press is on the Attachment under it.
 function pressOf(el: Element): "control" | "row" | undefined {
-  const host = el.closest('[data-slot="item"][data-link]') ?? el;
+  const host = el.matches('[data-slot="attachment-trigger"]')
+    ? (el.closest('[data-slot="attachment"]') ?? el)
+    : (el.closest('[data-slot="item"][data-link]') ?? el);
   const classes = host.getAttribute("class") ?? "";
   if (classes.includes(CONTROL)) return "control";
   if (classes.includes(ROW)) return "row";
@@ -186,6 +210,56 @@ function Gallery() {
             </DropdownMenuSub>
           </DropdownMenuContent>
         </DropdownMenu>
+        <Attachment>
+          <AttachmentContent>
+            <AttachmentTitle>notes.txt</AttachmentTitle>
+          </AttachmentContent>
+          <AttachmentTrigger aria-label="Open notes.txt" />
+          <AttachmentActions>
+            <AttachmentAction label="Remove notes.txt">×</AttachmentAction>
+          </AttachmentActions>
+        </Attachment>
+        <Bubble>
+          <BubbleContent asChild>
+            <button type="button">Retry send</button>
+          </BubbleContent>
+        </Bubble>
+        <Bubble variant="muted">
+          <BubbleContent asChild>
+            <a href="/threads/1">Open thread</a>
+          </BubbleContent>
+        </Bubble>
+        <InlineCitationLink href="https://example.com" label="Source 1">
+          example.com
+        </InlineCitationLink>
+        <InlineCitationPageCard
+          href="https://example.com/guide"
+          label="Source 2"
+          site="example.com"
+          title="Guide"
+          snippet="Short summary."
+        />
+        <InlineCitationCard>
+          <InlineCitationCardTrigger label="Source 3">notes.md</InlineCitationCardTrigger>
+        </InlineCitationCard>
+        <Plan open={false}>
+          <PlanTrigger icon={FileText} title="Drafting plan" streaming={false} />
+        </Plan>
+        <Reasoning streaming={false} durationMs={1200}>
+          <ReasoningTrigger />
+        </Reasoning>
+        <Sources defaultOpen>
+          <SourcesTrigger count={1} />
+          <SourcesContent>
+            <Source href="https://example.com" title="Reference" />
+          </SourcesContent>
+        </Sources>
+        <Task icon={Search} title="Searched codebase">
+          <TaskItem>Found 3 matches</TaskItem>
+        </Task>
+        <ToolCall>
+          <ToolCallHeader icon={Wrench} title="Read file" state="done" />
+        </ToolCall>
       </SidebarProvider>
     </ShellProvider>
   );
@@ -207,9 +281,14 @@ describe("the press treatment", () => {
     for (const control of ["button", "toggle", "tabs-trigger", "switch", "checkbox", "radio-group-item"]) {
       expect(kind(`[data-slot="${control}"]`), control).toBe("control");
     }
-    for (const row of ["dropdown-menu-item", "command-item", "sidebar-menu-button", "docs-card"]) {
+    for (const row of ["dropdown-menu-item", "command-item", "sidebar-menu-button", "docs-card", "attachment-trigger", "bubble-content"]) {
       expect(kind(`[data-slot="${row}"]`), row).toBe("row");
     }
+    expect(kind('[data-slot="attachment-action"]'), "attachment-action").toBe("control");
+    const collapsibles = [...document.querySelectorAll('[data-slot="collapsible-trigger"]')];
+    expect(collapsibles.length).toBe(5);
+    expect(collapsibles.every((el) => pressOf(el) === "row")).toBe(true);
+    expect(pressOf(document.querySelector("[data-citation]") as Element)).toBe("row");
     // A bottom sheet's row is a ghost Button that lights rather than shrinks.
     const sheetRow = document.querySelector('[data-slot="button"].h-11') as Element;
     expect(pressOf(sheetRow)).toBe("row");
@@ -290,13 +369,31 @@ describe("the press treatment and haptics stay in step", () => {
 // Every component file with something pressable in it (a button, link, summary, Radix item or trigger, a Button it
 // renders, or an asChild Comp), and where its press comes from.
 const sources = import.meta.glob<string>(
-  ["../components/*.tsx", "../marketing/*.tsx", "../docs/*.tsx", "!../**/*.test.tsx", "!../**/*.stories.tsx"],
+  ["../components/*.tsx", "../marketing/*.tsx", "../docs/*.tsx", "../ai/*.tsx", "!../**/*.test.tsx", "!../**/*.stories.tsx"],
   { query: "?raw", import: "default", eager: true },
 );
 const PRESSABLE_SOURCE =
-  /<(button|a|Link|summary|Comp|Button|BottomSheetRow|IconAction|CopyButton)\b|Primitive\.(Trigger|Item|CheckboxItem|RadioItem|SubTrigger|Close|Action|Cancel)\b|(Switch|Checkbox|Toggle)Primitive\.Root\b/;
+  /<(button|a|Link|summary|Comp|Button|BottomSheetRow|IconAction|CopyButton|CollapsibleTrigger|AttachmentTrigger)\b|Primitive\.(Trigger|CollapsibleTrigger|Item|CheckboxItem|RadioItem|SubTrigger|Close|Action|Cancel)\b|(Switch|Checkbox|Toggle)Primitive\.Root\b/;
 
 const COVERED: Record<string, string> = {
+  "ai/active-tools.tsx": "its chips are Buttons",
+  "ai/ai-composer.tsx": "its buttons are IconActions, and its menu and slash/mention rows are DropdownMenuItem and CommandItem",
+  "ai/attachment.tsx": "AttachmentTrigger lights the Attachment; AttachmentAction is an IconAction",
+  "ai/bubble.tsx": "BubbleContent asChild lights as a row",
+  "ai/confirmation.tsx": "ConfirmationAction is a Button",
+  "ai/context.tsx": "its trigger is a Button",
+  "ai/dictate-button.tsx": "DictateButton is a Button",
+  "ai/inline-citation.tsx": "InlineCitationLink, InlineCitationPageCard and InlineCitationCardTrigger light as rows; Open page is a Button",
+  "ai/message-scroller.tsx": "its jump-to-bottom control is a Button",
+  "ai/model-picker.tsx": "its trigger is a Button and its choices are CommandItems",
+  "ai/pasted-text.tsx": "its chips use AttachmentTrigger and AttachmentAction; its dialog actions are Buttons",
+  "ai/plan.tsx": "PlanTrigger lights as a row",
+  "ai/queue.tsx": "QueueAction is an IconAction",
+  "ai/reasoning.tsx": "ReasoningTrigger lights as a row; Show full thinking is a Button",
+  "ai/sources.tsx": "SourcesTrigger lights as a row; Source links are inline text links (exempt above)",
+  "ai/suggestion.tsx": "Suggestion is a Button",
+  "ai/task.tsx": "Task's CollapsibleTrigger lights as a row",
+  "ai/tool-call.tsx": "ToolCallHeader lights as a row",
   "components/alert-dialog.tsx": "Action and Cancel are Buttons; the Trigger is unstyled",
   "components/badge.tsx": "the gallery's link badge",
   "components/bottom-sheet.tsx": "BottomSheetRow, and its close is a Button",
@@ -328,7 +425,9 @@ const COVERED: Record<string, string> = {
   "marketing/site-header.tsx": "the menu's links and buttons; the bar's links are exempt above",
 };
 const EXEMPT_FILES: Record<string, string> = {
+  "ai/streaming-markdown.tsx": "inline text links in rendered markdown",
   "components/alert.tsx": "an inline text link",
+  "components/collapsible.tsx": "the Trigger is unstyled: it takes the element or classes the caller passes",
   "components/popover.tsx": "the Trigger is unstyled: it takes the element it wraps, usually a Button",
   "components/shell.tsx": "no element of its own; the link in its comment",
   "components/tooltip.tsx": "the Trigger is unstyled: it takes the element it wraps, usually a Button",

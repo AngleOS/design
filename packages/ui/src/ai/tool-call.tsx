@@ -2,6 +2,8 @@ import { ChevronRight, CircleAlert, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { CodeBlock } from "../components/code-block.js";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../components/collapsible.js";
+import { Haptic } from "../components/haptic.js";
+import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 
 // A model's tool call folded into one line saying what it did, open to its input and output. The line shimmers while
@@ -45,7 +47,10 @@ export function ToolCallHeader({
   return (
     <CollapsibleTrigger
       data-tool-state={state}
-      className="group/trigger flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-muted-foreground transition-colors duration-150 ease-out outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11 pointer-coarse:py-2.5"
+      className={cn(
+        pressRow,
+        "group/trigger relative flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-muted-foreground transition-colors duration-150 ease-out outline-none hover:text-foreground press:bg-muted/50 press:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11 pointer-coarse:py-2.5",
+      )}
     >
       <Icon aria-hidden className="size-4 shrink-0" />
       <span title={tooltip ?? title} className={cn("min-w-0 flex-1 truncate text-left", state === "running" && "shimmer")}>
@@ -65,6 +70,7 @@ export function ToolCallHeader({
           !detail && "ml-auto",
         )}
       />
+      <Haptic kind="row" />
     </CollapsibleTrigger>
   );
 }

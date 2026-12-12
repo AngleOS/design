@@ -4,7 +4,9 @@ import { Brain, ChevronDown, ChevronRight, CircleAlert } from "lucide-react";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { Button } from "../components/button.js";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../components/collapsible.js";
+import { Haptic } from "../components/haptic.js";
 import { useIsMobileFromFirstRender } from "../hooks/use-mobile.js";
+import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 import { thoughtLabel } from "./thought-label.js";
 
@@ -32,7 +34,12 @@ export function Reasoning({ streaming, durationMs, children }: ReasoningState & 
 export function ReasoningTrigger({ failed = false }: { failed?: boolean }) {
   const { streaming, durationMs } = useContext(ReasoningContext);
   return (
-    <CollapsibleTrigger className="group/trigger -ml-2 flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors duration-150 ease-out outline-none hover:bg-muted/60 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11">
+    <CollapsibleTrigger
+      className={cn(
+        pressRow,
+        "group/trigger relative -ml-2 flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors duration-150 ease-out outline-none hover:bg-muted/60 hover:text-foreground press:bg-muted/60 press:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11",
+      )}
+    >
       <Brain aria-hidden className="size-4 shrink-0" />
       <span className={cn("min-w-0 truncate", streaming && "shimmer")}>{thoughtLabel(streaming, durationMs)}</span>
       {failed && (
@@ -45,6 +52,7 @@ export function ReasoningTrigger({ failed = false }: { failed?: boolean }) {
         aria-hidden
         className="size-4 shrink-0 transition-transform duration-150 ease-out group-data-[state=open]/trigger:rotate-90"
       />
+      <Haptic kind="row" />
     </CollapsibleTrigger>
   );
 }
