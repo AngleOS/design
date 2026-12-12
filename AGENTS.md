@@ -22,14 +22,16 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
   `@angleos/brand` and `@angleos/ui` from npm (a semver range in `package.json`; D-20261209-npmjs-releases) and build
   from them; no repo copies, vendors or syncs them. `https://packages.anglehq.net/` serves master canaries
   (`@angleos/ui@canary`) and a copy of every release. Brand's
-  `lib/` is the package and must run anywhere (no Node APIs outside `cli.js`); `src/` is the build. A change to a
-  package adds a change file, `.changes/<branch>.md` (`ui: minor`, a blank line, one line for the release note; semver:
-  a removed or renamed export is a major), and never edits `version` in its `package.json` (`.changes/README.md`).
-  CI's `repo` job fails a PR that changes a package's source without one, or that edits `version` (design#99,
-  design#153). On master the `release` job numbers the version from the change files added since the last
-  `<package>-v*` tag, tags it, publishes it to npm by trusted publishing and releases it as `brand-v<version>` /
-  `ui-v<version>`; a consumer takes it when it bumps its range. Anyone can download what a
-  package ships (`files`), so it never ships anything that isn't for the public.
+  `lib/` is the package and must run anywhere (no Node APIs outside `cli.js`); `src/` is the build. Releases come from
+  Conventional Commit PR titles via `release-please` (`D-20261212-release-please`, design#192): use `fix(pkg): …`,
+  `feat(pkg): …`, or `feat(pkg)!: …` in the PR title, and never edit `version` in `package.json`,
+  `.release-please-manifest.json`, or add `.changes/` files. CI's `repo` job fails a PR that edits `version` or
+  `.release-please-manifest.json` by hand. On master, `release-please.yml` opens and updates one release PR that bumps
+  `version`, workspace sibling ranges, `package-lock.json`, and `CHANGELOG.md`; when it lands, `release-please` cuts
+  `<package>-v<version>` tags and GitHub Releases, which trigger `release.yml` to publish to npm by trusted publishing
+  and mirror to `https://packages.anglehq.net/`. `package-lock.json` and `packages/brand/dist/**` are marked
+  `merge=angle-generated` in `.gitattributes` with generators in `.angle/generators.toml` so merges regenerate them.
+  Anyone can download what a package ships (`files`), so it never ships anything that isn't for the public.
 - The marks in `lib/marks.js` are Angle's trademarks: never redraw, re-space or recolour them outside `colourways`.
   A new colourway, lockup or palette colour is an owner decision (`kb/02 - Decisions.md`).
 - Source: the owner's `guidelines/Branding Guidelines_Angle.pdf`; cite its page ("p. n") for any rule taken from it.

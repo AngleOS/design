@@ -1,0 +1,82 @@
+name: release
+
+# Publishes each `<package>-v<version>` tag created by release-please (release-please.yml) to npmjs.com by trusted
+# publishing and mirrors that release to https://packages.anglehq.net/ (Verdaccio).
+#
+# Each package's trusted publisher on npmjs.com names AngleOS/design and `release.yml` (D-20261209-npmjs-releases,
+# updated by D-20261212-release-please). npm takes the `npm` job's OIDC token in place of a stored one and attaches
+# provenance, which it accepts only from a cloud-hosted runner (`ubuntu-latest`, Node 24 for npm >= 11.5.1). While a
+# package awaits its first hand publish on npmjs (design#92), `npm` skips it and `verdaccio` packs and publishes it
+# from the workspace under `latest` so consumers pointing at packages.anglehq.net keep receiving releases.
+#
+# Canaries come from ci.yml's `verdaccio` job on every master push, not here.
+on:
+  push:
+    tags: ['*-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish or re-mirror (e.g. ui-v0.32.0)
+        required: true
+        type: string
+
+# Scope concurrency per tag: GitHub Actions keeps at most one running and one pending run per concurrency group even
+# with cancel-in-progress: false, so a shared group would cancel the second pending tag when 3+ packages tag together
+# on one release PR (every @angleos/ui release tags ui, brand, and email via node-workspace). Concurrent sibling runs
+# are safe because taggedPackagesAtHead publishes runtime dependencies in topological order and publishTarball is
+# idempotent (ALREADY_PUBLISHED).
+concurrency:
+  group: release-publish-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # trusted publishing: npm takes this run's OIDC token in place of a stored one
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # No dependency's install script runs in a job that can publish; packing builds @angleos/ui and @angleos/email
+      # with tsc and Babel, which need none.
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Publish tagged release to npm
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: node scripts/release.mjs npm
+
+  verdaccio:
+    needs: [npm]
+    if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Mirror tagged release to Verdaccio
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          VERDACCIO_REGISTRY: https://packages.anglehq.net/
+          VERDACCIO_PUBLISH_TOKEN: ${{ secrets.VERDACCIO_PUBLISH_TOKEN }}
+        run: node scripts/release.mjs verdaccio

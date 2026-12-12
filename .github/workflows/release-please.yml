@@ -1,0 +1,48 @@
+name: release-please
+
+# Maintains one release PR (`chore: release master`) from Conventional Commit squash titles on master, and creates
+# `<package>-v<version>` tags and GitHub Releases when that PR lands (design#192, D-20261212-release-please).
+#
+# Runs on every merge to master (ignoring kb/**) plus manual dispatch: bursts naturally batch into the one open
+# release PR while CI and agentd's review run, and merging the release PR cuts the tags immediately.
+#
+# Auth: an angle-agents App installation token minted from `ANGLE_AGENTS_APP_KEY`, a secret of the master-only
+# `release` environment (never a repo/org secret, never on pull_request). Unlike GITHUB_TOKEN, PRs opened and tags
+# pushed with the App token trigger pull_request CI (ci.yml) and tag publishing (release.yml).
+on:
+  push:
+    branches: [master]
+    paths-ignore: ['kb/**']
+  workflow_dispatch:
+
+# One run at a time, never cancelled mid-flight so a release PR merge always finishes tagging.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    if: github.ref == 'refs/heads/master'
+    environment: release
+    runs-on: [self-hosted, ci-light, Linux]
+    timeout-minutes: 10
+    steps:
+      - name: App token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: Iv23liQ5HhPFVVR3DP5q # angle-agents (public)
+          private-key: ${{ secrets.ANGLE_AGENTS_APP_KEY }}
+          owner: AngleOS
+          repositories: design
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+      - name: Release Please
+        id: release
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          token: ${{ steps.app.outputs.token }}

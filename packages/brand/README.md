@@ -164,9 +164,9 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 | `@angleos/brand/assets/*` | `dist/` files: `assets/logo/svg/angle-icon.svg`, `assets/app-icon/favicon.ico`, … |
 | `angle-brand <web\|logos\|app-icons\|email\|fonts> <dir>` | copies files where a tool needs real files (a web app's `public/`, Electron, Expo); run it in a build script and gitignore the output. `fonts` also writes `<dir>/fonts.css`, the `@font-face` rules for the copied files |
 
-Changing the brand: edit `lib/`, `npm run build`, add a change file, `.changes/<branch>.md` with `brand: patch` (or
-`minor`) and a one-line summary ([`.changes/README.md`](https://github.com/AngleOS/design/blob/master/.changes/README.md)), and open a PR. Never edit `version`: CI
-numbers the release `brand-v<version>` at merge, and every consumer gets a PR.
+Changing the brand: edit `lib/`, run `npm run build`, and open a PR with a Conventional Commit title (`fix(brand): …`
+or `feat(brand): …`). Never edit `version`: `release-please` bumps the version, updates `CHANGELOG.md`, and cuts
+`brand-v<version>` when its release PR lands.
 
 ## Client brands: Angle Games
 

@@ -5,14 +5,9 @@ needs. Writing UI? Read `packages/brand/dist/DESIGN.md` first.
 
 ## Changing a package
 
-Add a change file, `.changes/<your-branch>.md`, and never edit `version` in a package's `package.json`:
+Use a Conventional Commit PR title (`fix(ui): …`, `feat(brand): …`, or `feat(ui)!: …` for a breaking change), and
+never edit `version` in a package's `package.json` or `.release-please-manifest.json`.
 
-```
-ui: minor
-
-What changed, in one line, for the release note.
-```
-
-The release job numbers the version when your PR merges. [`.changes/README.md`](.changes/README.md) has the format,
-and the README's [Release](README.md#release) section has the rest of the flow. CI's `repo` job fails a PR that
-changes a package's source without a change file, and its message shows the file to add.
+`release-please` reads merged squash titles on `master` and maintains one release PR that updates `version`,
+`CHANGELOG.md`, workspace sibling ranges, and `package-lock.json`. The README's [Release](README.md#release) section
+has the full flow. CI's `repo` job fails a PR that edits `version` or `.release-please-manifest.json` by hand.

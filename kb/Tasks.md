@@ -5,7 +5,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
-- [release: versions and changelogs from Conventional Commits via release-please; lockfile and brand dist regenerated on merge](https://github.com/AngleOS/design/issues/192) `design#192` · High
+- [brand/theme.css: align --angle-line on .angle-silver and .angle-paper with web (or document the intended value)](https://github.com/AngleOS/design/issues/269) `design#269` · High
 - [MessageScroller / AttachmentGroup: offer fade edges and hidden scrollbar while following](https://github.com/AngleOS/design/issues/270) `design#270` · Medium
 
 ## In Progress
@@ -23,7 +23,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Real-device session: haptics, keyboard, sidebar swipe, press feedback, sheet physics (design#179/#131/#143/#139/#140), speculation rules and React Compiler (angle-ai#6389/#6387)](https://github.com/AngleOS/design/issues/195) `design#195` · Medium
 - [@angleos/email: css-what <8.1 via caniemail 2.0.2 (3 medium advisories in consumers)](https://github.com/AngleOS/design/issues/250) `design#250` · Medium
 - [@angleos/email Keycloak emails: 'a Angle account' → 'an Angle account'; and duplicate password-change emails](https://github.com/AngleOS/design/issues/252) `design#252` · Low
-- [brand/theme.css: align --angle-line on .angle-silver and .angle-paper with web (or document the intended value)](https://github.com/AngleOS/design/issues/269) `design#269` · High
 
 ## Backlog
 
@@ -45,6 +44,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Export highlight() from ui for code outside CodeBlock](https://github.com/AngleOS/design/issues/239) `design#239` · Medium
 - [SectionCard: a ref to its heading, so a page can focus a section](https://github.com/AngleOS/design/issues/238) `design#238` · Medium
 - [brand: Angle Games DESIGN.md and extra social sizes](https://github.com/AngleOS/design/issues/237) `design#237` · Medium
+- [Verify design#192 release-please flow on master and update projects' angleos.breaking()](https://github.com/AngleOS/design/issues/273) `design#273` · Low
 
 ## Done
 

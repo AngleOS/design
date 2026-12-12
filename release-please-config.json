@@ -1,0 +1,33 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "node",
+  "include-component-in-tag": true,
+  "include-v-in-tag": true,
+  "tag-separator": "-",
+  "bump-minor-pre-major": true,
+  "sequential-calls": true,
+  "packages": {
+    "packages/ui": {
+      "component": "ui",
+      "package-name": "@angleos/ui"
+    },
+    "packages/brand": {
+      "component": "brand",
+      "package-name": "@angleos/brand"
+    },
+    "packages/email": {
+      "component": "email",
+      "package-name": "@angleos/email"
+    },
+    "packages/lighthouse-config": {
+      "component": "lighthouse-config",
+      "package-name": "@angleos/lighthouse-config"
+    }
+  },
+  "plugins": [
+    {
+      "type": "node-workspace",
+      "updatePeerDependencies": true
+    }
+  ]
+}
