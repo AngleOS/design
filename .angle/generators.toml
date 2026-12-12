@@ -1,0 +1,10 @@
+# Sandboxed generators run by `angle-gen` after merging files marked `merge=angle-generated` in `.gitattributes`.
+[generators.npm-lock]
+toolchain = "node"
+run = "npm install --package-lock-only --ignore-scripts --no-audit --no-fund"
+timeout = 300
+
+[generators.brand-dist]
+toolchain = "node"
+run = "npm ci --ignore-scripts --no-audit --no-fund && npm run build -w @angleos/ui && (cd packages/brand && node src/build.mjs)"
+timeout = 600

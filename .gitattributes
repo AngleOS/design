@@ -1,0 +1,2 @@
+package-lock.json merge=angle-generated generated=npm-lock
+packages/brand/dist/** merge=angle-generated generated=brand-dist
