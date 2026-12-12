@@ -55,7 +55,7 @@
     "dot-prop": "^9.0.0",
     "htmlparser2": "^10.0.0",
     "micromatch": "^4.0.8",
-    "onetime": "^7.0.0",
+    "onetime": "^8.0.0",
     "react-email": "^6.11.19",
     "split-lines": "^3.0.0",
     "style-to-object": "^1.0.4"
