@@ -9,11 +9,22 @@ import {
   MessageScrollerViewport,
 } from "./message-scroller.js";
 
-function Conversation({ direction }: { direction?: "start" | "end" }) {
+function Conversation({
+  direction,
+  fadeEdges,
+  hideScrollbarWhileFollowing,
+}: {
+  direction?: "start" | "end";
+  fadeEdges?: boolean;
+  hideScrollbarWhileFollowing?: boolean;
+}) {
   return (
     <MessageScrollerProvider>
-      <MessageScroller>
-        <MessageScrollerViewport aria-label="Conversation">
+      <MessageScroller fadeEdges={fadeEdges} data-testid="scroller">
+        <MessageScrollerViewport
+          aria-label="Conversation"
+          hideScrollbarWhileFollowing={hideScrollbarWhileFollowing}
+        >
           <MessageScrollerContent>
             <MessageScrollerItem scrollAnchor>When does the shop open?</MessageScrollerItem>
             <MessageScrollerItem>At 9:00, Monday to Saturday.</MessageScrollerItem>
@@ -31,6 +42,17 @@ describe("MessageScroller", () => {
     const viewport = screen.getByLabelText("Conversation");
     expect(viewport).toHaveAttribute("data-slot", "message-scroller-viewport");
     expect(viewport).toHaveTextContent("At 9:00, Monday to Saturday.");
+  });
+
+  it("enables edge fades and hidden-while-following scrollbar by default and lets callers opt out", () => {
+    const { rerender } = render(<Conversation />);
+    expect(screen.getByTestId("scroller")).toHaveAttribute("data-fade-edges", "");
+    expect(screen.getByLabelText("Conversation")).toHaveAttribute("data-hide-scrollbar-following", "");
+    expect(screen.getByRole("button", { name: "Scroll to latest", hidden: true }).className).toContain("z-20");
+
+    rerender(<Conversation fadeEdges={false} hideScrollbarWhileFollowing={false} />);
+    expect(screen.getByTestId("scroller")).not.toHaveAttribute("data-fade-edges");
+    expect(screen.getByLabelText("Conversation")).not.toHaveAttribute("data-hide-scrollbar-following");
   });
 
   it("names the scroll button by where it goes, and hides it with nothing that way", () => {

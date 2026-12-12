@@ -63,13 +63,94 @@ export const Conversation: Story = {
   ),
   play: async ({ canvas }) => {
     const viewport = canvas.getByLabelText("Conversation");
+    const root = viewport.closest('[data-slot="message-scroller"]') as HTMLElement;
     const atEnd = () => viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight < 2;
     await waitFor(() => expect(atEnd()).toBe(true));
 
+    // Edge fades paint on the frame, never as a scroll-driven animation mask on the viewport.
+    expect(root).toHaveAttribute("data-fade-edges", "");
+    expect(viewport).toHaveAttribute("data-hide-scrollbar-following", "");
+    expect(getComputedStyle(viewport).maskImage).toBe("none");
+    expect(viewport.getAnimations()).toHaveLength(0);
+
+    // At the end: only the top edge fades.
+    await waitFor(() => {
+      expect(root).toHaveAttribute("data-scrollable", "start");
+      expect(getComputedStyle(root, "::before").opacity).toBe("1");
+      expect(getComputedStyle(root, "::after").opacity).toBe("0");
+    });
+
+    // Mid-conversation: both top and bottom edges fade.
+    viewport.scrollTop = 80;
+    await waitFor(() => {
+      expect(root).toHaveAttribute("data-scrollable", "start end");
+      expect(getComputedStyle(root, "::before").opacity).toBe("1");
+      expect(getComputedStyle(root, "::after").opacity).toBe("1");
+    });
+
+    // At the top: only the bottom edge fades, and clicking the button autoscrolls with the scrollbar hidden.
     viewport.scrollTop = 0;
     const back = canvas.getByRole("button", { name: "Scroll to latest" });
-    await waitFor(() => expect(back).toHaveAttribute("data-active", "true"));
+    await waitFor(() => {
+      expect(root).toHaveAttribute("data-scrollable", "end");
+      expect(getComputedStyle(root, "::before").opacity).toBe("0");
+      expect(getComputedStyle(root, "::after").opacity).toBe("1");
+      expect(back).toHaveAttribute("data-active", "true");
+    });
+
     await userEvent.click(back);
+    await waitFor(() => {
+      expect(viewport).toHaveAttribute("data-autoscrolling");
+      const color = getComputedStyle(viewport).scrollbarColor;
+      expect(color).not.toBe("auto");
+      const parts = color.split(/\)\s+(?=[a-z])/);
+      expect(parts).toHaveLength(2);
+      expect(parts.every((part) => part.endsWith(", 0)") || part.endsWith(", 0"))).toBe(true);
+    });
     await waitFor(() => expect(atEnd()).toBe(true));
+    await waitFor(() => expect(viewport).not.toHaveAttribute("data-autoscrolling"));
+  },
+};
+
+// Hard edges and always-visible scrollbar when a consumer opts out.
+export const HardEdges: Story = {
+  render: () => (
+    <div className="h-[420px] w-full max-w-2xl rounded-xl border border-border">
+      <MessageScrollerProvider defaultScrollPosition="end">
+        <MessageScroller fadeEdges={false}>
+          <MessageScrollerViewport aria-label="Conversation" hideScrollbarWhileFollowing={false}>
+            <MessageScrollerContent className="p-4">
+              {turns.flatMap(([asked, answered], i) => [
+                <MessageScrollerItem key={`q${i}`} scrollAnchor>
+                  <Message align="end">
+                    <MessageContent>
+                      <Bubble variant="tinted">
+                        <BubbleContent>{asked}</BubbleContent>
+                      </Bubble>
+                    </MessageContent>
+                  </Message>
+                </MessageScrollerItem>,
+                <MessageScrollerItem key={`a${i}`}>
+                  <Message>
+                    <MessageContent>
+                      <StreamingMarkdown>{answered ?? ""}</StreamingMarkdown>
+                    </MessageContent>
+                  </Message>
+                </MessageScrollerItem>,
+              ])}
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+          <MessageScrollerButton />
+        </MessageScroller>
+      </MessageScrollerProvider>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const viewport = canvas.getByLabelText("Conversation");
+    const root = viewport.closest('[data-slot="message-scroller"]') as HTMLElement;
+    await waitFor(() => expect(root).toHaveAttribute("data-scrollable", "start"));
+    expect(root).not.toHaveAttribute("data-fade-edges");
+    expect(viewport).not.toHaveAttribute("data-hide-scrollbar-following");
+    expect(getComputedStyle(root, "::before").content).toBe("none");
   },
 };
