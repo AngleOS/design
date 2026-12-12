@@ -13,6 +13,7 @@ import {
   type RefObject,
   useCallback,
   useContext,
+  useEffect,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
@@ -21,6 +22,7 @@ import {
 import { flushSync } from "react-dom";
 import { pointerIsCoarse } from "../hooks/use-coarse-pointer.js";
 import { useKeyboardEngine } from "../hooks/use-keyboard.js";
+import { keyboardSnapshot } from "../lib/keyboard.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
 import { Spinner } from "./spinner.js";
@@ -92,6 +94,8 @@ type ComposerContextValue = {
   busy: boolean;
   stop?: () => void;
   submitOn: "enter" | "mod-enter";
+  layout: ComposerLayout;
+  wrapped: boolean;
   setWrapped: (wrapped: boolean) => void;
   pasteFiles: (event: ClipboardEvent<HTMLTextAreaElement>) => void;
 };
@@ -204,6 +208,8 @@ export function Composer({
         busy,
         stop: onStop,
         submitOn,
+        layout,
+        wrapped,
         setWrapped,
         pasteFiles,
       }}
@@ -267,7 +273,7 @@ export function ComposerInput({
   // As Textarea: the keyboard engine keeps the box in view above a phone's keyboard (design#131).
   useKeyboardEngine();
   const composer = useComposer();
-  const { text, setWrapped, textarea } = composer;
+  const { text, layout, wrapped, setWrapped, textarea } = composer;
   // The composer keeps its own ref to the box (its handle, wrap detection), and a caller's ref reaches it too.
   const setBox = useCallback(
     (box: HTMLTextAreaElement | null) => {
@@ -279,11 +285,53 @@ export function ComposerInput({
   );
 
   // Once the text wraps it takes a row of its own, and keeps it until it is emptied: measured at full width it may fit
-  // one line again, and collapsing then would flip the layout back and forth while typing.
+  // one line again, and collapsing then would flip the layout back and forth while typing. Skipping wraps() once
+  // wrapped (or in a stacked layout, which always takes its own row) avoids a synchronous layout read on every key.
   useLayoutEffect(() => {
     if (text === "") setWrapped(false);
-    else if (text.includes("\n") || wraps(textarea.current)) setWrapped(true);
-  }, [text, setWrapped, textarea]);
+    else if (!wrapped && layout !== "stacked" && (text.includes("\n") || wraps(textarea.current))) setWrapped(true);
+  }, [text, layout, wrapped, setWrapped, textarea]);
+
+  // Auto-growth fallback where the browser lacks CSS `field-sizing: content`, plus caret visibility as the box grows.
+  // Coalesced into a single animation frame rather than reading layout synchronously during input.
+  const resizeFrame = useRef(0);
+  const scheduleSync = useCallback(() => {
+    if (resizeFrame.current !== 0) return;
+    resizeFrame.current = window.requestAnimationFrame(() => {
+      resizeFrame.current = 0;
+      const box = textarea.current;
+      if (!box) return;
+      if (!supportsFieldSizing()) sizeToContent(box);
+      keepCaretVisible(box);
+    });
+  }, [textarea]);
+
+  useEffect(() => {
+    if (!textarea.current) return;
+    scheduleSync();
+    return () => {
+      if (resizeFrame.current !== 0) {
+        window.cancelAnimationFrame(resizeFrame.current);
+        resizeFrame.current = 0;
+      }
+    };
+  }, [text, maxRows, wrapped, textarea, scheduleSync]);
+
+  // Width changes (switching from one row to stacked, or rotating a phone) change how lines wrap where the browser
+  // lacks `field-sizing: content`; ignore height changes from sizeToContent itself so resizing never loops.
+  useEffect(() => {
+    const box = textarea.current;
+    if (!box || supportsFieldSizing() || typeof ResizeObserver === "undefined") return;
+    let lastWidth = box.clientWidth;
+    const observer = new ResizeObserver(() => {
+      const width = box.clientWidth;
+      if (width === lastWidth) return;
+      lastWidth = width;
+      scheduleSync();
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [textarea, scheduleSync]);
 
   function keyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     onKeyDown?.(event);
@@ -304,6 +352,8 @@ export function ComposerInput({
       aria-label={label}
       dir="auto"
       rows={1}
+      // On a touch keyboard Enter inserts a newline and Send is tapped on the button; callers may override.
+      enterKeyHint="enter"
       value={text}
       onChange={(event) => {
         onChange?.(event);
@@ -368,10 +418,11 @@ export function ComposerSubmit({
   whenEmpty,
   className,
   onClick,
+  onMouseDown,
   children,
   ...props
 }: ComposerSubmitProps) {
-  const { busy, stop, ready, blank, pending } = useComposer();
+  const { busy, stop, ready, blank, pending, textarea } = useComposer();
   const stopping = busy && stop !== undefined;
   const idle = !stopping && blank && whenEmpty !== undefined;
   const name = stopping ? stopLabel : idle ? whenEmpty.label : label;
@@ -383,6 +434,13 @@ export function ComposerSubmit({
       size={worded ? "default" : "icon"}
       aria-label={worded ? undefined : name}
       aria-disabled={(!stopping && !idle && !ready) || undefined}
+      onMouseDown={(event) => {
+        onMouseDown?.(event);
+        // Keeps a phone's software keyboard up when Send is tapped while typing in the box.
+        if (!event.defaultPrevented && !stopping && !idle && document.activeElement === textarea.current) {
+          event.preventDefault();
+        }
+      }}
       onClick={(event) => {
         onClick?.(event);
         if (event.defaultPrevented) return;
@@ -461,4 +519,39 @@ function wraps(box: HTMLTextAreaElement | null): boolean {
   if (!box) return false;
   const oneLine = Number.parseFloat(getComputedStyle(box).minHeight);
   return box.scrollHeight > oneLine + 1;
+}
+
+function supportsFieldSizing(): boolean {
+  return typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("field-sizing", "content");
+}
+
+// Fallback auto-growth where the browser lacks CSS `field-sizing: content`: measures natural height and lets CSS
+// `max-height` clamp it to 40% of `--visible-height` (or `maxRows` / `24rem`), keeping the reader's scroll position.
+function sizeToContent(box: HTMLTextAreaElement) {
+  if (box.value === "") {
+    box.style.height = "";
+    return;
+  }
+  const previousScrollTop = box.scrollTop;
+  box.style.height = "auto";
+  box.style.height = `${box.scrollHeight}px`;
+  box.scrollTop = previousScrollTop;
+}
+
+// Keeps the caret in view as the box grows: scrolls inside the textarea once it hits its max height (when typing at
+// the end), and reveals a page-level composer whose growing bottom reaches the software keyboard.
+function keepCaretVisible(box: HTMLTextAreaElement) {
+  if (
+    box.scrollHeight > box.clientHeight &&
+    box.selectionStart === box.value.length &&
+    box.selectionEnd === box.value.length
+  ) {
+    box.scrollTop = box.scrollHeight;
+  }
+  if (document.activeElement !== box) return;
+  const { open, visibleTop, visibleHeight } = keyboardSnapshot();
+  if (!open || visibleHeight <= 0 || box.closest('[data-slot="keyboard-frame"]')) return;
+  if (box.getBoundingClientRect().bottom > visibleTop + visibleHeight - 16) {
+    box.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
 }

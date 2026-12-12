@@ -60,13 +60,15 @@ function KeyboardFrameBody({ className, ref, onScroll, ...props }: React.Compone
   // reason to follow.
   React.useLayoutEffect(follow, [follow, keyboard.inset, keyboard.visibleTop, keyboard.visibleHeight]);
 
-  // The content grew or changed size: a message arrived, an image loaded, a reply was edited.
+  // The content grew or changed size (a message arrived, an image loaded), or the body itself shrank (a growing
+  // composer inside KeyboardFrameFooter took height): keep a reader at the end above the footer.
   React.useEffect(() => {
     const node = body.current;
     if (!node || typeof ResizeObserver === "undefined") return;
     const sizes = new ResizeObserver(follow);
     const watch = () => {
       sizes.disconnect();
+      sizes.observe(node);
       for (const child of node.children) sizes.observe(child);
     };
     watch();
@@ -94,7 +96,10 @@ function KeyboardFrameBody({ className, ref, onScroll, ...props }: React.Compone
       }}
       className={cn(
         "min-h-0 flex-1 overflow-y-auto overscroll-contain",
-        "pb-[calc(var(--keyboard-inset,0px)+var(--visible-top,0px))] scroll-pb-[calc(var(--keyboard-inset,0px)+var(--visible-top,0px)+1rem)]",
+        // Keyboard clearance sits inside the scroll content (::after) rather than as padding-bottom on the flex item:
+        // flexbox cannot shrink a box below its own padding, which would otherwise overflow KeyboardFrame and push a
+        // growing composer under the keyboard on compact phones.
+        "scroll-pb-[calc(var(--keyboard-inset,0px)+var(--visible-top,0px)+1rem)] after:pointer-events-none after:block after:h-[calc(var(--keyboard-inset,0px)+var(--visible-top,0px))] after:shrink-0 after:content-['']",
         className,
       )}
       {...props}
@@ -111,9 +116,10 @@ function KeyboardFrameFooter({ className, ...props }: React.ComponentProps<"div"
     <div
       data-slot="keyboard-frame-footer"
       className={cn(
-        // Safari's pan is undone at once (`bottom`, no transition, as the frame follows it); the keyboard's height is
-        // a translate that glides (keyboard-follow).
-        "relative bottom-(--visible-top,0px) shrink-0 -translate-y-(--keyboard-inset,0px) keyboard-follow pb-(--sheet-safe-bottom,var(--safe-bottom))",
+        // Inside the frame (which translates by --visible-top), the keyboard's total rise from the frame's bottom is
+        // --keyboard-inset + --visible-top. Keeping both in one translate makes Safari's pan invariant (zero lag or
+        // overlap as --visible-top and --keyboard-inset trade pixels), while opening/closing glides via keyboard-follow.
+        "relative z-10 shrink-0 -translate-y-[calc(var(--keyboard-inset,0px)+var(--visible-top,0px))] keyboard-follow pb-(--sheet-safe-bottom,var(--safe-bottom))",
         className,
       )}
       {...props}
