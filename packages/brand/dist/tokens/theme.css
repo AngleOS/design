@@ -52,7 +52,7 @@
   --code-number: #034090;
   --code-attr: #7A2E00;
   --code-green: #0B5A26;
-  --angle-mark: #145237; --angle-word: #07120F; --angle-line: #E3EF26;
+  --angle-mark: #145237; --angle-word: #07120F; --angle-line: #145237;
 }
 
 .dark {
@@ -287,7 +287,7 @@
   --code-number: #034090;
   --code-attr: #7A2E00;
   --code-green: #0B5A26;
-  --angle-mark: #2C2C2C; --angle-word: #2C2C2C; --angle-line: #E3EF26;
+  --angle-mark: #2C2C2C; --angle-word: #2C2C2C; --angle-line: #2C2C2C;
 }
 
 .angle-paper {
@@ -326,5 +326,5 @@
   --code-number: #034090;
   --code-attr: #7A2E00;
   --code-green: #0B5A26;
-  --angle-mark: #145237; --angle-word: #07120F; --angle-line: #E3EF26;
+  --angle-mark: #145237; --angle-word: #07120F; --angle-line: #145237;
 }
