@@ -1,6 +1,8 @@
+"use client";
+
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
-import type * as React from "react";
+import * as React from "react";
 import { IconAction } from "../components/icon-action.js";
 import { cn } from "../lib/utils.js";
 
@@ -156,11 +158,79 @@ function AttachmentTrigger({
   );
 }
 
-// A row of attachments that scrolls sideways, snapping to each.
-function AttachmentGroup({ className, ...props }: React.ComponentProps<"div">) {
+// Updates data-scrollable ("start", "end", "start end") directly on the DOM node so horizontal scrolling and dynamic
+// attachment changes never trigger React re-renders or scroll-driven animation masks.
+function syncHorizontalScrollable(el: HTMLElement) {
+  const max = el.scrollWidth - el.clientWidth;
+  const offset = Math.abs(el.scrollLeft);
+  const start = max > 1 && offset > 1;
+  const end = max > 1 && max - offset > 1;
+  const next = [start && "start", end && "end"].filter(Boolean).join(" ");
+  if (next) {
+    if (el.getAttribute("data-scrollable") !== next) el.setAttribute("data-scrollable", next);
+  } else if (el.hasAttribute("data-scrollable")) {
+    el.removeAttribute("data-scrollable");
+  }
+}
+
+// A row of attachments that scrolls sideways, snapping to each, and fades whichever inline edge can still scroll
+// (fadeEdges, on by default).
+function AttachmentGroup({
+  className,
+  fadeEdges = true,
+  onScroll,
+  ref,
+  ...props
+}: React.ComponentProps<"div"> & { fadeEdges?: boolean }) {
+  const scroller = React.useRef<HTMLDivElement | null>(null);
+  const setRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      scroller.current = node;
+      if (typeof ref === "function") return ref(node);
+      if (ref) ref.current = node;
+    },
+    [ref],
+  );
+
+  React.useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    if (!fadeEdges) {
+      el.removeAttribute("data-scrollable");
+      return;
+    }
+    const update = () => syncHorizontalScrollable(el);
+    update();
+    const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    const observeAll = () => {
+      if (!resize) return;
+      resize.disconnect();
+      for (const box of [el, ...el.children]) resize.observe(box);
+    };
+    observeAll();
+    const mutations =
+      typeof MutationObserver === "undefined"
+        ? null
+        : new MutationObserver(() => {
+            observeAll();
+            update();
+          });
+    mutations?.observe(el, { childList: true });
+    return () => {
+      resize?.disconnect();
+      mutations?.disconnect();
+    };
+  }, [fadeEdges]);
+
   return (
     <div
+      ref={setRef}
       data-slot="attachment-group"
+      data-fade-edges={fadeEdges ? "" : undefined}
+      onScroll={(event) => {
+        if (fadeEdges) syncHorizontalScrollable(event.currentTarget);
+        onScroll?.(event);
+      }}
       className={cn(
         "no-scrollbar flex min-w-0 snap-x snap-mandatory scroll-px-1 gap-3 overflow-x-auto overflow-y-hidden overscroll-x-contain py-1 *:data-[slot=attachment]:flex-none *:data-[slot=attachment]:snap-start",
         className,

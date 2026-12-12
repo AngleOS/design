@@ -23,14 +23,20 @@ export function MessageScrollerProvider(
   return <MessageScrollerPrimitive.Provider {...props} />;
 }
 
-/** The frame: it fills its parent, and holds the viewport and the scroll button. */
+/**
+ * The frame: it fills its parent, and holds the viewport and the scroll button. Fades the top and bottom edges while
+ * more is scrollable in that direction (fadeEdges, on by default), painted outside the viewport from the primitive's
+ * DOM data-scrollable attribute so streaming never runs a scroll-driven animation mask or extra React commits.
+ */
 export function MessageScroller({
   className,
+  fadeEdges = true,
   ...props
-}: ComponentProps<typeof MessageScrollerPrimitive.Root>) {
+}: ComponentProps<typeof MessageScrollerPrimitive.Root> & { fadeEdges?: boolean }) {
   return (
     <MessageScrollerPrimitive.Root
       data-slot="message-scroller"
+      data-fade-edges={fadeEdges ? "" : undefined}
       className={cn(
         "group/message-scroller relative flex size-full min-h-0 flex-col overflow-hidden",
         className,
@@ -40,14 +46,21 @@ export function MessageScroller({
   );
 }
 
-/** What scrolls. Give it an aria-label naming the conversation. */
+/**
+ * What scrolls. Give it an aria-label naming the conversation. Hides its scrollbar thumb and track while following a
+ * stream (hideScrollbarWhileFollowing, on by default), keeping the stable gutter so the column does not shift.
+ */
 export function MessageScrollerViewport({
   className,
+  hideScrollbarWhileFollowing = true,
   ...props
-}: ComponentProps<typeof MessageScrollerPrimitive.Viewport>) {
+}: ComponentProps<typeof MessageScrollerPrimitive.Viewport> & {
+  hideScrollbarWhileFollowing?: boolean;
+}) {
   return (
     <MessageScrollerPrimitive.Viewport
       data-slot="message-scroller-viewport"
+      data-hide-scrollbar-following={hideScrollbarWhileFollowing ? "" : undefined}
       className={cn(
         "size-full min-h-0 min-w-0 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] [scrollbar-width:thin] contain-content data-pending-scroll:invisible",
         className,
@@ -107,7 +120,7 @@ export function MessageScrollerButton({
       data-direction={direction}
       direction={direction}
       className={cn(
-        "absolute start-1/2 -translate-x-1/2 rounded-full border border-border bg-background text-foreground hover:bg-muted rtl:translate-x-1/2",
+        "absolute start-1/2 z-20 -translate-x-1/2 rounded-full border border-border bg-background text-foreground hover:bg-muted rtl:translate-x-1/2",
         "transition-[translate,scale,opacity] duration-200 motion-reduce:transition-none",
         "data-[active=false]:pointer-events-none data-[active=false]:scale-95 data-[active=false]:opacity-0",
         "data-[active=true]:translate-y-0 data-[active=true]:scale-100 data-[active=true]:opacity-100",

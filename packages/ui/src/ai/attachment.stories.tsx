@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CircleAlert, FileText, ImageIcon, Plus, X } from "lucide-react";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { Spinner } from "../components/spinner.js";
 import {
   Attachment,
@@ -77,12 +77,63 @@ export const States: Story = {
       </Attachment>
     </AttachmentGroup>
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    const group = canvasElement.querySelector('[data-slot="attachment-group"]') as HTMLElement;
+    expect(group).toHaveAttribute("data-fade-edges", "");
+    expect(group.getAnimations()).toHaveLength(0);
+
+    await waitFor(() => {
+      expect(group).toHaveAttribute("data-scrollable", "end");
+      expect(getComputedStyle(group).maskImage).not.toBe("none");
+    });
+
+    group.scrollLeft = group.scrollWidth - group.clientWidth;
+    await waitFor(() => expect(group).toHaveAttribute("data-scrollable", "start"));
+
+    group.scrollLeft = 0;
+    await waitFor(() => expect(group).toHaveAttribute("data-scrollable", "end"));
+
     await userEvent.click(canvas.getByRole("button", { name: "Remove report.pdf" }));
     await expect(remove).toHaveBeenCalled();
     await expect(open).not.toHaveBeenCalled();
     await userEvent.click(canvas.getByRole("button", { name: "Open report.pdf" }));
     await expect(open).toHaveBeenCalled();
+  },
+};
+
+// A narrow row with several snap stops: fades the trailing edge at start, both edges mid-scroll, and the leading edge at end.
+export const Scrollable: Story = {
+  render: () => (
+    <div className="w-full max-w-sm">
+      <AttachmentGroup>
+        {["report.pdf", "balcony.jpg", "invoice.csv", "notes.md", "slides.pdf"].map((name) => (
+          <Attachment key={name}>
+            <AttachmentMedia>
+              <FileText />
+            </AttachmentMedia>
+            <AttachmentContent>
+              <AttachmentTitle>{name}</AttachmentTitle>
+              <AttachmentDescription>File · 1.2 MB</AttachmentDescription>
+            </AttachmentContent>
+            <AttachmentTrigger aria-label={`Open ${name}`} onClick={open} />
+          </Attachment>
+        ))}
+      </AttachmentGroup>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const group = canvasElement.querySelector('[data-slot="attachment-group"]') as HTMLElement;
+    await waitFor(() => expect(group).toHaveAttribute("data-scrollable", "end"));
+
+    const second = group.children[1] as HTMLElement;
+    group.scrollLeft = second.offsetLeft;
+    await waitFor(() => expect(group).toHaveAttribute("data-scrollable", "start end"));
+
+    group.scrollLeft = group.scrollWidth - group.clientWidth;
+    await waitFor(() => expect(group).toHaveAttribute("data-scrollable", "start"));
+
+    group.scrollLeft = second.offsetLeft;
+    await waitFor(() => expect(group).toHaveAttribute("data-scrollable", "start end"));
   },
 };
 

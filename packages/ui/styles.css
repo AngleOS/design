@@ -518,4 +518,87 @@
     transition: none;
     user-select: none;
   }
+
+  /* MessageScroller (src/ai/message-scroller.tsx): top and bottom edge fades painted on the frame outside the
+     scrolling viewport, driven by the primitive's DOM data-scrollable attribute so streaming never runs a
+     scroll-driven animation mask or extra React commits. Built-in grounds sit in --_scroller-surface so a consumer
+     setting --scroller-surface on an ancestor ground or on MessageScroller itself always wins. */
+  [data-slot="message-scroller"][data-fade-edges] {
+    --_scroller-surface: var(--background);
+  }
+  [data-slot="sidebar"] [data-slot="message-scroller"][data-fade-edges] {
+    --_scroller-surface: var(--sidebar);
+  }
+  :is([data-slot="popover-content"], [data-slot="dialog-content"], [data-slot="sheet-content"])
+    [data-slot="message-scroller"][data-fade-edges] {
+    --_scroller-surface: var(--popover);
+  }
+  [data-slot="card"] [data-slot="message-scroller"][data-fade-edges] {
+    --_scroller-surface: var(--card);
+  }
+  [data-slot="message-scroller"][data-fade-edges]::before,
+  [data-slot="message-scroller"][data-fade-edges]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    height: var(--space-xl);
+    z-index: 10;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--duration-fast) ease-out;
+  }
+  [data-slot="message-scroller"][data-fade-edges]::before {
+    top: 0;
+    background: linear-gradient(to bottom, var(--scroller-surface, var(--_scroller-surface)), transparent);
+  }
+  [data-slot="message-scroller"][data-fade-edges]::after {
+    bottom: 0;
+    background: linear-gradient(to top, var(--scroller-surface, var(--_scroller-surface)), transparent);
+  }
+  [data-slot="message-scroller"][data-fade-edges][data-scrollable~="start"]:not([data-pending-scroll])::before {
+    opacity: 1;
+  }
+  [data-slot="message-scroller"][data-fade-edges][data-scrollable~="end"]:not([data-pending-scroll])::after {
+    opacity: 1;
+  }
+
+  /* Hide the scrollbar thumb and track while the scroller is auto-scrolling to follow a stream, keeping
+     scrollbar-gutter: stable intact so the message column never shifts horizontally. */
+  [data-slot="message-scroller-viewport"][data-hide-scrollbar-following][data-autoscrolling] {
+    scrollbar-color: transparent transparent;
+  }
+
+  /* AttachmentGroup (src/ai/attachment.tsx): static alpha mask on whichever inline edge can still scroll, toggled
+     via data-scrollable without a scroll-driven animation. A mask keeps AttachmentGroup a single element that fades
+     cleanly over any ground (page, composer card, drag tint or message bubble). */
+  [data-slot="attachment-group"][data-fade-edges][data-scrollable="start"] {
+    mask-image: linear-gradient(to right, transparent, black var(--space-lg));
+  }
+  [data-slot="attachment-group"][data-fade-edges][data-scrollable="end"] {
+    mask-image: linear-gradient(to right, black calc(100% - var(--space-lg)), transparent);
+  }
+  [data-slot="attachment-group"][data-fade-edges][data-scrollable="start end"] {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black var(--space-lg),
+      black calc(100% - var(--space-lg)),
+      transparent
+    );
+  }
+  [data-slot="attachment-group"][data-fade-edges][data-scrollable="start"]:where([dir="rtl"], [dir="rtl"] *) {
+    mask-image: linear-gradient(to left, transparent, black var(--space-lg));
+  }
+  [data-slot="attachment-group"][data-fade-edges][data-scrollable="end"]:where([dir="rtl"], [dir="rtl"] *) {
+    mask-image: linear-gradient(to left, black calc(100% - var(--space-lg)), transparent);
+  }
+  [data-slot="attachment-group"][data-fade-edges][data-scrollable="start end"]:where([dir="rtl"], [dir="rtl"] *) {
+    mask-image: linear-gradient(
+      to left,
+      transparent,
+      black var(--space-lg),
+      black calc(100% - var(--space-lg)),
+      transparent
+    );
+  }
 }

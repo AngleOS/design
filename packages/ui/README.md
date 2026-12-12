@@ -575,7 +575,13 @@ In `@angleos/ui/ai`:
 - `MessageScrollerProvider` / `MessageScroller` / `MessageScrollerViewport` / `MessageScrollerContent` /
   `MessageScrollerItem` / `MessageScrollerButton` (shadcn's `@shadcn/react` primitive) hold a conversation's scroll:
   they follow a streaming reply, stop following when the reader scrolls up, and scroll a sent message
-  (`scrollAnchor`) to the top. Give the viewport an `aria-label`.
+  (`scrollAnchor`) to the top. Give the viewport an `aria-label`. By default, `MessageScroller` fades whichever top or
+  bottom edge still has content (`fadeEdges={false}` turns it off; set `--scroller-surface` on a custom ground) using
+  frame overlays driven by the primitive's `data-scrollable` attribute—never a scroll-driven animation mask on the
+  viewport—and `MessageScrollerViewport` hides its scrollbar thumb and track while auto-scrolling while keeping
+  `scrollbar-gutter: stable` (`hideScrollbarWhileFollowing={false}` keeps it visible).
+- `Attachment` and `AttachmentGroup` render file chips and thumbnails; `AttachmentGroup` scrolls sideways and fades
+  whichever inline edge can still scroll (`fadeEdges={false}` turns it off).
 - `Message` and `Bubble` (with their groups, headers, footers and reactions) lay out who said what.
 - `StreamingMarkdown` renders a reply as it streams (Streamdown): fenced code is a `CodeBlock`, links open in a new
   tab, an image shows as a link to it, and raw HTML shows as text. Its type comes from the theme's tokens.
