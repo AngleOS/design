@@ -172,3 +172,18 @@ jobs:
           VERDACCIO_REGISTRY: https://packages.anglehq.net/
           VERDACCIO_PUBLISH_TOKEN: ${{ secrets.VERDACCIO_PUBLISH_TOKEN }}
         run: node scripts/release.mjs canary
+
+  # The single required status check on `master` (AngleOS/projects#1173): green when every check job above passed,
+  # red when any failed, was cancelled, or was skipped. Public repo: runs on GitHub-hosted ubuntu-latest.
+  ci-ok:
+    if: ${{ !cancelled() }}
+    needs: [brand, ui, email, lighthouse-config, repo]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: |
+          echo "needed jobs: $RESULTS"
+          [ "$FAILED" = false ] || { echo "::error::a required job did not succeed"; exit 1; }
