@@ -11,8 +11,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 - [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
-- [Open the sidebar from anywhere with a sideways pan (app-shell option)](https://github.com/AngleOS/design/issues/143) `design#143` · High
-- [Haptics: reliable on every tap target (nested controls tick on iOS, device matrix)](https://github.com/AngleOS/design/issues/179) `design#179` · High
 
 ## Todo
 
