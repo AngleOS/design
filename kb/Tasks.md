@@ -5,7 +5,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
-- [Haptics on by default for selection controls, with a HapticsProvider level](https://github.com/AngleOS/design/issues/180) `design#180` · Medium
 - [Brand manifest v1: brand.json schema and createBrand() loader with ui, email, DESIGN.md, print and Angle adapters (optional subpath, no bloat)](https://github.com/AngleOS/design/issues/215) `design#215` · Medium
 - [Publish a client's brand assets to cdn.anglehq.net/brands/<slug>/ from its own repo's CI](https://github.com/AngleOS/design/issues/216) `design#216` · Medium
 - [useReducedMotion / prefersReducedMotion hooks in ui](https://github.com/AngleOS/design/issues/240) `design#240` · Medium
