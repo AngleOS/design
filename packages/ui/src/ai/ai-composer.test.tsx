@@ -107,12 +107,22 @@ describe("AIComposer", () => {
     expect(box).toHaveValue("Notes");
   });
 
-  it("offers voice while empty, and Stop while a reply streams", async () => {
+  it("offers voice while empty with a custom icon and prefetch, and Stop while a reply streams", async () => {
     const onStart = vi.fn();
+    const onPrepare = vi.fn();
     const onStop = vi.fn();
-    const { rerender } = render(<AIComposer onSend={vi.fn()} voice={{ onStart }} />);
+    const { rerender } = render(
+      <AIComposer
+        onSend={vi.fn()}
+        voice={{ onStart, onPrepare, icon: <span data-testid="voice-icon" /> }}
+      />,
+    );
 
-    await userEvent.click(screen.getByRole("button", { name: "Voice mode" }));
+    const voiceButton = screen.getByRole("button", { name: "Voice mode" });
+    expect(within(voiceButton).getByTestId("voice-icon")).toBeInTheDocument();
+    await userEvent.hover(voiceButton);
+    expect(onPrepare).toHaveBeenCalled();
+    await userEvent.click(voiceButton);
     expect(onStart).toHaveBeenCalled();
 
     rerender(<AIComposer onSend={vi.fn()} voice={{ onStart }} streaming onStop={onStop} />);
@@ -539,7 +549,9 @@ describe("AIComposer for an app's composer", () => {
     expect(box).toHaveAttribute("id", "message");
     expect(screen.queryByRole("button", { name: "Add files" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tools" }).closest("[data-side=start]")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Repository" }).closest("[data-slot=composer-controls]")).not.toBeNull();
+    const controls = screen.getByRole("button", { name: "Repository" }).closest("[data-slot=composer-controls]");
+    expect(controls).not.toBeNull();
+    expect(controls?.closest("[data-side=start]")).toHaveClass("max-md:contents");
     const end = screen.getByRole("button", { name: "Dictate" }).closest("[data-side=end]") as HTMLElement;
     expect(within(end).getByRole("button", { name: "Send" })).toBeInTheDocument();
 
@@ -549,6 +561,31 @@ describe("AIComposer for an app's composer", () => {
     // A key the "/" list takes is the list's.
     await userEvent.type(box, "/{ArrowDown}");
     expect(onKeyDown).not.toHaveBeenCalledWith(expect.objectContaining({ key: "ArrowDown" }));
+  });
+
+  it("caps active chips on phones when both active and actions are set, and omits empty wrappers for actions alone", () => {
+    const { rerender } = render(
+      <AIComposer
+        onSend={vi.fn()}
+        plus={<button type="button">Tools</button>}
+        active={<span data-testid="chips">Deep research</span>}
+        actions={<button type="button">Repository</button>}
+      />,
+    );
+    const tools = screen.getByRole("button", { name: "Tools" });
+    const chips = screen.getByTestId("chips");
+    const wrapper = tools.parentElement as HTMLElement;
+    expect(wrapper).toContainElement(chips);
+    expect(wrapper).toHaveClass("max-md:max-w-2/5", "md:contents");
+    const start = wrapper.closest("[data-side=start]") as HTMLElement;
+    expect(start).toHaveClass("max-md:contents");
+    expect(screen.getByRole("button", { name: "Repository" }).closest("[data-side=start]")).toBe(start);
+
+    rerender(<AIComposer onSend={vi.fn()} actions={<button type="button">Repository</button>} />);
+    const controls = screen.getByRole("button", { name: "Repository" }).closest("[data-slot=composer-controls]");
+    const actionsOnlyStart = controls?.closest("[data-side=start]") as HTMLElement;
+    expect(actionsOnlyStart.children).toHaveLength(1);
+    expect(actionsOnlyStart.firstElementChild).toBe(controls);
   });
 });
 

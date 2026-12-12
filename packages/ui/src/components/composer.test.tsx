@@ -225,20 +225,35 @@ describe("Composer", () => {
     expect(pasted).toBe(false);
   });
 
-  it("runs the empty box's own action in Send's place", async () => {
+  it("runs the empty box's own action in Send's place and calls onPrepare while empty", async () => {
     const voice = vi.fn();
+    const onPrepare = vi.fn();
     render(
       <Composer onSubmit={vi.fn()}>
+        <ComposerActions side="start">
+          <button type="button">Add</button>
+        </ComposerActions>
         <ComposerInput />
-        <ComposerSubmit whenEmpty={{ label: "Voice mode", icon: null, onClick: voice }} />
+        <ComposerActions side="end">
+          <ComposerSubmit whenEmpty={{ label: "Voice mode", icon: null, onClick: voice, onPrepare }} />
+        </ComposerActions>
       </Composer>,
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Voice mode" }));
+    const start = screen.getByRole("button", { name: "Add" }).closest("[data-side=start]") as HTMLElement;
+    expect(start.className).toContain("md:group-data-[layout=responsive]/composer:flex-1");
+
+    const button = screen.getByRole("button", { name: "Voice mode" });
+    await userEvent.hover(button);
+    expect(onPrepare).toHaveBeenCalledTimes(1);
+    await userEvent.click(button);
     expect(voice).toHaveBeenCalled();
 
+    onPrepare.mockClear();
     await userEvent.type(screen.getByRole("textbox"), "Hi");
-    expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
+    const send = screen.getByRole("button", { name: "Send" });
+    await userEvent.hover(send);
+    expect(onPrepare).not.toHaveBeenCalled();
   });
 
   it("sets enterKeyHint to enter by default (matching touch Enter) and allows overriding it", () => {
