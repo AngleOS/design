@@ -5,7 +5,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
-- [brand/theme.css: align --angle-line on .angle-silver and .angle-paper with web (or document the intended value)](https://github.com/AngleOS/design/issues/269) `design#269` · High
 - [MessageScroller / AttachmentGroup: offer fade edges and hidden scrollbar while following](https://github.com/AngleOS/design/issues/270) `design#270` · Medium
 
 ## In Progress
