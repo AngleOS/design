@@ -149,17 +149,21 @@ function AlertDialogAction({
   className,
   variant = "default",
   size = "default",
+  haptics,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action> &
-  Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
+  Pick<React.ComponentProps<typeof Button>, "variant" | "size" | "haptics">) {
   return (
-    <Button variant={variant} size={size} asChild>
-      <AlertDialogPrimitive.Action
+    <AlertDialogPrimitive.Action asChild>
+      <Button
         data-slot="alert-dialog-action"
+        variant={variant}
+        size={size}
+        haptics={haptics}
         className={cn(className)}
         {...props}
       />
-    </Button>
+    </AlertDialogPrimitive.Action>
   );
 }
 
@@ -167,17 +171,21 @@ function AlertDialogCancel({
   className,
   variant = "outline",
   size = "default",
+  haptics,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel> &
-  Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
+  Pick<React.ComponentProps<typeof Button>, "variant" | "size" | "haptics">) {
   return (
-    <Button variant={variant} size={size} asChild>
-      <AlertDialogPrimitive.Cancel
+    <AlertDialogPrimitive.Cancel asChild>
+      <Button
         data-slot="alert-dialog-cancel"
+        variant={variant}
+        size={size}
+        haptics={haptics}
         className={cn(className)}
         {...props}
       />
-    </Button>
+    </AlertDialogPrimitive.Cancel>
   );
 }
 

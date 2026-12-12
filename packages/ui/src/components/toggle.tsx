@@ -39,15 +39,17 @@ function Toggle({
   className,
   variant = "default",
   size = "default",
-  haptics = false,
+  haptics,
   children,
   ...props
 }: React.ComponentProps<typeof TogglePrimitive.Root> &
   VariantProps<typeof toggleVariants> & {
-    // A haptic as it turns on or off (Haptic). Off unless asked for; with asChild, inside the element given.
+    // A haptic as it turns on or off (Haptic): on by default, off with `haptics={false}` or `level="off"`; with asChild, inside the element given.
     haptics?: boolean;
   }) {
-  const haptic = haptics && <Haptic key="haptic" effect="selection" className={hitArea} />;
+  const haptic = haptics !== false && (
+    <Haptic key="haptic" kind="selection" enabled={haptics} className={hitArea} />
+  );
   return (
     <TogglePrimitive.Root
       data-slot="toggle"

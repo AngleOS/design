@@ -8,8 +8,9 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
+import { useHaptics } from "../hooks/use-haptics.js";
 import { type SheetDetent, useSheetDrag } from "../hooks/use-sheet-drag.js";
-import { pressRow } from "../lib/press.js";
+import { pressHasHaptic, pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 import { Button } from "./button.js";
 import {
@@ -59,6 +60,7 @@ export function BottomSheet({
   defaultDetent,
   onDetentChange,
   bodyDrag = true,
+  haptics,
   closeOnBack,
   children,
 }: {
@@ -74,6 +76,8 @@ export function BottomSheet({
   defaultDetent?: SheetDetent;
   onDetentChange?: (detent: SheetDetent) => void;
   bodyDrag?: boolean;
+  /** Selection haptic on detent changes and snaps (Android); on by default, off with `false` or `level="off"`. */
+  haptics?: boolean;
   // On unless false: back closes it rather than leaving the page (Sheet's closeOnBack).
   closeOnBack?: boolean;
   children: ReactNode;
@@ -83,6 +87,7 @@ export function BottomSheet({
     defaultDetent,
     onDetentChange,
     bodyDrag,
+    haptics,
     close: () => onOpenChange(false),
   });
   return (
@@ -180,9 +185,10 @@ const fitOnly: readonly SheetDetent[] = ["fit"];
 // moves with useSheetDrag. The sheet follows the finger directly (zero React re-renders per frame) without the
 // keyboard's transition lagging behind it: the drag is --sheet-drag, which SheetContent adds to the lift above the
 // keyboard, so dragging a sheet that rests on the keyboard starts from where it is.
-export function useSwipeDown(close: () => void) {
+export function useSwipeDown(close: () => void, options?: { haptics?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startY: number; startAt: number } | null>(null);
+  const { level, play } = useHaptics();
   const reset = () => {
     drag.current = null;
     const el = ref.current;
@@ -209,8 +215,12 @@ export function useSwipeDown(close: () => void) {
       // Require at least one animation frame (16ms) so a synthetic zero-duration drag doesn't report infinite velocity.
       const flicked =
         dt >= 16 && dy >= swipeFlickDistancePx && dy / dt >= swipeFlickVelocityPxPerMs;
+      const closing = dy >= swipeCloseDistancePx || flicked;
       reset();
-      if (dy >= swipeCloseDistancePx || flicked) close();
+      if ((closing || dy >= 8) && pressHasHaptic("selection", level, options?.haptics)) {
+        play("selection");
+      }
+      if (closing) close();
     },
     onPointerCancel() {
       reset();

@@ -61,3 +61,18 @@ export const Failed: Story = {
     );
   },
 };
+
+// When the title already says it failed, stateLabel={null} drops ", failed" so screen readers hear it once.
+export const FailedOwnTitle: Story = {
+  render: () => (
+    <ToolCall defaultOpen>
+      <ToolCallHeader icon={SquareTerminal} title="Python failed" state="error" stateLabel={null} />
+      <ToolCallContent>
+        <ToolCallOutput title="Error">NameError: name 'rates' is not defined</ToolCallOutput>
+      </ToolCallContent>
+    </ToolCall>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Python failed" })).toHaveAttribute("aria-expanded", "true");
+  },
+};

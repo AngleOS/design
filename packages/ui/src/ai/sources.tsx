@@ -1,6 +1,7 @@
 import { BookOpen, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../components/collapsible.js";
+import { Haptic } from "../components/haptic.js";
 import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 
@@ -23,7 +24,7 @@ export function SourcesTrigger({ count }: { count: number }) {
     <CollapsibleTrigger
       className={cn(
         pressRow,
-        "group/trigger flex items-center gap-1.5 rounded-md transition-colors duration-150 ease-out outline-none hover:text-foreground press:text-foreground press:opacity-70 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11",
+        "group/trigger relative flex items-center gap-1.5 rounded-md transition-colors duration-150 ease-out outline-none hover:text-foreground press:text-foreground press:opacity-70 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11",
       )}
     >
       <BookOpen aria-hidden className="size-4" />
@@ -32,6 +33,7 @@ export function SourcesTrigger({ count }: { count: number }) {
         aria-hidden
         className="size-4 transition-transform duration-150 ease-out group-data-[state=open]/trigger:rotate-90"
       />
+      <Haptic kind="row" />
     </CollapsibleTrigger>
   );
 }

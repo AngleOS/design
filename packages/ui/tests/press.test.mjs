@@ -102,4 +102,15 @@ test("styles.css sets the motion and press tokens, and the spring settles withou
     declarations(sheetCss).some(({ declaration }) => declaration.startsWith("--ease-spring:")),
     "--ease-spring is emitted when referenced via [--tw-ease:var(--ease-spring)]",
   );
+
+  // SidebarMenuButton and SidebarMenuSubButton truncate their label span even when Haptic is appended as :last-child.
+  const sidebarCss = await build(["[&>span:has(+[data-haptic]:last-child)]:truncate"]);
+  assert.ok(
+    declarations(sidebarCss).some(
+      ({ context, declaration }) =>
+        /:has\(\s*\+\s*\[data-haptic\]:last-child\)/.test(context.at(-1) ?? "") &&
+        declaration === "text-overflow: ellipsis",
+    ),
+    "sidebar label truncation selector compiles for a trailing [data-haptic] sibling",
+  );
 });
