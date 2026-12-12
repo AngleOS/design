@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { checkEmail } from "@angleos/email/checks";
 import { FTL, keycloakEmailTheme, keycloakEmails } from "../dist/keycloak.js";
+import { angleTheme } from "../dist/theme.js";
 
 const files = Object.fromEntries((await keycloakEmailTheme()).map((f) => [f.path, f.data]));
 const dist = new URL("../dist/keycloak/angle/", import.meta.url).pathname;
@@ -58,6 +59,16 @@ test("the failed sign-in notice is true for any failed step: no wrong password, 
   const text = files["email/text/event-login_error.ftl"];
   assert.match(text, /didn't get in/);
   assert.doesNotMatch(text, /password wrong|security setting changed/);
+});
+
+test("email-update-confirmation uses 'an Angle account' and matches the article to a client theme's name", async () => {
+  for (const part of ["html", "text"]) {
+    const ftl = files[`email/${part}/email-update-confirmation.ftl`];
+    assert.match(ftl, /\ban Angle account\b/);
+    assert.doesNotMatch(ftl, /\ba Angle account\b/);
+  }
+  const beta = Object.fromEntries((await keycloakEmailTheme({ ...angleTheme, name: "Beta" })).map((f) => [f.path, f.data]));
+  assert.match(beta["email/text/email-update-confirmation.ftl"], /\ba Beta account\b/);
 });
 
 test("template.ftl: Keycloak's other emails nest their words in the same layout", () => {

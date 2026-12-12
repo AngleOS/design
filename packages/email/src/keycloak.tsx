@@ -104,6 +104,9 @@ function securityEmail(o: { title: (theme: EmailTheme) => string; what: string; 
   );
 }
 
+/** Indefinite article for a brand name ("an Angle account", "a Beta account"). */
+const article = (name: string) => (/^[aeiou]/i.test(name.trim()) ? "an" : "a");
+
 const securityReason = (theme: EmailTheme) =>
   `You got this email because a security setting changed on the ${theme.name} account for ${T.email}. These emails can't be turned off.`;
 
@@ -152,7 +155,8 @@ export const keycloakEmails: KeycloakEmail[] = [
     file: "email-update-confirmation.ftl",
     subject: ["emailUpdateConfirmationSubject", (t) => `Confirm your new email address for ${t.name}`],
     preheader: "The link works once.",
-    reason: (t) => `You got this email because someone entered ${T.newEmail} as the new address of a ${t.name} account.`,
+    reason: (t) =>
+      `You got this email because someone entered ${T.newEmail} as the new address of ${article(t.name)} ${t.name} account.`,
     body: (t) =>
       linkEmail({
         title: "Confirm your new email address",
