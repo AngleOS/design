@@ -50,6 +50,7 @@ Subpaths:
   - `ThemeScope` re-themes its children alone: a `SegmentedControl` of themes, each a class (a brand's colourway class,
     `dark`, or none) put on the subtree.
   - `Hero size="lg"` sets the headline a size up for a home page's first screen.
+  - `Screenshot` and `screenSources()` render product captures as AVIF + WebP with optional width `srcset`, `sizes`, content-hashed manifests, and `priority` (`fetchpriority="high"`) ([Marketing: screenshots](#marketing-screenshots-at-the-width-the-screen-needs)).
 - `@angleos/ui/docs` — documentation & MDX blocks (`mdxComponents`, `createMdxComponents`, `Callout`, `Steps`/`Step`, `DocsCard`/`DocsCardGrid`, `StaticAwareLink`, `isStaticFileHref`).
 - `@angleos/ui/og` — Satori / `next/og`-compatible Open Graph card and framed-screenshot layouts (`OgCard`, `OgFramedShot`, `drawableTitle`, `svgDataUri`, `OG_SIZE`, `SOCIAL_SIZES`). Pair with `@angleos/brand/og` for Angle presets or pass any client brand's theme, logo and art.
 - `@angleos/ui/agent` — what AI agents read on a site: `/llms.txt`, `/llms-full.txt` and `/.well-known/ard.json`,
@@ -862,6 +863,61 @@ frame.
 To try it on a phone, open Storybook's **Foundations/Keyboard** pages and **Components/KeyboardFrame**: a readout at
 the top shows what the browser reports and what the engine publishes. `npm run test:mobile` plays them on an emulated
 iPhone and Pixel (after `npm run build-storybook`); CI runs it on every pull request.
+
+## Marketing: screenshots at the width the screen needs
+
+`Screenshot` (`@angleos/ui/marketing`) is a `<picture>` of a product capture: AVIF with a WebP fallback, a phone
+capture below `mobileMedia` (640 px by default), and the capture's `width` and `height` on every `<source>` and the
+`<img>`, so its box is reserved before it loads (CLS 0). `screenSources(basePath, name, options)` names the files as
+the capture scripts write them.
+
+- **One file a device** (the default): `<name>.desktop.avif` and `.webp`, `<name>.mobile.avif` and `.webp`.
+- **Several widths:** `screenSources("/screens", "home", { widths: [640, 960, 1440] })` names
+  `home.desktop.<width>.avif` and `.webp` at each width and lists them in `srcset` with `w` descriptors. The browser
+  loads the narrowest that covers `sizes` at the screen's density: on a 768 px tablet at 1x, the 960 px file instead
+  of the 1440 px one. A source of your own takes `variants: [{ width, src, avif? }]` the same way.
+- **`sizes`** defaults to the full viewport, and 15rem below `mobileMedia` when there is a phone capture. In a
+  narrower column, pass the width it shows at (`sizes="(min-width: 1024px) 560px, 100vw"`), or a desktop loads the
+  1440 px file into a 560 px column and Lighthouse counts the difference as wasted.
+- **`priority`** loads the image eagerly with `fetchpriority="high"`. Give it to the page's LCP image (the largest
+  one above the fold) and no other: two high-priority images compete for the same bandwidth.
+- **Hashed names:** the capture script can write each file under a name with a hash of its bytes
+  (`home.desktop.960.3f9a1c2e.avif`) and a manifest from each conventional name to the written one. Pass it as
+  `screenSources("/screens", "home", { widths, manifest })`; a file missing from it throws, so a stale manifest fails
+  the build instead of a page. A hashed file never changes under its name, so serve the directory with
+  `Cache-Control: public, max-age=31536000, immutable` (on Cloudflare static assets, a `_headers` file:
+  `/screens/*` then `  Cache-Control: public, max-age=31536000, immutable`; in Next.js `headers()`, a rule on
+  `source: "/screens/:path*"` with the same header).
+
+A capture script, after Playwright's PNG (`capture` below) and with [sharp](https://sharp.pixelplumbing.com):
+
+```js
+import { createHash } from "node:crypto";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import sharp from "sharp";
+
+const WIDTHS = [640, 960, 1440];
+// A new capture gets new hashes: start empty, so the old files don't pile up.
+rmSync("public/screens", { recursive: true, force: true });
+mkdirSync("public/screens", { recursive: true });
+const manifest = {};
+const write = async (image, name) => {
+  const bytes = await image.toBuffer();
+  const hashed = name.replace(/\.(\w+)$/, `.${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}.$1`);
+  writeFileSync(`public/screens/${hashed}`, bytes);
+  manifest[name] = hashed;
+};
+for (const width of WIDTHS) {
+  await write(sharp(capture.desktop).resize({ width }).avif({ quality: 60, effort: 6 }), `home.desktop.${width}.avif`);
+  await write(sharp(capture.desktop).resize({ width }).webp({ quality: 80, effort: 6 }), `home.desktop.${width}.webp`);
+}
+await write(sharp(capture.mobile).avif({ quality: 60, effort: 6 }), "home.mobile.avif");
+await write(sharp(capture.mobile).webp({ quality: 80, effort: 6 }), "home.mobile.webp");
+writeFileSync("public/screens/manifest.json", `${JSON.stringify(manifest, null, 2)}\n`);
+```
+
+Storybook's **Marketing/Screenshot/Responsive** shows the widths on a 768 px viewport, each file labelled with its
+width.
 
 ## Email: the components as email
 
