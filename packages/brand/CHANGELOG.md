@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.17.4](https://github.com/AngleOS/design/compare/brand-v1.17.3...brand-v1.17.4) (2026-12-12)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.33.0 to ^0.33.1
+
 ## [1.17.3](https://github.com/AngleOS/design/compare/brand-v1.17.2...brand-v1.17.3) (2026-12-12)
 
 

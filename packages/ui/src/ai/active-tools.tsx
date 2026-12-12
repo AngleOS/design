@@ -35,7 +35,7 @@ export function ActiveTools({
       data-slot="active-tools"
       aria-label="Active tools"
       className={cn(
-        "no-scrollbar flex h-(--control) min-w-0 flex-1 items-center gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain px-1",
+        "no-scrollbar flex h-(--control) min-w-0 shrink items-center gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain px-1",
         className,
       )}
     >

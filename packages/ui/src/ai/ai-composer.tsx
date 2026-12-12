@@ -203,7 +203,7 @@ export type AIComposerProps<P = File> = {
   /** Told the long pastes whenever they change, as to keep them in a draft with the text. */
   onPastesChange?: (texts: string[]) => void;
   /** Voice: while the box is empty, Send's place starts it. */
-  voice?: { onStart: () => void; label?: string };
+  voice?: { onStart: () => void; label?: string; icon?: ReactNode; onPrepare?: () => void };
   /** Rows of the "+" menu after "Add files": DropdownMenuItems, such as a tool to turn on. */
   tools?: ReactNode;
   /** In place of the "+" menu, the app's own: it attaches through the ref's addFiles. */
@@ -511,25 +511,45 @@ export function AIComposer<P = File>({
             />
           </ComposerAttachments>
         )}
-        {(attachments || tools || active || plus !== undefined) && (
-          // On a phone's one row, the chips shrink and scroll before the text box does.
-          <ComposerActions side="start" className={cn(active && "max-md:max-w-2/5")}>
-            {plus !== undefined ? (
-              plus
-            ) : (
-              <PlusMenu attachments={attachments} full={files.length >= max} onFiles={addFiles} tools={tools} />
-            )}
-            {active}
-          </ComposerActions>
-        )}
-        {actions && (
-          // A touch row is a 44 px target tall, so a small control alone in it keeps its hit area off the "+" above.
-          <div
-            data-slot="composer-controls"
-            className="flex min-w-0 items-center gap-1 pointer-coarse:min-h-11 max-md:order-last max-md:basis-full max-md:flex-wrap max-md:border-border/50 max-md:border-t max-md:px-1 max-md:pt-1"
+        {(attachments || tools || active || actions || plus !== undefined) && (
+          // On a phone's one row, the chips shrink and scroll before the text box does. When actions are present,
+          // max-md:contents lets actions take its own full-width row below while keeping + and active capped at
+          // max-w-2/5 on phones, and md:contents puts +, active and actions in one shrinking start group on wider screens.
+          <ComposerActions
+            side="start"
+            className={cn(actions ? "max-md:contents" : active && "max-md:max-w-2/5")}
           >
-            {actions}
-          </div>
+            {actions ? (
+              (attachments || tools || active || plus !== undefined) && (
+                <div className={cn("flex min-w-0 items-end gap-1 md:contents", active && "max-md:max-w-2/5")}>
+                  {plus !== undefined ? (
+                    plus
+                  ) : (
+                    <PlusMenu attachments={attachments} full={files.length >= max} onFiles={addFiles} tools={tools} />
+                  )}
+                  {active}
+                </div>
+              )
+            ) : (
+              <>
+                {plus !== undefined ? (
+                  plus
+                ) : (
+                  <PlusMenu attachments={attachments} full={files.length >= max} onFiles={addFiles} tools={tools} />
+                )}
+                {active}
+              </>
+            )}
+            {actions && (
+              // A touch row is a 44 px target tall, so a small control alone in it keeps its hit area off the "+" above.
+              <div
+                data-slot="composer-controls"
+                className="flex min-w-0 items-center gap-1 pointer-coarse:min-h-11 max-md:order-last max-md:basis-full max-md:flex-wrap max-md:border-border/50 max-md:border-t max-md:px-1 max-md:pt-1"
+              >
+                {actions}
+              </div>
+            )}
+          </ComposerActions>
         )}
         <MessageInput
           placeholder={placeholder}
@@ -550,7 +570,14 @@ export function AIComposer<P = File>({
           {trailing}
           <ComposerSubmit
             whenEmpty={
-              voice && !extras ? { label: voice.label ?? "Voice mode", icon: <Mic />, onClick: voice.onStart } : undefined
+              voice && !extras
+                ? {
+                    label: voice.label ?? "Voice mode",
+                    icon: voice.icon ?? <Mic />,
+                    onClick: voice.onStart,
+                    onPrepare: voice.onPrepare,
+                  }
+                : undefined
             }
           />
           {queue && <QueueButton />}

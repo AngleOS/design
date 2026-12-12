@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { useHaptics } from "../hooks/use-haptics.js";
 import type { HapticEffect } from "../lib/haptics.js";
+import { type PressKind, pressHaptic, pressHasHaptic } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 
 // A click from a control inside the host (a card's own button) is that control's, not the host's.
@@ -18,19 +19,26 @@ const disabled = ":disabled, [aria-disabled=true]";
 // trackpad or pencil, or a tap with a modifier key, goes through to the host, so a Cmd-click opens a link's new tab.
 // A control inside the host (a card's own button) is lifted above the label, so a finger on it is that control's, and
 // ticks if it has a Haptic of its own. className sizes the overlay when the host's hit area is bigger than its box
-// (Switch's). silent leaves the tap without one (the segment already picked). Nothing renders on the server, under
-// reduced motion, under HapticsProvider enabled={false} or on a desktop, and a disabled host (disabled or
-// aria-disabled="true") neither ticks nor vibrates.
+// (Switch's). kind hooks into pressHasHaptic (src/lib/press.ts) so the component's default follows HapticsProvider
+// level, and enabled is the component's own haptics prop override. silent leaves the tap without one (the segment
+// already picked). Nothing renders on the server, under reduced motion, under HapticsProvider level="off" (or
+// enabled={false}), on a desktop, or on a disabled host.
 export function Haptic({
-  effect = "light",
+  effect,
+  kind,
+  enabled,
   silent = false,
   className,
 }: {
   effect?: HapticEffect;
+  kind?: PressKind;
+  enabled?: boolean;
   silent?: boolean;
   className?: string;
 }) {
-  const { mode, play } = useHaptics();
+  const { mode, level, play } = useHaptics();
+  const resolvedEffect = effect ?? (kind ? pressHaptic[kind].effect : "light");
+  const active = kind ? pressHasHaptic(kind, level, enabled) : level !== "off" && enabled !== false;
 
   const listen = useCallback(
     (marker: HTMLSpanElement | null) => {
@@ -40,15 +48,15 @@ export function Haptic({
         if (host.matches(disabled)) return;
         const control = event.target instanceof Element ? event.target.closest(nestedControl) : null;
         if (control && control !== host && host.contains(control)) return;
-        play(effect);
+        play(resolvedEffect);
       };
       host.addEventListener("click", onClick);
       return () => host.removeEventListener("click", onClick);
     },
-    [effect, play],
+    [resolvedEffect, play],
   );
 
-  if (silent || mode === null) return null;
+  if (silent || !active || mode === null) return null;
   if (mode === "vibrate") return <span hidden data-haptic="vibrate" ref={listen} />;
   return (
     <label

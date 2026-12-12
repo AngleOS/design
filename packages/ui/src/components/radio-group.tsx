@@ -1,27 +1,55 @@
 "use client";
 
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
-import type * as React from "react";
+import * as React from "react";
 import { pressControl } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
+import { Haptic } from "./haptic.js";
+
+const RadioGroupContext = React.createContext<{ haptics?: boolean; value?: string | null }>({});
 
 function RadioGroup({
   className,
+  haptics,
+  value,
+  defaultValue,
+  onValueChange,
+  children,
   ...props
-}: React.ComponentProps<typeof RadioGroupPrimitive.Root>) {
+}: React.ComponentProps<typeof RadioGroupPrimitive.Root> & {
+  // Selection haptic for items in this group: on by default, off with `haptics={false}` or `level="off"`.
+  haptics?: boolean;
+}) {
+  const [internal, setInternal] = React.useState(defaultValue);
+  const current = value !== undefined ? value : internal;
   return (
     <RadioGroupPrimitive.Root
       data-slot="radio-group"
+      value={value}
+      defaultValue={defaultValue}
+      onValueChange={(next) => {
+        setInternal(next);
+        onValueChange?.(next);
+      }}
       className={cn("grid w-full gap-2", className)}
       {...props}
-    />
+    >
+      <RadioGroupContext value={{ haptics, value: current }}>{children}</RadioGroupContext>
+    </RadioGroupPrimitive.Root>
   );
 }
 
 function RadioGroupItem({
   className,
+  haptics,
   ...props
-}: React.ComponentProps<typeof RadioGroupPrimitive.Item>) {
+}: React.ComponentProps<typeof RadioGroupPrimitive.Item> & {
+  // A selection haptic when picked (Haptic): on by default, off with `haptics={false}` or `level="off"`.
+  haptics?: boolean;
+}) {
+  const context = React.useContext(RadioGroupContext);
+  const resolvedHaptics = haptics ?? context.haptics;
+  const silent = context.value !== undefined && context.value === props.value;
   return (
     <RadioGroupPrimitive.Item
       data-slot="radio-group-item"
@@ -38,6 +66,15 @@ function RadioGroupItem({
       >
         <span className="absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary-foreground" />
       </RadioGroupPrimitive.Indicator>
+      {/* Over the radio's whole hit area, its ::after; the already-picked one stays silent. */}
+      {resolvedHaptics !== false && (
+        <Haptic
+          kind="selection"
+          enabled={resolvedHaptics}
+          silent={silent}
+          className="-inset-x-3 -inset-y-2 pointer-coarse:inset-[calc((100%-2.75rem)/2)]"
+        />
+      )}
     </RadioGroupPrimitive.Item>
   );
 }
