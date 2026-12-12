@@ -2,7 +2,8 @@ name: lighthouse-storybook
 
 # Lighthouse gate for @angleos/ui's Storybook (AngleOS/design#233, AngleOS/design#234).
 # Runs only when UI/brand/Lighthouse files change on PRs or pushes to master, cancelling superseded PR runs.
-# Starts in report-only mode (`blocking: false`); flips to `true` once design#234 lands.
+# Blocking under the `docs` preset; `.storybook/lighthouse.config.json` skips `/llms.txt` and `/.well-known/ard.json`
+# for this internal tailnet-only surface while keeping Performance, A11y, Best Practices, SEO, CWV and WebMCP enforced.
 on:
   pull_request:
     paths:
@@ -36,8 +37,11 @@ jobs:
       working-directory: packages/ui
       build-command: npm run build-storybook -- --quiet
       serve-dir: storybook-static
-      urls: "/"
-      preset: app
-      blocking: false
+      urls: |
+        /
+        /?path=/docs/welcome--docs
+      preset: docs
+      config-path: .storybook/lighthouse.config.json
+      blocking: true
       artifact-name: storybook-lighthouse
       runs-on: ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'agentd/train/')) && '["self-hosted","ci-priority","Linux","X64"]' || '["self-hosted","ci","Linux","X64"]' }}

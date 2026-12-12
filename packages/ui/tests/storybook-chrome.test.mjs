@@ -189,6 +189,16 @@ test("Storybook performance, SEO, source maps, fallback fonts and a11y chrome wi
   // Welcome.mdx reserves height around the async Sections story to prevent CLS in full Storybook mode.
   assert.match(read("Welcome.mdx"), /welcome-sections-slot/);
   assert.match(read("storybook.css"), /\.welcome-sections-slot\s*\{[\s\S]*min-height:/);
+
+  // Lighthouse gate runs blocking under the `docs` preset on both `/` and `/?path=/docs/welcome--docs`,
+  // using .storybook/lighthouse.config.json to skip public-surface-only llms.txt / ARD checks.
+  const lhConfig = JSON.parse(read("lighthouse.config.json"));
+  assert.deepEqual(lhConfig, { agentReadiness: { llmsTxt: "off", ard: "off" } });
+  const lhWorkflow = readFileSync(new URL("../../../.github/workflows/lighthouse-storybook.yml", import.meta.url), "utf8");
+  assert.match(lhWorkflow, /\bpreset:\s*docs\b/);
+  assert.match(lhWorkflow, /\bblocking:\s*true\b/);
+  assert.match(lhWorkflow, /\bconfig-path:\s*\.storybook\/lighthouse\.config\.json\b/);
+  assert.match(lhWorkflow, /\/\?path=\/docs\/welcome--docs/);
 });
 
 test("static Welcome hybrid index.html renders instant landing page and boots Storybook for story paths", () => {
