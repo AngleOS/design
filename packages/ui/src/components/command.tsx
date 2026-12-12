@@ -83,7 +83,7 @@ function CommandInput({
   return (
     <div
       data-slot="command-input-wrapper"
-      className="-mx-1 flex h-(--control) pointer-coarse:min-h-11 items-center gap-2 border-b px-3"
+      className="-mx-1 flex h-(--control) shrink-0 pointer-coarse:min-h-11 items-center gap-2 border-b px-3"
     >
       <SearchIcon aria-hidden className="size-4 shrink-0 opacity-50" />
       <CommandPrimitive.Input
@@ -93,7 +93,7 @@ function CommandInput({
         autoCorrect="off"
         spellCheck={false}
         className={cn(
-          "flex h-full w-full scroll-my-4 bg-transparent text-base outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 md:pointer-fine:text-sm",
+          "flex h-full w-full scroll-my-4 bg-transparent text-base outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11 md:pointer-fine:text-sm",
           className,
         )}
         {...props}
@@ -276,7 +276,7 @@ function CommandBreadcrumb({
     <nav
       data-slot="command-breadcrumb"
       aria-label="Pages"
-      className={cn("-mx-1 flex min-w-0 items-center gap-1 border-b px-1 py-1 text-sm", className)}
+      className={cn("-mx-1 flex min-w-0 shrink-0 items-center gap-1 border-b px-1 py-1 text-sm", className)}
       {...props}
     >
       <Button variant="ghost" size="sm" onClick={onBack}>
@@ -314,7 +314,7 @@ function CommandFooter({
     <div
       data-slot="command-footer"
       className={cn(
-        "-mx-1 -mb-1 flex items-center gap-4 border-t px-3 py-2 text-xs text-muted-foreground pointer-coarse:hidden",
+        "-mx-1 -mb-1 flex shrink-0 items-center gap-4 border-t px-3 py-2 text-xs text-muted-foreground pointer-coarse:hidden",
         className,
       )}
       {...props}
@@ -338,7 +338,8 @@ function CommandFooter({
 
 /**
  * A Command anchored to what opens it: a popover from md, and a bottom sheet on a phone, where a popover's search
- * would sit under the keyboard. title names it to screen readers, and heads the sheet.
+ * would sit under the keyboard. On a phone the sheet takes focus instead of the search box, so the keyboard stays down
+ * and the list shows first; pass onOpenAutoFocus to override. title names it to screen readers, and heads the sheet.
  */
 function CommandPopover({
   open,
@@ -346,6 +347,8 @@ function CommandPopover({
   trigger,
   title,
   align = "start",
+  modal,
+  onOpenAutoFocus,
   className,
   children,
 }: {
@@ -354,6 +357,8 @@ function CommandPopover({
   trigger?: React.ReactNode;
   title: string;
   align?: "start" | "center" | "end";
+  modal?: boolean;
+  onOpenAutoFocus?: (event: Event) => void;
   className?: string;
   children: React.ReactNode;
 }) {
@@ -365,19 +370,27 @@ function CommandPopover({
         onOpenChange={onOpenChange}
         trigger={trigger}
         title={title}
-        bodyClassName="flex flex-col px-0 pb-0"
+        bodyClassName="flex min-h-0 flex-1 flex-col overflow-hidden px-2 pb-2"
+        onOpenAutoFocus={
+          onOpenAutoFocus ??
+          ((event) => {
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).focus();
+          })
+        }
       >
         {children}
       </BottomSheet>
     );
   }
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
+    <Popover modal={modal} open={open} onOpenChange={onOpenChange}>
       {trigger && <PopoverTrigger asChild>{trigger}</PopoverTrigger>}
       <PopoverContent
         aria-label={title}
         align={align}
-        className={cn("w-80 gap-0 overflow-hidden p-0", className)}
+        onOpenAutoFocus={onOpenAutoFocus}
+        className={cn("max-h-(--radix-popover-content-available-height) w-80 gap-0 overflow-hidden p-0", className)}
       >
         {children}
       </PopoverContent>

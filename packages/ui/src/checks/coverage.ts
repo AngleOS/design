@@ -83,11 +83,16 @@ let defaultUiExports: Set<string> | undefined;
 let defaultNativeExports: Set<string> | undefined;
 
 /**
- * The component names this package's entry points export (`.`, `/marketing`, `/docs`), read from their built `.d.ts`
- * export lists without a type checker (which would load React's and Radix's types).
+ * The component names this package's entry points export (`.`, `/marketing`, `/docs`, `/ai`), read from their built
+ * `.d.ts` export lists without a type checker (which would load React's and Radix's types).
  */
 export function uiExportNames(): Set<string> {
-  defaultUiExports ??= exportedComponents(["../index.d.ts", "../marketing/index.d.ts", "../docs/index.d.ts"]);
+  defaultUiExports ??= exportedComponents([
+    "../index.d.ts",
+    "../marketing/index.d.ts",
+    "../docs/index.d.ts",
+    "../ai/index.d.ts",
+  ]);
   return defaultUiExports;
 }
 
