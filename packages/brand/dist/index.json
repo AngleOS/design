@@ -8,9 +8,10 @@
     "email/",
     "fonts/",
     "logo/",
+    "schemas/",
     "signature/"
   ],
-  "count": 107,
+  "count": 108,
   "assets": [
     {
       "path": "email/angle-email-logo-chip.png",
@@ -915,6 +916,14 @@
       "contentType": "image/svg+xml",
       "cacheControl": "public, max-age=86400",
       "note": "currentColor: takes the CSS text colour"
+    },
+    {
+      "path": "schemas/brand-manifest-v1.json",
+      "url": "https://cdn.anglehq.net/brand/schemas/brand-manifest-v1.json",
+      "group": "schemas",
+      "contentType": "application/json; charset=utf-8",
+      "cacheControl": "public, max-age=31536000, immutable",
+      "note": "JSON Schema (Draft 2020-12) for client brand/brand.json manifests"
     },
     {
       "path": "signature/index.html",
