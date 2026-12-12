@@ -169,7 +169,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
       { module: "page", names: ["Page", "PageColumn"], use: "Every page's frame, in place of `<main>` and its margins. `PageColumn` (in `SidebarInset`) gives the gutters; `Page` the width and the space between blocks. `layout=\"center\"` (a sign-in card) and `layout=\"document\"` (a legal page) are screens of their own and render the `main` landmark." },
       { module: "page-header", names: ["PageHeader", "BackLink"], use: "Every page's h1, with its description, actions and menu; `back` puts the way back above it, `area` the area's name." },
       { module: "page-sidebar-trigger", names: ["WithSidebarTrigger"], use: "A row that starts with the sidebar's button on a phone or with the sidebar closed. `PageHeader` uses it." },
-      { module: "section-card", names: ["SectionCard"], use: "A titled section of a page (an h2) in a card: a settings group, a form." },
+      { module: "section-card", names: ["SectionCard"], use: "A titled section of a page (an h2) in a card: a settings group, a form. Pass `headingRef` to focus its heading programmatically." },
       { module: "section-header", names: ["SectionHeader", "GroupLabel"], use: "A section's h2, description and actions without a card." },
       { module: "section-nav", names: ["SectionFrame", "SectionNav"], use: "An area with its own pages, as settings: a rail beside the page where there's room, a button and a sheet on a phone." },
       { module: "empty-state", names: ["EmptyState", "EmptyNote"], use: "A page with nothing in it yet, and an empty list or a search with no matches inside one; each with one action." },

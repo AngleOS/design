@@ -1,5 +1,5 @@
-import { createContext, useContext } from "react";
-import { Text as NativeText, type TextProps as NativeTextProps, type TextStyle } from "react-native";
+import { type ComponentProps, createContext, useContext } from "react";
+import { Text as NativeText, type TextStyle } from "react-native";
 import type { TextOwnProps, TextTone, TextVariant } from "../layout-props.js";
 import { type NativeColor, useTheme } from "./theme.js";
 
@@ -24,7 +24,7 @@ const toneColors: Record<Exclude<TextTone, "default">, NativeColor> = {
 // Text inside a Text takes its colour, as a span takes its paragraph's on the web.
 const InText = createContext(false);
 
-export type TextProps = TextOwnProps & Omit<NativeTextProps, keyof TextOwnProps>;
+export type TextProps = TextOwnProps & Omit<ComponentProps<typeof NativeText>, keyof TextOwnProps>;
 
 /** App copy at one of the six sizes, in one of the tones. */
 export function Text({ variant = "body", tone = "default", truncate = false, style, ...props }: TextProps) {

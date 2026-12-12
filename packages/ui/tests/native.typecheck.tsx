@@ -2,9 +2,9 @@
 // DOM element's are exactly the ones the React Native build adds to its View's, Text's or ScrollView's, and both are
 // src/layout-props.ts's. A prop added to one build alone, or typed differently, fails `npm run typecheck`
 // (tsconfig.native.json checks this file).
-import type { ComponentProps } from "react";
+import type { ComponentProps, ComponentRef } from "react";
 import type { themes } from "@angleos/brand";
-import type { ScrollViewProps, TextProps as RNTextProps, ViewProps } from "react-native";
+import type { ScrollViewProps, Text as RNText, ViewProps } from "react-native";
 import type { EmptyState as WebEmptyState } from "../src/components/empty-state.js";
 import type { GridProps as WebGridProps } from "../src/components/grid.js";
 import type { HeadingProps as WebHeadingProps } from "../src/components/heading.js";
@@ -18,7 +18,7 @@ import type {
   GridOwnProps,
   HeadingOwnProps,
   PageOwnProps,
-  SectionCardProps,
+  SectionCardOwnProps,
   StackOwnProps,
   TextOwnProps,
 } from "../src/layout-props.js";
@@ -47,6 +47,7 @@ type Shared<P> = Pick<P, keyof P>;
 type Div = ComponentProps<"div">;
 type Heading2 = Omit<ComponentProps<"h2">, "color">;
 type Paragraph = Omit<ComponentProps<"p">, "color">;
+type RNTextProps = ComponentProps<typeof RNText>;
 
 export type Checks = [
   // Stack, VStack, HStack, Wrap
@@ -67,9 +68,9 @@ export type Checks = [
   // Page
   Assert<Equal<Own<WebPageProps, Div>, Shared<PageOwnProps>>>,
   Assert<Equal<Own<ComponentProps<typeof Page>, ScrollViewProps>, Shared<PageOwnProps>>>,
-  // SectionCard, EmptyState: no host props on either build
-  Assert<Equal<ComponentProps<typeof WebSectionCard>, SectionCardProps>>,
-  Assert<Equal<ComponentProps<typeof SectionCard>, SectionCardProps>>,
+  // SectionCard, EmptyState: no host props on either build (SectionCard's headingRef targets its host's heading)
+  Assert<Equal<ComponentProps<typeof WebSectionCard>, SectionCardOwnProps<HTMLHeadingElement>>>,
+  Assert<Equal<ComponentProps<typeof SectionCard>, SectionCardOwnProps<ComponentRef<typeof RNText>>>>,
   Assert<Equal<ComponentProps<typeof WebEmptyState>, EmptyStateProps>>,
   Assert<Equal<ComponentProps<typeof EmptyState>, EmptyStateProps>>,
 ];
