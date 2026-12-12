@@ -80,6 +80,10 @@ test("subpath isolation passes on the workspace and fails when a main entry impo
     // Bare side-effect import is caught too
     writeFileSync(join(tmp, "packages/brand/lib/index.js"), 'import "./manifest.js";\n');
     assert.throws(() => checkNoMainEntryImportsManifest(tmp), /imports the optional manifest subpath/);
+
+    // Importing the Node-only brand publish CLI from a main entry is caught too
+    writeFileSync(join(tmp, "packages/brand/lib/index.js"), 'import "../bin/brand.js";\n');
+    assert.throws(() => checkNoMainEntryImportsManifest(tmp), /imports the optional manifest subpath/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

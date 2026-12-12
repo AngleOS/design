@@ -39,6 +39,7 @@ const BRAND_ALLOWED_PREFIXES = [
   "README.md",
   "TRADEMARKS.md",
   "LICENSE",
+  "bin/",
   "lib/",
   "fonts/geist/",
   "fonts/michroma/",
@@ -152,14 +153,14 @@ export function checkNoMainEntryImportsManifest(rootDir = repoRoot) {
     const full = join(rootDir, "packages/brand", rel);
     if (!existsSync(full)) continue;
     const src = readFileSync(full, "utf8");
-    if (/(?:from|\bimport\s*\(?)\s*["'][^"']*(?:manifest|angle-design)/.test(src)) {
+    if (/(?:from|\bimport\s*\(?)\s*["'][^"']*(?:manifest|angle-design|bin\/brand)/.test(src)) {
       violations.push(`packages/brand/${rel} imports the optional manifest subpath`);
     }
   }
   for (const pkg of ["ui", "email"]) {
     for (const file of walkJsFiles(join(rootDir, "packages", pkg, "dist"))) {
       const src = readFileSync(file, "utf8");
-      if (/@angleos\/brand\/manifest|dist\/manifest\/validator/.test(src)) {
+      if (/@angleos\/brand\/manifest(?:\/(?:cli|publish))?|dist\/manifest\/validator|bin\/brand/.test(src)) {
         violations.push(`${file} imports @angleos/brand/manifest`);
       }
     }
