@@ -17,7 +17,7 @@ import {
 } from "@angleos/brand/signature";
 import { emailChip } from "../src/compose.mjs";
 import { pngSize } from "../src/formats.mjs";
-import { CACHE, PUBLIC, cacheControl, cdnPlan, contentType, distFiles, isPublic } from "../src/cdn.mjs";
+import { CACHE, CDN_BASE_URL, PUBLIC, PUBLIC_FILES, cacheControl, cdnIndex, cdnLlmsTxt, cdnPlan, contentType, distFiles, isPublic } from "../src/cdn.mjs";
 import { installerScript, rendererSource, signaturePage } from "../src/signature.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -213,19 +213,59 @@ test("CDN plan: short cache for the page and installer, immutable for versioned 
   const published = plan.flatMap((g) => g.files);
   assert.deepEqual(published.slice().sort(), files.filter(isPublic), "every public file is in exactly one group");
   assert.deepEqual(plan.find((g) => g.files.includes("signature/install-mac.sh")),
-    { cacheControl: CACHE.short, contentType: "text/plain; charset=utf-8", files: ["signature/install-mac.sh"] });
+    { cacheControl: CACHE.short, contentType: "text/plain; charset=utf-8", files: ["llms.txt", "signature/install-mac.sh"] });
 });
 
-test("CDN allow-list: only email/, fonts/, logo/ and signature/ are published; the rest of dist/ stays off the CDN", () => {
-  // Changing this list publishes (or withdraws) files on https://cdn.anglehq.net/brand/: decide it, then update here.
+test("CDN allow-list: only email/, fonts/, logo/, signature/ and root index files are published; the rest of dist/ stays off the CDN", () => {
+  // Changing these lists publishes (or withdraws) files on https://cdn.anglehq.net/brand/: decide it, then update here.
   // fonts/: Geist and Geist Mono for emails' @font-face (design#127).
+  // PUBLIC_FILES: index.json and llms.txt so agents and tools can discover /brand/ assets (design#234).
   assert.deepEqual(PUBLIC, ["email/", "fonts/", "logo/", "signature/"]);
+  assert.deepEqual(PUBLIC_FILES, ["index.json", "llms.txt"]);
   const published = cdnPlan(distFiles(join(root, "dist"))).flatMap((g) => g.files);
-  assert.deepEqual([...new Set(published.map((f) => f.split("/")[0] + "/"))].sort(), PUBLIC);
+  const dirs = [...new Set(published.filter((f) => f.includes("/")).map((f) => f.split("/")[0] + "/"))].sort();
+  const rootFiles = published.filter((f) => !f.includes("/")).sort();
+  assert.deepEqual(dirs, PUBLIC);
+  assert.deepEqual(rootFiles, PUBLIC_FILES);
   for (const f of ["email/angle-email-logo-chip.png", "email/angle-email-logo-night.png", "email/angle-email-logo-light.png",
-    "signature/index.html", "signature/install-mac.sh", "fonts/fonts.css", "fonts/geist/OFL.txt"]) assert.ok(published.includes(f), f);
+    "signature/index.html", "signature/install-mac.sh", "fonts/fonts.css", "fonts/geist/OFL.txt", "index.json", "llms.txt"]) {
+    assert.ok(published.includes(f), f);
+  }
   for (const kept of ["DESIGN.md", "manifest.json", "index.html", "photography/", "tokens/", "app-icon/", "wallpaper/", "social/"]) {
     assert.ok(!published.some((f) => f === kept || f.startsWith(kept)), `${kept} must not be published`);
   }
   assert.ok(!isPublic("email/../DESIGN.md") && !isPublic("email/.DS_Store") && !isPublic("emails/x.png"));
+});
+
+test("CDN index.json and llms.txt list only PUBLIC assets, are current, and get short cache headers", () => {
+  assert.equal(cacheControl("index.json"), CACHE.short);
+  assert.equal(cacheControl("llms.txt"), CACHE.short);
+  assert.equal(contentType("index.json"), "application/json; charset=utf-8");
+  assert.equal(contentType("llms.txt"), "text/plain; charset=utf-8");
+
+  const manifest = JSON.parse(readFileSync(join(root, "dist/manifest.json"), "utf8")).files;
+  const expectedIndex = cdnIndex(manifest);
+  const indexRaw = readFileSync(join(root, "dist/index.json"), "utf8");
+  const indexData = JSON.parse(indexRaw);
+  assert.deepEqual(indexData, expectedIndex, "dist/index.json is stale: npm run build");
+  assert.equal(indexData.baseUrl, CDN_BASE_URL);
+  assert.equal(indexData.count, indexData.assets.length);
+  assert.ok(indexData.assets.length > 0);
+  // Every PUBLIC directory file is indexed, and no private dist/ file leaks.
+  const publicDirFiles = distFiles(join(root, "dist")).filter((f) => PUBLIC.some((d) => f.startsWith(d))).sort();
+  assert.deepEqual(indexData.assets.map((a) => a.path), publicDirFiles);
+  for (const asset of indexData.assets) {
+    assert.equal(asset.url, `${CDN_BASE_URL}${asset.path}`);
+    assert.equal(asset.contentType, contentType(asset.path));
+    assert.equal(asset.cacheControl, cacheControl(asset.path));
+    assert.equal(asset.bytes, undefined, "omit OS-dependent PNG byte counts from index.json");
+  }
+  const llms = readFileSync(join(root, "dist/llms.txt"), "utf8");
+  assert.equal(llms, cdnLlmsTxt(expectedIndex), "dist/llms.txt is stale: npm run build");
+  assert.ok(llms.includes(`${CDN_BASE_URL}index.json`));
+  assert.ok(llms.includes(`${CDN_BASE_URL}fonts/fonts.css`));
+  assert.ok(llms.includes(`${CDN_BASE_URL}signature/index.html`));
+  for (const kept of ["DESIGN.md", "manifest.json", "photography/", "wallpaper/", "keycloak/"]) {
+    assert.ok(!llms.includes(kept) && !indexRaw.includes(kept), `${kept} must not appear in CDN index`);
+  }
 });

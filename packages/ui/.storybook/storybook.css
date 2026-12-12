@@ -6,6 +6,19 @@
 @source ".";
 @source not "../src/checks";
 
+/* Reserve space for the async Welcome.Sections story in Welcome.mdx so the "Look around" list below it never shifts
+   down when the story mounts (design#234). */
+.welcome-sections-slot {
+  min-height: 620px;
+  contain: layout style;
+}
+
+@media (min-width: 768px) {
+  .welcome-sections-slot {
+    min-height: 340px;
+  }
+}
+
 /* ThemeScope's stories show part of a page in Saltmarsh's colours (demo-theme.css's light tokens, on a class),
    whatever theme the toolbar picked. */
 .story-saltmarsh {

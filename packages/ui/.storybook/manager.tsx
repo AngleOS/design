@@ -4,7 +4,7 @@
 import React from "react";
 import { addons } from "storybook/manager-api";
 import { styled } from "storybook/theming";
-import { dark, darkMode, light } from "./chrome.js";
+import { dark, darkMode, light, title } from "./chrome.js";
 
 const STATUS_TAGS = ["experimental", "deprecated"] as const;
 
@@ -43,3 +43,51 @@ addons.setConfig({
     },
   },
 });
+
+declare global {
+  interface Window {
+    __ANGLE_LOCKUP_SIZE__?: { width: number; height: number };
+  }
+}
+
+// Keep Storybook's rendered chrome accessible and fast:
+// 1. Mobile navigation button renders the active page title ("Welcome", etc.) with `aria-label="Open navigation menu"`,
+//    which fails WCAG 2.5.3 (label-content-name-mismatch). Prefix the accessible name with the visible text.
+// 2. Sidebar logo <img> is desktop LCP: apply fetchPriority="high" and explicit intrinsic dimensions to avoid
+//    unsized-images / late priority warnings.
+function syncManagerChrome() {
+  const navBtn = document.querySelector<HTMLButtonElement>(
+    'header.sb-bar button[aria-label="Open navigation menu"], header.sb-bar button[data-angle-nav-label="1"]',
+  );
+  if (navBtn) {
+    const visible = navBtn.textContent?.trim();
+    if (visible) {
+      const next = `${visible} — Open navigation menu`;
+      if (navBtn.getAttribute("aria-label") !== next) {
+        navBtn.setAttribute("aria-label", next);
+      }
+      navBtn.dataset.angleNavLabel = "1";
+    }
+  }
+
+  const logo = document.querySelector<HTMLImageElement>(`.sidebar-header img[alt="${title}"]`);
+  if (logo) {
+    if (logo.getAttribute("fetchpriority") !== "high") {
+      logo.setAttribute("fetchpriority", "high");
+      logo.decoding = "sync";
+    }
+    const size = window.__ANGLE_LOCKUP_SIZE__;
+    if (size && (!logo.hasAttribute("width") || !logo.hasAttribute("height"))) {
+      logo.setAttribute("width", String(size.width));
+      logo.setAttribute("height", String(size.height));
+    }
+  }
+}
+
+if (typeof document !== "undefined") {
+  syncManagerChrome();
+  const root = document.getElementById("root") ?? document.body;
+  if (root) {
+    new MutationObserver(syncManagerChrome).observe(root, { childList: true, subtree: true, characterData: true });
+  }
+}

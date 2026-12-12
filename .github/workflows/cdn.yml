@@ -100,11 +100,19 @@ jobs:
       - name: Smoke test
         if: steps.creds.outputs.ok == 'true'
         run: |
-          for path in email/angle-email-logo-chip.png signature/index.html signature/install-mac.sh; do
+          for path in email/angle-email-logo-chip.png signature/index.html signature/install-mac.sh index.json llms.txt; do
             code=$(curl -fsS -o /dev/null -w '%{http_code}' "https://cdn.anglehq.net/brand/$path?ci=$GITHUB_RUN_ID") \
               || { echo "::error::cdn: https://cdn.anglehq.net/brand/$path didn't load"; exit 1; }
             echo "$code https://cdn.anglehq.net/brand/$path"
           done
+          index_json=$(curl -fsS "https://cdn.anglehq.net/brand/index.json?ci=$GITHUB_RUN_ID") \
+            || { echo "::error::cdn: index.json body didn't load"; exit 1; }
+          node -e 'const d = JSON.parse(process.argv[1]); if (!Array.isArray(d.assets) || d.assets.length === 0) process.exit(1);' "$index_json" \
+            || { echo "::error::cdn: index.json is not a valid asset index"; exit 1; }
+          llms_txt=$(curl -fsS "https://cdn.anglehq.net/brand/llms.txt?ci=$GITHUB_RUN_ID") \
+            || { echo "::error::cdn: llms.txt body didn't load"; exit 1; }
+          grep -q 'https://cdn.anglehq.net/brand/index.json' <<<"$llms_txt" \
+            || { echo "::error::cdn: llms.txt does not link to index.json"; exit 1; }
           # Fonts: font/woff2, and CORS for @font-face on other origins (the bucket policy, src/cdn-cors.json). No ?ci=:
           # the names are content-hashed, and a request without Origin goes first, so a cache that kept its headers
           # (no Access-Control-Allow-Origin) for the next browser fails here.
