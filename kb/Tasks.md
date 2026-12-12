@@ -7,7 +7,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
 - [Haptics on by default for selection controls, with a HapticsProvider level](https://github.com/AngleOS/design/issues/180) `design#180` · Medium
 - [Brand manifest v1: brand.json schema and createBrand() loader with ui, email, DESIGN.md, print and Angle adapters (optional subpath, no bloat)](https://github.com/AngleOS/design/issues/215) `design#215` · Medium
-- [ui/ai ToolCallHeader: ", failed" doubles a title that already says it failed](https://github.com/AngleOS/design/issues/241) `design#241` · Medium
+- [Publish a client's brand assets to cdn.anglehq.net/brands/<slug>/ from its own repo's CI](https://github.com/AngleOS/design/issues/216) `design#216` · Medium
 - [useReducedMotion / prefersReducedMotion hooks in ui](https://github.com/AngleOS/design/issues/240) `design#240` · Medium
 - [SectionCard: a ref to its heading, so a page can focus a section](https://github.com/AngleOS/design/issues/238) `design#238` · Medium
 - [brand: Angle Games DESIGN.md and extra social sizes](https://github.com/AngleOS/design/issues/237) `design#237` · Medium
@@ -17,7 +17,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 - [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
-- [Publish a client's brand assets to cdn.anglehq.net/brands/<slug>/ from its own repo's CI](https://github.com/AngleOS/design/issues/216) `design#216` · Medium
 
 ## Todo
 
