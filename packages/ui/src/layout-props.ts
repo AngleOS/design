@@ -2,7 +2,7 @@
 // Tailwind) and the React Native ones (src/native, View and Text). Each build adds only its host's props (a div's, a
 // View's) to these, so a page reads the same on both. tests/native.typecheck.tsx fails when a build's props drift from
 // these.
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import type { Responsive, Space } from "./lib/space.js";
 
 export type Direction = "row" | "column";
@@ -94,11 +94,13 @@ export interface PageOwnProps {
   layout?: PageLayout;
 }
 
-export interface SectionCardProps {
+export interface SectionCardOwnProps<Heading = unknown> {
   /** Lets a link go to the section. */
   id?: string;
   title?: string;
   description?: ReactNode;
+  /** Attaches to the section's heading so a page can focus it; on web, adds `tabIndex={-1}` so it isn't a tab stop. */
+  headingRef?: Ref<Heading>;
   children: ReactNode;
 }
 

@@ -658,7 +658,7 @@ same gutters, widths and rhythm.
 - `PageHeader` is the page's `h1` with its `description`, `meta`, `actions` and `menu`. `back` puts a `BackLink` above
   it (sticky on a phone); `area` names the area the page is in instead; `size="compact"` is one row for a full-height
   tool. The sidebar's button sits beside it on a phone or with the sidebar closed (`WithSidebarTrigger`).
-- `SectionCard` and `SectionHeader` are a page's `h2` sections, in a card or not; `GroupLabel` titles a group in one.
+- `SectionCard` and `SectionHeader` are a page's `h2` sections, in a card or not; `GroupLabel` titles a group in one. Pass `headingRef` to `SectionCard` to focus its heading programmatically (from a URL hash or after an action): it adds `tabIndex={-1}` on web so the heading takes focus without becoming a tab stop.
 - `SectionFrame` is an area with its own nav, as settings: `SectionNav` is a rail beside the page where the column has
   room and a button opening a sheet elsewhere, and `AreaHeader` titles the page from the area's groups.
 - `EmptyState` is a page with nothing in it yet (`mark` puts the app's mark above its title); `EmptyNote` is an empty

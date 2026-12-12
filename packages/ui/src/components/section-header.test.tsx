@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { createRef } from "react";
 import { describe, expect, it } from "vitest";
 import { SectionCard } from "./section-card.js";
 import { GroupLabel, SectionHeader } from "./section-header.js";
@@ -49,14 +51,74 @@ describe("SectionCard", () => {
   });
 
   it("renders without a repeated h2 when title is omitted", () => {
+    const headingRef = createRef<HTMLHeadingElement>();
     render(
-      <SectionCard description="What the assistant remembers about you.">
+      <SectionCard description="What the assistant remembers about you." headingRef={headingRef}>
         <p>Memories</p>
       </SectionCard>,
     );
 
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(headingRef.current).toBeNull();
     expect(screen.getByText("What the assistant remembers about you.")).toBeInTheDocument();
     expect(screen.getByText("Memories")).toBeInTheDocument();
+  });
+
+  it("omits tabIndex on the heading unless headingRef is given", () => {
+    render(
+      <SectionCard title="Profile">
+        <p>Fields</p>
+      </SectionCard>,
+    );
+
+    expect(screen.getByRole("heading", { level: 2, name: "Profile" })).not.toHaveAttribute("tabindex");
+  });
+
+  it("attaches headingRef with tabIndex -1 so the heading takes programmatic focus without becoming a tab stop", async () => {
+    const user = userEvent.setup();
+    const headingRef = createRef<HTMLHeadingElement>();
+    render(
+      <>
+        <button type="button">Before</button>
+        <SectionCard id="webhook" title="Webhook" description="POST events here." headingRef={headingRef}>
+          <button type="button">Make a new URL</button>
+        </SectionCard>
+      </>,
+    );
+
+    const heading = screen.getByRole("heading", { level: 2, name: "Webhook" });
+    expect(headingRef.current).toBe(heading);
+    expect(heading).toHaveAttribute("tabindex", "-1");
+    expect(heading.closest("[data-section-card]")).toHaveAttribute("id", "webhook");
+
+    // Tabbing skips the heading: it is not a tab stop.
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Before" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Make a new URL" })).toHaveFocus();
+
+    // Programmatic focus lands on the heading, and the next Tab moves into the section.
+    headingRef.current?.focus();
+    expect(heading).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Make a new URL" })).toHaveFocus();
+  });
+
+  it("supports a callback headingRef", () => {
+    let node: HTMLHeadingElement | null = null;
+    render(
+      <SectionCard
+        title="Webhook"
+        headingRef={(el) => {
+          node = el;
+        }}
+      >
+        <p>Body</p>
+      </SectionCard>,
+    );
+
+    const heading = screen.getByRole("heading", { level: 2, name: "Webhook" });
+    expect(node).toBe(heading);
+    expect(heading).toHaveAttribute("tabindex", "-1");
   });
 });
