@@ -854,13 +854,24 @@ A chat with its composer, a reply box, or a form with its action bar:
   <header>…</header>
   <KeyboardFrameBody role="log" aria-label="Messages">…</KeyboardFrameBody>
   <KeyboardFrameFooter>
-    <Textarea aria-label="Message" rows={1} enterKeyHint="send" />
+    <div className="p-2">
+      <Composer onSubmit={send}>
+        <ComposerInput placeholder="Write a message" />
+        <ComposerActions side="end">
+          <ComposerSubmit />
+        </ComposerActions>
+      </Composer>
+    </div>
   </KeyboardFrameFooter>
 </KeyboardFrame>
 ```
 
 It fills what the keyboard leaves and follows Safari's pan, so the header stays in view, the footer sits on the
-keyboard, and a reader at the end of the body stays at the end when the keyboard opens or a message arrives.
+keyboard without dipping under it as Safari pans, and a reader at the end of the body stays at the end when the
+keyboard opens, the composer grows, or a message arrives. `ComposerInput` sets `enterKeyHint="enter"` to match touch
+Enter inserting a newline, grows up to 40% of `--visible-height` (falling back to an animation-frame resize where the
+browser lacks CSS `field-sizing: content`), and keeps the caret in view as it grows; `AIComposer` inherits all of it.
+Tapping `ComposerSubmit` while typing keeps focus in the box so a phone's keyboard stays up.
 
 ### In your own components
 

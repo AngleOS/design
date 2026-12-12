@@ -5,6 +5,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { BottomSheet } from "../components/bottom-sheet.js";
 import { Button } from "../components/button.js";
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "../components/command.js";
+import { Composer as MessageComposer, ComposerActions, ComposerInput, ComposerSubmit } from "../components/composer.js";
 import {
   Dialog,
   DialogContent,
@@ -247,5 +248,66 @@ export const DialogsAndSheets: Story = {
     const comment = await body.findByLabelText("Comment");
     await userEvent.type(comment, "Looks good");
     await expect(comment).toHaveValue("Looks good");
+  },
+};
+
+function PageComposers() {
+  const [replies, setReplies] = useState<string[]>([]);
+  const [comments, setComments] = useState<string[]>([]);
+  return (
+    <KeyboardPage check="Type several lines in either composer. Both grow up to 40% of the visible height without hiding the caret or jumping the page; the second sits at the page's foot and rises above the keyboard. For a chat pinned on the keyboard, open Components/KeyboardFrame.">
+      <section className="grid gap-3">
+        <h2 className="text-sm font-medium">Inline reply</h2>
+        {replies.length > 0 && (
+          <ul className="grid gap-2 text-sm">
+            {replies.map((reply, i) => (
+              <li key={i} className="rounded-lg bg-muted px-3 py-2">
+                {reply}
+              </li>
+            ))}
+          </ul>
+        )}
+        <MessageComposer layout="inline" onSubmit={(text) => setReplies((items) => [...items, text])}>
+          <ComposerInput aria-label="Reply" placeholder="Write a reply" />
+          <ComposerActions side="end">
+            <ComposerSubmit label="Reply" />
+          </ComposerActions>
+        </MessageComposer>
+      </section>
+      <div className="h-[60vh] rounded-lg border border-dashed" aria-hidden />
+      <section className="grid gap-3">
+        <h2 className="text-sm font-medium">Comment at page foot</h2>
+        {comments.length > 0 && (
+          <ul className="grid gap-2 text-sm">
+            {comments.map((comment, i) => (
+              <li key={i} className="rounded-lg bg-muted px-3 py-2">
+                {comment}
+              </li>
+            ))}
+          </ul>
+        )}
+        <MessageComposer
+          layout="stacked"
+          submitOn="mod-enter"
+          onSubmit={(text) => setComments((items) => [...items, text])}
+        >
+          <ComposerInput aria-label="Comment" placeholder="Leave a comment" />
+          <ComposerActions side="end">
+            <ComposerSubmit label="Post comment">Post comment</ComposerSubmit>
+          </ComposerActions>
+        </MessageComposer>
+      </section>
+    </KeyboardPage>
+  );
+}
+
+export const Composer: Story = {
+  render: () => <PageComposers />,
+  play: async ({ canvas }) => {
+    const comment = canvas.getByRole("textbox", { name: "Comment" });
+    await userEvent.type(comment, "Line one{Enter}Line two");
+    await expect(comment).toHaveValue("Line one\nLine two");
+    await expect(comment).toHaveAttribute("enterkeyhint", "enter");
+    await expect(canvas.getByRole("region", { name: "Keyboard readout" })).toHaveTextContent(/Keyboardclosed/);
   },
 };

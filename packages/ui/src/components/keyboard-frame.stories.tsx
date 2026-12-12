@@ -1,11 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { SendHorizontal } from "lucide-react";
-import { useState } from "react";
+import { Plus } from "lucide-react";
+import { useRef, useState } from "react";
 import { expect, userEvent, waitFor } from "storybook/test";
 import { KeyboardReadout, useKeyboardViewport } from "../foundations/keyboard-readout.js";
-import { Button } from "./button.js";
+import {
+  Composer as MessageComposer,
+  ComposerActions,
+  ComposerInput,
+  ComposerSubmit,
+} from "./composer.js";
+import { IconAction } from "./icon-action.js";
 import { KeyboardFrame, KeyboardFrameBody, KeyboardFrameFooter } from "./keyboard-frame.js";
-import { Textarea } from "./textarea.js";
 
 const EARLIER = [
   "The proofs for the spring catalogue are in the shared folder.",
@@ -21,22 +26,21 @@ const EARLIER = [
 function Conversation() {
   useKeyboardViewport();
   const [messages, setMessages] = useState(EARLIER);
-  const [draft, setDraft] = useState("");
-  const send = () => {
-    const text = draft.trim();
-    if (!text) return;
-    setMessages((m) => [...m, text]);
-    setDraft("");
+  const footer = useRef<HTMLDivElement>(null);
+  const send = (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setMessages((m) => [...m, trimmed]);
   };
   return (
     <KeyboardFrame className="bg-background">
       <header className="shrink-0 border-b">
-        <KeyboardReadout className="border-b-0" />
+        <KeyboardReadout target={footer} className="border-b-0" />
         <h1 className="px-4 text-base font-semibold">Spring catalogue</h1>
         {/* For checking it on a phone (Foundations/Keyboard has more). */}
         <p className="px-4 pb-2 text-sm text-muted-foreground">
-          Tap the message box: it rises with the keyboard, this header stays in view and the latest message stays above
-          the box.
+          Tap the composer: it rises with the keyboard, grows up to 40% of what stays visible, keeps this header in
+          view and keeps the latest message above the box.
         </p>
       </header>
       <KeyboardFrameBody role="log" aria-label="Messages" className="px-4">
@@ -48,33 +52,20 @@ function Conversation() {
           ))}
         </ol>
       </KeyboardFrameBody>
-      <KeyboardFrameFooter className="border-t bg-background">
-        <form
-          className="flex items-end gap-2 p-3"
-          onSubmit={(event) => {
-            event.preventDefault();
-            send();
-          }}
-        >
-          <Textarea
-            aria-label="Message"
-            rows={1}
-            value={draft}
-            enterKeyHint="send"
-            className="max-h-32 min-h-(--control)"
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                send();
-              }
-            }}
-          />
-          {/* Keeps the keyboard up: a tap on Send leaves the focus in the message. */}
-          <Button type="submit" size="icon" aria-label="Send" onMouseDown={(event) => event.preventDefault()}>
-            <SendHorizontal aria-hidden />
-          </Button>
-        </form>
+      <KeyboardFrameFooter ref={footer} className="border-t bg-background">
+        <div className="p-2">
+          <MessageComposer onSubmit={send}>
+            <ComposerActions side="start">
+              <IconAction label="Add files" className="rounded-full">
+                <Plus />
+              </IconAction>
+            </ComposerActions>
+            <ComposerInput placeholder="Write a message" />
+            <ComposerActions side="end">
+              <ComposerSubmit />
+            </ComposerActions>
+          </MessageComposer>
+        </div>
       </KeyboardFrameFooter>
     </KeyboardFrame>
   );
