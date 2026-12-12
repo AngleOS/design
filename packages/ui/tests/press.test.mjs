@@ -42,6 +42,7 @@ test("a press lands only on a touch screen, and only outside data-press=off", as
     "press:bg-muted",
     "hover:bg-muted",
     "has-[>:is(a,button):active]:press:bg-muted/50",
+    "[&>[data-slot=bubble-content]:is(button,a)]:hover:bg-primary/80",
     "[&>[data-slot=bubble-content]:is(button,a)]:press:bg-primary/80",
   ];
   const css = await build(classes);
@@ -51,6 +52,13 @@ test("a press lands only on a touch screen, and only outside data-press=off", as
     assert.ok(context.includes("@media (pointer: coarse)"), `${declaration} is under pointer: coarse`);
     const selector = context.findLast((c) => !c.startsWith("@"));
     assert.ok(selector?.endsWith(PRESSED), `${selector} is pressed and not off`);
+  }
+  const bubbleHover = declarations(css).filter(({ context }) =>
+    context.some((c) => c.includes("bubble-content") && c.includes("\\:hover\\:")),
+  );
+  assert.ok(bubbleHover.length > 0, "the bubble hover class builds");
+  for (const { context, declaration } of bubbleHover) {
+    assert.ok(context.includes("@media (hover: hover)"), `${declaration} is gated to hover devices`);
   }
   // A mouse's press never scales anything: the one scale on :active in the build is the touch press's. (A toast's
   // stacking scale isn't a press.)
