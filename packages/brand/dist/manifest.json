@@ -1966,7 +1966,7 @@
    "path": "index.json",
    "group": "cdn",
    "note": "machine-readable index of the public CDN assets",
-   "bytes": 33100
+   "bytes": 33479
   },
   {
    "path": "infra/angle-infra-1024.png",
@@ -2120,7 +2120,7 @@
    "path": "llms.txt",
    "group": "cdn",
    "note": "agent-readable summary of the public CDN assets",
-   "bytes": 3723
+   "bytes": 3969
   },
   {
    "path": "logo/plate/angle-horizontal-castleton.png",
@@ -2777,6 +2777,12 @@
    "bytes": 1778
   },
   {
+   "path": "manifest/validator.js",
+   "group": "manifest",
+   "note": "ahead-of-time compiled manifest validator (zero runtime dependencies)",
+   "bytes": 20525
+  },
+  {
    "path": "photography/full/angle-hq-1280-lossless.webp",
    "group": "photo",
    "note": "the whole frame",
@@ -3073,6 +3079,12 @@
    "bytes": 3691846,
    "w": 2048,
    "h": 2048
+  },
+  {
+   "path": "schemas/brand-manifest-v1.json",
+   "group": "schemas",
+   "note": "JSON Schema (Draft 2020-12) for client brand/brand.json manifests",
+   "bytes": 12437
   },
   {
    "path": "signature/index.html",

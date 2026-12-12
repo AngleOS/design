@@ -147,6 +147,23 @@ jobs:
         if: github.event_name == 'pull_request'
         run: node scripts/release.mjs check
 
+  # No-bloat guard (design#208, design#215): inspects packed tarballs for every @angleos/* package, verifies no new
+  # runtime dependencies in brand/ui/email, checks subpath isolation, and bundles a ui+email fixture app against the
+  # recorded size baseline.
+  no-bloat:
+    runs-on: [self-hosted, ci-light, Linux]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build -w @angleos/ui
+      - run: npm run build -w @angleos/email
+      - run: node scripts/check-no-bloat.mjs
+      - run: node --test scripts/check-no-bloat.test.mjs
+
   # To our Verdaccio at https://packages.anglehq.net/, with the publisher token: a canary of each package changed on
   # master, <major>.<minor>.<patch+1>-canary.<time>.g<sha> under the `canary` dist-tag. Tagged releases (npm trusted
   # publishing and Verdaccio `latest` mirroring) run in release.yml when release-please tags a merged release PR
@@ -154,7 +171,7 @@ jobs:
   # deploy.yml: the deploy runner group admits this workflow from master only (its Selected workflows), so the token
   # never reaches a runner that also runs PR code, and it shares deploy.yml's warm node_modules (.github/actions/warm-install).
   verdaccio:
-    needs: [brand, ui, email, lighthouse-config, repo]
+    needs: [brand, ui, email, lighthouse-config, repo, no-bloat]
     if: github.event_name == 'push'
     runs-on: [self-hosted, ca-server, deploy-design]
     timeout-minutes: 10
@@ -180,7 +197,7 @@ jobs:
   # red when any failed, was cancelled, or was skipped. Public repo: runs on GitHub-hosted ubuntu-latest.
   ci-ok:
     if: ${{ !cancelled() }}
-    needs: [brand, ui, email, lighthouse-config, repo]
+    needs: [brand, ui, email, lighthouse-config, repo, no-bloat]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

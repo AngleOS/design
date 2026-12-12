@@ -31,7 +31,7 @@ Angle's marks, colour, type and line motif, and every asset rendered from them. 
 ## Use it in a project
 
 Every Angle project takes the brand from here, never from its own copies: `@angleos/brand` is this repo as a
-package (under 7 MB: code, fonts, logos, web icons, tokens, Angle Games; no photography or wallpapers). Each release is published to
+package (under 7 MB: code, fonts, logos, web icons, tokens, Angle Games, and the optional manifest loader/schema; no photography or wallpapers). Each release is published to
 npm (`kb/02 - Decisions.md`, D-20261209-npmjs-releases): depend on `"@angleos/brand": "^1.8.0"`, and install a
 master canary from `https://packages.anglehq.net/` as [the repo's README](https://github.com/AngleOS/design#canary-builds) describes. A project
 takes a new release by bumping that range, and builds from the installed package rather than committing copies of
@@ -160,6 +160,8 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 | `@angleos/brand/fonts` | `fonts` (every woff2: family, weight, subset, file, CDN URL), `preloadLinks`, `preloadHtml`: the first screen's fonts from the HTML ([Preloading the fonts](#preloading-the-fonts)) |
 | `@angleos/brand/cdn-fonts.css` | `@font-face` for Geist and Geist Mono from `cdn.anglehq.net`, with size-matched Arial and Courier New fallbacks: for email templates, which can't load the package's files |
 | `@angleos/brand/DESIGN.md` | the design system for coding agents (`dist/DESIGN.md`): point the app's AGENTS.md at it |
+| `@angleos/brand/manifest` | optional brand manifest loader (`createBrand`, `angleBrand`, `validateBrandManifest`) with `toUiTheme`, `toEmailTheme`, `toDesignBrand` and `toPrint` adapters; never imported by the main entries |
+| `@angleos/brand/schemas/brand-manifest-v1.json` | JSON Schema (Draft 2020-12) for a client repo's `brand/brand.json`, also published at `https://cdn.anglehq.net/schemas/brand-manifest-v1.json` |
 | `@angleos/brand/angle-games/*` | Angle Games, a client brand: see [Client brands: Angle Games](#client-brands-angle-games) |
 | `@angleos/brand/assets/*` | `dist/` files: `assets/logo/svg/angle-icon.svg`, `assets/app-icon/favicon.ico`, … |
 | `angle-brand <web\|logos\|app-icons\|email\|fonts> <dir>` | copies files where a tool needs real files (a web app's `public/`, Electron, Expo); run it in a build script and gitignore the output. `fonts` also writes `<dir>/fonts.css`, the `@font-face` rules for the copied files |
@@ -167,6 +169,28 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 Changing the brand: edit `lib/`, run `npm run build`, and open a PR with a Conventional Commit title (`fix(brand): …`
 or `feat(brand): …`). Never edit `version`: `release-please` bumps the version, updates `CHANGELOG.md`, and cuts
 `brand-v<version>` when its release PR lands.
+
+## Client brand manifest (`@angleos/brand/manifest`)
+
+Client projects that keep their brand files in their own private repo describe them in `brand/brand.json` against
+`https://cdn.anglehq.net/schemas/brand-manifest-v1.json` (also exported as `@angleos/brand/schemas/brand-manifest-v1.json`).
+No client files ship in any `@angleos/*` package; `@angleos/brand/manifest` is an optional subpath with a compiled,
+dependency-free validator that nothing in the main entries of `@angleos/brand`, `@angleos/ui`, or `@angleos/email` imports.
+
+```js
+import { readFileSync } from "node:fs";
+import { createBrand, angleBrand } from "@angleos/brand/manifest";
+
+const manifest = JSON.parse(readFileSync("./brand/brand.json", "utf8"));
+const brand = createBrand(manifest, { baseDir: "./brand" });
+
+const ui = brand.toUiTheme();          // theme CSS path/contents and SVG logo slots
+const email = brand.toEmailTheme();    // input for @angleos/email createTheme() with CDN logo URLs
+const design = brand.toDesignBrand();  // DesignBrand input for @angleos/ui/design-md
+const print = brand.toPrint();         // palette, colourways, vector lockups, fonts and rules
+
+const angle = angleBrand();            // same Brand shape, derived directly from @angleos/brand
+```
 
 ## Client brands: Angle Games
 
@@ -217,11 +241,12 @@ pair, and `dist/angle-games/angle-games-brand-board.png` shows the brand at a gl
 ```
 lib/                the package: brand.js (palette, colourways, type, geometry, logo rules, motif), marks.js (the vector
                     marks), svg.js, react.js, theme.js (the Angle theme for @angleos/ui), fonts.css, fonts.js (the
-                    font list and preloads), cli.js, and their types
+                    font list and preloads), manifest.js (optional client manifest loader and adapters), cli.js, and their types
 src/compose.mjs     the build: every composition: avatars, infra badge, app icons, social, wallpapers, board
 src/tokens.mjs      design tokens in each format
 src/book.mjs        the brand book (dist/index.html)
 src/design.mjs      DESIGN.md for coding agents (dist/DESIGN.md): Angle's brand file for @angleos/ui/design-md
+src/manifest-schema.mjs  brand-manifest-v1.json schema and ahead-of-time validator compiler (dist/schemas/, dist/manifest/)
 src/formats.mjs     PNG (resvg), ICO, ICNS, ASE, GPL writers
 src/fonts.mjs       the CDN fonts (dist/fonts/): hashed Latin subsets, OFL.txt, fonts.css with fallback metrics
 src/cdn.mjs         what the CDN publishes from dist/, with which headers; cdn-cors.json, the bucket's CORS policy
@@ -260,9 +285,10 @@ released version (`keycloak/scripts/theme-sync.sh`). Take files from `@angleos/b
 ## On the CDN
 
 On every master push that changes this package, `.github/workflows/cdn.yml` copies `dist/email/`, `dist/fonts/`,
-`dist/logo/`, `dist/signature/`, and the discoverable root index files (`dist/index.json`, `dist/llms.txt`) — the
+`dist/logo/`, `dist/schemas/`, `dist/signature/`, and the discoverable root index files (`dist/index.json`, `dist/llms.txt`) — the
 allow-list `PUBLIC` and `PUBLIC_FILES` in `src/cdn.mjs`; nothing else in `dist/` — to
-`https://cdn.anglehq.net/brand/` (Cloudflare R2 bucket `angle-cdn`), with the headers `src/cdn.mjs` gives each file.
+`https://cdn.anglehq.net/brand/` (Cloudflare R2 bucket `angle-cdn`), and also publishes `dist/schemas/` to
+`https://cdn.anglehq.net/schemas/` (`https://cdn.anglehq.net/schemas/brand-manifest-v1.json`), with the headers `src/cdn.mjs` gives each file.
 It never deletes: sent emails link to `brand/email/` and `brand/fonts/` forever, so keep those names. The email
 signature renderer is `@angleos/brand/signature` (`renderSignature`, `clipboardPayload`, `macInstallCommand`) and
 `angle-brand signature`; see `kb/Email signature.md` in this repo.

@@ -25,8 +25,11 @@ import { fileURLToPath } from "node:url";
 /** Base URL of the published brand CDN. */
 export const CDN_BASE_URL = "https://cdn.anglehq.net/brand/";
 
+/** Base URL of the top-level CDN schemas directory (https://cdn.anglehq.net/schemas/). */
+export const CDN_SCHEMAS_URL = "https://cdn.anglehq.net/schemas/";
+
 /** The dist/ directories published to the CDN. */
-export const PUBLIC = ["email/", "fonts/", "logo/", "signature/"];
+export const PUBLIC = ["email/", "fonts/", "logo/", "schemas/", "signature/"];
 
 /** Root dist/ files published to the CDN so agents and tools can discover packaged assets. */
 export const PUBLIC_FILES = ["index.json", "llms.txt"];
@@ -113,6 +116,7 @@ export function cdnLlmsTxt(index) {
   const line = (a) => `- [${a.path}](${a.url}): ${a.note || a.contentType} (\`${a.contentType}\`, \`${a.cacheControl}\`)`;
   const fonts = byPrefix("fonts/");
   const email = byPrefix("email/");
+  const schemas = byPrefix("schemas/");
   const signature = byPrefix("signature/");
   const logos = byPrefix("logo/");
   const featuredLogos = [
@@ -144,6 +148,10 @@ export function cdnLlmsTxt(index) {
     "## Signature",
     "",
     ...signature.map(line),
+    "",
+    "## Schemas",
+    "",
+    ...schemas.map((a) => `- [${a.path}](${CDN_SCHEMAS_URL}${a.path.slice("schemas/".length)}): ${a.note || a.contentType} (\`${a.contentType}\`, \`${a.cacheControl}\`)`),
     "",
     "## Logos",
     "",
@@ -182,16 +190,33 @@ export function cdnPlan(files) {
   });
 }
 
+/** [{ cacheControl, contentType, files }] for `schemas/` files (relative to dist/schemas/) published at cdn.anglehq.net/schemas/. */
+export function cdnSchemasPlan(files) {
+  const groups = new Map();
+  for (const f of files.filter((p) => p.startsWith("schemas/") && isPublic(p))) {
+    const key = `${cacheControl(f)}\t${contentType(f)}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(f.slice("schemas/".length));
+  }
+  return [...groups].sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, list]) => {
+    const [cc, ct] = key.split("\t");
+    return { cacheControl: cc, contentType: ct, files: list.sort() };
+  });
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  const out = process.argv[2];
+  const args = process.argv.slice(2);
+  const schemasOnly = args.includes("--schemas");
+  const out = args.find((a) => !a.startsWith("-"));
   if (!out) {
-    console.error("usage: node src/cdn.mjs <list dir>");
+    console.error("usage: node src/cdn.mjs [--schemas] <list dir>");
     process.exit(2);
   }
   mkdirSync(out, { recursive: true });
-  const plan = cdnPlan(distFiles(fileURLToPath(new URL("../dist", import.meta.url))));
+  const files = distFiles(fileURLToPath(new URL("../dist", import.meta.url)));
+  const plan = schemasOnly ? cdnSchemasPlan(files) : cdnPlan(files);
   plan.forEach((g, i) => {
-    const list = join(out, `${i}.files`);
+    const list = join(out, `${schemasOnly ? "schemas-" : ""}${i}.files`);
     writeFileSync(list, g.files.join("\n") + "\n");
     console.log(`${list}\t${g.cacheControl}\t${g.contentType}`);
   });
