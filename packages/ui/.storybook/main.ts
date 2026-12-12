@@ -26,6 +26,46 @@ const fontPreloads = preloadHtml({ critical: criticalSansFaces, base: "./angle/f
 // build, so drop it there.
 const isStaticBuild = process.argv.includes("build") && !process.env.VITEST;
 
+function defaultBuildJson() {
+  return {
+    name: "angle-default-build-json",
+    generateBundle(this: { emitFile: (file: { type: "asset"; fileName: string; source: string }) => void }) {
+      this.emitFile({ type: "asset", fileName: "build.json", source: "{}\n" });
+    },
+  };
+}
+
+function productionBuildConfig(vite: Record<string, any>, isProd: boolean) {
+  if (!isProd) return vite;
+  const prevOutput =
+    vite.build?.rolldownOptions?.output && !Array.isArray(vite.build.rolldownOptions.output)
+      ? vite.build.rolldownOptions.output
+      : {};
+  const prevSplitting =
+    prevOutput.codeSplitting && typeof prevOutput.codeSplitting === "object" ? prevOutput.codeSplitting : {};
+  return {
+    ...vite,
+    build: {
+      ...vite.build,
+      sourcemap: true,
+      rolldownOptions: {
+        ...vite.build?.rolldownOptions,
+        output: {
+          ...prevOutput,
+          codeSplitting: {
+            ...prevSplitting,
+            groups: [
+              ...(prevSplitting.groups ?? []),
+              { name: "vendor-react", test: /node_modules\/(?:react|react-dom|scheduler)\// },
+              { name: "vendor-radix", test: /node_modules\/(?:radix-ui|@radix-ui)\// },
+            ],
+          },
+        },
+      },
+    },
+  };
+}
+
 const config: StorybookConfig = {
   framework: "@storybook/react-vite",
   // Email/Templates/*: a stories file for each of @angleos/email's templates, written before Storybook indexes them
@@ -70,53 +110,6 @@ ${fontPreloads}
   // stories and their play tests run the compiled components. emailKit() serves the templates as @angleos/email
   // renders them (email/kit.ts). Static builds publish source maps (valid-source-maps), split heavy vendor chunks, and
   // include an empty build.json placeholder (deploy.yml overwrites it with the real SHA/timestamp on release).
-  viteFinal: (vite, { configType }) => {
-    const isProd = configType === "PRODUCTION";
-    const plugins = [
-      reactCompiler(),
-      ...(vite.plugins ?? []),
-      tailwindcss(),
-      emailKit(),
-      ...(isProd
-        ? [
-            {
-              name: "angle-default-build-json",
-              generateBundle() {
-                this.emitFile({ type: "asset", fileName: "build.json", source: "{}\n" });
-              },
-            },
-          ]
-        : []),
-    ];
-    if (!isProd) return { ...vite, plugins };
-    const prevOutput =
-      vite.build?.rolldownOptions?.output && !Array.isArray(vite.build.rolldownOptions.output)
-        ? vite.build.rolldownOptions.output
-        : {};
-    const prevSplitting =
-      prevOutput.codeSplitting && typeof prevOutput.codeSplitting === "object" ? prevOutput.codeSplitting : {};
-    return {
-      ...vite,
-      plugins,
-      build: {
-        ...vite.build,
-        sourcemap: true,
-        rolldownOptions: {
-          ...vite.build?.rolldownOptions,
-          output: {
-            ...prevOutput,
-            codeSplitting: {
-              ...prevSplitting,
-              groups: [
-                ...(prevSplitting.groups ?? []),
-                { name: "vendor-react", test: /node_modules\/(?:react|react-dom|scheduler)\// },
-                { name: "vendor-radix", test: /node_modules\/(?:radix-ui|@radix-ui)\// },
-              ],
-            },
-          },
-        },
-      },
-    };
-  },
+  viteFinal: (vite, { configType }) => ({ ...productionBuildConfig(vite, configType === "PRODUCTION"), plugins: [reactCompiler(), ...(vite.plugins ?? []), tailwindcss(), ...(configType === "PRODUCTION" ? [defaultBuildJson()] : []), emailKit()] }),
 };
 export default config;
