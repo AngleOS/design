@@ -557,16 +557,20 @@ In `@angleos/ui/ai`:
 
 - `AIComposer` is the `Composer` for a chat: files (a "+" button, paste or drop, shown as `Attachment` chips), "/"
   `commands` and "@" `mentions` in a `Command` list over the text, Stop while `streaming`, a voice button while the
-  box is empty, a `tools` menu, and slots for the `model`, `context` and a `banner`. `attachments.accept` filters
-  what is picked, pasted or dropped; `attachments.onAdd(file, signal)` is the app's upload: its chip shows it
+  box is empty, a `tools` menu, and slots for the `model`, `context` and a `banner`. `attachments.filter` and
+  `attachments.accept` filter what is picked, pasted or dropped; `attachments.hidden` keeps files out of view and out
+  of the message until shown again; `attachments.onAdd(file, signal, progress)` is the app's upload: its chip shows it
   uploading (with `progress({ value, label })` if it reports one) and Send waits until it settles, a rejection marks
-  the chip with a retry, and the message sends what it resolved; `onRemove(prepared)` is told of an upload the user
-  took off, and `onRefuse(files, reason)` of files it would not take. `mentions` takes groups too, each under its
-  heading, its items given or read by `load()` each time "@" opens (a spinner until then, and a retry if it fails).
-  `queue.onAdd` takes a message sent while a reply streams, and `queue.list` shows what waits. `pastes` turns a long
-  paste into a chip (`PastedTextChips`) the message sends in `pastes`. The app's own controls go in `plus` (instead of
-  the "+"), `active` (`ActiveTools`: chips of what is on), `actions` (its own row on a phone) and `trailing` (beside
-  Send, as `DictateButton`); the ref adds `addFiles`, `attach` and `setPastes`.
+  the chip with a retry, and the message sends what it resolved. Progress reported after `onAdd` resolves shows the
+  file still being processed (Send can go meanwhile; `{ done: true }` clears it and `{ error }` holds Send until
+  retried or removed); `onRemove(prepared)` is told of an upload the user took off (not on retry), and
+  `onRefuse(files, reason)` of files it would not take. `mentions` takes groups too, each under its heading and
+  optional `description`, its items given or read by `load()` each time "@" opens (a spinner until then, and a retry
+  if it fails). `queue.onAdd` takes a message sent while a reply streams, and `queue.list` shows what waits. `pastes`
+  turns a long paste into a chip (`PastedTextChips`) the message sends in `pastes`, with `onPastesChange` reporting
+  changes for drafts. The app's own controls go in `plus` (instead of the "+"), `active` (`ActiveTools`: chips of what
+  is on), `actions` (its own row on a phone) and `trailing` (beside Send, as `DictateButton`); the ref adds
+  `addFiles`, `attach` and `setPastes`.
 - `MessageScrollerProvider` / `MessageScroller` / `MessageScrollerViewport` / `MessageScrollerContent` /
   `MessageScrollerItem` / `MessageScrollerButton` (shadcn's `@shadcn/react` primitive) hold a conversation's scroll:
   they follow a streaming reply, stop following when the reader scrolls up, and scroll a sent message
