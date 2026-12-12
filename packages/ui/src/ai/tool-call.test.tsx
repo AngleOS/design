@@ -12,10 +12,10 @@ import {
   type ToolState,
 } from "./tool-call.js";
 
-function call(state: ToolState, title: string) {
+function call(state: ToolState, title: string, stateLabel?: string | null) {
   return (
     <ToolCall>
-      <ToolCallHeader icon={Globe} title={title} state={state} />
+      <ToolCallHeader icon={Globe} title={title} state={state} stateLabel={stateLabel} />
       <ToolCallContent>
         <ToolCallInput title="Python" language="python">
           print(2 + 2)
@@ -70,5 +70,30 @@ describe("ToolCall", () => {
       "data-tool-state",
       "error",
     );
+  });
+
+  it("drops the default state label when stateLabel is null or blank", () => {
+    const { rerender } = render(call("error", "Python failed", null));
+
+    const trigger = screen.getByRole("button", { name: "Python failed" });
+    expect(trigger).toHaveAttribute("data-tool-state", "error");
+    expect(trigger.querySelector(".text-destructive")).toBeInTheDocument();
+
+    rerender(call("error", "Couldn't search your chats for “garden”", "   "));
+    expect(
+      screen.getByRole("button", { name: "Couldn't search your chats for “garden”" }),
+    ).toHaveAttribute("data-tool-state", "error");
+  });
+
+  it("announces a custom stateLabel when given", () => {
+    const { rerender } = render(call("error", "Read energy.example/report", "timed out"));
+    expect(
+      screen.getByRole("button", { name: "Read energy.example/report, timed out" }),
+    ).toHaveAttribute("data-tool-state", "error");
+
+    rerender(call("running", "Searching the web", "in progress"));
+    expect(
+      screen.getByRole("button", { name: "Searching the web, in progress" }),
+    ).toHaveAttribute("data-tool-state", "running");
   });
 });
