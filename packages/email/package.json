@@ -51,7 +51,7 @@
     "@angleos/ui": "^0.32.1",
     "binary-search": "^1.3.6",
     "css-what": "^8.1.0",
-    "domhandler": "^5.0.3",
+    "domhandler": "^6.0.1",
     "dot-prop": "^9.0.0",
     "htmlparser2": "^10.0.0",
     "micromatch": "^4.0.8",
