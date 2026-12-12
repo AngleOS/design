@@ -76,6 +76,10 @@ test("subpath isolation passes on the workspace and fails when a main entry impo
     mkdirSync(join(tmp, "packages/brand/lib"), { recursive: true });
     writeFileSync(join(tmp, "packages/brand/lib/index.js"), 'export * from "./manifest.js";\n');
     assert.throws(() => checkNoMainEntryImportsManifest(tmp), /imports the optional manifest subpath/);
+
+    // Bare side-effect import is caught too
+    writeFileSync(join(tmp, "packages/brand/lib/index.js"), 'import "./manifest.js";\n');
+    assert.throws(() => checkNoMainEntryImportsManifest(tmp), /imports the optional manifest subpath/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

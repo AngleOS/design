@@ -152,7 +152,7 @@ export function checkNoMainEntryImportsManifest(rootDir = repoRoot) {
     const full = join(rootDir, "packages/brand", rel);
     if (!existsSync(full)) continue;
     const src = readFileSync(full, "utf8");
-    if (/(?:from|import\s*\()\s*["'][^"']*(?:manifest|angle-design)/.test(src)) {
+    if (/(?:from|\bimport\s*\(?)\s*["'][^"']*(?:manifest|angle-design)/.test(src)) {
       violations.push(`packages/brand/${rel} imports the optional manifest subpath`);
     }
   }

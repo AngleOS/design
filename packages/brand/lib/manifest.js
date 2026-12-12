@@ -30,7 +30,8 @@ const EMAIL_COLORS = [
 ];
 
 const SVG_LOGO_KEYS = ["horizontal", "vertical", "icon", "wordmark", "dark", "mono-dark", "mono-light"];
-const PRINT_LOGO_KEYS = ["horizontal", "vertical", "icon", "wordmark", "mono-dark", "mono-light"];
+const LAYOUT_LOCKUP_KEYS = new Set(["horizontal", "vertical", "icon", "wordmark"]);
+const COLOURWAY_SLOT_KEYS = new Set(["dark", "mono-dark", "mono-light"]);
 
 const DEFAULT_FONT_USE = {
   sans: "UI and body text",
@@ -624,11 +625,12 @@ export function createBrand(manifest, options) {
         resolvedPalette.map((c) => [c.token, { name: c.name, hex: c.hex, role: c.role }]),
       );
       const printLogos = {};
-      for (const key of PRINT_LOGO_KEYS) {
-        if (loadedSvgs[key]) {
+      for (const key of SVG_LOGO_KEYS) {
+        if (Object.hasOwn(loadedSvgs, key)) {
           printLogos[key] = { svg: loadedSvgs[key].svg, path: loadedSvgs[key].path };
         }
       }
+      const availableLockups = Object.keys(printLogos).filter((k) => LAYOUT_LOCKUP_KEYS.has(k));
       return {
         slug: manifest.slug,
         name: manifest.name,
@@ -637,19 +639,30 @@ export function createBrand(manifest, options) {
         colourways: { ...resolvedColourways },
         logos: printLogos,
         logoSvg({ lockup = "horizontal", colourway } = {}) {
-          if (colourway !== undefined && !(colourway in resolvedColourways)) {
+          if (colourway !== undefined && !Object.hasOwn(resolvedColourways, colourway)) {
             throw new BrandManifestError(
               `${manifest.name}: unapproved colourway ${JSON.stringify(colourway)} (${Object.keys(resolvedColourways).join(", ")})`,
             );
           }
-          if (colourway && printLogos[colourway]) return printLogos[colourway].svg;
-          const entry = printLogos[lockup];
-          if (!entry) {
+          if (!LAYOUT_LOCKUP_KEYS.has(lockup) || !Object.hasOwn(printLogos, lockup)) {
             throw new BrandManifestError(
-              `${manifest.name}: no lockup ${JSON.stringify(lockup)} (${Object.keys(printLogos).join(", ")})`,
+              `${manifest.name}: no lockup ${JSON.stringify(lockup)} (${availableLockups.join(", ")})`,
             );
           }
-          return entry.svg;
+          if (colourway !== undefined && COLOURWAY_SLOT_KEYS.has(colourway)) {
+            if (lockup !== "horizontal") {
+              throw new BrandManifestError(
+                `${manifest.name}: no SVG asset for lockup ${JSON.stringify(lockup)} in colourway ${JSON.stringify(colourway)}`,
+              );
+            }
+            if (!Object.hasOwn(printLogos, colourway)) {
+              throw new BrandManifestError(
+                `${manifest.name}: no SVG asset for colourway ${JSON.stringify(colourway)}`,
+              );
+            }
+            return printLogos[colourway].svg;
+          }
+          return printLogos[lockup].svg;
         },
         fonts: resolvedFonts.map((f) => ({
           role: f.role,
@@ -845,10 +858,11 @@ export function angleBrand() {
         resolvedPalette.map((c) => [c.token, { name: c.name, hex: c.hex, role: c.role }]),
       );
       const printLogos = {
-        horizontal: { svg: logoSvg({ lockup: "horizontal", colourway: "night", title: "Angle" }) },
-        vertical: { svg: logoSvg({ lockup: "vertical", colourway: "night", title: "Angle" }) },
-        icon: { svg: logoSvg({ lockup: "icon", colourway: "night", title: "Angle" }) },
-        wordmark: { svg: logoSvg({ lockup: "wordmark", colourway: "night", title: "Angle" }) },
+        horizontal: { svg: logoSvg({ lockup: "horizontal", colourway: "paper", title: "Angle" }) },
+        vertical: { svg: logoSvg({ lockup: "vertical", colourway: "paper", title: "Angle" }) },
+        icon: { svg: logoSvg({ lockup: "icon", colourway: "paper", title: "Angle" }) },
+        wordmark: { svg: logoSvg({ lockup: "wordmark", colourway: "paper", title: "Angle" }) },
+        dark: { svg: logoSvg({ lockup: "horizontal", colourway: "night", title: "Angle" }) },
         "mono-dark": { svg: logoSvg({ lockup: "horizontal", colourway: "mono-night", title: "Angle" }) },
         "mono-light": { svg: logoSvg({ lockup: "horizontal", colourway: "mono-white", title: "Angle" }) },
       };
@@ -860,12 +874,12 @@ export function angleBrand() {
         colourways: { ...resolvedColourways },
         logos: printLogos,
         logoSvg({ lockup = "horizontal", colourway = "night" } = {}) {
-          if (!(colourway in resolvedColourways)) {
+          if (!Object.hasOwn(resolvedColourways, colourway)) {
             throw new BrandManifestError(
               `Angle: unapproved colourway ${JSON.stringify(colourway)} (${Object.keys(resolvedColourways).join(", ")})`,
             );
           }
-          if (!(lockup in lockups)) {
+          if (!Object.hasOwn(lockups, lockup)) {
             throw new BrandManifestError(
               `Angle: no lockup ${JSON.stringify(lockup)} (${Object.keys(lockups).join(", ")})`,
             );

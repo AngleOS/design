@@ -5,8 +5,8 @@ export const DEFAULT_CLIENT_CDN_BASE: "https://cdn.anglehq.net/brands/";
 export const ANGLE_CDN_BASE: "https://cdn.anglehq.net/brand/";
 
 export type FontRole = "sans" | "mono" | "display" | "serif";
-export type LogoLockupKey = "horizontal" | "vertical" | "icon" | "wordmark" | "dark" | "mono-dark" | "mono-light";
-export type PrintLockupKey = "horizontal" | "vertical" | "icon" | "wordmark" | "mono-dark" | "mono-light";
+export type LockupName = "horizontal" | "vertical" | "icon" | "wordmark";
+export type LogoLockupKey = LockupName | "dark" | "mono-dark" | "mono-light";
 
 export interface BrandManifestPaletteEntry {
   token?: string;
@@ -202,8 +202,8 @@ export interface PrintBrand {
   url?: string;
   palette: Record<string, { name: string; hex: string; role: string }>;
   colourways: Record<string, ResolvedColourway>;
-  logos: Partial<Record<PrintLockupKey, { svg: string; path?: string }>>;
-  logoSvg(options?: { lockup?: PrintLockupKey; colourway?: string }): string;
+  logos: Partial<Record<LogoLockupKey, { svg: string; path?: string }>>;
+  logoSvg(options?: { lockup?: LockupName; colourway?: string }): string;
   fonts: {
     role: FontRole;
     family: string;
