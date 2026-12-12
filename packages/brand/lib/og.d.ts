@@ -1,7 +1,12 @@
 // Types for @angleos/brand/og (lib/og.js).
 import type { LockupName, PaletteName } from "./index.js";
 
-export type OgColourway = "night" | "jet" | "castleton" | "pear" | "silver" | "paper";
+export type AngleOgColourway = "night" | "jet" | "castleton" | "pear" | "silver" | "paper";
+export type AngleGamesOgColourway = "cream" | "dusk";
+export type OgColourway = AngleOgColourway | AngleGamesOgColourway;
+export type OgBrand = "angle" | "angle-games";
+export type AngleGamesLockupName = "horizontal" | "vertical" | "mark";
+export type OgLockupName = LockupName | AngleGamesLockupName;
 
 export interface OgFontSpec {
   name: string;
@@ -11,6 +16,7 @@ export interface OgFontSpec {
 }
 
 export const ogFonts: Record<"display" | "sans" | "mono", OgFontSpec>;
+export const angleGamesOgFonts: Record<"display" | "sans" | "mono", OgFontSpec>;
 
 export interface AngleOgTheme {
   background: string;
@@ -39,12 +45,14 @@ export interface AngleOgMotif {
 export function ogTheme(colourway?: OgColourway): AngleOgTheme;
 
 export function ogLogo(opts?: {
+  brand?: OgBrand;
   colourway?: OgColourway;
-  lockup?: LockupName;
+  lockup?: OgLockupName;
   height?: number;
 }): AngleOgLogo;
 
 export function ogMotif(opts?: {
+  brand?: OgBrand;
   size?: number;
   colourway?: OgColourway;
   color?: PaletteName | (string & {});
@@ -52,9 +60,10 @@ export function ogMotif(opts?: {
 }): AngleOgMotif;
 
 export function ogPreset(opts?: {
+  brand?: OgBrand;
   colourway?: OgColourway;
   size?: { width: number; height: number };
-  lockup?: LockupName;
+  lockup?: OgLockupName;
   logoHeight?: number;
   motifPeak?: number;
 }): {
