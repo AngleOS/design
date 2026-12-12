@@ -1,12 +1,13 @@
 {
   "name": "angleos-design",
   "private": true,
-  "description": "Angle's design system: @angleos/brand (packages/brand), @angleos/ui (packages/ui) and @angleos/email (packages/email).",
+  "description": "Angle's design system: @angleos/brand (packages/brand), @angleos/ui (packages/ui), @angleos/email (packages/email) and @angleos/lighthouse-config (packages/lighthouse-config).",
   "type": "module",
   "workspaces": [
     "packages/brand",
     "packages/ui",
-    "packages/email"
+    "packages/email",
+    "packages/lighthouse-config"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
