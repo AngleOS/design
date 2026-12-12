@@ -1,0 +1,6 @@
+{
+  "agentReadiness": {
+    "llmsTxt": "off",
+    "ard": "off"
+  }
+}
