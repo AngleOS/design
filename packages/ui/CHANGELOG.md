@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.0](https://github.com/AngleOS/design/compare/ui-v0.32.1...ui-v0.33.0) (2026-12-12)
+
+
+### Features
+
+* **ui:** Composer mobile keyboard UX and pan-invariant KeyboardFrame ([#289](https://github.com/AngleOS/design/issues/289)) ([1b2468a](https://github.com/AngleOS/design/commit/1b2468aaf0d264e3c112ca0b6e7ac54e14baab65))
+
 ## [0.32.1](https://github.com/AngleOS/design/compare/ui-v0.32.0...ui-v0.32.1) (2026-12-12)
 
 
