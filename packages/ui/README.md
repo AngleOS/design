@@ -585,8 +585,9 @@ In `@angleos/ui/ai`:
 - `Message` and `Bubble` (with their groups, headers, footers and reactions) lay out who said what.
 - `StreamingMarkdown` renders a reply as it streams (Streamdown): fenced code is a `CodeBlock`, links open in a new
   tab, an image shows as a link to it, and raw HTML shows as text. Its type comes from the theme's tokens.
-- A model's work: `ToolCall` (a tool's input, output and state), `Reasoning` and `ChainOfThought`, `Task`, `Plan`,
-  `Queue`, `Confirmation` (a tool waiting on the user's approval), `Sources` and `InlineCitation`.
+- A model's work: `ToolCall` (a tool's input, output and state; pass `stateLabel={null}` on `ToolCallHeader` when
+  `title` already names the failure), `Reasoning` and `ChainOfThought`, `Task`, `Plan`, `Queue`, `Confirmation` (a tool
+  waiting on the user's approval), `Sources` and `InlineCitation`.
 - Around the composer: `ModelPicker` (a searchable list of models in a `CommandPopover`), `Suggestions`, and
   `Context` (the context window used, from `tokensOfWindow` and `percentUsed`).
 

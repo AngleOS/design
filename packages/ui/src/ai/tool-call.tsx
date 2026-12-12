@@ -34,15 +34,20 @@ export function ToolCallHeader({
   title,
   tooltip,
   state,
+  stateLabel,
   detail,
 }: {
   icon: LucideIcon;
   title: string;
   tooltip?: string;
   state: ToolState;
+  // Screen-reader text appended to the accessible name (defaults to "failed" in the error state).
+  // Pass null when title already names the state so screen readers don't hear it twice.
+  stateLabel?: string | null;
   // A short note at the line's end, such as where the call ran.
   detail?: string;
 }) {
+  const stateText = (stateLabel === undefined ? (state === "error" ? "failed" : null) : stateLabel)?.trim() || null;
   return (
     <CollapsibleTrigger
       data-tool-state={state}
@@ -55,12 +60,8 @@ export function ToolCallHeader({
       <span title={tooltip ?? title} className={cn("min-w-0 flex-1 truncate text-left", state === "running" && "shimmer")}>
         {title}
       </span>
-      {state === "error" && (
-        <>
-          <CircleAlert aria-hidden className="size-4 shrink-0 text-destructive" />
-          <span className="sr-only">, failed</span>
-        </>
-      )}
+      {state === "error" && <CircleAlert aria-hidden className="size-4 shrink-0 text-destructive" />}
+      {stateText && <span className="sr-only">, {stateText}</span>}
       {detail && <span className="ml-auto shrink-0 text-xs">{detail}</span>}
       <ChevronRight
         aria-hidden
