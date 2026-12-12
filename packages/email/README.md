@@ -308,6 +308,10 @@ const { ok, problems, bytes, degraded } = checkEmail(email.html);
   ones and their clients. Dark mode and web fonts are the only things not inline, so every client gets the light
   design.
 
+The check runs a copy of caniemail 2.0.2 in `vendor/caniemail/`, with its dependencies listed in this package and
+css-what at 8.1 or later: caniemail's own release asks for a css-what with open advisories. Its README says how to
+update the copy or drop it.
+
 ## Work on it
 
 ```sh
