@@ -7,12 +7,13 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
 - [AI components in @angleos/ui: a generic Composer in core, AIComposer + messages and tool blocks in @angleos/ui/ai, and one shared Command](https://github.com/AngleOS/design/issues/130) `design#130`
 - [ci: reusable Lighthouse gate (performance budgets plus agent-readiness assertions) for every web repo](https://github.com/AngleOS/design/issues/233) `design#233`
+- [Storybook and brand CDN: fix 29 mobile score (LCP 9.8 s, CLS 0.436, 790 KiB unused JS) and edge caching](https://github.com/AngleOS/design/issues/234) `design#234`
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
+- [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
-- [Storybook and brand CDN: fix 29 mobile score (LCP 9.8 s, CLS 0.436, 790 KiB unused JS) and edge caching](https://github.com/AngleOS/design/issues/234) `design#234`
 
 ## Todo
 
@@ -53,9 +54,9 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [@angleos/ui: workspace, theming contract, scaffold, Storybook, releases](https://github.com/AngleOS/design/issues/3) `design#3` · High
 - [@angleos/ui primitives from angle-ai's components/ui](https://github.com/AngleOS/design/issues/4) `design#4` · High
 - [@angleos/ui marketing and docs blocks](https://github.com/AngleOS/design/issues/5) `design#5` · Medium
-- [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [Weekly dependency / CVE review (2026-W49)](https://github.com/AngleOS/design/issues/9) `design#9`
 - [Monthly instruction-file lint (2026-12)](https://github.com/AngleOS/design/issues/10) `design#10`
 - [Weekly memory consolidation (2026-W49)](https://github.com/AngleOS/design/issues/11) `design#11`
 - [Weekly review-findings mining (2026-W49)](https://github.com/AngleOS/design/issues/12) `design#12`
 - [kb: sync from ca-macbook-pro (conflicts with master)](https://github.com/AngleOS/design/pull/7) `design#7`
+- [Publish @angleos/brand and @angleos/ui to private Verdaccio in release workflow (D-007)](https://github.com/AngleOS/design/issues/15) `design#15` · High
