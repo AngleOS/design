@@ -64,11 +64,27 @@ export function useHaptics(): {
   return useMemo(() => ({ mode, level, play }), [mode, level, play]);
 }
 
+const listeners = new Set<() => void>();
+let detach: (() => void) | undefined;
+
+function notify() {
+  for (const listener of listeners) listener();
+}
+
 // Turning reduced motion on, or attaching a tablet's trackpad, changes the answer.
+// One shared pair of matchMedia listeners serves every mounted Haptic / useHaptics caller.
 function subscribe(onChange: () => void) {
-  const queries = [reducedMotionQuery, coarsePointerQuery].map((query) => window.matchMedia?.(query));
-  for (const query of queries) query?.addEventListener?.("change", onChange);
+  if (listeners.size === 0) {
+    const queries = [reducedMotionQuery, coarsePointerQuery].map((query) => window.matchMedia?.(query));
+    for (const query of queries) query?.addEventListener?.("change", notify);
+    detach = () => {
+      for (const query of queries) query?.removeEventListener?.("change", notify);
+      detach = undefined;
+    };
+  }
+  listeners.add(onChange);
   return () => {
-    for (const query of queries) query?.removeEventListener?.("change", onChange);
+    listeners.delete(onChange);
+    if (listeners.size === 0) detach?.();
   };
 }

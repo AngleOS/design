@@ -6,6 +6,13 @@ import { type HapticDevice, pretendHapticDevice } from "../../.storybook/haptic-
 import { HapticsProvider, useHaptics } from "../hooks/use-haptics.js";
 import { hapticMode, vibrate } from "../lib/haptics.js";
 import { pressHasHaptic } from "../lib/press.js";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogTitle,
+} from "./alert-dialog.js";
 import { BottomSheetRow } from "./bottom-sheet.js";
 import { Button } from "./button.js";
 import { Checkbox } from "./checkbox.js";
@@ -24,6 +31,7 @@ import { IconAction } from "./icon-action.js";
 import { Item, ItemActions, ItemContent, ItemTitle } from "./item.js";
 import { RadioGroup, RadioGroupItem } from "./radio-group.js";
 import { SegmentedControl } from "./segmented-control.js";
+import { SidebarMenuButton, SidebarMenuSubButton, SidebarProvider } from "./sidebar.js";
 import { Switch } from "./switch.js";
 import { Tabs, TabsList, TabsTrigger } from "./tabs.js";
 import { Toggle } from "./toggle.js";
@@ -760,5 +768,107 @@ describe("HapticsProvider levels and default selection controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(vibrations).toEqual([]);
     expect(document.querySelector("[data-haptic]")).toBeNull();
+  });
+
+  it("renders AlertDialogAction and AlertDialogCancel with asChild without crashing, and supports haptics", () => {
+    const vibrations = on("android");
+    const onAction = vi.fn();
+    render(
+      <AlertDialog open>
+        <AlertDialogContent>
+          <AlertDialogTitle>Delete project</AlertDialogTitle>
+          <AlertDialogCancel asChild>
+            <a href="#back">Back</a>
+          </AlertDialogCancel>
+          <AlertDialogAction asChild haptics>
+            <a href="#delete" onClick={(e) => { e.preventDefault(); onAction(); }}>
+              Delete link
+            </a>
+          </AlertDialogAction>
+          <AlertDialogAction haptics>Confirm</AlertDialogAction>
+        </AlertDialogContent>
+      </AlertDialog>,
+    );
+    const back = screen.getByRole("link", { name: "Back" });
+    const del = screen.getByRole("link", { name: "Delete link" });
+    const confirm = screen.getByRole("button", { name: "Confirm" });
+    expect(back).toHaveAttribute("data-slot", "alert-dialog-cancel");
+    expect(del).toHaveAttribute("data-slot", "alert-dialog-action");
+    expect(confirm).toHaveAttribute("data-slot", "alert-dialog-action");
+    fireEvent.click(back);
+    fireEvent.click(del);
+    fireEvent.click(confirm);
+    expect(onAction).toHaveBeenCalledOnce();
+    // Back is off at level="selection"; Delete link and Confirm opted in.
+    expect(vibrations).toEqual([15, 15]);
+  });
+
+  it("keeps sidebar label truncation selector active when Haptic is appended on iPhone and Android", () => {
+    for (const device of ["iphone", "android"] as const) {
+      on(device);
+      const { unmount } = render(
+        <HapticsProvider level="all">
+          <SidebarProvider>
+            <SidebarMenuButton asChild>
+              <a href="#chat">
+                <span>A very long sidebar title that must truncate</span>
+              </a>
+            </SidebarMenuButton>
+            <SidebarMenuSubButton href="#sub">
+              <span>A very long sub-item title that must truncate</span>
+            </SidebarMenuSubButton>
+          </SidebarProvider>
+        </HapticsProvider>,
+      );
+      for (const name of [
+        "A very long sidebar title that must truncate",
+        "A very long sub-item title that must truncate",
+      ]) {
+        const link = screen.getByRole("link", { name });
+        const label = link.querySelector("span") as HTMLSpanElement;
+        const haptic = link.querySelector(":scope > [data-haptic]");
+        expect(haptic).not.toBeNull();
+        expect(label.nextElementSibling).toBe(haptic);
+        expect(link.className).toContain("[&>span:has(+[data-haptic]:last-child)]:truncate");
+      }
+      unmount();
+      undo?.();
+    }
+  });
+
+  it("shares a single matchMedia subscription across all mounted Haptic callers", () => {
+    const add = vi.fn();
+    const remove = vi.fn();
+    const real = window.matchMedia;
+    window.matchMedia = vi.fn(
+      (query: string) =>
+        ({
+          matches: false,
+          media: query,
+          onchange: null,
+          addEventListener: add,
+          removeEventListener: remove,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          dispatchEvent: () => false,
+        }) as MediaQueryList,
+    );
+    try {
+      const { unmount } = render(
+        <>
+          <Button>One</Button>
+          <Button>Two</Button>
+          <Button>Three</Button>
+          <Button>Four</Button>
+          <Switch aria-label="Five" />
+        </>,
+      );
+      // Two media queries (reduced motion + coarse pointer), shared by all 5 controls.
+      expect(add).toHaveBeenCalledTimes(2);
+      unmount();
+      expect(remove).toHaveBeenCalledTimes(2);
+    } finally {
+      window.matchMedia = real;
+    }
   });
 });

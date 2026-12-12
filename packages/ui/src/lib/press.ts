@@ -28,7 +28,8 @@ export const pressRow =
  * - `"control"`: an action button (Button, IconAction, SidebarGroupAction, SidebarMenuAction) — off by default, on
  *   under `level="all"`.
  * - `"row"`: a menu item, command item or row (DropdownMenu items, CommandItem, BottomSheetRow, link Item, sidebar and
- *   section-nav links, DocsCard, SiteHeader menu links) — off by default, on under `level="all"`.
+ *   section-nav links, SiteHeader menu links, `@angleos/ui/ai` triggers) — off by default, on under `level="all"`
+ *   (`DocsCard` in `@angleos/ui/docs` is exempt so static docs stay free of client JS).
  */
 export type PressKind = "selection" | "control" | "row";
 
