@@ -3,6 +3,7 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { Children, type ReactNode, useId } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../components/collapsible.js";
+import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 
 // One step of an agent's plan, open to the things it did. A step that did nothing it can list is a plain line.
@@ -46,8 +47,9 @@ export function Task({
     <Collapsible open={open} onOpenChange={onOpenChange} defaultOpen={open === undefined ? defaultOpen : undefined}>
       <CollapsibleTrigger
         className={cn(
+          pressRow,
           line,
-          "group/task w-full rounded-md font-medium outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11",
+          "group/task w-full rounded-md font-medium outline-none hover:text-foreground press:text-foreground press:opacity-70 focus-visible:ring-3 focus-visible:ring-ring/50 pointer-coarse:min-h-11",
         )}
       >
         {heading}
