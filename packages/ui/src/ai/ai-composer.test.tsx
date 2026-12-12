@@ -301,7 +301,9 @@ describe("AIComposer for an app's composer", () => {
     const { box } = composer({ attachments: { onAdd, onRemove } });
     fireEvent.paste(box, { clipboardData: { files: [new File(["a"], "a.txt")] } });
 
-    expect(await screen.findByText("Network error")).toBeInTheDocument();
+    // The whole reason, wrapped rather than cut off.
+    expect(await screen.findByRole("alert")).toHaveTextContent("Network error");
+    expect(screen.getByRole("alert")).toHaveClass("whitespace-normal!");
     await userEvent.click(screen.getByRole("button", { name: "Retry a.txt" }));
     expect(onAdd).toHaveBeenCalledTimes(2);
     expect(await screen.findByText("1 B")).toBeInTheDocument();
@@ -312,7 +314,9 @@ describe("AIComposer for an app's composer", () => {
 
   it("sends a file still being processed, and waits on one whose processing failed until it is retried", async () => {
     const reports: ((p: { value?: number; label?: string; done?: boolean; error?: string }) => void)[] = [];
-    const onAdd = vi.fn(async (file: File, _signal: AbortSignal, progress: (typeof reports)[number]) => {
+    const signals: AbortSignal[] = [];
+    const onAdd = vi.fn(async (file: File, signal: AbortSignal, progress: (typeof reports)[number]) => {
+      signals.push(signal);
       reports.push(progress);
       return `id-${file.name}`;
     });
@@ -335,12 +339,81 @@ describe("AIComposer for an app's composer", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Retry b.pdf" }));
     expect(onAdd).toHaveBeenCalledTimes(3);
+    expect(signals[1]?.aborted).toBe(true);
     await act(async () => {});
-    act(() => reports[0]?.({ done: true }));
-    expect(reading).toHaveAttribute("data-state", "done");
+    expect(reading).toHaveAttribute("data-state", "processing");
     await userEvent.type(box, "{Enter}");
     expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ attachments: ["id-a.pdf", "id-b.pdf"] }));
+    expect(signals[0]?.aborted).toBe(true);
     expect(onRemove).not.toHaveBeenCalled();
+  });
+
+  it("aborts a failed attempt's signal on retry, ignores its late progress, and clears processing when done", async () => {
+    const reports: ((p: { value?: number; label?: string; done?: boolean; error?: string }) => void)[] = [];
+    const signals: AbortSignal[] = [];
+    let finishSecond: (id: string) => void = () => {};
+    const onAdd = vi.fn((_file: File, signal: AbortSignal, progress: (typeof reports)[number]) => {
+      signals.push(signal);
+      reports.push(progress);
+      if (signals.length === 1) return Promise.resolve("id-first");
+      return new Promise<string>((resolve) => {
+        finishSecond = resolve;
+      });
+    });
+    const onSend = vi.fn();
+    const { box } = composer({ onSend, attachments: { onAdd } });
+    fireEvent.paste(box, { clipboardData: { files: [new File(["a"], "a.pdf")] } });
+    await act(async () => {});
+
+    act(() => reports[0]?.({ error: "Couldn't be read." }));
+    await userEvent.click(screen.getByRole("button", { name: "Retry a.pdf" }));
+    expect(signals[0]?.aborted).toBe(true);
+    expect(signals[1]?.aborted).toBe(false);
+    const chip = screen.getByText("Uploading…").closest("[data-slot=attachment]");
+    expect(chip).toHaveAttribute("data-state", "uploading");
+
+    // A stale callback from the aborted first attempt must not overwrite the in-flight retry.
+    act(() => reports[0]?.({ done: true }));
+    expect(chip).toHaveAttribute("data-state", "uploading");
+    await userEvent.type(box, "Read{Enter}");
+    expect(onSend).not.toHaveBeenCalled();
+
+    await act(async () => finishSecond("id-second"));
+    expect(chip).toHaveAttribute("data-state", "done");
+
+    // Nor may it fail the newly succeeded retry.
+    act(() => reports[0]?.({ error: "Stale failure" }));
+    expect(chip).toHaveAttribute("data-state", "done");
+
+    act(() => reports[1]?.({ label: "Reading…" }));
+    expect(chip).toHaveAttribute("data-state", "processing");
+    act(() => reports[1]?.({ done: true }));
+    expect(chip).toHaveAttribute("data-state", "done");
+
+    await userEvent.type(box, "{Enter}");
+    expect(onSend).toHaveBeenCalledWith(expect.objectContaining({ attachments: ["id-second"] }));
+  });
+
+  it("keeps what hidden hides out of view and out of the message, and sends it once shown again", async () => {
+    const onSend = vi.fn();
+    const images = (seeing: boolean) => ({ hidden: (f: { type?: string }) => !seeing && !!f.type?.startsWith("image/") });
+    const { rerender } = render(<AIComposer onSend={onSend} attachments={images(true)} />);
+    const box = screen.getByRole("textbox", { name: "Message" });
+    fireEvent.paste(box, {
+      clipboardData: { files: [new File(["a"], "a.png", { type: "image/png" }), new File(["b"], "b.txt")] },
+    });
+    expect(screen.getByText("a.png")).toBeInTheDocument();
+
+    rerender(<AIComposer onSend={onSend} attachments={images(false)} />);
+    expect(screen.queryByText("a.png")).not.toBeInTheDocument();
+    await userEvent.type(box, "Hi{Enter}");
+    expect(onSend).toHaveBeenLastCalledWith(expect.objectContaining({ attachments: [expect.objectContaining({ name: "b.txt" })] }));
+    expect(screen.queryByText("b.txt")).not.toBeInTheDocument();
+
+    rerender(<AIComposer onSend={onSend} attachments={images(true)} />);
+    expect(screen.getByText("a.png")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(onSend).toHaveBeenLastCalledWith(expect.objectContaining({ attachments: [expect.objectContaining({ name: "a.png" })] }));
   });
 
   it("has the app delete a file removed while it is processed", async () => {

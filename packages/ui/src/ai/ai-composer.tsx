@@ -128,12 +128,15 @@ export type AIComposerAttachments<P = File> = {
    * The app's upload or prepare step, called once a file is added: its chip shows it uploading, with what progress
    * reports, and Send waits until the promise settles. What it resolves is what the message sends for that file; a
    * rejection marks the chip with its message and a retry, and Send waits until the file is retried or removed. The
-   * signal aborts when the file is removed. Without it, the message sends the File itself. Progress told after it
-   * resolved shows the file still being processed (AttachmentProgress); a retry calls onAdd again.
+   * signal aborts when the file is removed, retried, sent, or the composer unmounts. Without it, the message sends the
+   * File itself. Progress told after it resolved shows the file still being processed (AttachmentProgress); a retry
+   * calls onAdd again.
    */
   onAdd?: (file: File, signal: AbortSignal, progress: (progress: AttachmentProgress) => void) => Promise<P>;
-  /** Told what onAdd resolved for a file removed before it was sent, or that resolved after it was removed: to delete
-   * the app's copy. */
+  /**
+   * Told what onAdd resolved for a file removed before it was sent, or that resolved after it was removed: to delete
+   * the app's copy. Not called on retry, so an app can retry processing an existing upload without re-uploading it.
+   */
   onRemove?: (prepared: P) => void;
   /** Told the files that weren't attached: of a type accept leaves out, or more than max. */
   onRefuse?: (files: File[], reason: "type" | "full") => void;
@@ -142,6 +145,11 @@ export type AIComposerAttachments<P = File> = {
    * an app with limits of its own, as on each kind of file, which says itself why it left the others out.
    */
   filter?: (files: File[]) => File[];
+  /**
+   * Hides what can't go for now, as images while the model can't see them: out of view and out of the message, and
+   * still attached, so it shows and goes again once this no longer hides it.
+   */
+  hidden?: (attached: AttachedItem) => boolean;
 };
 
 /** Where a message sent while a reply streams waits: onAdd takes it, and list shows what waits, above the box. */
@@ -407,11 +415,14 @@ export function AIComposer<P = File>({
   function retry(key: number) {
     const failed = files.find((f) => f.key === key);
     if (!failed?.prepare) return;
+    failed.abort.abort();
     const entry: Attached<P> = {
       ...failed,
       state: "uploading",
       resolved: false,
+      prepared: undefined,
       error: undefined,
+      progress: undefined,
       abort: new AbortController(),
     };
     setFiles((now) => now.map((f) => (f.key === key ? entry : f)));
@@ -435,15 +446,20 @@ export function AIComposer<P = File>({
     }),
   );
 
+  const hidden = attachments?.hidden;
+  const inView = hidden ? files.filter((f) => !hidden({ name: f.name, type: f.type, size: f.size })) : files;
+
   function send(text: string) {
     const message: AIComposerMessage<P> = {
       text,
-      attachments: files.map((f) => f.prepared as P),
+      attachments: inView.map((f) => f.prepared as P),
       mentions: picked.filter((m) => text.includes(`@${m.label}`)),
       pastes: pastes.map((paste) => paste.text),
     };
+    const going = new Set(inView.map((f) => f.key));
     const sent = () => {
-      setFiles([]);
+      inView.forEach((f) => f.abort.abort());
+      setFiles((now) => now.filter((f) => !going.has(f.key)));
       setPicked([]);
       setPasteList([]);
     };
@@ -456,7 +472,7 @@ export function AIComposer<P = File>({
     });
   }
 
-  const extras = files.length > 0 || pastes.length > 0;
+  const extras = inView.length > 0 || pastes.length > 0;
   return (
     <>
       {queue?.list}
@@ -468,7 +484,7 @@ export function AIComposer<P = File>({
         submitWhileBusy={queue !== undefined}
         disabled={disabled}
         // A file being processed can go; one uploading or failed is waited for.
-        preparing={files.some((f) => f.state === "uploading" || f.state === "error")}
+        preparing={inView.some((f) => f.state === "uploading" || f.state === "error")}
         allowEmpty={extras}
         value={value}
         defaultValue={defaultValue}
@@ -480,7 +496,7 @@ export function AIComposer<P = File>({
         {banner && <ComposerBanner>{banner}</ComposerBanner>}
         {extras && (
           <ComposerAttachments aria-label="Attachments">
-            {files.map((f) => (
+            {inView.map((f) => (
               <AttachedFile
                 key={f.key}
                 attached={f}
@@ -645,9 +661,7 @@ function AttachedFile({
   const described =
     state === "uploading" || state === "processing"
       ? uploading(progress, state === "processing" ? "Processing…" : "Uploading…")
-      : state === "error"
-        ? error
-        : size !== undefined
+      : size !== undefined
           ? fileSize(size)
           : type.startsWith("image/")
             ? "Image"
@@ -659,7 +673,13 @@ function AttachedFile({
       </AttachmentMedia>
       <AttachmentContent>
         <AttachmentTitle>{name}</AttachmentTitle>
-        <AttachmentDescription>{described}</AttachmentDescription>
+        {state === "error" ? (
+          <AttachmentDescription key="error" role="alert" className="whitespace-normal!">
+            {error}
+          </AttachmentDescription>
+        ) : (
+          <AttachmentDescription>{described}</AttachmentDescription>
+        )}
       </AttachmentContent>
       <AttachmentActions>
         {state === "error" && onRetry && (
