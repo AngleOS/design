@@ -4,22 +4,52 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 ## In Review
 
-- [SiteHeader: responsive menu for phones (sheet below md, inline links above)](https://github.com/AngleOS/design/issues/70) `design#70` · Urgent
-- [ColorSchemeToggle + useColorScheme: light by default, a tasteful dark toggle, no flash](https://github.com/AngleOS/design/issues/83) `design#83` · Urgent
-- [ui coverage: measure how much of each app is @angleos/ui, ratchet toward 100%, and turn repeated JSX into component candidates](https://github.com/AngleOS/design/issues/89) `design#89`
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
-- [Section band: optional title and a motif slot (website#50's last Band shim)](https://github.com/AngleOS/design/issues/97) `design#97` · High
+- [AI components in @angleos/ui: a generic Composer in core, AIComposer + messages and tool blocks in @angleos/ui/ai, and one shared Command](https://github.com/AngleOS/design/issues/130) `design#130`
+- [ci: reusable Lighthouse gate (performance budgets plus agent-readiness assertions) for every web repo](https://github.com/AngleOS/design/issues/233) `design#233`
+- [ui: responsive Screenshot with srcset widths, sizes and fetchpriority](https://github.com/AngleOS/design/issues/232) `design#232`
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
-- [ui tests: use-unsaved-changes and copy-button flake on a loaded runner](https://github.com/AngleOS/design/issues/93) `design#93` · High
+- [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
 
 ## Todo
 
 - [Layout layer: apps compose from Page to Text, and @angleos/ui owns every margin and padding](https://github.com/AngleOS/design/issues/73) `design#73` · Urgent
-- [React Native build of the layout layer for Expo apps](https://github.com/AngleOS/design/issues/78) `design#78` · Low
-- [release: CI must fail a package version that is already released (#90 never shipped)](https://github.com/AngleOS/design/issues/99) `design#99` · High
+- [Mobile keyboard and composer UX pass: one keyboard engine for every ui text field and the Composer, tested on real iOS Safari, iOS PWA and Android Chrome](https://github.com/AngleOS/design/issues/131) `design#131`
+- [Native feel across @angleos/ui and AngleOS apps (tracking)](https://github.com/AngleOS/design/issues/135) `design#135` · High
+- [Press feedback and motion tokens for every pressable ui component](https://github.com/AngleOS/design/issues/139) `design#139`
+- [Open the sidebar from anywhere with a sideways pan (app-shell option)](https://github.com/AngleOS/design/issues/143) `design#143` · High
+- [Haptics: reliable on every tap target (nested controls tick on iOS, device matrix)](https://github.com/AngleOS/design/issues/179) `design#179` · High
+- [release: versions and changelogs from Conventional Commits via release-please; lockfile and brand dist regenerated on merge](https://github.com/AngleOS/design/issues/192) `design#192` · High
+- [Real-device session: haptics, keyboard, sidebar swipe, press feedback, sheet physics (design#179/#131/#143/#139/#140), speculation rules and React Compiler (angle-ai#6389/#6387)](https://github.com/AngleOS/design/issues/195) `design#195` · Medium
+- [@angleos/email: css-what <8.1 via caniemail 2.0.2 (3 medium advisories in consumers)](https://github.com/AngleOS/design/issues/250) `design#250` · Medium
+- [@angleos/email Keycloak emails: 'a Angle account' → 'an Angle account'; and duplicate password-change emails](https://github.com/AngleOS/design/issues/252) `design#252` · Low
+
+## Triage
+
+- [Storybook and brand CDN: fix 29 mobile score (LCP 9.8 s, CLS 0.436, 790 KiB unused JS) and edge caching](https://github.com/AngleOS/design/issues/234) `design#234`
+
+## Backlog
+
+- [Native sheet physics for Sheet and BottomSheet: detents, body drag, rubber-band, velocity snapping](https://github.com/AngleOS/design/issues/140) `design#140` · Low
+- [Native feel layers: real-device check (iPhone Safari, Home Screen app, Android Chrome)](https://github.com/AngleOS/design/issues/160) `design#160` · Medium
+- [Haptics on by default for selection controls, with a HapticsProvider level](https://github.com/AngleOS/design/issues/180) `design#180` · Medium
+- [Client brand manifest: brand.json + schema + createBrand() loader, published to cdn.anglehq.net/brands/<slug>/, with no client data in @angleos packages](https://github.com/AngleOS/design/issues/208) `design#208` · Medium
+- [Physical brand kit: business cards, merch and print assets from @angleos/brand](https://github.com/AngleOS/design/issues/207) `design#207` · Low
+- [Print kit: business cards for Angle and Saltmarsh, with CLI and a Storybook Print & Merch section](https://github.com/AngleOS/design/issues/211) `design#211` · Low
+- [Print kit: apparel (tees, polos, hats) with embroidery variants and mockups](https://github.com/AngleOS/design/issues/212) `design#212` · Low
+- [Print kit: die-cut stickers with cut contours and a sticker-sheet mockup](https://github.com/AngleOS/design/issues/213) `design#213` · Low
+- [Print kit: written ordering recommendation (vendors, APIs, cost), no ordering](https://github.com/AngleOS/design/issues/214) `design#214` · Low
+- [Brand manifest v1: brand.json schema and createBrand() loader with ui, email, DESIGN.md, print and Angle adapters (optional subpath, no bloat)](https://github.com/AngleOS/design/issues/215) `design#215` · Medium
+- [Publish a client's brand assets to cdn.anglehq.net/brands/<slug>/ from its own repo's CI](https://github.com/AngleOS/design/issues/216) `design#216` · Medium
+- [brand init --from-url: draft a client's brand/ folder from its website](https://github.com/AngleOS/design/issues/217) `design#217` · Medium
+- [ui/ai ToolCallHeader: ", failed" doubles a title that already says it failed](https://github.com/AngleOS/design/issues/241) `design#241` · Medium
+- [useReducedMotion / prefersReducedMotion hooks in ui](https://github.com/AngleOS/design/issues/240) `design#240` · Medium
+- [Export highlight() from ui for code outside CodeBlock](https://github.com/AngleOS/design/issues/239) `design#239` · Medium
+- [SectionCard: a ref to its heading, so a page can focus a section](https://github.com/AngleOS/design/issues/238) `design#238` · Medium
+- [brand: Angle Games DESIGN.md and extra social sizes](https://github.com/AngleOS/design/issues/237) `design#237` · Medium
 
 ## Done
 
