@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.18.0](https://github.com/AngleOS/design/compare/brand-v1.17.4...brand-v1.18.0) (2026-12-12)
+
+
+### Features
+
+* **ui:** haptics on by default for selection controls with HapticsProvider level ([#295](https://github.com/AngleOS/design/issues/295)) ([56a11c2](https://github.com/AngleOS/design/commit/56a11c26d7da7aabf1b6672433e73c2e4427a1ec))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.33.1 to ^0.34.0
+
 ## [1.17.4](https://github.com/AngleOS/design/compare/brand-v1.17.3...brand-v1.17.4) (2026-12-12)
 
 
