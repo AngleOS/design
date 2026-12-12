@@ -7,13 +7,13 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
 - [AI components in @angleos/ui: a generic Composer in core, AIComposer + messages and tool blocks in @angleos/ui/ai, and one shared Command](https://github.com/AngleOS/design/issues/130) `design#130`
 - [ci: reusable Lighthouse gate (performance budgets plus agent-readiness assertions) for every web repo](https://github.com/AngleOS/design/issues/233) `design#233`
-- [Storybook and brand CDN: fix 29 mobile score (LCP 9.8 s, CLS 0.436, 790 KiB unused JS) and edge caching](https://github.com/AngleOS/design/issues/234) `design#234`
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 - [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
+- [Storybook and brand CDN: fix 29 mobile score (LCP 9.8 s, CLS 0.436, 790 KiB unused JS) and edge caching](https://github.com/AngleOS/design/issues/234) `design#234`
 
 ## Todo
 
