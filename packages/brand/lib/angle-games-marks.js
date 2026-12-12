@@ -1,7 +1,7 @@
 // Pure-JS Angle Games SVG marks and petals for @angleos/brand/og (Edge, Node and browsers; no Node APIs or fontkit).
 // The icon and ANGLE wordmark come verbatim from lib/brand.js; "games" is the outlined Nunito SemiBold path at
 // baseline (0, 0) with ink left edge x = 0, matching src/angle-games/logo.mjs (verified by tests/angle-games.test.mjs).
-import { ICON, WORD, n } from "./brand.js";
+import { ICON, WORD, n, palette } from "./brand.js";
 import { color, colourways } from "./angle-games.js";
 
 const esc = (v) => String(v).replace(/[&"<>]/g, (c) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" })[c]);
@@ -75,9 +75,9 @@ export const angleGamesLockups = {
 
 /** Angle Games logo as a standalone SVG string (pure JS, no Node APIs). */
 export function angleGamesLogoSvg({ colourway = "dusk", lockup = "horizontal", title = "Angle Games", width } = {}) {
-  const cwDef = colourways[colourway];
+  const cwDef = Object.hasOwn(colourways, colourway) ? colourways[colourway] : undefined;
   if (!cwDef) throw new Error(`@angleos/brand/og: no Angle Games colourway "${colourway}" (${Object.keys(colourways).join(", ")})`);
-  const l = angleGamesLockups[lockup];
+  const l = Object.hasOwn(angleGamesLockups, lockup) ? angleGamesLockups[lockup] : undefined;
   if (!l) throw new Error(`@angleos/brand/og: no Angle Games lockup "${lockup}" (${Object.keys(angleGamesLockups).join(", ")})`);
   const cw = {
     mark: color(cwDef.mark),
@@ -103,7 +103,7 @@ const PETALS = [
 
 /** Bottom-right petal cluster as an SVG string for Angle Games OG cards. */
 export function angleGamesPetalsSvg({ width = 420, height = 420, color: fill = color("petal-300"), peak = 0.35 } = {}) {
-  const resolved = esc(color(fill) ?? fill);
+  const resolved = esc(color(fill) ?? (Object.hasOwn(palette, fill) ? palette[fill].hex : undefined) ?? fill);
   const paths = PETALS.map(
     ([x, y, len, deg]) =>
       `<path transform="translate(${x} ${y}) rotate(${deg})" d="M0 ${-len}C${n(len * 0.62)} ${n(-len * 0.45)} ${n(len * 0.62)} ${n(len * 0.45)} 0 ${len}C${n(-len * 0.62)} ${n(len * 0.45)} ${n(-len * 0.62)} ${n(-len * 0.45)} 0 ${-len}Z" fill="${resolved}"/>`,

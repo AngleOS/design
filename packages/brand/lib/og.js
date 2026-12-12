@@ -50,12 +50,12 @@ function resolveTarget(colourway, brand) {
     throw new Error(`@angleos/brand/og: no brand "${brand}" (angle, angle-games)`);
   }
   const cw = colourway ?? (brand === "angle-games" ? "dusk" : "night");
-  if (brand === "angle-games" || (brand === undefined && cw in angleGamesThemes)) {
-    const t = angleGamesThemes[cw];
+  if (brand === "angle-games" || (brand === undefined && Object.hasOwn(angleGamesThemes, cw))) {
+    const t = Object.hasOwn(angleGamesThemes, cw) ? angleGamesThemes[cw] : undefined;
     if (!t) throw new Error(`@angleos/brand/og: no Angle Games UI colourway "${cw}" (${Object.keys(angleGamesThemes).join(", ")})`);
     return { brand: "angle-games", colourway: cw, theme: t };
   }
-  const t = themes[cw];
+  const t = Object.hasOwn(themes, cw) ? themes[cw] : undefined;
   if (!t) {
     const valid = brand === "angle" ? Object.keys(themes) : [...Object.keys(themes), ...Object.keys(angleGamesThemes)];
     throw new Error(`@angleos/brand/og: no UI colourway "${cw}" (${valid.join(", ")})`);
@@ -81,7 +81,7 @@ export function ogTheme(colourway = "night") {
 export function ogLogo({ brand, colourway, lockup = "horizontal", height } = {}) {
   const target = resolveTarget(colourway, brand);
   if (target.brand === "angle-games") {
-    const l = angleGamesLockups[lockup];
+    const l = Object.hasOwn(angleGamesLockups, lockup) ? angleGamesLockups[lockup] : undefined;
     if (!l) throw new Error(`@angleos/brand/og: no Angle Games lockup "${lockup}" (${Object.keys(angleGamesLockups).join(", ")})`);
     const h = height ?? 32;
     return {
@@ -91,7 +91,7 @@ export function ogLogo({ brand, colourway, lockup = "horizontal", height } = {})
       alt: "Angle Games",
     };
   }
-  const l = lockups[lockup];
+  const l = Object.hasOwn(lockups, lockup) ? lockups[lockup] : undefined;
   if (!l) throw new Error(`@angleos/brand/og: no lockup "${lockup}" (${Object.keys(lockups).join(", ")})`);
   const h = height ?? 40;
   return {

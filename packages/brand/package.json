@@ -82,9 +82,6 @@
     "!dist/angle-games/angle-games-brand-board.*",
     "!dist/angle-games/logo/alternates/*.png",
     "!dist/angle-games/readme/*.png",
-    "!dist/angle-games/social/github-social-preview.png",
-    "!dist/angle-games/social/x-header.*",
-    "!dist/angle-games/social/linkedin-banner.*",
     "!dist/angle-games/godot/fonts/",
     "TRADEMARKS.md",
     "README.md"

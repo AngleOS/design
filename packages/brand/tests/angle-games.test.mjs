@@ -124,7 +124,14 @@ test("dist/angle-games/DESIGN.md is current, complete, and exported as @angleos/
   const { exports } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
   assert.equal(exports["./angle-games/DESIGN.md"], "./dist/angle-games/DESIGN.md");
   const [pack] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json"], { cwd: root, encoding: "utf8" }));
-  assert.ok(pack.files.some((f) => f.path === "dist/angle-games/DESIGN.md"));
+  for (const p of [
+    "dist/angle-games/DESIGN.md",
+    "dist/angle-games/social/github-social-preview.png",
+    "dist/angle-games/social/x-header.png",
+    "dist/angle-games/social/linkedin-banner.png",
+  ]) {
+    assert.ok(pack.files.some((f) => f.path === p), `pack missing ${p}`);
+  }
 });
 
 test("the brand book (dist/index.html) previews the Angle Games brand board and social headers", () => {
@@ -174,7 +181,13 @@ test("@angleos/brand/og provides Angle Games presets for cream and dusk with con
   assert.equal(ogTheme("cream").background, themes.cream.colors.background);
   assert.equal(ogLogo({ colourway: "dusk", lockup: "vertical", height: 60 }).height, 60);
   assert.equal(ogMotif({ colourway: "cream", size: 400 }).width, 400);
+  const cssMix = "color-mix(in srgb, #C7758D 60%, white)";
+  assert.ok(decodeURIComponent(ogMotif({ colourway: "dusk", color: cssMix }).src).includes(`fill="${cssMix}"`));
+  assert.ok(decodeURIComponent(ogMotif({ colourway: "dusk", color: "pear" }).src).includes(`fill="${angle.pear.hex}"`));
   for (const font of Object.values(angleGamesOgFonts)) assert.ok(existsSync(font.url), font.name);
+  assert.throws(() => ogTheme("toString"), /no UI colourway "toString"/);
+  assert.throws(() => ogPreset({ colourway: "toString" }), /no UI colourway "toString"/);
+  assert.throws(() => ogLogo({ colourway: "dusk", lockup: "toString" }), /no Angle Games lockup "toString"/);
   assert.throws(() => ogPreset({ brand: "angle", colourway: "dusk" }), /no UI colourway "dusk"/);
   assert.throws(() => ogPreset({ brand: "angle-games", colourway: "night" }), /no Angle Games UI colourway "night"/);
 });

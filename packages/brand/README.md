@@ -31,7 +31,7 @@ Angle's marks, colour, type and line motif, and every asset rendered from them. 
 ## Use it in a project
 
 Every Angle project takes the brand from here, never from its own copies: `@angleos/brand` is this repo as a
-package (under 6 MB: code, fonts, logos, web icons, tokens, Angle Games; no photography or wallpapers). Each release is published to
+package (under 7 MB: code, fonts, logos, web icons, tokens, Angle Games; no photography or wallpapers). Each release is published to
 npm (`kb/02 - Decisions.md`, D-20261209-npmjs-releases): depend on `"@angleos/brand": "^1.8.0"`, and install a
 master canary from `https://packages.anglehq.net/` as [the repo's README](https://github.com/AngleOS/design#canary-builds) describes. A project
 takes a new release by bumping that range, and builds from the installed package rather than committing copies of
@@ -192,7 +192,7 @@ warm neutrals (cream, dusk, ink). Nunito sets titles and headings; Geist sets bo
 | `@angleos/brand/angle-games/css` · `/tokens.json` | the raw palette as `--angle-games-*` and as W3C design tokens |
 | `@angleos/brand/angle-games/DESIGN.md` | the Angle Games design system for coding agents (`dist/angle-games/DESIGN.md`) |
 | `@angleos/brand/angle-games/godot` | `themeTres()`, `tokenCfg()`, `tokenData()`: the Godot 4 theme, from the same tokens as `theme.css` |
-| `@angleos/brand/angle-games/assets/*` | `dist/angle-games/` files: logos (`assets/logo/svg/angle-games-horizontal-dusk.svg`), the approved alternate marks (`assets/logo/alternates/*.svg`), app icons, Open Graph art, a repo README's hero, dividers and badges (`assets/readme/*.svg`) and the Godot themes. The alternates' and README art's PNGs, the X header, LinkedIn banner, GitHub social preview, brand board and Godot fonts are in the repo's `dist/angle-games/`, not the package |
+| `@angleos/brand/angle-games/assets/*` | `dist/angle-games/` files: logos (`assets/logo/svg/angle-games-horizontal-dusk.svg`), the approved alternate marks (`assets/logo/alternates/*.svg`), app icons, social art (Open Graph, GitHub preview, X header, LinkedIn banner), a repo README's hero, dividers and badges (`assets/readme/*.svg`) and the Godot themes. The alternates' and README art's PNGs, the brand board and the Godot fonts are in the repo's `dist/angle-games/`, not the package |
 | `angle-brand angle-games-web <dir>` | the favicons, touch and PWA icons and manifest, for a web app's `public/` |
 | `angle-brand angle-games-godot <dir> [--res res://brand/]` | both Godot themes, the tokens as `.cfg` and `.json`, the Geist and Nunito fonts the themes load, `icon.svg` and `boot_splash.png`, with fonts found under the game's `--res` path |
 
