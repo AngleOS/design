@@ -10,6 +10,7 @@ import { book } from "./book.mjs";
 import { designMd } from "./design.mjs";
 import { installerScript, signaturePage } from "./signature.mjs";
 import { cdnFonts } from "./fonts.mjs";
+import { cdnIndex, cdnLlmsTxt } from "./cdn.mjs";
 import { buildAngleGames } from "./angle-games/build.mjs";
 import { keycloakTheme } from "./keycloak.mjs";
 
@@ -168,6 +169,11 @@ out("DESIGN.md", designMd(), "tokens", "the design system for coding agents: rea
 
 // Angle Games, a client brand built on Angle's marks (D-20261211-client-brands-live-in-design): dist/angle-games/.
 await buildAngleGames({ out, png, ico });
+
+// The CDN index (dist/index.json and dist/llms.txt): lists only the PUBLIC directories published to cdn.anglehq.net/brand/.
+const publicIndex = cdnIndex(manifest);
+out("index.json", JSON.stringify(publicIndex, null, 2) + "\n", "cdn", "machine-readable index of the public CDN assets");
+out("llms.txt", cdnLlmsTxt(publicIndex), "cdn", "agent-readable summary of the public CDN assets");
 
 // The board, the brand book, and the manifest (last, so it lists everything else).
 await art("angle-brand-board", C.board(), "board", [2400], "one-glance overview");
