@@ -314,7 +314,7 @@ export { VisibleViewport } from "./components/visible-viewport.js";
 export { useActionTransition } from "./hooks/use-action-transition.js";
 export { useBackCloses } from "./hooks/use-back-closes.js";
 export { pointerIsCoarse, useCoarsePointer } from "./hooks/use-coarse-pointer.js";
-export { HapticsProvider, useHaptics } from "./hooks/use-haptics.js";
+export { HapticsProvider, type HapticsProviderProps, useHaptics } from "./hooks/use-haptics.js";
 export { useHydrated } from "./hooks/use-hydrated.js";
 export { useKeyboard, useKeyboardEngine } from "./hooks/use-keyboard.js";
 export { LONG_PRESS_MS, useLongPress } from "./hooks/use-long-press.js";
@@ -346,9 +346,20 @@ export {
   type ColorSchemeDefault,
   colorSchemeScript,
 } from "./lib/color-scheme.js";
-export { type HapticEffect, type HapticMode, hapticPatterns } from "./lib/haptics.js";
+export {
+  type HapticEffect,
+  type HapticMode,
+  type HapticsLevel,
+  hapticPatterns,
+} from "./lib/haptics.js";
 export { MAIN_COLUMN_ID } from "./lib/main-column.js";
-export { pressControl, pressRow } from "./lib/press.js";
+export {
+  type PressKind,
+  pressControl,
+  pressHaptic,
+  pressHasHaptic,
+  pressRow,
+} from "./lib/press.js";
 export {
   type NavigationLike,
   type PageTransitionDirection,

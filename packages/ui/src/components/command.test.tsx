@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Button } from "./button.js";
 import {
   Command,
   CommandBreadcrumb,
@@ -8,6 +9,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandPopover,
   commandFilter,
   useCommandPages,
 } from "./command.js";
@@ -177,5 +179,75 @@ describe("CommandPaletteProvider", () => {
 
     rerender(page(["c", "a"], false));
     expect(screen.getByRole("status")).toHaveTextContent("Recent:c,a Navigate:home");
+  });
+});
+
+describe("CommandPopover", () => {
+  const realWidth = window.innerWidth;
+  afterEach(() => {
+    window.innerWidth = realWidth;
+  });
+
+  function picker(props: { onOpenAutoFocus?: (event: Event) => void; modal?: boolean } = {}) {
+    return (
+      <CommandPopover
+        open
+        onOpenChange={() => {}}
+        title="Branch"
+        trigger={<Button variant="outline">main</Button>}
+        {...props}
+      >
+        <Command label="Search branches">
+          <CommandInput placeholder="Search branches" />
+          <CommandList>
+            <CommandItem>main</CommandItem>
+          </CommandList>
+        </Command>
+      </CommandPopover>
+    );
+  }
+
+  it("opens as a bottom sheet on a phone, focusing the sheet rather than the search box", () => {
+    window.innerWidth = 375;
+    render(picker());
+
+    const sheet = screen.getByRole("dialog", { name: "Branch" });
+    expect(sheet).toHaveAttribute("data-slot", "sheet-content");
+    expect(sheet).toHaveFocus();
+    const search = within(sheet).getByRole("combobox", { name: "Search branches" });
+    expect(search).not.toHaveFocus();
+    expect(search.className).toContain("pointer-coarse:h-11");
+    expect(search.closest("[data-slot=command-input-wrapper]")).toHaveClass("shrink-0");
+  });
+
+  it("lets a caller override onOpenAutoFocus on a phone", () => {
+    window.innerWidth = 375;
+    const onOpenAutoFocus = vi.fn();
+    render(picker({ onOpenAutoFocus }));
+
+    expect(onOpenAutoFocus).toHaveBeenCalledOnce();
+  });
+
+  it("opens as a popover on a wide screen, focuses the search box, and forwards modal", () => {
+    window.innerWidth = 1024;
+    const { rerender } = render(
+      <>
+        <button type="button">Outside</button>
+        {picker({ modal: false })}
+      </>,
+    );
+
+    const popover = screen.getByRole("dialog", { name: "Branch" });
+    expect(popover).toHaveAttribute("data-slot", "popover-content");
+    expect(within(popover).getByRole("combobox", { name: "Search branches" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Outside" })).toBeInTheDocument();
+
+    rerender(
+      <>
+        <button type="button">Outside</button>
+        {picker({ modal: true })}
+      </>,
+    );
+    expect(screen.queryByRole("button", { name: "Outside" })).not.toBeInTheDocument();
   });
 });

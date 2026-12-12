@@ -9,11 +9,11 @@ import { Haptic } from "./haptic.js";
 function Switch({
   className,
   size = "default",
-  haptics = false,
+  haptics,
   ...props
 }: React.ComponentProps<typeof SwitchPrimitive.Root> & {
   size?: "sm" | "default";
-  // A haptic as it flips (Haptic): a tick on iOS, a short buzz on Android. Off unless asked for.
+  // A haptic as it flips (Haptic): on by default (`level="selection"` or `"all"`), off with `haptics={false}` or `level="off"`.
   haptics?: boolean;
 }) {
   return (
@@ -32,9 +32,10 @@ function Switch({
         className="pointer-events-none block rounded-full bg-background ring-0 transition-transform group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 group-data-[size=default]/switch:data-checked:translate-x-[calc(100%-2px)] group-data-[size=sm]/switch:data-checked:translate-x-[calc(100%-2px)] dark:data-checked:bg-primary-foreground group-data-[size=default]/switch:data-unchecked:translate-x-0 group-data-[size=sm]/switch:data-unchecked:translate-x-0 dark:data-unchecked:bg-foreground"
       />
       {/* Over the switch's whole hit area, its ::after. */}
-      {haptics && (
+      {haptics !== false && (
         <Haptic
-          effect="selection"
+          kind="selection"
+          enabled={haptics}
           className="-inset-x-3 -inset-y-2 pointer-coarse:inset-y-[calc((100%-2.75rem)/2)]"
         />
       )}

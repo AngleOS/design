@@ -174,13 +174,26 @@ Foundations page has the recipe. Under a Content-Security-Policy, an inline `<sc
 
 ### Haptics
 
-A component vibrates or ticks only when the app asks (Storybook: **Components/Haptic**, whose **On each device** story
-is the device matrix). `haptics` on `Switch`, `Toggle`, `SegmentedControl` or `Button` (with or without `asChild`)
-gives a tap a haptic. `<Haptic />` adds one to another control: put it last inside a positioned (`relative`) button,
-link or ARIA control. In a control that holds another (a card with its own button), a tap on the card ticks and a tap
-on the inner control is that control's, which ticks if it has `haptics` of its own. A disabled control
-(`disabled` or `aria-disabled="true"`, set at any time) has none. `useHaptics().play(effect)` plays `selection`,
-`light`, `success` or `error` later, after a save returns.
+Haptics mark a change, not every tap (Storybook: **Components/Haptic**, with stories for each provider level and the
+**On each device** matrix).
+
+- **On by default (`level="selection"`):** selection controls — `Switch`, `Toggle`, `ToggleGroup`, `SegmentedControl`,
+  `Checkbox`, `RadioGroupItem`, `TabsTrigger` — and `BottomSheet` detents and snaps (Android). Pass `haptics={false}`
+  to turn one off.
+- **Off by default:** buttons (`Button`, `IconAction`), menu items (`DropdownMenu*`, `CommandItem`) and rows
+  (`BottomSheetRow`, link `Item`, sidebar and `SectionNav` links). Pass `haptics` on a primary action such as Send or
+  Confirm to turn one on.
+- **One app-wide dial:** `<HapticsProvider level="selection" | "all" | "off">` sets the default for its subtree.
+  `"selection"` is the default with no provider, `"all"` adds buttons, icon actions, menu items and rows, and `"off"`
+  (or `enabled={false}`) silences everything for a user setting or a content site. Under `"selection"` or `"all"`, a
+  component's own `haptics` prop wins over the level; `pressHasHaptic` in `src/lib/press.ts` keeps the press list and
+  haptics in step.
+
+`<Haptic />` adds a haptic to another control: put it last inside a positioned (`relative`) button, link or ARIA
+control. In a control that holds another (a card with its own button), a tap on the card ticks and a tap on the inner
+control is that control's, which ticks if it has `haptics` of its own. A disabled control (`disabled` or
+`aria-disabled="true"`, set at any time) has none. `useHaptics().play(effect)` plays `selection`, `light`, `success` or
+`error` later, after a save returns.
 
 - **Android Chrome:** `navigator.vibrate`, a 10 to 25 ms pulse or short pattern (`hapticPatterns`), from the page's
   first tap on (a touch's `pointerup` activates the page before its click). `play()` before any tap does nothing.
@@ -191,11 +204,12 @@ on the inner control is that control's, which ticks if it has `haptics` of its o
   PR 65327, iOS 26.5), so iOS has one tick per tap and nothing later: `play()` does nothing there, and a Sheet
   detent's snap can't tick after a drag. A mouse, trackpad or modifier-key tap passes through to the control.
 - **Off:** on the server, on desktops, under `prefers-reduced-motion: reduce`, when the phone's system haptics are
-  off, and under `<HapticsProvider enabled={false}>`, an app setting's off switch.
+  off, and under `<HapticsProvider level="off">` (or `enabled={false}`).
 
 ```tsx
-<Switch haptics checked={alerts} onCheckedChange={setAlerts} />
-<HapticsProvider enabled={settings.haptics}>{children}</HapticsProvider>
+<Switch checked={alerts} onCheckedChange={setAlerts} />         {/* on by default */}
+<Button haptics onClick={send}>Send</Button>                     {/* opt in on a primary action */}
+<HapticsProvider level={settings.haptics ? "selection" : "off"}>{children}</HapticsProvider>
 ```
 
 A tap on a Switch's label text (`Label` or `FieldLabel`) toggles it without a tick: only the control itself ticks.
@@ -388,7 +402,7 @@ npx angleos-ui check --fail-on gradient-text --allow components/legacy/ src
 
 | Bucket | What |
 |---|---|
-| `ui` | Imported from `@angleos/ui` or a subpath (`/marketing`, `/docs`). In an Expo app that is the package's React Native build ([#78](https://github.com/AngleOS/design/issues/78)), under the same names. |
+| `ui` | Imported from `@angleos/ui` or a subpath (`/marketing`, `/docs`, `/ai`). In an Expo app that is the package's React Native build ([#78](https://github.com/AngleOS/design/issues/78)), under the same names. |
 | `raw` | A platform element (`div`, `h1`, `motion.div`, React Native's `View` and `Text`), minus what `raw-element` allows: the document shell, SVG and rendered content. |
 | `shadow` | One of the app's own components with the name of an `@angleos/ui` one (a local `Page`, `Card` or `PageHeader`), imported from the app or declared in the file. |
 | `bypass` | A primitive imported from a package `@angleos/ui` wraps: `radix-ui`, `@radix-ui/*`, `cmdk`, `sonner`, `vaul`. |
@@ -549,7 +563,8 @@ In `@angleos/ui`, for any app:
 - `Command` (cmdk) adds `commandFilter` (rows whose value is an id match by their `keywords`), `CommandLoading` and
   `CommandError` (a server search on its way, or failed with a retry), `useCommandPages` with `CommandBreadcrumb`
   (pages opened in place; Backspace in the empty search goes back), `CommandFooter` (the keys, shown only with a
-  mouse) and `CommandPopover` (anchored to its trigger from `md`, a bottom sheet on a phone).
+  mouse) and `CommandPopover` (anchored to its trigger from `md`, a bottom sheet on a phone that keeps the keyboard
+  down until the search box is tapped).
 - `CommandPaletteProvider` once at the root opens the app's palette with ⌘K (Ctrl+K off a Mac); each page adds its
   commands while it is mounted with `usePaletteCommands`, and `CommandPaletteGroups` renders them in the app's
   `CommandDialog`.
@@ -585,8 +600,9 @@ In `@angleos/ui/ai`:
 - `Message` and `Bubble` (with their groups, headers, footers and reactions) lay out who said what.
 - `StreamingMarkdown` renders a reply as it streams (Streamdown): fenced code is a `CodeBlock`, links open in a new
   tab, an image shows as a link to it, and raw HTML shows as text. Its type comes from the theme's tokens.
-- A model's work: `ToolCall` (a tool's input, output and state), `Reasoning` and `ChainOfThought`, `Task`, `Plan`,
-  `Queue`, `Confirmation` (a tool waiting on the user's approval), `Sources` and `InlineCitation`.
+- A model's work: `ToolCall` (a tool's input, output and state; pass `stateLabel={null}` on `ToolCallHeader` when
+  `title` already names the failure), `Reasoning` and `ChainOfThought`, `Task`, `Plan`, `Queue`, `Confirmation` (a tool
+  waiting on the user's approval), `Sources` and `InlineCitation`.
 - Around the composer: `ModelPicker` (a searchable list of models in a `CommandPopover`), `Suggestions`, and
   `Context` (the context window used, from `tokensOfWindow` and `percentUsed`).
 
@@ -1100,7 +1116,8 @@ Each runs on the server as its first render in the browser does, so hydration ma
 
 - `useLongPress(onPress)` returns the touch handlers for a finger resting `LONG_PRESS_MS` (500 ms) on an element, with a
   short buzz on Android (`useHaptics`); the lift makes no click. Selected text, text fields and a mouse's right click keep the browser's menu.
-- `useHaptics()` returns `mode` (`"tick"`, `"vibrate"` or `null`) and `play(effect)`: see [Haptics](#haptics).
+- `useHaptics()` returns `mode` (`"tick"`, `"vibrate"` or `null`), `level` (`"selection"`, `"all"` or `"off"`) and
+  `play(effect)`: see [Haptics](#haptics).
 - `useCoarsePointer()` (and `pointerIsCoarse()` outside React) is whether the pointer is a finger. `useReducedMotion()`
   (and `prefersReducedMotion()` in event handlers) is whether the visitor asked for reduced motion, returning `false` on
   the server. `useHydrated()` is false until the component has hydrated.
