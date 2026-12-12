@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { useRef } from "react";
+import { expect, userEvent } from "storybook/test";
 import { Button } from "./button.js";
 import { Input } from "./input.js";
 import { Label } from "./label.js";
@@ -77,5 +78,54 @@ export const Header: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { level: 2, name: "Beta cohort" })).toBeInTheDocument();
     await expect(canvas.getByRole("heading", { level: 2, name: "Team" })).toBeInTheDocument();
+  },
+};
+
+// A page can move focus to a section's heading (from a hash or after an action) without making it a tab stop.
+function FocusableHeadingDemo() {
+  const webhookHeading = useRef<HTMLHeadingElement>(null);
+  return (
+    <div className="grid max-w-2xl gap-4">
+      <div>
+        <Button variant="outline" size="sm" onClick={() => webhookHeading.current?.focus()}>
+          Focus webhook
+        </Button>
+      </div>
+      <SectionCard title="Runs" description="Recent runs for this automation.">
+        <p className="text-sm">Last run 4 minutes ago.</p>
+      </SectionCard>
+      <SectionCard
+        id="webhook"
+        title="Webhook"
+        description="A secret URL other services can POST to."
+        headingRef={webhookHeading}
+      >
+        <Button variant="outline" size="sm">
+          Make a new URL
+        </Button>
+      </SectionCard>
+    </div>
+  );
+}
+
+export const FocusableHeading: Story = {
+  render: () => <FocusableHeadingDemo />,
+  play: async ({ canvas }) => {
+    const runs = canvas.getByRole("heading", { level: 2, name: "Runs" });
+    const webhook = canvas.getByRole("heading", { level: 2, name: "Webhook" });
+    const jump = canvas.getByRole("button", { name: "Focus webhook" });
+    const action = canvas.getByRole("button", { name: "Make a new URL" });
+
+    await expect(runs).not.toHaveAttribute("tabindex");
+    await expect(webhook).toHaveAttribute("tabindex", "-1");
+
+    await userEvent.click(jump);
+    await expect(webhook).toHaveFocus();
+
+    await userEvent.tab();
+    await expect(action).toHaveFocus();
+
+    await userEvent.tab({ shift: true });
+    await expect(jump).toHaveFocus();
   },
 };
