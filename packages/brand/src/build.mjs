@@ -13,6 +13,7 @@ import { cdnFonts } from "./fonts.mjs";
 import { cdnIndex, cdnLlmsTxt } from "./cdn.mjs";
 import { buildAngleGames } from "./angle-games/build.mjs";
 import { keycloakTheme } from "./keycloak.mjs";
+import { compileBrandManifestValidator, formatBrandManifestSchema } from "./manifest-schema.mjs";
 
 const DIST = new URL("../dist/", import.meta.url).pathname;
 const manifest = [];
@@ -169,6 +170,11 @@ out("DESIGN.md", designMd(), "tokens", "the design system for coding agents: rea
 
 // Angle Games, a client brand built on Angle's marks (D-20261211-client-brands-live-in-design): dist/angle-games/.
 await buildAngleGames({ out, png, ico });
+
+// Brand manifest v1 JSON Schema (published to /schemas/ on the CDN and shipped in the package) and its ahead-of-time
+// compiled validator (zero runtime dependencies, imported only by the optional @angleos/brand/manifest subpath).
+out("schemas/brand-manifest-v1.json", formatBrandManifestSchema(), "schemas", "JSON Schema (Draft 2020-12) for client brand/brand.json manifests");
+out("manifest/validator.js", compileBrandManifestValidator(), "manifest", "ahead-of-time compiled manifest validator (zero runtime dependencies)");
 
 // The CDN index (dist/index.json and dist/llms.txt): lists only the PUBLIC directories published to cdn.anglehq.net/brand/.
 const publicIndex = cdnIndex(manifest);
