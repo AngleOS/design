@@ -36,13 +36,21 @@ async function build(classes) {
 }
 
 test("a press lands only on a touch screen, and only outside data-press=off", async () => {
-  const classes = [...pressControl.split(" "), ...pressRow.split(" "), "press:bg-muted", "hover:bg-muted"];
+  const classes = [
+    ...pressControl.split(" "),
+    ...pressRow.split(" "),
+    "press:bg-muted",
+    "hover:bg-muted",
+    "has-[>:is(a,button):active]:press:bg-muted/50",
+    "[&>[data-slot=bubble-content]:is(button,a)]:press:bg-primary/80",
+  ];
   const css = await build(classes);
   const pressed = declarations(css).filter(({ context }) => context.some((c) => c.includes("press\\:")));
-  assert.ok(pressed.length >= 5, "the press classes build");
+  assert.ok(pressed.length >= 7, "the press classes build");
   for (const { context, declaration } of pressed) {
     assert.ok(context.includes("@media (pointer: coarse)"), `${declaration} is under pointer: coarse`);
-    assert.ok(context.at(-1).endsWith(PRESSED), `${context.at(-1)} is pressed and not off`);
+    const selector = context.findLast((c) => !c.startsWith("@"));
+    assert.ok(selector?.endsWith(PRESSED), `${selector} is pressed and not off`);
   }
   // A mouse's press never scales anything: the one scale on :active in the build is the touch press's. (A toast's
   // stacking scale isn't a press.)
@@ -78,4 +86,12 @@ test("styles.css sets the motion and press tokens, and the spring settles withou
   // Tailwind's own --ease-out is left as it is, so a site's ease-out doesn't change.
   const built = await build(["ease-out"]);
   assert.ok(built.includes("--ease-out: cubic-bezier(0, 0, 0.2, 1)"));
+
+  // SheetContent references --ease-spring through an arbitrary property so it doesn't clash with keyboard-follow;
+  // confirm Tailwind still emits --ease-spring when referenced that way.
+  const sheetCss = await build(["animation-duration-(--duration-base)", "[--tw-ease:var(--ease-spring)]"]);
+  assert.ok(
+    declarations(sheetCss).some(({ declaration }) => declaration.startsWith("--ease-spring:")),
+    "--ease-spring is emitted when referenced via [--tw-ease:var(--ease-spring)]",
+  );
 });

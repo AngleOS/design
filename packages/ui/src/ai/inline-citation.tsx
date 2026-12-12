@@ -4,13 +4,17 @@ import { ExternalLink, Globe } from "lucide-react";
 import { type PointerEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../components/button.js";
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "../components/popover.js";
+import { pressRow } from "../lib/press.js";
+import { cn } from "../lib/utils.js";
 
 // A chip in a reply's text naming the source a claim comes from. A web page's chip links to it, and can open a card
 // saying what the page is; a file passage's opens a card with the passage. A file's card opens on a tap rather than
 // on hover, which touch screens don't have.
 
-const chip =
-  "not-prose mx-0.5 inline-flex max-w-48 items-center gap-1 rounded-full bg-muted px-2 align-baseline text-xs text-muted-foreground no-underline transition-colors duration-150 ease-out outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50";
+const chip = cn(
+  pressRow,
+  "not-prose mx-0.5 inline-flex max-w-48 items-center gap-1 rounded-full bg-muted px-2 align-baseline text-xs text-muted-foreground no-underline transition-colors duration-150 ease-out outline-none hover:bg-accent hover:text-accent-foreground press:bg-accent press:text-accent-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+);
 
 // label is the chip's accessible name, which says which numbered source it is, as its text alone doesn't.
 export function InlineCitationLink({ href, label, children }: { href: string; label: string; children: ReactNode }) {
