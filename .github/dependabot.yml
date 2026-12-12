@@ -13,9 +13,9 @@ updates:
 
   # The root npm workspace (packages/brand and packages/ui share one package-lock.json). Dependabot updates workspace
   # members from `/`; pointing it at a workspace subdirectory fails.
-  # The root package.json overrides caniemail's `css-what` to ^8.1.0: caniemail 2.0.2 (latest) still asks for ^6.1.0,
-  # which every css-what advisory up to 8.1.0 covers, so its security update can't resolve (design#191). Drop the
-  # override once a caniemail release accepts css-what 8.
+  # caniemail 2.0.2 (latest) asks for css-what ^6.1.0, which every css-what advisory up to 8.1.0 covers, so
+  # @angleos/email vendors it (packages/email/vendor/caniemail) and lists its dependencies, css-what ^8.1.0 among them
+  # (design#191, design#250). Dependabot updates those like any other; the copy itself it can't see.
   - package-ecosystem: npm
     directory: /
     schedule:

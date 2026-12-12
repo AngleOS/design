@@ -2,6 +2,9 @@
 // says a checked client can't show beyond the allowed fallbacks. And the checks themselves catch what they're for.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { renderEmail, templates } from "@angleos/email";
 import { allowed, checkEmail, checkImages, maxBytes } from "@angleos/email/checks";
 import { keycloakEmailTheme } from "../dist/keycloak.js";
@@ -48,4 +51,40 @@ test("the image check fails SVG, http, data: URIs and missing width, height or a
 test("caniemail fails a feature that isn't allowed", () => {
   const html = rendered[0].html.replace("</body>", '<div style="position:absolute;display:flex">x</div></body>');
   assert.match(checkEmail(html).problems.join("\n"), /caniemail: \S+ doesn't support (position|display:flex)/);
+});
+
+test("caniemail's selector checks parse with the css-what it gets: a sibling combinator in a <style> fails", () => {
+  // caniemail swallows a css-what parse error and reports nothing, so a css-what it can't use passes every selector.
+  const html = rendered[0].html.replace("</head>", "<style>p + p { color: red }</style></head>");
+  assert.match(checkEmail(html).problems.join("\n"), /caniemail: \S+ doesn't support Adjacent sibling combinator/);
+});
+
+// caniemail 2.0.2 asks for css-what ^6.1.0, which has open advisories, so it's vendored in vendor/caniemail with its
+// dependencies listed in package.json and css-what at 8.1 or later (design#250; vendor/caniemail/README.md).
+const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+const vendorDist = new URL("../vendor/caniemail/dist/", import.meta.url);
+
+test("consumers install no caniemail, and css-what at 8.1 or later", () => {
+  for (const field of ["dependencies", "peerDependencies", "optionalDependencies"]) {
+    assert.equal(pkg[field]?.caniemail, undefined, `${field} lists caniemail, which brings css-what ^6.1.0`);
+  }
+  const [major, minor] = pkg.dependencies["css-what"].match(/^\^(\d+)\.(\d+)\./).slice(1).map(Number);
+  assert.ok(major > 8 || (major === 8 && minor >= 1), `css-what ${pkg.dependencies["css-what"]} allows a version before 8.1.0`);
+  const resolved = createRequire(new URL("selectors.js", vendorDist))("css-what/package.json").version;
+  assert.ok(resolved.localeCompare("8.1.0", undefined, { numeric: true }) >= 0, `the copy resolves css-what ${resolved}`);
+});
+
+test("every package the vendored caniemail imports is in dependencies", () => {
+  const files = readdirSync(vendorDist, { recursive: true }).filter((f) => f.endsWith(".js"));
+  const imported = new Set(files.flatMap((f) => [...readFileSync(new URL(f, vendorDist), "utf8").matchAll(/^import .* from '([^.'][^']*)'/gm)].map((m) => m[1])));
+  assert.ok(imported.has("css-what"));
+  assert.deepEqual([...imported].filter((name) => !name.startsWith("node:") && !(name in pkg.dependencies)), []);
+});
+
+test("the package ships the vendored caniemail: its code, its data and its licence", () => {
+  const [{ files }] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: new URL("..", import.meta.url), encoding: "utf8" }));
+  const paths = new Set(files.map((f) => f.path));
+  for (const want of ["vendor/caniemail/dist/index.js", "vendor/caniemail/dist/selectors.js", "vendor/caniemail/data/caniemail.json", "vendor/caniemail/LICENSE"]) {
+    assert.ok(paths.has(want), `npm pack leaves out ${want}`);
+  }
 });

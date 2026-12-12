@@ -1,7 +1,8 @@
 // The checks every rendered email passes before it ships (tests/checks.test.mjs runs them on each template):
 // it's under Gmail's clipping size, its images are ones every client shows, and caniemail.com's data finds nothing
-// a client can't show except the features below, each of which has a fallback.
-import { caniemail, type CanIEmailOptions } from "caniemail";
+// a client can't show except the features below, each of which has a fallback. caniemail is a vendored copy
+// (vendor/caniemail/README.md) so that this package, not caniemail 2.0.2, picks its css-what (design#250).
+import { caniemail, type CanIEmailOptions } from "../vendor/caniemail/dist/index.js";
 
 /** Gmail clips an email's HTML at 102 KB, hiding the rest behind "View entire message": this leaves headroom. */
 export const maxBytes = 90_000;
