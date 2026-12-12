@@ -42,7 +42,14 @@ export {
   type PricingGridProps,
   type PricingPlan,
 } from "./pricing.js";
-export { Screenshot, type ScreenshotProps, type ScreenshotSource, screenSources } from "./screenshot.js";
+export {
+  Screenshot,
+  type ScreenshotProps,
+  type ScreenshotSource,
+  type ScreenshotVariant,
+  type ScreenSourcesOptions,
+  screenSources,
+} from "./screenshot.js";
 export { Section, type SectionProps, type SectionTone } from "./section.js";
 export { type FooterColumn, SiteFooter, type SiteFooterProps } from "./site-footer.js";
 export { SiteHeader, type SiteHeaderProps } from "./site-header.js";

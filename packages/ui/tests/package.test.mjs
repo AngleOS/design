@@ -261,6 +261,11 @@ test("marketing blocks render cleanly from the built subpath with semantic token
         draft: true,
       }, createElement("p", null, "Body")),
       createElement(Screenshot, { ...screenSources("/screens", "home"), alt: "Home screen", caption: "Home" }),
+      createElement(Screenshot, {
+        ...screenSources("/screens", "hero", { widths: [640, 960, 1440] }),
+        alt: "Hero screen",
+        priority: true,
+      }),
       createElement(DeviceFrame, { kind: "browser", title: "https://example.com" }, createElement("div", null, "App")),
       createElement(PricingGrid, {
         plans: [{ id: "pro", name: "Pro", price: "$20", period: "/ month", highlight: true, features: ["Sync"] }],
@@ -281,6 +286,9 @@ test("marketing blocks render cleanly from the built subpath with semantic token
   assert.match(html, /<dl data-slot="fact-list"[^>]*><div data-slot="fact"[^>]*><dt[^>]*>ID<\/dt><dd class="[^"]*font-mono[^"]*">X7Q2<\/dd><dd[^>]*>Registry<\/dd>/);
   assert.match(html, /December 7, 2026/);
   assert.match(html, /\/screens\/home\.desktop\.avif/);
+  assert.match(html, /\/screens\/hero\.desktop\.640\.avif 640w, \/screens\/hero\.desktop\.960\.avif 960w, \/screens\/hero\.desktop\.1440\.avif 1440w/);
+  assert.match(html, /sizes="\(max-width: 639px\) 15rem, 100vw"/);
+  assert.match(html, /loading="eager"[^>]*fetchpriority="high"|fetchpriority="high"[^>]*loading="eager"/i);
   assert.match(html, /data-slot="device-frame"/);
   assert.match(html, /data-slot="pricing-grid"/);
   assert.match(html, /data-slot="comparison-table"/);
