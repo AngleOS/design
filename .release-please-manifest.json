@@ -1,6 +1,6 @@
 {
-  "packages/brand": "1.17.0",
-  "packages/ui": "0.31.1",
-  "packages/email": "0.4.0",
+  "packages/brand": "1.17.1",
+  "packages/ui": "0.32.0",
+  "packages/email": "0.4.1",
   "packages/lighthouse-config": "0.1.0"
 }
