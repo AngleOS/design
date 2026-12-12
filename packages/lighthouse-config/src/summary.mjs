@@ -18,6 +18,44 @@ export function urlKey(rawUrl) {
   }
 }
 
+const CHECK_SEVERITY = { off: 0, pass: 1, warn: 2, fail: 3 };
+
+function mergeCheck(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  const sa = CHECK_SEVERITY[a.status] ?? 1;
+  const sb = CHECK_SEVERITY[b.status] ?? 1;
+  if (sb > sa) return b;
+  if (sa > sb) return a;
+  if (a.detail === b.detail) return a;
+  return { status: a.status, detail: `${a.detail}; ${b.detail}` };
+}
+
+function mergeAgentReadiness(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  const imperative = [...new Set([...(a.tools?.imperative ?? []), ...(b.tools?.imperative ?? [])])];
+  const declarative = [...new Set([...(a.tools?.declarative ?? []), ...(b.tools?.declarative ?? [])])];
+  const all = [...new Set([...imperative, ...declarative, ...(a.tools?.all ?? []), ...(b.tools?.all ?? [])])];
+  return {
+    passed: a.passed && b.passed,
+    tools: {
+      supported: Boolean(a.tools?.supported) && Boolean(b.tools?.supported),
+      imperative,
+      declarative,
+      all,
+    },
+    checks: {
+      llmsTxt: mergeCheck(a.checks?.llmsTxt, b.checks?.llmsTxt),
+      ard: mergeCheck(a.checks?.ard, b.checks?.ard),
+      webMcpForms: mergeCheck(a.checks?.webMcpForms, b.checks?.webMcpForms),
+      webMcpSchema: mergeCheck(a.checks?.webMcpSchema, b.checks?.webMcpSchema),
+    },
+    failures: [...(a.failures ?? []), ...(b.failures ?? [])],
+    warnings: [...(a.warnings ?? []), ...(b.warnings ?? [])],
+  };
+}
+
 /**
  * Builds the compact, machine-readable `summary.json` saved alongside HTML/JSON reports and reused as `--baseline`.
  */
@@ -46,10 +84,7 @@ export function buildSummary(evaluations, meta = {}) {
       failures: ev.failures,
       warnings: ev.warnings,
     };
-    // Prefer mobile (or whichever ran) for the page-level agent-readiness table; combine any failures across form factors.
-    if (!entry.agentReadiness || ev.formFactor === "mobile") {
-      entry.agentReadiness = ev.agentReadiness;
-    }
+    entry.agentReadiness = mergeAgentReadiness(entry.agentReadiness, ev.agentReadiness);
   }
 
   const urls = [...byKey.values()];

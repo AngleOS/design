@@ -304,11 +304,21 @@ function formatMetricValue(id, value) {
   return `${Math.round(value)} ms`;
 }
 
-function formatInsightValue(audit, unit) {
-  if (Number.isFinite(audit?.numericValue)) {
-    if (unit === "byte" || audit.numericUnit === "byte") return `${(audit.numericValue / 1024).toFixed(1)} KiB`;
-    if (unit === "ms" || audit.numericUnit === "millisecond") return `${Math.round(audit.numericValue)} ms`;
-    return String(audit.numericValue);
+function resolveInsightNumericValue(audit, rule) {
+  if (rule.unit === "byte") {
+    if (audit?.numericUnit === "byte" && Number.isFinite(audit.numericValue)) return audit.numericValue;
+    if (Number.isFinite(audit?.details?.overallSavingsBytes)) return audit.details.overallSavingsBytes;
+    if (Number.isFinite(audit?.details?.debugData?.wastedBytes)) return audit.details.debugData.wastedBytes;
+    return null;
+  }
+  return Number.isFinite(audit?.numericValue) ? audit.numericValue : null;
+}
+
+function formatInsightValue(audit, unit, resolvedValue) {
+  if (Number.isFinite(resolvedValue)) {
+    if (unit === "byte" || audit?.numericUnit === "byte") return `${(resolvedValue / 1024).toFixed(1)} KiB`;
+    if (unit === "ms" || audit?.numericUnit === "millisecond") return `${Math.round(resolvedValue)} ms`;
+    return String(resolvedValue);
   }
   return audit?.displayValue ?? (audit?.score === 0 ? "fail" : "pass");
 }
@@ -384,7 +394,7 @@ export function evaluateLhr({ url, formFactor, lhr, preset, originProbe, perform
       insights[auditId] = { status: "pass", level, numericValue: 0, displayValue: "n/a", threshold: formatThreshold(rule) };
       continue;
     }
-    const numericValue = Number.isFinite(audit.numericValue) ? audit.numericValue : null;
+    const numericValue = resolveInsightNumericValue(audit, rule);
     let violated = false;
     if (Number.isFinite(rule.maxNumericValue) && numericValue !== null) {
       violated = numericValue > rule.maxNumericValue;
@@ -394,7 +404,7 @@ export function evaluateLhr({ url, formFactor, lhr, preset, originProbe, perform
       violated = true;
     }
 
-    const displayValue = formatInsightValue(audit, rule.unit);
+    const displayValue = formatInsightValue(audit, rule.unit, numericValue);
     const threshold = formatThreshold(rule);
     const status = !violated ? "pass" : level === "off" ? "off" : level === "warn" ? "warn" : "fail";
     insights[auditId] = { status, level, numericValue, score: audit.score, displayValue, threshold };

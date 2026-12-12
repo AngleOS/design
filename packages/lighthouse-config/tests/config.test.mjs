@@ -18,6 +18,7 @@ import {
   probeOriginAgentFiles,
   resolveUrls,
   splitChromeFlags,
+  startServeCommand,
   urlKey,
 } from "../src/index.mjs";
 
@@ -308,17 +309,25 @@ test("evaluateAgentReadiness catches unannotated <form> even though Lighthouse r
   })), { supported: true, imperative: ["a"], declarative: ["b"], all: ["a", "b"] });
 });
 
-test("insight rules warn by default and fail when tightened to error", () => {
+test("insight rules read overallSavingsBytes for unused-javascript (millisecond numericUnit) and fail when tightened", () => {
+  // Matches Lighthouse 13.8 ByteEfficiencyAudit shape: numericValue is wastedMs (millisecond), bytes live in details.overallSavingsBytes.
   const lhr = makePassingLhr({
     extraAudits: {
       "render-blocking-insight": { score: 0, numericValue: 290, numericUnit: "millisecond" },
-      "unused-javascript": { score: 0, numericValue: 200 * 1024, numericUnit: "byte" },
+      "unused-javascript": {
+        score: 0,
+        numericValue: 350,
+        numericUnit: "millisecond",
+        details: { type: "opportunity", overallSavingsMs: 350, overallSavingsBytes: 200 * 1024, items: [] },
+      },
     },
   });
 
   const warnEval = evaluateLhr({ url: "https://example.com/", formFactor: "mobile", lhr, preset: getPreset("site"), originProbe: okProbe });
   assert.equal(warnEval.passed, true);
   assert.equal(warnEval.warnings.length, 2);
+  assert.equal(warnEval.insights["unused-javascript"].numericValue, 200 * 1024);
+  assert.equal(warnEval.insights["unused-javascript"].displayValue, "200.0 KiB");
 
   const strictPreset = getPreset("site", {
     insights: {
@@ -332,6 +341,58 @@ test("insight rules warn by default and fail when tightened to error", () => {
     errEval.failures.map((f) => f.id).sort(),
     ["insight:render-blocking-insight", "insight:unused-javascript"],
   );
+  assert.match(errEval.failures.find((f) => f.id === "insight:unused-javascript").message, /200\.0 KiB/);
+});
+
+test("buildSummary merges agent-readiness failures across mobile and desktop form factors", () => {
+  const preset = getPreset("site");
+  const mobilePass = evaluateLhr({
+    url: "https://example.com/",
+    formFactor: "mobile",
+    lhr: makePassingLhr({ formCoverage: { score: 1, scoreDisplayMode: "notApplicable" } }),
+    preset,
+    originProbe: okProbe,
+  });
+  const desktopFail = evaluateLhr({
+    url: "https://example.com/",
+    formFactor: "desktop",
+    lhr: makePassingLhr({
+      formCoverage: {
+        score: 1,
+        scoreDisplayMode: "informative",
+        details: { type: "table", items: [{ node: { selector: "form#desktop-only" } }] },
+      },
+    }),
+    preset,
+    originProbe: okProbe,
+  });
+  const summary = buildSummary([mobilePass, desktopFail], { preset: "site", blocking: true });
+  assert.equal(summary.passed, false);
+  assert.equal(summary.urls[0].agentReadiness.checks.webMcpForms.status, "fail");
+  const md = formatSummaryMarkdown(summary);
+  assert.match(md, /\*\*fail\*\* \(1 form\(s\) missing WebMCP annotations/);
+});
+
+test("startServeCommand waits for a delayed server to listen on readyUrl and cleans it up on close", async () => {
+  const { createServer } = await import("node:http");
+  const probe = createServer().listen(0, "127.0.0.1");
+  await new Promise((r) => probe.once("listening", r));
+  const { port } = probe.address();
+  await new Promise((r) => probe.close(r));
+
+  // Delay binding by 400 ms to prove startServeCommand polls until the server responds instead of returning immediately.
+  const cmd = `node -e 'const http = require("node:http"); setTimeout(() => { http.createServer((req, res) => res.end("ok")).listen(${port}, "127.0.0.1"); }, 400);'`;
+  const handle = await startServeCommand(cmd, {
+    readyUrl: `http://127.0.0.1:${port}/`,
+    timeoutMs: 10_000,
+  });
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), "ok");
+  } finally {
+    await handle.close();
+  }
 });
 
 test("summary table renders Mobile / Desktop side by side with deltas across ephemeral loopback ports", () => {

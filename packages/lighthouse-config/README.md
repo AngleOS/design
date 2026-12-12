@@ -87,7 +87,8 @@ run against the staging URL directly:
 ```sh
 npx angleos-lighthouse \
   --base-url https://docs.angle-ai.dev.ca-server \
-  --urls "/\n/getting-started" \
+  --urls "/" \
+  --urls "/getting-started" \
   --preset docs \
   --no-blocking
 ```

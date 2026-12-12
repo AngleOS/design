@@ -427,6 +427,145 @@ async function launchChrome({ chromePath, extraChromeFlags = [] }) {
   };
 }
 
+/**
+ * Fetches HTTP resources through a launched Chrome instance over CDP so Chrome flags such as `--host-resolver-rules`
+ * and `--ignore-certificate-errors` apply identically to `/llms.txt` and `/.well-known/ard.json` probes and Lighthouse.
+ */
+async function probeOriginsViaChrome(origins, { chromePath, extraChromeFlags, llmsPath, ardPath }) {
+  const chrome = await launchChrome({ chromePath, extraChromeFlags });
+  let ws;
+  try {
+    let targets = await (await fetch(`http://127.0.0.1:${chrome.port}/json/list`)).json();
+    let target = targets.find((t) => t.type === "page" && t.webSocketDebuggerUrl);
+    if (!target) {
+      target = await (await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: "PUT" })).json();
+    }
+    if (!target?.webSocketDebuggerUrl) {
+      throw new Error("Chrome DevTools exposed no page target for origin probe");
+    }
+
+    ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolveOpen, rejectOpen) => {
+      ws.addEventListener("open", resolveOpen, { once: true });
+      ws.addEventListener("error", () => rejectOpen(new Error("CDP WebSocket connection failed")), { once: true });
+    });
+
+    let nextId = 1;
+    const pending = new Map();
+    const listeners = new Set();
+    ws.addEventListener("message", (event) => {
+      const msg = JSON.parse(String(event.data));
+      if (msg.id !== undefined) {
+        const slot = pending.get(msg.id);
+        if (!slot) return;
+        pending.delete(msg.id);
+        if (msg.error) slot.reject(new Error(msg.error.message || JSON.stringify(msg.error)));
+        else slot.resolve(msg.result);
+      } else if (msg.method) {
+        for (const fn of listeners) fn(msg);
+      }
+    });
+
+    const send = (method, params = {}) =>
+      new Promise((resolveCmd, rejectCmd) => {
+        const id = nextId++;
+        pending.set(id, { resolve: resolveCmd, reject: rejectCmd });
+        ws.send(JSON.stringify({ id, method, params }));
+      });
+
+    await send("Page.enable");
+    await send("Network.enable");
+    await send("Page.setBypassCSP", { enabled: true });
+
+    const navigateToOrigin = async (origin) => {
+      let resolveLoaded;
+      const loaded = new Promise((res) => {
+        resolveLoaded = res;
+      });
+      const onEvent = (msg) => {
+        if (msg.method === "Page.frameStoppedLoading" || msg.method === "Page.loadEventFired") {
+          resolveLoaded();
+        }
+      };
+      listeners.add(onEvent);
+      const timer = setTimeout(resolveLoaded, 5000);
+      try {
+        await send("Page.navigate", { url: `${origin}/` });
+        await loaded;
+      } finally {
+        clearTimeout(timer);
+        listeners.delete(onEvent);
+      }
+    };
+
+    const chromeFetch = async (url, { signal } = {}) => {
+      const { frameTree } = await send("Page.getFrameTree");
+      const frameId = frameTree.frame.id;
+      let abortReject;
+      const abortPromise = new Promise((_, rej) => {
+        abortReject = rej;
+      });
+      const onAbort = () => abortReject(new Error("probe timed out"));
+      signal?.addEventListener("abort", onAbort, { once: true });
+
+      try {
+        const res = await Promise.race([
+          send("Network.loadNetworkResource", {
+            frameId,
+            url,
+            options: { disableCache: true, includeCredentials: false },
+          }),
+          abortPromise,
+        ]);
+        const resource = res?.resource;
+        if (!resource) throw new Error("no network resource returned by Chrome");
+        if (!resource.httpStatusCode && resource.netErrorName) {
+          throw new Error(resource.netErrorName);
+        }
+
+        let body = "";
+        if (resource.stream) {
+          try {
+            while (true) {
+              const chunk = await Promise.race([send("IO.read", { handle: resource.stream }), abortPromise]);
+              if (chunk.data) {
+                body += chunk.base64Encoded ? Buffer.from(chunk.data, "base64").toString("utf8") : chunk.data;
+              }
+              if (chunk.eof) break;
+            }
+          } finally {
+            await send("IO.close", { handle: resource.stream }).catch(() => {});
+          }
+        }
+
+        const headers = new Headers();
+        for (const [k, v] of Object.entries(resource.headers ?? {})) {
+          if (v !== undefined && v !== null) headers.set(k, String(v));
+        }
+        return {
+          status: resource.httpStatusCode ?? 0,
+          headers,
+          text: async () => body,
+        };
+      } finally {
+        signal?.removeEventListener("abort", onAbort);
+      }
+    };
+
+    const probes = new Map();
+    for (const origin of origins) {
+      await navigateToOrigin(origin);
+      probes.set(origin, await probeOriginAgentFiles(origin, { fetchImpl: chromeFetch, llmsPath, ardPath }));
+    }
+    return probes;
+  } finally {
+    try {
+      ws?.close();
+    } catch {}
+    await chrome.close();
+  }
+}
+
 function slugifyUrl(rawUrl) {
   const key = urlKey(rawUrl);
   const slug = key
@@ -441,10 +580,37 @@ function slugifyUrl(rawUrl) {
  * performance misses up to `maxRuns`, returning the best run (highest performance score).
  */
 async function collectBestRun({ url, formFactor, preset, maxRuns, chromePath, extraChromeFlags, log }) {
-  const perfBudget = preset.budgets[formFactor].categories.performance ?? 0;
+  const budget = preset.budgets[formFactor];
+  const perfBudget = budget.categories.performance ?? 0;
+  const lcpBudget = budget.metrics["largest-contentful-paint"];
+  const tbtBudget = budget.metrics["total-blocking-time"];
   let best = null;
   let slowdown = formFactor === "mobile" ? 4 : 1;
   const benchmarkIndices = [];
+
+  const meetsPerfBudgets = (lhr) => {
+    const perfScore = lhr.categories?.performance?.score ?? 0;
+    const lcp = lhr.audits?.["largest-contentful-paint"]?.numericValue ?? Infinity;
+    const tbt = lhr.audits?.["total-blocking-time"]?.numericValue ?? Infinity;
+    return (
+      perfScore >= perfBudget &&
+      (lcpBudget === undefined || lcp <= lcpBudget) &&
+      (tbtBudget === undefined || tbt <= tbtBudget)
+    );
+  };
+
+  const isBetter = (candidate, current) => {
+    if (!current) return true;
+    const candOk = meetsPerfBudgets(candidate);
+    const currOk = meetsPerfBudgets(current);
+    if (candOk !== currOk) return candOk;
+    const candPerf = candidate.categories?.performance?.score ?? -1;
+    const currPerf = current.categories?.performance?.score ?? -1;
+    if (candPerf !== currPerf) return candPerf > currPerf;
+    const candTbt = candidate.audits?.["total-blocking-time"]?.numericValue ?? Infinity;
+    const currTbt = current.audits?.["total-blocking-time"]?.numericValue ?? Infinity;
+    return candTbt < currTbt;
+  };
 
   for (let attempt = 1; attempt <= maxRuns; attempt++) {
     const config = buildLighthouseConfig(preset, formFactor, {
@@ -465,20 +631,19 @@ async function collectBestRun({ url, formFactor, preset, maxRuns, chromePath, ex
       `[lighthouse] ${urlKey(url)} (${formFactor} #${attempt}/${maxRuns}): perf=${Math.round(perfScore * 100)} benchmarkIndex=${bi} slowdown=${lhr.configSettings?.throttling?.cpuSlowdownMultiplier ?? 1}x`,
     );
 
-    if (!best || perfScore > (best.lhr.categories?.performance?.score ?? -1)) {
+    if (isBetter(lhr, best?.lhr)) {
       best = { lhr, reportJson: report[0], reportHtml: report[1] };
     }
 
-    // Early stop once performance meets budget (and for mobile, once CPU benchmark was sane or met budget).
-    if (perfScore >= perfBudget) break;
+    // Early stop once performance score, LCP and TBT all meet budget.
+    if (meetsPerfBudgets(lhr)) break;
     if (formFactor === "mobile") {
       slowdown = cpuSlowdown(bi);
     }
   }
 
-  const bestPerf = best.lhr.categories?.performance?.score ?? 0;
   const performanceUnmeasured =
-    formFactor === "mobile" && bestPerf < perfBudget && benchmarkIndices.every((bi) => bi > 0 && bi < SLOW_CPU);
+    formFactor === "mobile" && !meetsPerfBudgets(best.lhr) && benchmarkIndices.every((bi) => bi > 0 && bi < SLOW_CPU);
 
   return { ...best, performanceUnmeasured };
 }
@@ -513,14 +678,20 @@ export async function runGate({
   const mergedChromeFlags = [...preset.extraChromeFlags, ...extraChromeFlags];
 
   let serverHandle = null;
-  let effectiveBaseUrl = baseUrl;
+  let effectiveBaseUrl = baseUrl || (readyUrl ? new URL(readyUrl).origin : "");
 
   if (serveDir) {
     serverHandle = await startStaticServer(resolve(cwd, serveDir));
     effectiveBaseUrl = effectiveBaseUrl || serverHandle.baseUrl;
     log(`[lighthouse] serving ${serveDir} at ${effectiveBaseUrl}`);
   } else if (serveCommand) {
-    const probeTarget = readyUrl || (effectiveBaseUrl ? new URL("/", effectiveBaseUrl).href : "");
+    let preResolvedFirst = "";
+    try {
+      preResolvedFirst = resolveUrls({ urls, baseUrl: effectiveBaseUrl, cwd })[0] ?? "";
+    } catch {
+      preResolvedFirst = "";
+    }
+    const probeTarget = readyUrl || preResolvedFirst || (effectiveBaseUrl ? new URL("/", effectiveBaseUrl).href : "");
     serverHandle = await startServeCommand(serveCommand, {
       cwd,
       readyUrl: probeTarget,
@@ -536,20 +707,14 @@ export async function runGate({
 
   const evaluations = [];
   try {
-    // Probe each unique origin once for /llms.txt and /.well-known/ard.json
-    const probes = new Map();
-    for (const url of targetUrls) {
-      const origin = new URL(url).origin;
-      if (!probes.has(origin)) {
-        probes.set(
-          origin,
-          await probeOriginAgentFiles(origin, {
-            llmsPath: preset.agentReadiness.llmsTxt?.path ?? "/llms.txt",
-            ardPath: preset.agentReadiness.ard?.path ?? "/.well-known/ard.json",
-          }),
-        );
-      }
-    }
+    // Probe each unique origin once via Chrome CDP so --host-resolver-rules and TLS flags apply identically.
+    const uniqueOrigins = [...new Set(targetUrls.map((u) => new URL(u).origin))];
+    const probes = await probeOriginsViaChrome(uniqueOrigins, {
+      chromePath: resolvedChrome,
+      extraChromeFlags: mergedChromeFlags,
+      llmsPath: preset.agentReadiness.llmsTxt?.path ?? "/llms.txt",
+      ardPath: preset.agentReadiness.ard?.path ?? "/.well-known/ard.json",
+    });
 
     const usedSlugs = new Map();
     for (const url of targetUrls) {

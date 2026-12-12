@@ -80,7 +80,7 @@ test("fast fixture page with no llms.txt and no ARD scores Agentic Browsing 100 
       urls: ["/"],
       preset: "site",
       blocking: true,
-      runs: 1,
+      runs: 3,
       outputDir: outDir,
       log: () => {},
     });
@@ -168,7 +168,7 @@ test("compliant fixture page with annotated <form> and noindex passes under app 
       urls: ["/"],
       preset: "app",
       blocking: true,
-      runs: 1,
+      runs: 3,
       outputDir: out1,
       log: () => {},
     });
@@ -196,3 +196,91 @@ test("compliant fixture page with annotated <form> and noindex passes under app 
     assert.match(md, /### Agent readiness/);
   });
 });
+
+test("origin probes honor Chrome --host-resolver-rules and --ignore-certificate-errors, and serveCommand waits on absolute urls", async () => {
+  await withTmp(async (dir) => {
+    const siteDir = join(dir, "site");
+    const outDir = join(dir, "out");
+    mkdirSync(join(siteDir, ".well-known"), { recursive: true });
+    writeFileSync(join(siteDir, "llms.txt"), VALID_LLMS_TXT);
+    writeFileSync(join(siteDir, ".well-known", "ard.json"), VALID_ARD_JSON);
+    writeFileSync(
+      join(siteDir, "index.html"),
+      fastHtml({ extraHead: '<link rel="ard" href="/.well-known/ard.json">' }),
+    );
+
+    // Self-signed HTTPS server on 127.0.0.1 reached via an unresolvable hostname (`fixture.ca-server`) mapped only in
+    // Chrome via --host-resolver-rules + --ignore-certificate-errors (the exact tailnet/proxy recipe in the README).
+    const { execFileSync } = await import("node:child_process");
+    const keyFile = join(dir, "key.pem");
+    const certFile = join(dir, "cert.pem");
+    execFileSync("openssl", [
+      "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+      "-keyout", keyFile, "-out", certFile, "-days", "1",
+      "-subj", "/CN=fixture.ca-server",
+      "-addext", "subjectAltName=DNS:fixture.ca-server",
+    ], { stdio: "ignore" });
+
+    const { createServer: createHttpsServer } = await import("node:https");
+    const httpsServer = createHttpsServer(
+      { key: readFileSync(keyFile), cert: readFileSync(certFile) },
+      (req, res) => {
+        if (req.url === "/llms.txt") return res.writeHead(200, { "content-type": "text/markdown; charset=utf-8" }).end(VALID_LLMS_TXT);
+        if (req.url === "/.well-known/ard.json") return res.writeHead(200, { "content-type": "application/json" }).end(VALID_ARD_JSON);
+        if (req.url === "/") return res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(readFileSync(join(siteDir, "index.html")));
+        res.writeHead(404).end("not found");
+      },
+    ).listen(0, "127.0.0.1");
+    await new Promise((r) => httpsServer.once("listening", r));
+    const httpsPort = httpsServer.address().port;
+
+    try {
+      const result = await runGate({
+        urls: [`https://fixture.ca-server:${httpsPort}/`],
+        preset: "site",
+        blocking: true,
+        formFactors: ["desktop"],
+        runs: 2,
+        extraChromeFlags: [
+          "--host-resolver-rules=MAP fixture.ca-server 127.0.0.1",
+          "--ignore-certificate-errors",
+        ],
+        outputDir: outDir,
+        log: () => {},
+      });
+
+      const row = result.summary.urls[0];
+      assert.equal(row.agentReadiness.checks.llmsTxt.status, "pass", JSON.stringify(row.agentReadiness.checks));
+      assert.equal(row.agentReadiness.checks.ard.status, "pass", JSON.stringify(row.agentReadiness.checks));
+      assert.equal(result.passed, true, JSON.stringify(row.desktop.failures));
+      assert.equal(result.exitCode, 0);
+    } finally {
+      await new Promise((r) => httpsServer.close(r));
+    }
+
+    // Delayed HTTP server started via serveCommand with ONLY an absolute URL (no baseUrl, no readyUrl, no readyPattern):
+    // proves runGate derives the readiness probe target from urls[0] instead of racing ECONNREFUSED.
+    const { createServer } = await import("node:http");
+    const probe = createServer().listen(0, "127.0.0.1");
+    await new Promise((r) => probe.once("listening", r));
+    const { port } = probe.address();
+    await new Promise((r) => probe.close(r));
+
+    const binPath = new URL("../bin/lighthouse.mjs", import.meta.url).pathname;
+    const serveCommand = `sleep 0.4 && node ${JSON.stringify(binPath)} serve ${JSON.stringify(siteDir)} --port ${port}`;
+    const outDir2 = join(dir, "out2");
+    const result2 = await runGate({
+      serveCommand,
+      urls: [`http://127.0.0.1:${port}/`],
+      preset: "site",
+      blocking: true,
+      formFactors: ["desktop"],
+      runs: 2,
+      outputDir: outDir2,
+      log: () => {},
+    });
+    assert.equal(result2.passed, true, JSON.stringify(result2.summary.urls[0].desktop.failures));
+    assert.equal(result2.exitCode, 0);
+  });
+});
+
