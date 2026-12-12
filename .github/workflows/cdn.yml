@@ -118,3 +118,14 @@ jobs:
               || { echo "::error::cdn: no Access-Control-Allow-Origin on $path: apply packages/brand/src/cdn-cors.json to the bucket (README, On the CDN)"; exit 1; }
             echo "font/woff2, CORS https://cdn.anglehq.net/brand/$path"
           done
+          # Edge cache: two GETs on one connection (same Cloudflare POP) — R2 custom domains answer DYNAMIC to HEAD even
+          # when GET is cached at the edge (design#231). The first GET primes a newly uploaded file; the second must be
+          # a HIT.
+          for path in fonts/fonts.css $(cd dist && ls fonts/geist/*.woff2); do
+            url="https://cdn.anglehq.net/brand/$path"
+            status=$(curl -fsS -H 'Origin: https://example.com' -D - -o /dev/null "$url" -o /dev/null "$url" \
+              | tr -d '\r' | sed -n 's/^cf-cache-status: //Ip' | tail -n 1) || true
+            [ "$status" = HIT ] \
+              || { echo "::error::cdn: $url is ${status:-uncached} at the edge on repeat GET, not HIT"; exit 1; }
+            echo "HIT $url"
+          done

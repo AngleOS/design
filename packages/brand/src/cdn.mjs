@@ -11,7 +11,8 @@
 // Cache-Control: the signature page and installer change with each release under the same URL, so 5 minutes;
 // versioned or content-hashed files (name-v2.png, name.3f9a1c2e.css, the fonts) never change, so a year and immutable;
 // the rest (logos, the email images emails link to, fonts/fonts.css) a day, which is what the bucket's first uploads
-// used, so a release overwrites them in place.
+// used, so a release overwrites them in place. Cloudflare's R2 custom domain caches GET requests for .css and .woff2
+// at the edge per Cache-Control (HEAD always answers DYNAMIC, so cdn.yml checks repeat GETs).
 //
 // CORS: browsers load a cross-origin @font-face only with Access-Control-Allow-Origin, which R2 sends from the
 // bucket's CORS policy (cdn-cors.json), not from per-file headers: see README.md, "On the CDN".

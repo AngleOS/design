@@ -3,7 +3,7 @@
 // app's public/ directory, an Electron or Expo build). Run it from a build script; gitignore what it writes.
 // `angle-brand signature` renders the email signature (lib/signature.js) from flags, for scripts and the Mac installer.
 // `angle-brand angle-games-godot <dir>` writes the Angle Games Godot theme into a game (lib/angle-games-godot.js).
-import { cpSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { encodeSignatureConfig, macInstallCommand, renderSignature, signatureProblems, SIGNATURE } from "./signature.js";
@@ -108,4 +108,6 @@ mkdirSync(dest, { recursive: true });
 // Fonts keep their family folders (each has its own OFL.txt); everything else lands flat.
 const target = (f) => (set === "fonts" ? f.slice("fonts/".length) : f.split("/").pop());
 for (const f of SETS[set]) cpSync(join(root, f), join(dest, target(f)));
-console.log(`angle-brand: ${SETS[set].length} ${set} files → ${dest}`);
+// And fonts.css beside them, pointing at them: link <dir>/fonts.css and preload from <dir> (@angleos/brand/fonts).
+if (set === "fonts") writeFileSync(join(dest, "fonts.css"), readFileSync(join(root, "lib/fonts.css"), "utf8").replaceAll('url("../fonts/', 'url("'));
+console.log(`angle-brand: ${SETS[set].length + (set === "fonts")} ${set} files → ${dest}`);

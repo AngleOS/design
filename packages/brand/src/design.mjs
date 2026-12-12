@@ -106,6 +106,9 @@ As tokens: \`@angleos/brand/css\` (\`--angle-<name>\`, \`--angle-pear-500\`), \`
 - Load the fonts with \`@import "@angleos/brand/fonts.css"\` (self-hosted woff2) or \`next/font\`. fonts.css also declares
   "Geist Fallback", "Geist Mono Fallback" and "Michroma Fallback" (Arial and Courier New resized to each font), so text
   keeps its size when the font swaps in; a stack you write names each right after its font, as the stacks above do.
+- Preload the first screen's two or three faces (body regular, the heading weight) from the HTML with
+  \`preloadLinks\` or \`preloadHtml\` from \`@angleos/brand/fonts\`, from the same source as the stylesheet (the
+  brand README, "Preloading the fonts"); \`next/font\` preloads its own.
 - Angle's \`font-display\` is set uppercase.`,
     tokens: `The classes are the UI colourways (p. 9). Pear on white is ${ratio(P("pear"), "#FFFFFF")}, so Paper's primary is Castleton.`,
   },

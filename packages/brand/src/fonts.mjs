@@ -9,18 +9,12 @@
 // faces and "Michroma Fallback" (FALLBACKS); tests/fonts.test.mjs fails when its copy differs from fallbackFaces().
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { CDN_FONTS_URL, fonts } from "../lib/fonts.js";
 
-export const CDN_FONTS_URL = "https://cdn.anglehq.net/brand/fonts/";
+export { CDN_FONTS_URL };
 
-/** The faces published, each the Latin subset fonts/geist/<file>-latin.woff2 (lib/fonts.css documents the subset). */
-export const CDN_FACES = [
-  { family: "Geist", weight: 400, file: "Geist-Regular" },
-  { family: "Geist", weight: 500, file: "Geist-Medium" },
-  { family: "Geist", weight: 600, file: "Geist-SemiBold" },
-  { family: "Geist", weight: 700, file: "Geist-Bold" },
-  { family: "Geist Mono", weight: 400, file: "GeistMono-Regular" },
-  { family: "Geist Mono", weight: 500, file: "GeistMono-Medium" },
-];
+/** The faces published, each the Latin subset fonts/geist/<file>-latin.woff2: lib/fonts.js's, which names their URLs. */
+export const CDN_FACES = fonts.filter((f) => f.cdn).map(({ family, weight, name }) => ({ family, weight, file: name }));
 
 // English letter frequencies (per cent of letters), with a space after every 4.7 letters (the average word length):
 // the text whose average width size-adjust matches. Michroma is set in capitals (lib/brand.js), so its fallback
