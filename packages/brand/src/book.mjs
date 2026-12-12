@@ -25,7 +25,17 @@ const DONTS = logoRules.dont.map((r) => r.text);
 export function book(manifest) {
   const files = (group) => manifest.filter((e) => e.group === group);
   const has = (p) => manifest.some((e) => e.path === p);
+  const agPreviews = [
+    "angle-games/angle-games-brand-board.png",
+    "angle-games/social/og-dusk.png",
+    "angle-games/social/og-cream.png",
+    "angle-games/social/x-header.png",
+    "angle-games/social/linkedin-banner.png",
+    "angle-games/DESIGN.md",
+    "angle-games/CONTRAST.md",
+  ];
   for (const [, p] of QUICK) if (!has(p)) throw new Error(`brand book: quick pick ${p} isn't built`);
+  for (const p of agPreviews) if (!has(p)) throw new Error(`brand book: Angle Games preview ${p} isn't built`);
 
   const logoTile = (name, cw) => {
     const c = colourways[cw];
@@ -63,7 +73,8 @@ export function book(manifest) {
   };
 
   const hero = svg(1600, 640, motif({ W: 1600, H: 640, color: P("pear"), id: "hero" }), "hero-lines");
-  const nav = ["Start", "Logo", "Colour", "Type", "Motif", "Icons", "Infra", "Photo", "Files"];
+  const nav = ["Start", "Logo", "Colour", "Type", "Motif", "Icons", "Infra", "Photo", "Angle Games", "Files"];
+  const slug = (s) => s.toLowerCase().replace(/\s+/g, "-");
 
   return `<!doctype html>
 <html lang="en">
@@ -168,7 +179,7 @@ footer { padding: 40px clamp(16px, 4vw, 48px) 64px; color: var(--muted); font-si
 </head>
 <body>
 <header>${svg(lockups.horizontal.w, lockups.horizontal.h, lockups.horizontal.draw(P("pear"), "#FFFFFF"))}
-<nav>${nav.map((s) => `<a href="#${s.toLowerCase()}">${s}</a>`).join("")}</nav></header>
+<nav>${nav.map((s) => `<a href="#${slug(s)}">${s}</a>`).join("")}</nav></header>
 
 <div class="hero" id="start">${hero}
 <div class="eyebrow">AngleOS / brand</div>
@@ -265,6 +276,21 @@ and lossy (JPEG, WebP, HEIC) formats, and crops for screens. The untouched 7600�
     `<img src="photography/wallpaper/angle-hq-${k}.jpg" alt="" loading="lazy" style="max-height:420px;object-fit:cover"></a><figcaption><b>${k}</b></figcaption></figure>`).join("")}</div>
 </section>` : ""}
 
+<section id="angle-games">
+<h2>Angle Games</h2>
+<p>A client brand built on Angle's marks, shipped at <code>@angleos/brand/angle-games</code>: Angle's icon and wordmark
+unchanged, plus a twinkle and a lowercase “games” in Nunito SemiBold, with Cream (light) and Dusk (dark) themes for
+web and Godot 4. See <a href="angle-games/DESIGN.md">DESIGN.md</a> and <a href="angle-games/CONTRAST.md">CONTRAST.md</a>.</p>
+<a href="angle-games/angle-games-brand-board.png" download><img src="angle-games/angle-games-brand-board.png" alt="Angle Games brand board" loading="lazy" style="width:100%;border-radius:16px;display:block"></a>
+<h3>Social</h3>
+<div class="cw" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr))">${[
+    ["og-dusk", "1200×630", "Angle Games Open Graph card, dusk"],
+    ["og-cream", "1200×630", "Angle Games Open Graph card, cream"],
+    ["x-header", "1500×500", "Angle Games X header"],
+    ["linkedin-banner", "1584×396", "Angle Games LinkedIn banner"],
+  ].map(([k, dim, alt]) => `<figure><a href="angle-games/social/${k}.png" download><img src="angle-games/social/${k}.png" alt="${alt}" loading="lazy"></a><figcaption><b>${k}</b> · ${dim}</figcaption></figure>`).join("")}</div>
+</section>
+
 <section id="files">
 <h2>Files</h2>
 <p>Everything in <code>dist/</code>, generated. Click to download.</p>
@@ -282,7 +308,7 @@ ${group("Wallpapers", "wallpaper")}
 ${group("Photography", "photo", "Angle HQ. <code>-lossless.webp</code> and <code>.png</code> are lossless; <code>.jpg</code>, <code>.webp</code> and <code>.heic</code> lossy.")}
 ${group("Tokens and swatches", "tokens")}
 ${group("Board", "board")}
-${group("Angle Games (client brand)", "angle-games", "A client brand built on Angle's marks: logos, app icons, social art, the <code>@angleos/brand/angle-games/theme.css</code> theme and tokens, and Godot 4 themes and fonts. Its contrast report and board are in <code>angle-games/</code>.")}
+${group("Angle Games (client brand)", "angle-games", "A client brand built on Angle's marks: logos, app icons, social art, the <code>@angleos/brand/angle-games/theme.css</code> theme and tokens, <code>DESIGN.md</code>, and Godot 4 themes and fonts. Its contrast report and board are in <code>angle-games/</code>.")}
 </section>
 
 <footer>The Angle name, logo, icon and wordmark are Angle's trademarks (<code>TRADEMARKS.md</code>). Source: the owner's

@@ -8,13 +8,17 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { checkThemeContrast, checkThemeTokens } from "@angleos/ui/checks";
 import { ICON, WORD, palette as angle, scale } from "../lib/brand.js";
-import { hues, neutrals, scales, themes, colourways, themePairs, colourwayPairs, color } from "../lib/angle-games.js";
+import { hues, neutrals, family, scales, themes, colourways, themePairs, colourwayPairs, color, fonts } from "../lib/angle-games.js";
+import { GAMES_WORD, angleGamesLockups } from "../lib/angle-games-marks.js";
+import { angleGamesOgFonts, ogLogo, ogMotif, ogPreset, ogTheme } from "@angleos/brand/og";
 import { themeTres, tokenCfg, FONT_FILES } from "../lib/angle-games-godot.js";
 import { pngSize } from "../src/formats.mjs";
 import { godotFiles } from "../src/angle-games/build.mjs";
-import { tokens } from "../src/angle-games/tokens.mjs";
+import { angleGamesDesignMd } from "../src/angle-games/design.mjs";
+import { fontPath, GAMES_SIZE, GAMES_TRACKING, lockups as buildLockups } from "../src/angle-games/logo.mjs";
+import { loadFont, layout, xHeight } from "../src/angle-games/text.mjs";
+import { chartColors, themeRadius, tokens } from "../src/angle-games/tokens.mjs";
 import { stacks } from "../src/tokens.mjs";
-import { fonts } from "../lib/angle-games.js";
 
 const root = new URL("..", import.meta.url).pathname;
 const dist = join(root, "dist/angle-games");
@@ -99,7 +103,93 @@ test("the Angle Games app icons, social images and splash have the sizes the pla
   assert.deepEqual(size("social/og-dusk.png"), [1200, 630]);
   assert.deepEqual(size("social/og-cream.png"), [1200, 630]);
   assert.deepEqual(size("social/github-social-preview.png"), [1280, 640]);
+  assert.deepEqual(size("social/x-header.png"), [1500, 500]);
+  assert.deepEqual(size("social/linkedin-banner.png"), [1584, 396]);
   assert.deepEqual(size("godot/boot_splash.png"), [1280, 720]);
+});
+
+test("dist/angle-games/DESIGN.md is current, complete, and exported as @angleos/brand/angle-games/DESIGN.md", () => {
+  const committed = read("DESIGN.md");
+  assert.equal(committed, angleGamesDesignMd(), "dist/angle-games/DESIGN.md is stale: run npm run build");
+  for (const [k, c] of [...Object.entries(hues), ...Object.entries(neutrals), ["fern", family.fern]]) {
+    assert.ok(committed.includes(c.hex) && committed.includes(c.name) && committed.includes(c.role), `palette ${k}`);
+  }
+  for (const [k, s] of Object.entries(scales)) for (const [step, h] of Object.entries(s)) assert.ok(committed.includes(h), `${k}-${step}`);
+  for (const k of Object.keys(colourways)) assert.ok(committed.includes(`\`${k}\``), `colourway ${k}`);
+  for (const sel of EXTRA) assert.ok(committed.includes(sel), `theme selector ${sel}`);
+  for (const f of ["Geist", "Geist Mono", "Nunito"]) assert.ok(committed.includes(f), `font ${f}`);
+  assert.ok(committed.includes(themeRadius), `radius ${themeRadius}`);
+  assert.ok(committed.includes(`--chart-${chartColors.length}`), "chart series");
+  assert.ok(committed.includes("@angleos/brand/angle-games/theme.css"), "themeImport");
+  const { exports } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  assert.equal(exports["./angle-games/DESIGN.md"], "./dist/angle-games/DESIGN.md");
+  const [pack] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json"], { cwd: root, encoding: "utf8" }));
+  for (const p of [
+    "dist/angle-games/DESIGN.md",
+    "dist/angle-games/social/github-social-preview.png",
+    "dist/angle-games/social/x-header.png",
+    "dist/angle-games/social/linkedin-banner.png",
+  ]) {
+    assert.ok(pack.files.some((f) => f.path === p), `pack missing ${p}`);
+  }
+});
+
+test("the brand book (dist/index.html) previews the Angle Games brand board and social headers", () => {
+  const html = readFileSync(join(root, "dist/index.html"), "utf8");
+  for (const asset of [
+    "angle-games/angle-games-brand-board.png",
+    "angle-games/social/og-dusk.png",
+    "angle-games/social/og-cream.png",
+    "angle-games/social/x-header.png",
+    "angle-games/social/linkedin-banner.png",
+    "angle-games/DESIGN.md",
+  ]) {
+    assert.ok(html.includes(asset), `brand book missing ${asset}`);
+  }
+});
+
+test("pure-JS Angle Games marks match fontkit's live outline and lockup geometry", () => {
+  const font = loadFont(fontPath.nunitoSemibold);
+  const size = (WORD.h * GAMES_SIZE) / (xHeight(font) / font.unitsPerEm);
+  const probe = layout(font, "games", 0, 0, size, { spacing: GAMES_TRACKING });
+  const live = layout(font, "games", -probe.bbox.x1, 0, size, { spacing: GAMES_TRACKING });
+  assert.equal(GAMES_WORD.d, live.d);
+  for (const kind of ["horizontal", "vertical", "mark"]) {
+    assert.ok(Math.abs(angleGamesLockups[kind].w - buildLockups[kind].w) < 1e-6, `${kind} width`);
+    assert.ok(Math.abs(angleGamesLockups[kind].h - buildLockups[kind].h) < 1e-6, `${kind} height`);
+  }
+});
+
+test("@angleos/brand/og provides Angle Games presets for cream and dusk with contrast and real font files", () => {
+  for (const cw of ["cream", "dusk"]) {
+    const preset = ogPreset({ colourway: cw });
+    assert.deepEqual(preset, ogPreset({ brand: "angle-games", colourway: cw }));
+    assert.equal(preset.theme.background, themes[cw].colors.background);
+    assert.equal(preset.theme.foreground, themes[cw].colors.foreground);
+    assert.equal(preset.theme.fontFamily, "Nunito");
+    assert.equal(preset.theme.bodyFontFamily, "Geist");
+    assert.equal(preset.logo.alt, "Angle Games");
+    assert.match(preset.logo.src, /^data:image\/svg\+xml,%3Csvg/);
+    assert.match(preset.backgroundArt.src, /^data:image\/svg\+xml,%3Csvg/);
+    assert.ok(preset.logo.width > preset.logo.height);
+    assert.equal(preset.backgroundArt.position, "bottom-right");
+    const svg = decodeURIComponent(preset.logo.src.replace("data:image/svg+xml,", ""));
+    for (const d of ICON.d) assert.ok(svg.includes(d), `${cw}: icon path`);
+    for (const d of WORD.d) assert.ok(svg.includes(d), `${cw}: wordmark path`);
+  }
+  assert.deepEqual(ogPreset({ brand: "angle-games" }), ogPreset({ colourway: "dusk" }));
+  assert.equal(ogTheme("cream").background, themes.cream.colors.background);
+  assert.equal(ogLogo({ colourway: "dusk", lockup: "vertical", height: 60 }).height, 60);
+  assert.equal(ogMotif({ colourway: "cream", size: 400 }).width, 400);
+  const cssMix = "color-mix(in srgb, #C7758D 60%, white)";
+  assert.ok(decodeURIComponent(ogMotif({ colourway: "dusk", color: cssMix }).src).includes(`fill="${cssMix}"`));
+  assert.ok(decodeURIComponent(ogMotif({ colourway: "dusk", color: "pear" }).src).includes(`fill="${angle.pear.hex}"`));
+  for (const font of Object.values(angleGamesOgFonts)) assert.ok(existsSync(font.url), font.name);
+  assert.throws(() => ogTheme("toString"), /no UI colourway "toString"/);
+  assert.throws(() => ogPreset({ colourway: "toString" }), /no UI colourway "toString"/);
+  assert.throws(() => ogLogo({ colourway: "dusk", lockup: "toString" }), /no Angle Games lockup "toString"/);
+  assert.throws(() => ogPreset({ brand: "angle", colourway: "dusk" }), /no UI colourway "dusk"/);
+  assert.throws(() => ogPreset({ brand: "angle-games", colourway: "night" }), /no Angle Games UI colourway "night"/);
 });
 
 for (const name of Object.keys(themes)) {

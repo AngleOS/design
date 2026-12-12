@@ -63,6 +63,7 @@
     "./angle-games/fonts.css": "./dist/angle-games/tokens/fonts.css",
     "./angle-games/css": "./dist/angle-games/tokens/angle-games.css",
     "./angle-games/tokens.json": "./dist/angle-games/tokens/angle-games.tokens.json",
+    "./angle-games/DESIGN.md": "./dist/angle-games/DESIGN.md",
     "./angle-games/assets/*": "./dist/angle-games/*",
     "./package.json": "./package.json"
   },
