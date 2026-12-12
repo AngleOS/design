@@ -1,17 +1,22 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Bold } from "lucide-react";
+import { Bold, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { DataTable } from "../../.storybook/doc-page.js";
 import { type HapticDevice, pretendHapticDevice } from "../../.storybook/haptic-device.js";
 import { HapticsProvider, useHaptics } from "../hooks/use-haptics.js";
-import { hapticMode } from "../lib/haptics.js";
+import { type HapticsLevel, hapticMode } from "../lib/haptics.js";
 import { BottomSheet, BottomSheetRow } from "./bottom-sheet.js";
 import { Button } from "./button.js";
+import { Checkbox } from "./checkbox.js";
 import { Haptic } from "./haptic.js";
+import { IconAction } from "./icon-action.js";
+import { Item, ItemContent, ItemGroup, ItemTitle } from "./item.js";
 import { Label } from "./label.js";
+import { RadioGroup, RadioGroupItem } from "./radio-group.js";
 import { SegmentedControl } from "./segmented-control.js";
 import { Switch } from "./switch.js";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs.js";
 import { Toggle } from "./toggle.js";
 
 type Device = "browser" | HapticDevice;
@@ -22,36 +27,43 @@ function Controls() {
   return (
     <div className="flex flex-col items-start gap-4">
       <div className="flex items-center gap-2">
-        <Switch id="haptic-alerts" haptics />
+        <Switch id="haptic-alerts" />
         <Label htmlFor="haptic-alerts">Alerts</Label>
       </div>
-      <Toggle haptics variant="outline" aria-label="Bold">
+      <div className="flex items-center gap-2">
+        <Checkbox id="haptic-digest" />
+        <Label htmlFor="haptic-digest">Weekly digest</Label>
+      </div>
+      <Toggle variant="outline" aria-label="Bold">
         <Bold />
       </Toggle>
       <SegmentedControl
         label="View"
         value={view}
         onValueChange={setView}
-        haptics
         segments={[
           { value: "list", label: "List" },
           { value: "board", label: "Board" },
           { value: "calendar", label: "Calendar" },
         ]}
       />
-      <Button
-        haptics
-        onClick={() =>
-          setTimeout(() => {
-            // The save comes back later: Android plays success; iOS has nothing to play once the tap is over.
-            haptics.play("success");
-          }, 300)
-        }
-      >
-        Save
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button variant="outline">Cancel</Button>
+        <Button
+          haptics
+          onClick={() =>
+            setTimeout(() => {
+              // The save comes back later: Android plays success; iOS has nothing to play once the tap is over.
+              haptics.play("success");
+            }, 300)
+          }
+        >
+          Save
+        </Button>
+      </div>
       <p className="text-sm text-muted-foreground">
-        Haptic: <output aria-label="Haptic">{haptics.mode ?? "none"}</output>
+        Haptic: <output aria-label="Haptic">{haptics.mode ?? "none"}</output> · Level:{" "}
+        <output aria-label="Level">{haptics.level}</output>
       </p>
     </div>
   );
@@ -60,7 +72,7 @@ function Controls() {
 function Specimen() {
   const [device, setDevice] = useState<Device>("browser");
   const [pretending, setPretending] = useState<Device>("browser");
-  const [enabled, setEnabled] = useState(true);
+  const [level, setLevel] = useState<HapticsLevel>("selection");
   const [vibrations, setVibrations] = useState<string[]>([]);
 
   useEffect(() => {
@@ -77,9 +89,10 @@ function Specimen() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col items-start gap-3">
         <SegmentedControl
           label="Device"
+          haptics={false}
           value={device}
           onValueChange={setDevice}
           segments={[
@@ -88,12 +101,19 @@ function Specimen() {
             { value: "android", label: "Android" },
           ]}
         />
-        <div className="flex items-center gap-2">
-          <Switch id="haptic-enabled" checked={enabled} onCheckedChange={setEnabled} />
-          <Label htmlFor="haptic-enabled">Haptics in this app</Label>
-        </div>
+        <SegmentedControl
+          label="Haptics level"
+          haptics={false}
+          value={level}
+          onValueChange={setLevel}
+          segments={[
+            { value: "selection", label: "Selection" },
+            { value: "all", label: "All" },
+            { value: "off", label: "Off" },
+          ]}
+        />
       </div>
-      <HapticsProvider enabled={enabled}>
+      <HapticsProvider level={level}>
         {/* Mounted again for each device, as a page loads on one. */}
         <Controls key={pretending} />
       </HapticsProvider>
@@ -111,7 +131,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "A tap on a Switch, Toggle, SegmentedControl or Button with haptics, or on any positioned control holding <Haptic />, ticks on an iPhone (iOS 17.4 on) and vibrates on Android Chrome. Desktops get nothing. HapticsProvider enabled={false} turns it off for the app, and prefers-reduced-motion turns it off everywhere. Open this story on a phone, set Device to This browser, and tap.",
+          'Selection controls (Switch, Toggle, ToggleGroup, SegmentedControl, Checkbox, RadioGroupItem, TabsTrigger) and sheet detents have haptics on by default; buttons, icon actions, menu items and rows stay off unless asked for with haptics or HapticsProvider level="all". HapticsProvider level="off" (or enabled={false}) turns everything off, and prefers-reduced-motion turns it off everywhere. Open this story on a phone, set Device to This browser, and tap.',
       },
     },
   },
@@ -174,23 +194,30 @@ export const OnAPhone: Story = {
     await expect(alerts()).toBeChecked();
     await expect(canvasElement.querySelectorAll("[data-haptic]")).toHaveLength(0);
 
-    // Android: each tap vibrates, the segment already picked doesn't, and a save that lands later plays success.
+    // Android: selection controls vibrate by default; Cancel (a default Button) stays silent; Save (haptics) vibrates and plays success.
     await userEvent.click(canvas.getByRole("radio", { name: "Android" }));
     await waitFor(() => expect(haptic()).toHaveTextContent("vibrate"));
     await userEvent.click(alerts());
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Weekly digest" }));
     await userEvent.click(canvas.getByRole("button", { name: "Bold" }));
     await userEvent.click(canvas.getByRole("radio", { name: "List" }));
     await userEvent.click(canvas.getByRole("radio", { name: "Board" }));
-    await expect(vibrations).toHaveTextContent("10, 10, 10");
+    await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
+    await expect(vibrations).toHaveTextContent("10, 10, 10, 10");
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(vibrations).toHaveTextContent("10, 10, 10, 15, 15/60/25"));
+    await waitFor(() => expect(vibrations).toHaveTextContent("10, 10, 10, 10, 15, 15/60/25"));
 
-    // The app's off switch.
-    await userEvent.click(canvas.getByRole("switch", { name: "Haptics in this app" }));
+    // level="all" turns Cancel on too.
+    await userEvent.click(canvas.getByRole("radio", { name: "All" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
+    await expect(vibrations).toHaveTextContent("10, 10, 10, 10, 15, 15/60/25, 15");
+
+    // level="off" silences everything.
+    await userEvent.click(canvas.getByRole("radio", { name: "Off" }));
     await waitFor(() => expect(haptic()).toHaveTextContent("none"));
     await userEvent.click(alerts());
-    await expect(vibrations).toHaveTextContent("10, 10, 10, 15, 15/60/25");
-    await userEvent.click(canvas.getByRole("switch", { name: "Haptics in this app" }));
+    await expect(vibrations).toHaveTextContent("10, 10, 10, 10, 15, 15/60/25, 15");
+    await userEvent.click(canvas.getByRole("radio", { name: "Selection" }));
 
     // iPhone: a finger lands on the overlay, which flips its hidden switch (Safari's tick) and presses the control once.
     await userEvent.click(canvas.getByRole("radio", { name: "iPhone" }));
@@ -204,6 +231,114 @@ export const OnAPhone: Story = {
     // Still one switch to a screen reader, and the overlay is out of the tab order.
     await expect(canvas.getAllByRole("switch", { name: "Alerts" })).toHaveLength(1);
     await expect(overlay?.querySelector("input")).toHaveAttribute("tabindex", "-1");
+  },
+};
+
+function LevelBoard({ level }: { level: HapticsLevel }) {
+  const [plan, setPlan] = useState("free");
+  return (
+    <HapticsProvider level={level}>
+      <div className="flex max-w-sm flex-col items-start gap-4">
+        <div className="flex items-center gap-2">
+          <Switch id={`haptic-level-${level}-alerts`} />
+          <Label htmlFor={`haptic-level-${level}-alerts`}>Alerts</Label>
+        </div>
+        <div className="flex items-center gap-2">
+          <Switch id={`haptic-level-${level}-quiet`} haptics={false} />
+          <Label htmlFor={`haptic-level-${level}-quiet`}>Quiet switch (haptics off)</Label>
+        </div>
+        <div className="flex items-center gap-2">
+          <Checkbox id={`haptic-level-${level}-digest`} />
+          <Label htmlFor={`haptic-level-${level}-digest`}>Weekly digest</Label>
+        </div>
+        <RadioGroup value={plan} onValueChange={setPlan} aria-label="Plan" className="flex gap-4">
+          <div className="flex items-center gap-2">
+            <RadioGroupItem id={`haptic-level-${level}-free`} value="free" />
+            <Label htmlFor={`haptic-level-${level}-free`}>Free</Label>
+          </div>
+          <div className="flex items-center gap-2">
+            <RadioGroupItem id={`haptic-level-${level}-pro`} value="pro" />
+            <Label htmlFor={`haptic-level-${level}-pro`}>Pro</Label>
+          </div>
+        </RadioGroup>
+        <Tabs defaultValue="a">
+          <TabsList>
+            <TabsTrigger value="a">Overview</TabsTrigger>
+            <TabsTrigger value="b">Activity</TabsTrigger>
+          </TabsList>
+          <TabsContent value="a" className="text-xs text-muted-foreground">
+            Overview panel
+          </TabsContent>
+          <TabsContent value="b" className="text-xs text-muted-foreground">
+            Activity panel
+          </TabsContent>
+        </Tabs>
+        <div className="flex items-center gap-2">
+          <Button variant="outline">Cancel</Button>
+          <Button haptics>Send</Button>
+          <Button variant="ghost" haptics={false}>
+            Skip
+          </Button>
+          <IconAction label="Edit">
+            <Pencil />
+          </IconAction>
+        </div>
+        <ItemGroup className="w-full">
+          <Item href="#haptic-row">
+            <ItemContent>
+              <ItemTitle>Trip to Rome</ItemTitle>
+            </ItemContent>
+          </Item>
+        </ItemGroup>
+      </div>
+    </HapticsProvider>
+  );
+}
+
+// Default (and HapticsProvider level="selection"): selection controls tick by default, haptics={false} turns one off,
+// buttons and rows stay silent unless a button passes haptics (Send).
+export const LevelSelection: Story = {
+  render: () => <LevelBoard level="selection" />,
+  beforeEach: pretendIPhone,
+  parameters: tickOverlay,
+  play: async ({ canvas }) => {
+    if (!pretending) return;
+    await expect(label(canvas.getByRole("switch", { name: "Alerts" }))).not.toBeNull();
+    await expect(label(canvas.getByRole("switch", { name: "Quiet switch (haptics off)" }))).toBeNull();
+    await expect(label(canvas.getByRole("checkbox", { name: "Weekly digest" }))).not.toBeNull();
+    await expect(label(canvas.getByRole("radio", { name: "Free" }))).toBeNull();
+    await expect(label(canvas.getByRole("radio", { name: "Pro" }))).not.toBeNull();
+    await expect(label(canvas.getByRole("tab", { name: "Activity" }))).not.toBeNull();
+    await expect(label(canvas.getByRole("button", { name: "Send" }))).not.toBeNull();
+    await expect(label(canvas.getByRole("button", { name: "Cancel" }))).toBeNull();
+    await expect(label(canvas.getByRole("button", { name: "Edit" }))).toBeNull();
+    await expect(label(canvas.getByRole("link", { name: "Trip to Rome" }))).toBeNull();
+  },
+};
+
+// HapticsProvider level="all": adds Button, IconAction, menu items and rows; haptics={false} still turns one off.
+export const LevelAll: Story = {
+  render: () => <LevelBoard level="all" />,
+  beforeEach: pretendIPhone,
+  parameters: tickOverlay,
+  play: async ({ canvas }) => {
+    if (!pretending) return;
+    await expect(label(canvas.getByRole("switch", { name: "Alerts" }))).not.toBeNull();
+    await expect(label(canvas.getByRole("button", { name: "Cancel" }))).not.toBeNull();
+    await expect(label(canvas.getByRole("button", { name: "Send" }))).not.toBeNull();
+    await expect(label(canvas.getByRole("button", { name: "Skip" }))).toBeNull();
+    await expect(label(canvas.getByRole("button", { name: "Edit" }))).not.toBeNull();
+    await expect(label(canvas.getByRole("link", { name: "Trip to Rome" }))).not.toBeNull();
+  },
+};
+
+// HapticsProvider level="off" (and enabled={false}): silences every control, even selection controls and Button haptics.
+export const LevelOff: Story = {
+  render: () => <LevelBoard level="off" />,
+  beforeEach: pretendIPhone,
+  play: async ({ canvasElement }) => {
+    if (!pretending) return;
+    await expect(canvasElement.querySelectorAll("[data-haptic]")).toHaveLength(0);
   },
 };
 
@@ -533,14 +668,17 @@ export const InAScrollingList: Story = {
 // tick becomes "silent (bug)" until it is fixed.
 const devices = ["iPhone Safari (iOS 26.x)", "iOS Home Screen app", "Android Chrome"] as const;
 const matrix: [story: string, tap: string, cells: [string, string, string]][] = [
-  ["On a phone", "Switch, Toggle, another segment, Save", ["ticks", "ticks", "ticks"]],
-  ["On a phone", "The segment already picked", ["silent (expected)", "silent (expected)", "silent (expected)"]],
+  ["On a phone", "Switch, Checkbox, Toggle, another segment, Save", ["ticks", "ticks", "ticks"]],
+  ["On a phone", "The segment already picked, Cancel at Selection", ["silent (expected)", "silent (expected)", "silent (expected)"]],
+  ["On a phone", "Cancel at All", ["ticks", "ticks", "ticks"]],
+  ["On a phone", "Any control at Off", ["silent (expected)", "silent (expected)", "silent (expected)"]],
   [
     "On a phone",
     "Save's success, 300 ms later",
     ["silent (expected): no tap to tick", "silent (expected): no tap to tick", "ticks"],
   ],
   ["On a phone", "The first tap after the page loads", ["ticks", "ticks", "ticks"]],
+  ["Level selection / all / off", "Selection controls, Button, IconAction, Item row", ["matches level", "matches level", "matches level"]],
   ["Around another control", "The card", ["ticks", "ticks", "ticks"]],
   ["Around another control", "Archive, inside the card", ["ticks", "ticks", "ticks"]],
   ["On a link", "Settings, the North pier card", ["ticks", "ticks", "ticks"]],

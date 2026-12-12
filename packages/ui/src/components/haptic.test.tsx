@@ -5,11 +5,29 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type HapticDevice, pretendHapticDevice } from "../../.storybook/haptic-device.js";
 import { HapticsProvider, useHaptics } from "../hooks/use-haptics.js";
 import { hapticMode, vibrate } from "../lib/haptics.js";
+import { pressHasHaptic } from "../lib/press.js";
+import { BottomSheetRow } from "./bottom-sheet.js";
 import { Button } from "./button.js";
+import { Checkbox } from "./checkbox.js";
+import { Command, CommandGroup, CommandItem, CommandList } from "./command.js";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "./dropdown-menu.js";
 import { Haptic } from "./haptic.js";
+import { IconAction } from "./icon-action.js";
+import { Item, ItemActions, ItemContent, ItemTitle } from "./item.js";
+import { RadioGroup, RadioGroupItem } from "./radio-group.js";
 import { SegmentedControl } from "./segmented-control.js";
 import { Switch } from "./switch.js";
+import { Tabs, TabsList, TabsTrigger } from "./tabs.js";
 import { Toggle } from "./toggle.js";
+import { ToggleGroup, ToggleGroupItem } from "./toggle-group.js";
 
 let undo: (() => void) | undefined;
 function on(device: HapticDevice, options?: Parameters<typeof pretendHapticDevice>[1]) {
@@ -174,10 +192,16 @@ describe("Haptic on Android", () => {
     expect(vibrations).toEqual([15]);
   });
 
-  it("does nothing on a component that wasn't asked for it", () => {
+  it("leaves buttons off by default, and turns a selection control off with haptics={false}", () => {
     const vibrations = on("android");
-    render(<Switch aria-label="Alerts" />);
-    fireEvent.click(screen.getByRole("switch"));
+    render(
+      <>
+        <Button>Cancel</Button>
+        <Switch aria-label="Alerts" haptics={false} />
+      </>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Alerts" }));
     expect(vibrations).toEqual([]);
     expect(document.querySelector("[data-haptic]")).toBeNull();
   });
@@ -526,5 +550,215 @@ describe("SegmentedControl haptics", () => {
     expect(vibrations).toEqual([]);
     fireEvent.click(screen.getByRole("radio", { name: "Failed" }));
     expect(vibrations).toEqual([10]);
+  });
+});
+
+describe("pressHasHaptic policy", () => {
+  it("resolves kind, level, and per-component overrides in one place", () => {
+    // Default ("selection"): selection controls on, buttons/rows off.
+    expect(pressHasHaptic("selection", "selection")).toBe(true);
+    expect(pressHasHaptic("control", "selection")).toBe(false);
+    expect(pressHasHaptic("row", "selection")).toBe(false);
+    // Component's own haptics prop wins over "selection".
+    expect(pressHasHaptic("selection", "selection", false)).toBe(false);
+    expect(pressHasHaptic("control", "selection", true)).toBe(true);
+    expect(pressHasHaptic("row", "selection", true)).toBe(true);
+    // "all": everything on unless the component turns itself off.
+    expect(pressHasHaptic("selection", "all")).toBe(true);
+    expect(pressHasHaptic("control", "all")).toBe(true);
+    expect(pressHasHaptic("row", "all")).toBe(true);
+    expect(pressHasHaptic("control", "all", false)).toBe(false);
+    expect(pressHasHaptic("row", "all", false)).toBe(false);
+    // "off": app's off switch silences everything, even explicit haptics={true}.
+    expect(pressHasHaptic("selection", "off")).toBe(false);
+    expect(pressHasHaptic("selection", "off", true)).toBe(false);
+    expect(pressHasHaptic("control", "off", true)).toBe(false);
+    expect(pressHasHaptic("row", "off", true)).toBe(false);
+  });
+});
+
+describe("HapticsProvider levels and default selection controls", () => {
+  it("turns selection controls on by default on Android, and haptics={false} turns each off", () => {
+    const vibrations = on("android");
+    render(
+      <>
+        <Switch aria-label="Alerts" />
+        <Switch aria-label="Quiet" haptics={false} />
+        <Toggle aria-label="Bold">B</Toggle>
+        <Toggle aria-label="Italic" haptics={false}>
+          I
+        </Toggle>
+        <ToggleGroup type="multiple" aria-label="Format">
+          <ToggleGroupItem value="code">Code</ToggleGroupItem>
+          <ToggleGroupItem value="quote" haptics={false}>
+            Quote
+          </ToggleGroupItem>
+        </ToggleGroup>
+        <ToggleGroup type="single" aria-label="Silent group" haptics={false}>
+          <ToggleGroupItem value="left">Left</ToggleGroupItem>
+        </ToggleGroup>
+        <Checkbox aria-label="Remember" />
+        <Checkbox aria-label="Silent check" haptics={false} />
+        <RadioGroup defaultValue="free" aria-label="Plan">
+          <RadioGroupItem value="free" aria-label="Free" />
+          <RadioGroupItem value="pro" aria-label="Pro" />
+          <RadioGroupItem value="team" aria-label="Team" haptics={false} />
+        </RadioGroup>
+        <Tabs defaultValue="a">
+          <TabsList>
+            <TabsTrigger value="a">Tab A</TabsTrigger>
+            <TabsTrigger value="b">Tab B</TabsTrigger>
+            <TabsTrigger value="c" haptics={false}>
+              Tab C
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </>,
+    );
+
+    fireEvent.click(screen.getByRole("switch", { name: "Alerts" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Quiet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+    fireEvent.click(screen.getByRole("button", { name: "Italic" }));
+    fireEvent.click(screen.getByRole("button", { name: "Code" }));
+    fireEvent.click(screen.getByRole("button", { name: "Quote" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Left" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Remember" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Silent check" }));
+    // Already-picked radio stays silent; picking Pro vibrates; Team opted out.
+    fireEvent.click(screen.getByRole("radio", { name: "Free" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Pro" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Team" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Tab B" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Tab C" }));
+
+    // Alerts, Bold, Code, Remember, Pro, Tab B — 6 selection pulses.
+    expect(vibrations).toEqual([10, 10, 10, 10, 10, 10]);
+  });
+
+  it("puts iPhone tick overlays on selection controls by default and toggles Checkbox and RadioGroupItem once", () => {
+    on("iphone");
+    const onCheck = vi.fn();
+    const onPlan = vi.fn();
+    render(
+      <>
+        <Checkbox aria-label="Accept" onCheckedChange={onCheck} />
+        <RadioGroup defaultValue="free" onValueChange={onPlan} aria-label="Plan">
+          <RadioGroupItem value="free" aria-label="Free" />
+          <RadioGroupItem value="pro" aria-label="Pro" />
+        </RadioGroup>
+        <Tabs defaultValue="a">
+          <TabsList>
+            <TabsTrigger value="a">A</TabsTrigger>
+            <TabsTrigger value="b">B</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </>,
+    );
+
+    const checkbox = screen.getByRole("checkbox", { name: "Accept" });
+    expect(overlay(checkbox)).not.toBeNull();
+    fireEvent.click(overlay(checkbox) as HTMLLabelElement);
+    expect(onCheck).toHaveBeenCalledWith(true);
+
+    // Already-picked Free is silent; Pro has an overlay and switches to Pro once.
+    const free = screen.getByRole("radio", { name: "Free" });
+    const pro = screen.getByRole("radio", { name: "Pro" });
+    expect(overlay(free)).toBeNull();
+    expect(overlay(pro)).not.toBeNull();
+    fireEvent.click(overlay(pro) as HTMLLabelElement);
+    expect(onPlan).toHaveBeenCalledWith("pro");
+    expect(overlay(pro)).toBeNull();
+    expect(overlay(free)).not.toBeNull();
+
+    // TabsTrigger carries a tick overlay.
+    expect(overlay(screen.getByRole("tab", { name: "B" }))).not.toBeNull();
+  });
+
+  it("adds buttons, icon actions, menu items and rows under level='all', while haptics={false} still turns one off", () => {
+    const vibrations = on("android");
+    render(
+      <HapticsProvider level="all">
+        <Button>Send</Button>
+        <Button haptics={false}>Silent button</Button>
+        <IconAction label="Edit">✎</IconAction>
+        <BottomSheetRow>Share</BottomSheetRow>
+        <Item href="#rome">
+          <ItemContent>
+            <ItemTitle>Trip to Rome</ItemTitle>
+          </ItemContent>
+          <ItemActions>
+            <Button haptics={false}>Edit row</Button>
+          </ItemActions>
+        </Item>
+        <Command>
+          <CommandList>
+            <CommandGroup>
+              <CommandItem>Open file</CommandItem>
+            </CommandGroup>
+          </CommandList>
+        </Command>
+        <DropdownMenu open modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button>Menu</Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>Rename</DropdownMenuItem>
+            <DropdownMenuCheckboxItem checked>Pinned</DropdownMenuCheckboxItem>
+            <DropdownMenuRadioGroup value="a">
+              <DropdownMenuRadioItem value="b">Oldest</DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </HapticsProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    fireEvent.click(screen.getByRole("button", { name: "Silent button" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    // Tapping a silent action button inside ItemActions does not trigger the link Item's haptic.
+    fireEvent.click(screen.getByRole("button", { name: "Edit row" }));
+    fireEvent.click(screen.getByRole("link", { name: "Trip to Rome" }));
+    fireEvent.click(screen.getByRole("option", { name: "Open file" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Rename" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Pinned" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Oldest" }));
+
+    // Send (15), Edit (15), Share (15), Trip to Rome (15), Open file (15), Rename (15), Pinned (10), Oldest (10).
+    expect(vibrations).toEqual([15, 15, 15, 15, 15, 15, 10, 10]);
+  });
+
+  it("silences everything under level='off' and enabled={false} (even explicit haptics or level='all')", () => {
+    const vibrations = on("android");
+    function LevelProbe() {
+      const haptics = useHaptics();
+      return <output aria-label="Level">{haptics.level}</output>;
+    }
+    const { rerender } = render(
+      <HapticsProvider level="off">
+        <LevelProbe />
+        <Switch aria-label="Alerts" />
+        <Button haptics>Save</Button>
+      </HapticsProvider>,
+    );
+    expect(screen.getByRole("status", { name: "Level" })).toHaveTextContent("off");
+    fireEvent.click(screen.getByRole("switch", { name: "Alerts" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(vibrations).toEqual([]);
+    expect(document.querySelector("[data-haptic]")).toBeNull();
+
+    rerender(
+      <HapticsProvider level="all" enabled={false}>
+        <LevelProbe />
+        <Switch aria-label="Alerts" />
+        <Button>Save</Button>
+      </HapticsProvider>,
+    );
+    expect(screen.getByRole("status", { name: "Level" })).toHaveTextContent("off");
+    fireEvent.click(screen.getByRole("switch", { name: "Alerts" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(vibrations).toEqual([]);
+    expect(document.querySelector("[data-haptic]")).toBeNull();
   });
 });

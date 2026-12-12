@@ -9,6 +9,7 @@ import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 import { BottomSheet } from "./bottom-sheet.js";
 import { Button } from "./button.js";
+import { Haptic } from "./haptic.js";
 import {
   Dialog,
   DialogContent,
@@ -159,9 +160,10 @@ function CommandSeparator({
 
 function CommandItem({
   className,
+  haptics,
   children,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Item>) {
+}: React.ComponentProps<typeof CommandPrimitive.Item> & { haptics?: boolean }) {
   return (
     <CommandPrimitive.Item
       data-slot="command-item"
@@ -177,6 +179,7 @@ function CommandItem({
         aria-hidden
         className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100"
       />
+      {haptics !== false && <Haptic kind="row" enabled={haptics} />}
     </CommandPrimitive.Item>
   );
 }

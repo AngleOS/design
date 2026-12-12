@@ -8,6 +8,7 @@ import { Slot } from "radix-ui";
 import * as React from "react";
 import { flushSync } from "react-dom";
 import { Button } from "./button.js";
+import { Haptic } from "./haptic.js";
 import { Input } from "./input.js";
 import { Separator } from "./separator.js";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "./sheet.js";
@@ -541,9 +542,14 @@ function SidebarGroupLabel({
 function SidebarGroupAction({
   className,
   asChild = false,
+  haptics,
+  children,
   ...props
-}: React.ComponentProps<"button"> & { asChild?: boolean }) {
+}: React.ComponentProps<"button"> & { asChild?: boolean; haptics?: boolean }) {
   const Comp = asChild ? Slot.Root : "button";
+  const haptic = haptics !== false && (
+    <Haptic key="haptic" kind="control" enabled={haptics} className="-inset-3 pointer-fine:inset-0" />
+  );
 
   return (
     <Comp
@@ -557,7 +563,18 @@ function SidebarGroupAction({
         className,
       )}
       {...props}
-    />
+    >
+      {!haptic ? (
+        children
+      ) : asChild ? (
+        [<Slot.Slottable key="children">{children}</Slot.Slottable>, haptic]
+      ) : (
+        <>
+          {children}
+          {haptic}
+        </>
+      )}
+    </Comp>
   );
 }
 
@@ -599,7 +616,7 @@ const sidebarMenuButtonVariants = cva(
     pressRow,
     // A finger's press transitions colour too, and the collapse to icons still transitions its size.
     "pointer-coarse:transition-[width,height,padding,color,background-color]",
-    "peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 pointer-coarse:min-h-11 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate",
+    "peer/menu-button group/menu-button relative flex w-full items-center gap-2 overflow-hidden rounded-md p-2 pointer-coarse:min-h-11 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate",
   ],
   {
     variants: {
@@ -627,15 +644,19 @@ function SidebarMenuButton({
   variant = "default",
   size = "default",
   tooltip,
+  haptics,
   className,
+  children,
   ...props
 }: React.ComponentProps<"button"> & {
   asChild?: boolean;
   isActive?: boolean;
   tooltip?: string | React.ComponentProps<typeof TooltipContent>;
+  haptics?: boolean;
 } & VariantProps<typeof sidebarMenuButtonVariants>) {
   const Comp = asChild ? Slot.Root : "button";
   const { isMobile, state } = useSidebar();
+  const haptic = haptics !== false && <Haptic key="haptic" kind="row" enabled={haptics} />;
 
   const button = (
     <Comp
@@ -647,7 +668,18 @@ function SidebarMenuButton({
       aria-current={asChild && isActive ? "page" : undefined}
       className={cn(sidebarMenuButtonVariants({ variant, size }), className)}
       {...props}
-    />
+    >
+      {!haptic ? (
+        children
+      ) : asChild ? (
+        [<Slot.Slottable key="children">{children}</Slot.Slottable>, haptic]
+      ) : (
+        <>
+          {children}
+          {haptic}
+        </>
+      )}
+    </Comp>
   );
 
   if (!tooltip) {
@@ -677,12 +709,18 @@ function SidebarMenuAction({
   className,
   asChild = false,
   showOnHover = false,
+  haptics,
+  children,
   ...props
 }: React.ComponentProps<"button"> & {
   asChild?: boolean;
   showOnHover?: boolean;
+  haptics?: boolean;
 }) {
   const Comp = asChild ? Slot.Root : "button";
+  const haptic = haptics !== false && (
+    <Haptic key="haptic" kind="control" enabled={haptics} className="-inset-3 pointer-fine:inset-0" />
+  );
 
   return (
     <Comp
@@ -698,7 +736,18 @@ function SidebarMenuAction({
         className,
       )}
       {...props}
-    />
+    >
+      {!haptic ? (
+        children
+      ) : asChild ? (
+        [<Slot.Slottable key="children">{children}</Slot.Slottable>, haptic]
+      ) : (
+        <>
+          {children}
+          {haptic}
+        </>
+      )}
+    </Comp>
   );
 }
 
@@ -778,14 +827,18 @@ function SidebarMenuSubButton({
   asChild = false,
   size = "md",
   isActive = false,
+  haptics,
   className,
+  children,
   ...props
 }: React.ComponentProps<"a"> & {
   asChild?: boolean;
   size?: "sm" | "md";
   isActive?: boolean;
+  haptics?: boolean;
 }) {
   const Comp = asChild ? Slot.Root : "a";
+  const haptic = haptics !== false && <Haptic key="haptic" kind="row" enabled={haptics} />;
 
   return (
     <Comp
@@ -795,11 +848,22 @@ function SidebarMenuSubButton({
       data-active={isActive}
       className={cn(
         pressRow,
-        "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
+        "relative flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
         className,
       )}
       {...props}
-    />
+    >
+      {!haptic ? (
+        children
+      ) : asChild ? (
+        [<Slot.Slottable key="children">{children}</Slot.Slottable>, haptic]
+      ) : (
+        <>
+          {children}
+          {haptic}
+        </>
+      )}
+    </Comp>
   );
 }
 

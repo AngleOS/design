@@ -1,15 +1,17 @@
 "use client";
 
 import type { VariantProps } from "class-variance-authority";
-import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui";
+import { Slot, ToggleGroup as ToggleGroupPrimitive } from "radix-ui";
 import * as React from "react";
 import { cn } from "../lib/utils.js";
+import { Haptic } from "./haptic.js";
 import { toggleVariants } from "./toggle.js";
 
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants> & {
     spacing?: number;
     orientation?: "horizontal" | "vertical";
+    haptics?: boolean;
   }
 >({
   size: "default",
@@ -17,6 +19,9 @@ const ToggleGroupContext = React.createContext<
   spacing: 2,
   orientation: "horizontal",
 });
+
+// The haptic overlay covers the same 44 px a touch screen's ::after hit area does.
+const hitArea = "pointer-coarse:inset-[min(0px,calc((100%-2.75rem)/2))]";
 
 // The gaps a class can set, so server-rendered markup carries no style attribute for a strict Content-Security-Policy
 // (no 'unsafe-inline') to block. Any other spacing falls back to the --gap property.
@@ -36,6 +41,7 @@ function ToggleGroup({
   size,
   spacing = 2,
   orientation = "horizontal",
+  haptics,
   style,
   children,
   ...props
@@ -43,6 +49,7 @@ function ToggleGroup({
   VariantProps<typeof toggleVariants> & {
     spacing?: number;
     orientation?: "horizontal" | "vertical";
+    haptics?: boolean;
   }) {
   return (
     <ToggleGroupPrimitive.Root
@@ -64,7 +71,7 @@ function ToggleGroup({
       )}
       {...props}
     >
-      <ToggleGroupContext.Provider value={{ variant, size, spacing, orientation }}>
+      <ToggleGroupContext.Provider value={{ variant, size, spacing, orientation, haptics }}>
         {children}
       </ToggleGroupContext.Provider>
     </ToggleGroupPrimitive.Root>
@@ -76,10 +83,17 @@ function ToggleGroupItem({
   children,
   variant = "default",
   size = "default",
+  haptics,
   ...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Item> &
-  VariantProps<typeof toggleVariants>) {
+  VariantProps<typeof toggleVariants> & {
+    haptics?: boolean;
+  }) {
   const context = React.useContext(ToggleGroupContext);
+  const resolvedHaptics = haptics ?? context.haptics;
+  const haptic = resolvedHaptics !== false && (
+    <Haptic key="haptic" kind="selection" enabled={resolvedHaptics} className={hitArea} />
+  );
 
   return (
     <ToggleGroupPrimitive.Item
@@ -97,7 +111,16 @@ function ToggleGroupItem({
       )}
       {...props}
     >
-      {children}
+      {!haptic ? (
+        children
+      ) : props.asChild ? (
+        [<Slot.Slottable key="children">{children}</Slot.Slottable>, haptic]
+      ) : (
+        <>
+          {children}
+          {haptic}
+        </>
+      )}
     </ToggleGroupPrimitive.Item>
   );
 }

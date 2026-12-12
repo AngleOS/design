@@ -6,6 +6,7 @@ import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
 import { BottomSheet, BottomSheetRow } from "./bottom-sheet.js";
 import { Button } from "./button.js";
+import { Haptic } from "./haptic.js";
 import { Page } from "./page.js";
 import { PageHeader } from "./page-header.js";
 import { GroupLabel } from "./section-header.js";
@@ -119,10 +120,11 @@ export function SectionNav<Page extends SectionPage>({
               href={footer.href}
               className={cn(
                 pressRow,
-                "flex items-center rounded-md px-3 py-1.5 text-muted-foreground text-sm hover:bg-muted/50 hover:text-foreground press:bg-muted/50 press:text-foreground pointer-coarse:min-h-11 pointer-coarse:py-3",
+                "relative flex items-center rounded-md px-3 py-1.5 text-muted-foreground text-sm hover:bg-muted/50 hover:text-foreground press:bg-muted/50 press:text-foreground pointer-coarse:min-h-11 pointer-coarse:py-3",
               )}
             >
               {footer.label}
+              <Haptic kind="row" />
             </Link>
           </div>
         )}
@@ -150,7 +152,7 @@ function RailLink({ page, current }: { page: SectionPage; current: boolean }) {
       aria-current={current ? "page" : undefined}
       className={cn(
         pressRow,
-        "flex items-center gap-2 rounded-md px-3 py-1.5 text-sm pointer-coarse:py-3 has-data-[link-pending]:bg-muted has-data-[link-pending]:font-medium has-data-[link-pending]:text-foreground",
+        "relative flex items-center gap-2 rounded-md px-3 py-1.5 text-sm pointer-coarse:py-3 has-data-[link-pending]:bg-muted has-data-[link-pending]:font-medium has-data-[link-pending]:text-foreground",
         current
           ? "bg-muted font-medium"
           : "text-muted-foreground hover:bg-muted/50 hover:text-foreground press:bg-muted/50 press:text-foreground",
@@ -158,6 +160,7 @@ function RailLink({ page, current }: { page: SectionPage; current: boolean }) {
     >
       <span className="min-w-0 flex-1 truncate">{page.label}</span>
       <PageExtras page={page} />
+      <Haptic kind="row" silent={current} />
     </Link>
   );
 }
