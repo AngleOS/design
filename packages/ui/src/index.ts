@@ -329,6 +329,7 @@ export {
 } from "./hooks/use-mobile.js";
 export { useColorScheme } from "./hooks/use-color-scheme.js";
 export { usePollWhileVisible } from "./hooks/use-poll-while-visible.js";
+export { prefersReducedMotion, useReducedMotion } from "./hooks/use-reduced-motion.js";
 export { useReturnFocus } from "./hooks/use-return-focus.js";
 export { type SaveState, type Saving, useSave } from "./hooks/use-save.js";
 export { useScrollEdges } from "./hooks/use-scroll-edges.js";

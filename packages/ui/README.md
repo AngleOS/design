@@ -1118,8 +1118,9 @@ Each runs on the server as its first render in the browser does, so hydration ma
   short buzz on Android (`useHaptics`); the lift makes no click. Selected text, text fields and a mouse's right click keep the browser's menu.
 - `useHaptics()` returns `mode` (`"tick"`, `"vibrate"` or `null`), `level` (`"selection"`, `"all"` or `"off"`) and
   `play(effect)`: see [Haptics](#haptics).
-- `useCoarsePointer()` (and `pointerIsCoarse()` outside React) is whether the pointer is a finger. `useHydrated()` is
-  false until the component has hydrated.
+- `useCoarsePointer()` (and `pointerIsCoarse()` outside React) is whether the pointer is a finger. `useReducedMotion()`
+  (and `prefersReducedMotion()` in event handlers) is whether the visitor asked for reduced motion, returning `false` on
+  the server. `useHydrated()` is false until the component has hydrated.
 - `useBackCloses(kind, open, close)` gives an open overlay a history entry with the page's URL and the router's state,
   so back (the phone's gesture, iOS Safari's swipe, the browser's button) closes it instead of leaving the page.
   `Sheet`, `Dialog` and `AlertDialog` call it, and so does everything built on them: `BottomSheet`,
