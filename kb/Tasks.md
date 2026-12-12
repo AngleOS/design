@@ -5,13 +5,13 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
-- [ci: reusable Lighthouse gate (performance budgets plus agent-readiness assertions) for every web repo](https://github.com/AngleOS/design/issues/233) `design#233`
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 - [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
+- [ci: reusable Lighthouse gate (performance budgets plus agent-readiness assertions) for every web repo](https://github.com/AngleOS/design/issues/233) `design#233`
 
 ## Todo
 
