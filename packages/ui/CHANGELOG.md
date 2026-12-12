@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.1](https://github.com/AngleOS/design/compare/ui-v0.33.0...ui-v0.33.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **ui:** add press treatment and test coverage for @angleos/ui/ai ([#291](https://github.com/AngleOS/design/issues/291)) ([3ed5f86](https://github.com/AngleOS/design/commit/3ed5f86c47f52b361f1cd565bf03d084e6513871))
+
 ## [0.33.0](https://github.com/AngleOS/design/compare/ui-v0.32.1...ui-v0.33.0) (2026-12-12)
 
 
