@@ -214,7 +214,7 @@
       },
       "line": {
         "$type": "color",
-        "$value": "{color.pear}"
+        "$value": "{color.jet}"
       }
     },
     "paper": {
@@ -233,7 +233,7 @@
       },
       "line": {
         "$type": "color",
-        "$value": "{color.pear}"
+        "$value": "{color.castleton}"
       }
     },
     "light": {

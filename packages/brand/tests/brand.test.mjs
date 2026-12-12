@@ -98,6 +98,43 @@ test("the Angle UI theme: each one a colourway, its text pairs readable (WCAG AA
   assert.match(css, /^\.dark \{\n  color-scheme: dark;\n  --background: #07120F;/m);
 });
 
+test("--angle-line holds 3:1 contrast on every UI colourway across theme.css and brand tokens", () => {
+  const expected = {
+    night: "pear",
+    jet: "pear",
+    castleton: "pear",
+    pear: "night",
+    silver: "jet",
+    paper: "castleton",
+  };
+  const t = tokens();
+  const committedTheme = readFileSync(new URL("../dist/tokens/theme.css", import.meta.url), "utf8");
+  assert.equal(committedTheme, t["theme.css"], "dist/tokens/theme.css matches tokens()");
+  const json = JSON.parse(t["angle.tokens.json"]);
+
+  const lineIn = (css, selector) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m = css.match(new RegExp(`^${escaped} \\{[^}]*--angle-line: ([^;]+);`, "m"));
+    assert.ok(m, `${selector}: --angle-line declaration found`);
+    return m[1].trim();
+  };
+
+  for (const [k, lineName] of Object.entries(expected)) {
+    const lineHex = P(lineName);
+    assert.equal(lineIn(committedTheme, `.angle-${k}`), lineHex, `theme.css .angle-${k} --angle-line`);
+    assert.equal(lineIn(t["angle.css"], `.angle-${k}`), `var(--angle-${lineName})`, `angle.css .angle-${k} --angle-line`);
+    assert.ok(t["angle.scss"].includes(`"${k}": (ground: $angle-${colourways[k].ground}, mark: $angle-${colourways[k].mark}, word: $angle-${colourways[k].word}, line: $angle-${lineName}),`), `angle.scss ${k}`);
+    assert.equal(json.colourway[k].line.$value, `{color.${lineName}}`, `angle.tokens.json ${k}`);
+    assert.ok(contrast(lineHex, themes[k].colors.background) >= 3, `${k}: --angle-line on theme background`);
+    assert.ok(contrast(lineHex, P(colourways[k].ground)) >= 3, `${k}: --angle-line on colourway ground`);
+  }
+  assert.equal(lineIn(committedTheme, ":root"), P("castleton"), "theme.css :root (Paper) --angle-line");
+  assert.equal(lineIn(committedTheme, ".dark"), P("pear"), "theme.css .dark (Night) --angle-line");
+  // `light` is print and hero art on white (p. 6; not for UI), so its line stays Pear.
+  assert.equal(lineIn(t["angle.css"], ".angle-light"), "var(--angle-pear)");
+  assert.equal(json.colourway.light.line.$value, "{color.pear}");
+});
+
 test("index.d.ts ThemeColor matches the keys of themes[colourway].colors", () => {
   const dts = readFileSync(new URL("../lib/index.d.ts", import.meta.url), "utf8");
   const match = dts.match(/export type ThemeColor =([\s\S]*?);/);

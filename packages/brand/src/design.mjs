@@ -41,8 +41,9 @@ ${table(["Colourway", "Ground", "Mark", "Wordmark", "Note"], grounds.map(([k, c]
 
 const motif = `45° lines express direction and speed (p. 20); horizontal lines, structure (p. 21). The cover composition has 45°
 lines rising from a corner into horizontal lines, fading out (pp. 1, 22). Draw it with \`<Motif>\`
-(\`@angleos/brand/react\`) or \`motifSvg()\`; its colour is \`--angle-line\` (Pear, or Night on a Pear ground). Use it on
-brand surfaces (sign-in, welcome, the site, social cards, empty marketing states); keep it out of working UI.`;
+(\`@angleos/brand/react\`) or \`motifSvg()\`; its colour is \`--angle-line\` (Pear on dark grounds; Night on Pear, Jet on
+Silver and Castleton Green on Paper, so the lines hold 3:1 contrast on light grounds). Use it on brand surfaces
+(sign-in, welcome, the site, social cards, empty marketing states); keep it out of working UI.`;
 
 // Where a site page spends its boldness (design#79): the palette and type are pinned, so a page earns its character
 // from one of the brand's own devices rather than from the generic marketing kit.

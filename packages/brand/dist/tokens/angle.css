@@ -38,6 +38,6 @@
 .angle-jet { --angle-ground: var(--angle-jet); --angle-mark: var(--angle-pear); --angle-word: var(--angle-pear); --angle-line: var(--angle-pear); background: var(--angle-ground); }
 .angle-castleton { --angle-ground: var(--angle-castleton); --angle-mark: var(--angle-white); --angle-word: var(--angle-white); --angle-line: var(--angle-pear); background: var(--angle-ground); }
 .angle-pear { --angle-ground: var(--angle-pear); --angle-mark: var(--angle-night); --angle-word: var(--angle-night); --angle-line: var(--angle-night); background: var(--angle-ground); }
-.angle-silver { --angle-ground: var(--angle-silver); --angle-mark: var(--angle-jet); --angle-word: var(--angle-jet); --angle-line: var(--angle-pear); background: var(--angle-ground); }
-.angle-paper { --angle-ground: var(--angle-white); --angle-mark: var(--angle-castleton); --angle-word: var(--angle-night); --angle-line: var(--angle-pear); background: var(--angle-ground); }
+.angle-silver { --angle-ground: var(--angle-silver); --angle-mark: var(--angle-jet); --angle-word: var(--angle-jet); --angle-line: var(--angle-jet); background: var(--angle-ground); }
+.angle-paper { --angle-ground: var(--angle-white); --angle-mark: var(--angle-castleton); --angle-word: var(--angle-night); --angle-line: var(--angle-castleton); background: var(--angle-ground); }
 .angle-light { --angle-ground: var(--angle-white); --angle-mark: var(--angle-pear); --angle-word: var(--angle-night); --angle-line: var(--angle-pear); background: var(--angle-ground); }
