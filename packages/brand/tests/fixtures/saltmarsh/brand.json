@@ -1,0 +1,61 @@
+{
+  "$schema": "https://cdn.anglehq.net/schemas/brand-manifest-v1.json",
+  "slug": "saltmarsh",
+  "name": "Saltmarsh",
+  "url": "https://saltmarsh.example",
+  "address": "42 Pier Road, Portland, ME 04101",
+  "palette": [
+    { "token": "cream", "name": "Cream", "hex": "#FAF5EE", "role": "Light surface ground" },
+    { "token": "espresso", "name": "Espresso", "hex": "#30231B", "role": "Primary text on light surfaces" },
+    { "token": "terracotta", "name": "Terracotta", "hex": "#9C4A1A", "role": "Primary accent and mark on light grounds" },
+    { "token": "roast", "name": "Roast", "hex": "#241D18", "role": "Dark surface ground" },
+    { "token": "amber", "name": "Amber", "hex": "#D98D54", "role": "Primary accent and mark on dark grounds" },
+    { "token": "linen", "name": "Linen", "hex": "#F5ECE0", "role": "Primary text on dark surfaces" }
+  ],
+  "colourways": {
+    "light": { "ground": "cream", "mark": "terracotta", "word": "espresso", "note": "default light surface" },
+    "dark": { "ground": "roast", "mark": "amber", "word": "linen", "note": "default dark surface" },
+    "mono-dark": { "ground": null, "mark": "espresso", "word": "espresso", "note": "on light photography" },
+    "mono-light": { "ground": null, "mark": "linen", "word": "linen", "note": "on dark photography" }
+  },
+  "theme": "theme.css",
+  "fonts": [
+    { "role": "sans", "family": "Iowan Old Style", "use": "UI and body copy", "files": [] },
+    { "role": "display", "family": "Georgia", "use": "Headings and brand moments", "files": [] },
+    { "role": "mono", "family": "Menlo", "use": "Order numbers and technical labels", "files": [] }
+  ],
+  "logos": {
+    "horizontal": "logo/saltmarsh-horizontal.svg",
+    "dark": "logo/saltmarsh-dark.svg",
+    "icon": "logo/saltmarsh-icon.svg",
+    "mono-dark": "logo/saltmarsh-mono-dark.svg",
+    "mono-light": "logo/saltmarsh-mono-light.svg",
+    "email": {
+      "light": "email/saltmarsh-email-light.png",
+      "dark": "email/saltmarsh-email-dark.png",
+      "width": 160,
+      "height": 40,
+      "alt": "Saltmarsh"
+    }
+  },
+  "rules": {
+    "clearSpace": "1 wave height",
+    "minWidth": { "horizontal": 96, "icon": 20 },
+    "do": [
+      "Use the horizontal lockup in headers and print stationery.",
+      "Use mono-light or mono-dark on photography."
+    ],
+    "dont": [
+      "Set the terracotta mark on roast dark surfaces.",
+      "Add drop shadows or outlines to the mark."
+    ]
+  },
+  "publish": {
+    "public": ["logo/", "email/"]
+  },
+  "design": {
+    "intro": "Saltmarsh Roasters design tokens and mark rules (fictional test fixture).",
+    "atmosphere": "Warm cream and clay surfaces with generous rounded corners and editorial serif typography.",
+    "themeNames": { "light": "Cream", "dark": "Roast" }
+  }
+}

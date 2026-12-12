@@ -17,7 +17,7 @@ import {
 } from "@angleos/brand/signature";
 import { emailChip } from "../src/compose.mjs";
 import { pngSize } from "../src/formats.mjs";
-import { CACHE, CDN_BASE_URL, PUBLIC, PUBLIC_FILES, cacheControl, cdnIndex, cdnLlmsTxt, cdnPlan, contentType, distFiles, isPublic } from "../src/cdn.mjs";
+import { CACHE, CDN_BASE_URL, CDN_SCHEMAS_URL, PUBLIC, PUBLIC_FILES, cacheControl, cdnIndex, cdnLlmsTxt, cdnPlan, cdnSchemasPlan, contentType, distFiles, isPublic } from "../src/cdn.mjs";
 import { installerScript, rendererSource, signaturePage } from "../src/signature.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -216,22 +216,28 @@ test("CDN plan: short cache for the page and installer, immutable for versioned 
     { cacheControl: CACHE.short, contentType: "text/plain; charset=utf-8", files: ["llms.txt", "signature/install-mac.sh"] });
 });
 
-test("CDN allow-list: only email/, fonts/, logo/, signature/ and root index files are published; the rest of dist/ stays off the CDN", () => {
+test("CDN allow-list: only email/, fonts/, logo/, schemas/, signature/ and root index files are published; the rest of dist/ stays off the CDN", () => {
   // Changing these lists publishes (or withdraws) files on https://cdn.anglehq.net/brand/: decide it, then update here.
   // fonts/: Geist and Geist Mono for emails' @font-face (design#127).
+  // schemas/: versioned JSON Schemas such as brand-manifest-v1.json (design#215).
   // PUBLIC_FILES: index.json and llms.txt so agents and tools can discover /brand/ assets (design#234).
-  assert.deepEqual(PUBLIC, ["email/", "fonts/", "logo/", "signature/"]);
+  assert.deepEqual(PUBLIC, ["email/", "fonts/", "logo/", "schemas/", "signature/"]);
   assert.deepEqual(PUBLIC_FILES, ["index.json", "llms.txt"]);
-  const published = cdnPlan(distFiles(join(root, "dist"))).flatMap((g) => g.files);
+  const allDist = distFiles(join(root, "dist"));
+  const published = cdnPlan(allDist).flatMap((g) => g.files);
   const dirs = [...new Set(published.filter((f) => f.includes("/")).map((f) => f.split("/")[0] + "/"))].sort();
   const rootFiles = published.filter((f) => !f.includes("/")).sort();
   assert.deepEqual(dirs, PUBLIC);
   assert.deepEqual(rootFiles, PUBLIC_FILES);
   for (const f of ["email/angle-email-logo-chip.png", "email/angle-email-logo-night.png", "email/angle-email-logo-light.png",
-    "signature/index.html", "signature/install-mac.sh", "fonts/fonts.css", "fonts/geist/OFL.txt", "index.json", "llms.txt"]) {
+    "signature/index.html", "signature/install-mac.sh", "fonts/fonts.css", "fonts/geist/OFL.txt", "schemas/brand-manifest-v1.json", "index.json", "llms.txt"]) {
     assert.ok(published.includes(f), f);
   }
-  for (const kept of ["DESIGN.md", "manifest.json", "index.html", "photography/", "tokens/", "app-icon/", "wallpaper/", "social/"]) {
+  const schemasPlan = cdnSchemasPlan(allDist);
+  assert.deepEqual(schemasPlan, [
+    { cacheControl: CACHE.immutable, contentType: "application/json; charset=utf-8", files: ["brand-manifest-v1.json"] },
+  ]);
+  for (const kept of ["DESIGN.md", "manifest.json", "manifest/", "index.html", "photography/", "tokens/", "app-icon/", "wallpaper/", "social/"]) {
     assert.ok(!published.some((f) => f === kept || f.startsWith(kept)), `${kept} must not be published`);
   }
   assert.ok(!isPublic("email/../DESIGN.md") && !isPublic("email/.DS_Store") && !isPublic("emails/x.png"));
@@ -265,7 +271,8 @@ test("CDN index.json and llms.txt list only PUBLIC assets, are current, and get 
   assert.ok(llms.includes(`${CDN_BASE_URL}index.json`));
   assert.ok(llms.includes(`${CDN_BASE_URL}fonts/fonts.css`));
   assert.ok(llms.includes(`${CDN_BASE_URL}signature/index.html`));
-  for (const kept of ["DESIGN.md", "manifest.json", "photography/", "wallpaper/", "keycloak/"]) {
+  assert.ok(llms.includes(`${CDN_SCHEMAS_URL}brand-manifest-v1.json`));
+  for (const kept of ["DESIGN.md", "manifest.json", "manifest/", "photography/", "wallpaper/", "keycloak/"]) {
     assert.ok(!llms.includes(kept) && !indexRaw.includes(kept), `${kept} must not appear in CDN index`);
   }
 });
