@@ -1171,5 +1171,5 @@ landmarks (a mail client supplies those). `tests/email-kit.test.mjs` checks that
 `@angleos/email`'s snapshots.
 
 A new component: its source in `src/components/`, its export in `src/index.ts`, and a `*.stories.tsx` beside it with
-a `play` test. Add a change file, `.changes/<branch>.md` with `ui: minor` and a one-line summary, and never edit
-`version`: CI numbers the release `ui-v<version>` at merge ([`.changes/README.md`](https://github.com/AngleOS/design/blob/master/.changes/README.md)).
+a `play` test. Open the PR with a Conventional Commit title (`feat(ui): …` or `fix(ui): …`), and never edit `version`:
+`release-please` bumps the version, updates `CHANGELOG.md`, and cuts `ui-v<version>` when its release PR lands.

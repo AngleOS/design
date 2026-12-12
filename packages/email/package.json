@@ -1,6 +1,6 @@
 {
   "name": "@angleos/email",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "publishConfig": {
     "access": "public"
   },
@@ -45,8 +45,8 @@
     "react-dom": ">=19"
   },
   "dependencies": {
-    "@angleos/brand": "^1.11.0",
-    "@angleos/ui": "^0.22.0",
+    "@angleos/brand": "^1.17.0",
+    "@angleos/ui": "^0.31.1",
     "caniemail": "^2.0.2",
     "react-email": "^6.11.19"
   },
