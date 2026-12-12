@@ -11,10 +11,10 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 - [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
+- [Mobile keyboard and composer UX pass: one keyboard engine for every ui text field and the Composer, tested on real iOS Safari, iOS PWA and Android Chrome](https://github.com/AngleOS/design/issues/131) `design#131`
 
 ## Todo
 
-- [Mobile keyboard and composer UX pass: one keyboard engine for every ui text field and the Composer, tested on real iOS Safari, iOS PWA and Android Chrome](https://github.com/AngleOS/design/issues/131) `design#131`
 - [Native feel across @angleos/ui and AngleOS apps (tracking)](https://github.com/AngleOS/design/issues/135) `design#135` · High
 - [Press feedback and motion tokens for every pressable ui component](https://github.com/AngleOS/design/issues/139) `design#139`
 - [Real-device session: haptics, keyboard, sidebar swipe, press feedback, sheet physics (design#179/#131/#143/#139/#140), speculation rules and React Compiler (angle-ai#6389/#6387)](https://github.com/AngleOS/design/issues/195) `design#195` · Medium
