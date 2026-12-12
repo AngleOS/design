@@ -245,3 +245,14 @@ export const storyMockScreenshots = {
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 844"><rect width="390" height="844" fill="#18181b"/><rect x="20" y="32" width="350" height="90" rx="16" fill="#27272a"/><rect x="20" y="144" width="350" height="668" rx="16" fill="#27272a"/></svg>`,
     ),
 };
+
+/**
+ * The placeholder desktop capture written at `width`, labelled with it, so a Screenshot story with `variants` shows
+ * which file the browser picked. A blob URL, not a data URI: on a 768 px screen Chromium loaded the 1440 px data URI
+ * where it loads the 960 px file from a URL.
+ */
+export function storyMockScreenshotAt(width: number) {
+  const height = Math.round((width * 900) / 1440);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 1440 900"><rect width="1440" height="900" fill="#18181b"/><rect x="48" y="48" width="280" height="804" rx="16" fill="#27272a"/><rect x="360" y="48" width="1032" height="120" rx="16" fill="#27272a"/><rect x="360" y="200" width="1032" height="652" rx="16" fill="#27272a"/><text x="872" y="560" fill="#fafafa" font-family="ui-sans-serif, system-ui, sans-serif" font-size="120" text-anchor="middle">${width} px file</text></svg>`;
+  return URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+}
