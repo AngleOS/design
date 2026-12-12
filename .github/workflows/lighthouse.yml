@@ -179,7 +179,7 @@ jobs:
             mv "$GITHUB_WORKSPACE/.angleos-lighthouse-design" "$design_root"
           fi
           if [ ! -d "$design_root/node_modules/lighthouse" ]; then
-            (cd "$design_root" && npm ci --workspace=@angleos/lighthouse-config --include-workspace-root=false --no-audit --no-fund ${npm_config_registry:+--replace-registry-host=always})
+            (cd "$design_root" && npm ci --workspace=@angleos/lighthouse-config --include-workspace-root=false --omit=dev --no-audit --no-fund ${npm_config_registry:+--replace-registry-host=always})
           fi
           echo "ANGLEOS_LH_BIN=$design_root/packages/lighthouse-config/bin/lighthouse.mjs" >> "$GITHUB_ENV"
 
