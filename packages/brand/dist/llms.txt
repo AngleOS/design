@@ -1,0 +1,37 @@
+# Angle Brand CDN
+
+> Public brand assets for Angle (`@angleos/brand`), published at `https://cdn.anglehq.net/brand/`.
+
+## Index
+
+- [index.json](https://cdn.anglehq.net/brand/index.json): JSON list of all 107 published CDN assets with media types and cache headers.
+
+## Fonts
+
+- [fonts/fonts.css](https://cdn.anglehq.net/brand/fonts/fonts.css): @font-face rules for the CDN fonts, with metric-matched fallbacks (`text/css; charset=utf-8`, `public, max-age=86400`)
+- [fonts/geist/Geist-Bold-latin.55324046.woff2](https://cdn.anglehq.net/brand/fonts/geist/Geist-Bold-latin.55324046.woff2): Geist 700, Latin subset (`font/woff2`, `public, max-age=31536000, immutable`)
+- [fonts/geist/Geist-Medium-latin.fc3a9f23.woff2](https://cdn.anglehq.net/brand/fonts/geist/Geist-Medium-latin.fc3a9f23.woff2): Geist 500, Latin subset (`font/woff2`, `public, max-age=31536000, immutable`)
+- [fonts/geist/Geist-Regular-latin.14954b4a.woff2](https://cdn.anglehq.net/brand/fonts/geist/Geist-Regular-latin.14954b4a.woff2): Geist 400, Latin subset (`font/woff2`, `public, max-age=31536000, immutable`)
+- [fonts/geist/Geist-SemiBold-latin.d990d3d5.woff2](https://cdn.anglehq.net/brand/fonts/geist/Geist-SemiBold-latin.d990d3d5.woff2): Geist 600, Latin subset (`font/woff2`, `public, max-age=31536000, immutable`)
+- [fonts/geist/GeistMono-Medium-latin.46f2eaa5.woff2](https://cdn.anglehq.net/brand/fonts/geist/GeistMono-Medium-latin.46f2eaa5.woff2): Geist Mono 500, Latin subset (`font/woff2`, `public, max-age=31536000, immutable`)
+- [fonts/geist/GeistMono-Regular-latin.956ef7ec.woff2](https://cdn.anglehq.net/brand/fonts/geist/GeistMono-Regular-latin.956ef7ec.woff2): Geist Mono 400, Latin subset (`font/woff2`, `public, max-age=31536000, immutable`)
+- [fonts/geist/OFL.txt](https://cdn.anglehq.net/brand/fonts/geist/OFL.txt): the fonts' licence (SIL Open Font License 1.1) (`text/plain; charset=utf-8`, `public, max-age=86400`)
+
+## Email
+
+- [email/angle-email-logo-chip.png](https://cdn.anglehq.net/brand/email/angle-email-logo-chip.png): email signature logo on a rounded Night tile, shown 192×46 (2×): reads on light and dark (`image/png`, `public, max-age=86400`)
+- [email/angle-email-logo-light.png](https://cdn.anglehq.net/brand/email/angle-email-logo-light.png): email header, shown 400 px wide (2×) (`image/png`, `public, max-age=86400`)
+- [email/angle-email-logo-night.png](https://cdn.anglehq.net/brand/email/angle-email-logo-night.png): email header, shown 400 px wide (2×) (`image/png`, `public, max-age=86400`)
+
+## Signature
+
+- [signature/index.html](https://cdn.anglehq.net/brand/signature/index.html): the signature page: fill in, preview, copy or install (`text/html; charset=utf-8`, `public, max-age=300`)
+- [signature/install-mac.sh](https://cdn.anglehq.net/brand/signature/install-mac.sh): the Apple Mail installer the page's Mac command runs (`text/plain; charset=utf-8`, `public, max-age=300`)
+
+## Logos
+
+- [logo/svg/angle-horizontal.svg](https://cdn.anglehq.net/brand/logo/svg/angle-horizontal.svg): currentColor: takes the CSS text colour (`image/svg+xml`, `public, max-age=86400`)
+- [logo/svg/angle-horizontal-night.svg](https://cdn.anglehq.net/brand/logo/svg/angle-horizontal-night.svg): the default (`image/svg+xml`, `public, max-age=86400`)
+- [logo/svg/angle-horizontal-paper.svg](https://cdn.anglehq.net/brand/logo/svg/angle-horizontal-paper.svg): light UI: passes WCAG AA (`image/svg+xml`, `public, max-age=86400`)
+- [logo/svg/angle-icon.svg](https://cdn.anglehq.net/brand/logo/svg/angle-icon.svg): currentColor: takes the CSS text colour (`image/svg+xml`, `public, max-age=86400`)
+- All 94 logo assets (`logo/svg/`, `logo/png/`, `logo/plate/`): listed in [index.json](https://cdn.anglehq.net/brand/index.json).

@@ -1,0 +1,936 @@
+{
+  "name": "Angle Brand CDN",
+  "baseUrl": "https://cdn.anglehq.net/brand/",
+  "package": "@angleos/brand",
+  "index": "https://cdn.anglehq.net/brand/index.json",
+  "llms": "https://cdn.anglehq.net/brand/llms.txt",
+  "directories": [
+    "email/",
+    "fonts/",
+    "logo/",
+    "signature/"
+  ],
+  "count": 107,
+  "assets": [
+    {
+      "path": "email/angle-email-logo-chip.png",
+      "url": "https://cdn.anglehq.net/brand/email/angle-email-logo-chip.png",
+      "group": "email",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 384,
+      "height": 92,
+      "note": "email signature logo on a rounded Night tile, shown 192×46 (2×): reads on light and dark"
+    },
+    {
+      "path": "email/angle-email-logo-light.png",
+      "url": "https://cdn.anglehq.net/brand/email/angle-email-logo-light.png",
+      "group": "email",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 800,
+      "height": 112,
+      "note": "email header, shown 400 px wide (2×)"
+    },
+    {
+      "path": "email/angle-email-logo-night.png",
+      "url": "https://cdn.anglehq.net/brand/email/angle-email-logo-night.png",
+      "group": "email",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 800,
+      "height": 112,
+      "note": "email header, shown 400 px wide (2×)"
+    },
+    {
+      "path": "fonts/fonts.css",
+      "url": "https://cdn.anglehq.net/brand/fonts/fonts.css",
+      "group": "fonts",
+      "contentType": "text/css; charset=utf-8",
+      "cacheControl": "public, max-age=86400",
+      "note": "@font-face rules for the CDN fonts, with metric-matched fallbacks"
+    },
+    {
+      "path": "fonts/geist/Geist-Bold-latin.55324046.woff2",
+      "url": "https://cdn.anglehq.net/brand/fonts/geist/Geist-Bold-latin.55324046.woff2",
+      "group": "fonts",
+      "contentType": "font/woff2",
+      "cacheControl": "public, max-age=31536000, immutable",
+      "note": "Geist 700, Latin subset"
+    },
+    {
+      "path": "fonts/geist/Geist-Medium-latin.fc3a9f23.woff2",
+      "url": "https://cdn.anglehq.net/brand/fonts/geist/Geist-Medium-latin.fc3a9f23.woff2",
+      "group": "fonts",
+      "contentType": "font/woff2",
+      "cacheControl": "public, max-age=31536000, immutable",
+      "note": "Geist 500, Latin subset"
+    },
+    {
+      "path": "fonts/geist/Geist-Regular-latin.14954b4a.woff2",
+      "url": "https://cdn.anglehq.net/brand/fonts/geist/Geist-Regular-latin.14954b4a.woff2",
+      "group": "fonts",
+      "contentType": "font/woff2",
+      "cacheControl": "public, max-age=31536000, immutable",
+      "note": "Geist 400, Latin subset"
+    },
+    {
+      "path": "fonts/geist/Geist-SemiBold-latin.d990d3d5.woff2",
+      "url": "https://cdn.anglehq.net/brand/fonts/geist/Geist-SemiBold-latin.d990d3d5.woff2",
+      "group": "fonts",
+      "contentType": "font/woff2",
+      "cacheControl": "public, max-age=31536000, immutable",
+      "note": "Geist 600, Latin subset"
+    },
+    {
+      "path": "fonts/geist/GeistMono-Medium-latin.46f2eaa5.woff2",
+      "url": "https://cdn.anglehq.net/brand/fonts/geist/GeistMono-Medium-latin.46f2eaa5.woff2",
+      "group": "fonts",
+      "contentType": "font/woff2",
+      "cacheControl": "public, max-age=31536000, immutable",
+      "note": "Geist Mono 500, Latin subset"
+    },
+    {
+      "path": "fonts/geist/GeistMono-Regular-latin.956ef7ec.woff2",
+      "url": "https://cdn.anglehq.net/brand/fonts/geist/GeistMono-Regular-latin.956ef7ec.woff2",
+      "group": "fonts",
+      "contentType": "font/woff2",
+      "cacheControl": "public, max-age=31536000, immutable",
+      "note": "Geist Mono 400, Latin subset"
+    },
+    {
+      "path": "fonts/geist/OFL.txt",
+      "url": "https://cdn.anglehq.net/brand/fonts/geist/OFL.txt",
+      "group": "fonts",
+      "contentType": "text/plain; charset=utf-8",
+      "cacheControl": "public, max-age=86400",
+      "note": "the fonts' licence (SIL Open Font License 1.1)"
+    },
+    {
+      "path": "logo/plate/angle-horizontal-castleton.png",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-horizontal-castleton.png",
+      "group": "plate",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "path": "logo/plate/angle-horizontal-castleton.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-horizontal-castleton.svg",
+      "group": "plate",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/plate/angle-horizontal-jet.png",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-horizontal-jet.png",
+      "group": "plate",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "path": "logo/plate/angle-horizontal-jet.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-horizontal-jet.svg",
+      "group": "plate",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/plate/angle-horizontal-light.png",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-horizontal-light.png",
+      "group": "plate",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1600,
+      "height": 900,
+      "note": "print and hero art on white (p. 6); not for UI"
+    },
+    {
+      "path": "logo/plate/angle-horizontal-light.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-horizontal-light.svg",
+      "group": "plate",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "print and hero art on white (p. 6); not for UI"
+    },
+    {
+      "path": "logo/plate/angle-horizontal-night.png",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-horizontal-night.png",
+      "group": "plate",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1600,
+      "height": 900,
+      "note": "the default"
+    },
+    {
+      "path": "logo/plate/angle-horizontal-night.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-horizontal-night.svg",
+      "group": "plate",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "the default"
+    },
+    {
+      "path": "logo/plate/angle-horizontal-paper.png",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-horizontal-paper.png",
+      "group": "plate",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1600,
+      "height": 900,
+      "note": "light UI: passes WCAG AA"
+    },
+    {
+      "path": "logo/plate/angle-horizontal-paper.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-horizontal-paper.svg",
+      "group": "plate",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "light UI: passes WCAG AA"
+    },
+    {
+      "path": "logo/plate/angle-horizontal-pear.png",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-horizontal-pear.png",
+      "group": "plate",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "path": "logo/plate/angle-horizontal-pear.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-horizontal-pear.svg",
+      "group": "plate",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/plate/angle-horizontal-silver.png",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-horizontal-silver.png",
+      "group": "plate",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1600,
+      "height": 900,
+      "note": "the AngleOS GitHub picture and the Angle vault"
+    },
+    {
+      "path": "logo/plate/angle-horizontal-silver.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-horizontal-silver.svg",
+      "group": "plate",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "the AngleOS GitHub picture and the Angle vault"
+    },
+    {
+      "path": "logo/plate/angle-vertical-castleton.png",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-vertical-castleton.png",
+      "group": "plate",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "path": "logo/plate/angle-vertical-castleton.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-vertical-castleton.svg",
+      "group": "plate",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/plate/angle-vertical-jet.png",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-vertical-jet.png",
+      "group": "plate",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "path": "logo/plate/angle-vertical-jet.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-vertical-jet.svg",
+      "group": "plate",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/plate/angle-vertical-light.png",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-vertical-light.png",
+      "group": "plate",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1600,
+      "height": 900,
+      "note": "print and hero art on white (p. 6); not for UI"
+    },
+    {
+      "path": "logo/plate/angle-vertical-light.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-vertical-light.svg",
+      "group": "plate",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "print and hero art on white (p. 6); not for UI"
+    },
+    {
+      "path": "logo/plate/angle-vertical-night.png",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-vertical-night.png",
+      "group": "plate",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1600,
+      "height": 900,
+      "note": "the default"
+    },
+    {
+      "path": "logo/plate/angle-vertical-night.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-vertical-night.svg",
+      "group": "plate",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "the default"
+    },
+    {
+      "path": "logo/plate/angle-vertical-paper.png",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-vertical-paper.png",
+      "group": "plate",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1600,
+      "height": 900,
+      "note": "light UI: passes WCAG AA"
+    },
+    {
+      "path": "logo/plate/angle-vertical-paper.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-vertical-paper.svg",
+      "group": "plate",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "light UI: passes WCAG AA"
+    },
+    {
+      "path": "logo/plate/angle-vertical-pear.png",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-vertical-pear.png",
+      "group": "plate",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "path": "logo/plate/angle-vertical-pear.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-vertical-pear.svg",
+      "group": "plate",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/plate/angle-vertical-silver.png",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-vertical-silver.png",
+      "group": "plate",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1600,
+      "height": 900,
+      "note": "the AngleOS GitHub picture and the Angle vault"
+    },
+    {
+      "path": "logo/plate/angle-vertical-silver.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/plate/angle-vertical-silver.svg",
+      "group": "plate",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "the AngleOS GitHub picture and the Angle vault"
+    },
+    {
+      "path": "logo/png/angle-horizontal-castleton.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-horizontal-castleton.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 249
+    },
+    {
+      "path": "logo/png/angle-horizontal-jet.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-horizontal-jet.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 249
+    },
+    {
+      "path": "logo/png/angle-horizontal-light.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-horizontal-light.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 249,
+      "note": "print and hero art on white (p. 6); not for UI"
+    },
+    {
+      "path": "logo/png/angle-horizontal-mono-night.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-horizontal-mono-night.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 249,
+      "note": "on light photos"
+    },
+    {
+      "path": "logo/png/angle-horizontal-mono-silver.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-horizontal-mono-silver.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 249,
+      "note": "on dark photos, quieter"
+    },
+    {
+      "path": "logo/png/angle-horizontal-mono-white.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-horizontal-mono-white.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 249,
+      "note": "on dark photos"
+    },
+    {
+      "path": "logo/png/angle-horizontal-night.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-horizontal-night.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 249,
+      "note": "the default"
+    },
+    {
+      "path": "logo/png/angle-horizontal-paper.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-horizontal-paper.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 249,
+      "note": "light UI: passes WCAG AA"
+    },
+    {
+      "path": "logo/png/angle-horizontal-pear.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-horizontal-pear.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 249
+    },
+    {
+      "path": "logo/png/angle-horizontal-silver.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-horizontal-silver.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 249,
+      "note": "the AngleOS GitHub picture and the Angle vault"
+    },
+    {
+      "path": "logo/png/angle-icon-castleton.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-icon-castleton.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1024,
+      "height": 372,
+      "note": "light UI: passes WCAG AA"
+    },
+    {
+      "path": "logo/png/angle-icon-jet.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-icon-jet.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1024,
+      "height": 372,
+      "note": "the AngleOS GitHub picture and the Angle vault"
+    },
+    {
+      "path": "logo/png/angle-icon-night.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-icon-night.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1024,
+      "height": 372
+    },
+    {
+      "path": "logo/png/angle-icon-pear.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-icon-pear.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1024,
+      "height": 372,
+      "note": "the default"
+    },
+    {
+      "path": "logo/png/angle-icon-silver.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-icon-silver.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1024,
+      "height": 372,
+      "note": "on dark photos, quieter"
+    },
+    {
+      "path": "logo/png/angle-icon-white.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-icon-white.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1024,
+      "height": 372
+    },
+    {
+      "path": "logo/png/angle-vertical-castleton.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-vertical-castleton.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1200,
+      "height": 524
+    },
+    {
+      "path": "logo/png/angle-vertical-jet.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-vertical-jet.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1200,
+      "height": 524
+    },
+    {
+      "path": "logo/png/angle-vertical-light.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-vertical-light.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1200,
+      "height": 524,
+      "note": "print and hero art on white (p. 6); not for UI"
+    },
+    {
+      "path": "logo/png/angle-vertical-mono-night.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-vertical-mono-night.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1200,
+      "height": 524,
+      "note": "on light photos"
+    },
+    {
+      "path": "logo/png/angle-vertical-mono-silver.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-vertical-mono-silver.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1200,
+      "height": 524,
+      "note": "on dark photos, quieter"
+    },
+    {
+      "path": "logo/png/angle-vertical-mono-white.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-vertical-mono-white.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1200,
+      "height": 524,
+      "note": "on dark photos"
+    },
+    {
+      "path": "logo/png/angle-vertical-night.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-vertical-night.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1200,
+      "height": 524,
+      "note": "the default"
+    },
+    {
+      "path": "logo/png/angle-vertical-paper.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-vertical-paper.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1200,
+      "height": 524,
+      "note": "light UI: passes WCAG AA"
+    },
+    {
+      "path": "logo/png/angle-vertical-pear.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-vertical-pear.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1200,
+      "height": 524
+    },
+    {
+      "path": "logo/png/angle-vertical-silver.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-vertical-silver.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 1200,
+      "height": 524,
+      "note": "the AngleOS GitHub picture and the Angle vault"
+    },
+    {
+      "path": "logo/png/angle-wordmark-jet.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-wordmark-jet.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 269,
+      "note": "the AngleOS GitHub picture and the Angle vault"
+    },
+    {
+      "path": "logo/png/angle-wordmark-night.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-wordmark-night.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 269
+    },
+    {
+      "path": "logo/png/angle-wordmark-pear.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-wordmark-pear.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 269
+    },
+    {
+      "path": "logo/png/angle-wordmark-silver.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-wordmark-silver.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 269,
+      "note": "on dark photos, quieter"
+    },
+    {
+      "path": "logo/png/angle-wordmark-white.png",
+      "url": "https://cdn.anglehq.net/brand/logo/png/angle-wordmark-white.png",
+      "group": "logo",
+      "contentType": "image/png",
+      "cacheControl": "public, max-age=86400",
+      "width": 2048,
+      "height": 269,
+      "note": "the default"
+    },
+    {
+      "path": "logo/svg/angle-horizontal-castleton.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-horizontal-castleton.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/svg/angle-horizontal-jet.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-horizontal-jet.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/svg/angle-horizontal-light.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-horizontal-light.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "print and hero art on white (p. 6); not for UI"
+    },
+    {
+      "path": "logo/svg/angle-horizontal-mono-night.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-horizontal-mono-night.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "on light photos"
+    },
+    {
+      "path": "logo/svg/angle-horizontal-mono-silver.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-horizontal-mono-silver.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "on dark photos, quieter"
+    },
+    {
+      "path": "logo/svg/angle-horizontal-mono-white.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-horizontal-mono-white.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "on dark photos"
+    },
+    {
+      "path": "logo/svg/angle-horizontal-night.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-horizontal-night.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "the default"
+    },
+    {
+      "path": "logo/svg/angle-horizontal-paper.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-horizontal-paper.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "light UI: passes WCAG AA"
+    },
+    {
+      "path": "logo/svg/angle-horizontal-pear.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-horizontal-pear.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/svg/angle-horizontal-silver.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-horizontal-silver.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "the AngleOS GitHub picture and the Angle vault"
+    },
+    {
+      "path": "logo/svg/angle-horizontal.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-horizontal.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "currentColor: takes the CSS text colour"
+    },
+    {
+      "path": "logo/svg/angle-icon-castleton.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-icon-castleton.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "light UI: passes WCAG AA"
+    },
+    {
+      "path": "logo/svg/angle-icon-jet.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-icon-jet.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "the AngleOS GitHub picture and the Angle vault"
+    },
+    {
+      "path": "logo/svg/angle-icon-night.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-icon-night.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/svg/angle-icon-pear.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-icon-pear.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "the default"
+    },
+    {
+      "path": "logo/svg/angle-icon-silver.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-icon-silver.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "on dark photos, quieter"
+    },
+    {
+      "path": "logo/svg/angle-icon-white.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-icon-white.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/svg/angle-icon.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-icon.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "currentColor: takes the CSS text colour"
+    },
+    {
+      "path": "logo/svg/angle-vertical-castleton.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-vertical-castleton.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/svg/angle-vertical-jet.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-vertical-jet.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/svg/angle-vertical-light.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-vertical-light.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "print and hero art on white (p. 6); not for UI"
+    },
+    {
+      "path": "logo/svg/angle-vertical-mono-night.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-vertical-mono-night.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "on light photos"
+    },
+    {
+      "path": "logo/svg/angle-vertical-mono-silver.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-vertical-mono-silver.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "on dark photos, quieter"
+    },
+    {
+      "path": "logo/svg/angle-vertical-mono-white.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-vertical-mono-white.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "on dark photos"
+    },
+    {
+      "path": "logo/svg/angle-vertical-night.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-vertical-night.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "the default"
+    },
+    {
+      "path": "logo/svg/angle-vertical-paper.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-vertical-paper.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "light UI: passes WCAG AA"
+    },
+    {
+      "path": "logo/svg/angle-vertical-pear.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-vertical-pear.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/svg/angle-vertical-silver.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-vertical-silver.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "the AngleOS GitHub picture and the Angle vault"
+    },
+    {
+      "path": "logo/svg/angle-vertical.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-vertical.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "currentColor: takes the CSS text colour"
+    },
+    {
+      "path": "logo/svg/angle-wordmark-jet.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-wordmark-jet.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "the AngleOS GitHub picture and the Angle vault"
+    },
+    {
+      "path": "logo/svg/angle-wordmark-night.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-wordmark-night.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/svg/angle-wordmark-pear.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-wordmark-pear.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400"
+    },
+    {
+      "path": "logo/svg/angle-wordmark-silver.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-wordmark-silver.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "on dark photos, quieter"
+    },
+    {
+      "path": "logo/svg/angle-wordmark-white.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-wordmark-white.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "the default"
+    },
+    {
+      "path": "logo/svg/angle-wordmark.svg",
+      "url": "https://cdn.anglehq.net/brand/logo/svg/angle-wordmark.svg",
+      "group": "logo",
+      "contentType": "image/svg+xml",
+      "cacheControl": "public, max-age=86400",
+      "note": "currentColor: takes the CSS text colour"
+    },
+    {
+      "path": "signature/index.html",
+      "url": "https://cdn.anglehq.net/brand/signature/index.html",
+      "group": "signature",
+      "contentType": "text/html; charset=utf-8",
+      "cacheControl": "public, max-age=300",
+      "note": "the signature page: fill in, preview, copy or install"
+    },
+    {
+      "path": "signature/install-mac.sh",
+      "url": "https://cdn.anglehq.net/brand/signature/install-mac.sh",
+      "group": "signature",
+      "contentType": "text/plain; charset=utf-8",
+      "cacheControl": "public, max-age=300",
+      "note": "the Apple Mail installer the page's Mac command runs"
+    }
+  ]
+}

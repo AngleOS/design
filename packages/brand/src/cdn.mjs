@@ -1,18 +1,20 @@
 // What .github/workflows/cdn.yml uploads to https://cdn.anglehq.net/brand/ (the R2 bucket angle-cdn, prefix brand/):
-// the dist/ directories in PUBLIC only, each file with an explicit Content-Type and Cache-Control, grouped so rclone
-// uploads each group with one set of headers. Uploads only add and overwrite, never delete: sent emails keep pointing
-// at old files.
+// the dist/ directories in PUBLIC and the root index files in PUBLIC_FILES only, each file with an explicit
+// Content-Type and Cache-Control, grouped so rclone uploads each group with one set of headers. Uploads only add and
+// overwrite, never delete: sent emails keep pointing at old files.
 //
-// PUBLIC is an allow-list: the rest of dist/ (photography, DESIGN.md, manifest.json, the brand book, tokens, icons)
-// stays off the CDN until someone decides to make it public and adds it here (tests/signature.test.mjs pins the list).
+// PUBLIC and PUBLIC_FILES are an allow-list: the rest of dist/ (photography, DESIGN.md, manifest.json, the brand book,
+// tokens, icons) stays off the CDN until someone decides to make it public and adds it here (tests/signature.test.mjs
+// pins both lists).
 //
 //   node src/cdn.mjs <list dir>   writes one <n>.files list per group and prints "<list>\t<cache-control>\t<type>"
 //
-// Cache-Control: the signature page and installer change with each release under the same URL, so 5 minutes;
-// versioned or content-hashed files (name-v2.png, name.3f9a1c2e.css, the fonts) never change, so a year and immutable;
-// the rest (logos, the email images emails link to, fonts/fonts.css) a day, which is what the bucket's first uploads
-// used, so a release overwrites them in place. Cloudflare's R2 custom domain caches GET requests for .css and .woff2
-// at the edge per Cache-Control (HEAD always answers DYNAMIC, so cdn.yml checks repeat GETs).
+// Cache-Control: the signature page, installer, and root index files (index.json, llms.txt) change with each release
+// under the same URL, so 5 minutes; versioned or content-hashed files (name-v2.png, name.3f9a1c2e.css, the fonts)
+// never change, so a year and immutable; the rest (logos, the email images emails link to, fonts/fonts.css) a day,
+// which is what the bucket's first uploads used, so a release overwrites them in place. Cloudflare's R2 custom domain
+// caches GET requests for .css and .woff2 at the edge per Cache-Control (HEAD always answers DYNAMIC, so cdn.yml checks
+// repeat GETs).
 //
 // CORS: browsers load a cross-origin @font-face only with Access-Control-Allow-Origin, which R2 sends from the
 // bucket's CORS policy (cdn-cors.json), not from per-file headers: see README.md, "On the CDN".
@@ -20,15 +22,21 @@ import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** Base URL of the published brand CDN. */
+export const CDN_BASE_URL = "https://cdn.anglehq.net/brand/";
+
 /** The dist/ directories published to the CDN. */
 export const PUBLIC = ["email/", "fonts/", "logo/", "signature/"];
+
+/** Root dist/ files published to the CDN so agents and tools can discover packaged assets. */
+export const PUBLIC_FILES = ["index.json", "llms.txt"];
 
 export const CACHE = {
   short: "public, max-age=300",
   immutable: "public, max-age=31536000, immutable",
   day: "public, max-age=86400",
 };
-const SHORT = new Set(["signature/index.html", "signature/install-mac.sh"]);
+const SHORT = new Set(["signature/index.html", "signature/install-mac.sh", "index.json", "llms.txt"]);
 const VERSIONED = /(?:[-_.]v\d+(?:\.\d+)*|\.[0-9a-f]{8,})\.[a-z0-9]+$/;
 
 const TYPES = {
@@ -67,8 +75,83 @@ export function contentType(path) {
   return TYPES[ext];
 }
 
-/** Whether a path relative to dist/ is in a PUBLIC directory. */
-export const isPublic = (path) => PUBLIC.some((d) => path.startsWith(d)) && !path.split("/").some((p) => p.startsWith(".") || p === "..");
+/** Whether a path relative to dist/ is in a PUBLIC directory or PUBLIC_FILES. */
+export const isPublic = (path) =>
+  !path.split("/").some((p) => p.startsWith(".") || p === "..") &&
+  (PUBLIC_FILES.includes(path) || PUBLIC.some((d) => path.startsWith(d)));
+
+/** Machine-readable index of the PUBLIC CDN assets (written to dist/index.json).
+ *  PNG byte sizes vary slightly across OS renderers, so sizes are omitted to keep dist/ deterministic. */
+export function cdnIndex(manifest) {
+  const assets = manifest
+    .filter((e) => PUBLIC.some((d) => e.path.startsWith(d)) && !e.path.split("/").some((p) => p.startsWith(".") || p === ".."))
+    .sort((a, b) => a.path.localeCompare(b.path))
+    .map((e) => ({
+      path: e.path,
+      url: `${CDN_BASE_URL}${e.path}`,
+      group: e.group,
+      contentType: contentType(e.path),
+      cacheControl: cacheControl(e.path),
+      ...(e.w && e.h ? { width: e.w, height: e.h } : {}),
+      ...(e.note ? { note: e.note } : {}),
+    }));
+  return {
+    name: "Angle Brand CDN",
+    baseUrl: CDN_BASE_URL,
+    package: "@angleos/brand",
+    index: `${CDN_BASE_URL}index.json`,
+    llms: `${CDN_BASE_URL}llms.txt`,
+    directories: [...PUBLIC],
+    count: assets.length,
+    assets,
+  };
+}
+
+/** Concise Markdown asset guide for agents (written to dist/llms.txt). */
+export function cdnLlmsTxt(index) {
+  const byPrefix = (prefix) => index.assets.filter((a) => a.path.startsWith(prefix));
+  const line = (a) => `- [${a.path}](${a.url}): ${a.note || a.contentType} (\`${a.contentType}\`, \`${a.cacheControl}\`)`;
+  const fonts = byPrefix("fonts/");
+  const email = byPrefix("email/");
+  const signature = byPrefix("signature/");
+  const logos = byPrefix("logo/");
+  const featuredLogos = [
+    "logo/svg/angle-horizontal.svg",
+    "logo/svg/angle-horizontal-night.svg",
+    "logo/svg/angle-horizontal-paper.svg",
+    "logo/svg/angle-icon.svg",
+  ]
+    .map((p) => logos.find((a) => a.path === p))
+    .filter(Boolean);
+
+  return [
+    "# Angle Brand CDN",
+    "",
+    `> Public brand assets for Angle (\`@angleos/brand\`), published at \`${CDN_BASE_URL}\`.`,
+    "",
+    "## Index",
+    "",
+    `- [index.json](${index.index}): JSON list of all ${index.count} published CDN assets with media types and cache headers.`,
+    "",
+    "## Fonts",
+    "",
+    ...fonts.map(line),
+    "",
+    "## Email",
+    "",
+    ...email.map(line),
+    "",
+    "## Signature",
+    "",
+    ...signature.map(line),
+    "",
+    "## Logos",
+    "",
+    ...featuredLogos.map(line),
+    `- All ${logos.length} logo assets (\`logo/svg/\`, \`logo/png/\`, \`logo/plate/\`): listed in [index.json](${index.index}).`,
+    "",
+  ].join("\n");
+}
 
 /** Every file under dir (no dotfiles), relative, sorted. */
 export function distFiles(dir) {

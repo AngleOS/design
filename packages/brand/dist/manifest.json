@@ -1929,6 +1929,12 @@
    "bytes": 133377
   },
   {
+   "path": "index.json",
+   "group": "cdn",
+   "note": "machine-readable index of the public CDN assets",
+   "bytes": 33100
+  },
+  {
    "path": "infra/angle-infra-1024.png",
    "group": "infra",
    "note": "1Password Automation vaults; any infrastructure resource",
@@ -2075,6 +2081,12 @@
    "group": "keycloak",
    "note": "Keycloak login theme: keycloak.v2's child",
    "bytes": 217
+  },
+  {
+   "path": "llms.txt",
+   "group": "cdn",
+   "note": "agent-readable summary of the public CDN assets",
+   "bytes": 3723
   },
   {
    "path": "logo/plate/angle-horizontal-castleton.png",

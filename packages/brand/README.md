@@ -259,11 +259,17 @@ released version (`keycloak/scripts/theme-sync.sh`). Take files from `@angleos/b
 ## On the CDN
 
 On every master push that changes this package, `.github/workflows/cdn.yml` copies `dist/email/`, `dist/fonts/`,
-`dist/logo/` and `dist/signature/` (the allow-list `PUBLIC` in `src/cdn.mjs`; nothing else in `dist/`) to
+`dist/logo/`, `dist/signature/`, and the discoverable root index files (`dist/index.json`, `dist/llms.txt`) — the
+allow-list `PUBLIC` and `PUBLIC_FILES` in `src/cdn.mjs`; nothing else in `dist/` — to
 `https://cdn.anglehq.net/brand/` (Cloudflare R2 bucket `angle-cdn`), with the headers `src/cdn.mjs` gives each file.
 It never deletes: sent emails link to `brand/email/` and `brand/fonts/` forever, so keep those names. The email
 signature renderer is `@angleos/brand/signature` (`renderSignature`, `clipboardPayload`, `macInstallCommand`) and
 `angle-brand signature`; see `kb/Email signature.md` in this repo.
+
+For tools and agents discovering what is published on the CDN (cached 5 minutes):
+
+- https://cdn.anglehq.net/brand/index.json (machine-readable list of every public CDN asset, media type and cache policy)
+- https://cdn.anglehq.net/brand/llms.txt (summary with direct URLs to fonts, email assets, logos and the signature tool)
 
 The fonts, the Latin subsets of `fonts/geist/` named by a hash of their bytes (a changed font is a new URL, so each is
 cached for a year as immutable), and their licence:
