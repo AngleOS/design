@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ICON_PATHS } from "@angleos/brand";
-import { Button, cn, themeColors, themeTokens } from "@angleos/ui";
+import { Button, cn, prefersReducedMotion, themeColors, themeTokens, useReducedMotion } from "@angleos/ui";
 import {
   blogPostingJsonLd,
   ComparisonTable,
@@ -96,6 +96,12 @@ test("Button renders from the built package, styled only through the tokens", ()
   assert.match(html, /px-6/);
   assert.doesNotMatch(html, /px-2\.5/, "cn lets the caller's class win");
   assert.equal(cn("p-2", false, "p-4"), "p-4");
+});
+
+test("useReducedMotion and prefersReducedMotion return false on the server from the built package", () => {
+  assert.equal(prefersReducedMotion(), false);
+  const Probe = () => createElement("span", null, useReducedMotion() ? "reduced" : "full");
+  assert.equal(renderToStaticMarkup(createElement(Probe)), "<span>full</span>");
 });
 
 // Hard-coded colours are forbidden in @angleos/ui sources: components read semantic tokens only (design#4).
