@@ -6,6 +6,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
 - [@angleos/email: css-what <8.1 via caniemail 2.0.2 (3 medium advisories in consumers)](https://github.com/AngleOS/design/issues/250) `design#250` · Medium
+- [build(deps): bump the npm group across 1 directory with 10 updates](https://github.com/AngleOS/design/pull/278) `design#278`
 
 ## In Progress
 
