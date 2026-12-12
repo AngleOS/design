@@ -91,7 +91,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json",
     "test": "npm run typecheck && npm run build && node --experimental-strip-types --test tests/*.test.mjs && vitest run",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build",
+    "build-storybook": "node .storybook/build.mjs",
     "test:mobile": "node --test tests/mobile.e2e.mjs",
     "test:agent": "node --test tests/agent.e2e.mjs"
   },

@@ -3,10 +3,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import type { StorybookConfig } from "@storybook/react-vite";
-import { palette } from "@angleos/brand";
+import { palette, type } from "@angleos/brand";
+import { fonts as brandFonts, preloadHtml } from "@angleos/brand/fonts";
 import { brandStatic, lockupStatic, managerCss, title } from "./chrome.js";
 import { emailKit, templateNames, templateStoriesDir, writeTemplateStories } from "./email/kit.js";
-import { writeLockups } from "./lockup.js";
+import { lockupParts, writeLockups } from "./lockup.js";
 import { reactCompiler } from "../scripts/react-compiler.mjs";
 
 // "Angle Design" (chrome.ts): the brand's favicon and fonts and the sidebar's lockup (lockup.ts, written here into a
@@ -14,7 +15,16 @@ import { reactCompiler } from "../scripts/react-compiler.mjs";
 const brandDir = dirname(fileURLToPath(import.meta.resolve("@angleos/brand/package.json")));
 const lockupDir = fileURLToPath(new URL("../node_modules/.cache/angle-design/", import.meta.url));
 writeLockups(lockupDir, title);
+const lockup = lockupParts("dark");
+const lockupSize = { width: Math.round(lockup.width * 2), height: Math.round(lockup.height * 2) };
 const fontFaces = readFileSync(join(brandDir, "lib/fonts.css"), "utf8").replaceAll('url("../fonts/', 'url("./angle/fonts/');
+const criticalSansFaces = brandFonts
+  .filter((f) => f.family === type.sans.family && f.subset === "latin" && (f.weight === 400 || f.weight === 600))
+  .map((f) => f.name);
+const fontPreloads = preloadHtml({ critical: criticalSansFaces, base: "./angle/fonts/" });
+// @storybook/addon-vitest drives headless story tests (when `VITEST` is set) and dev UI; it cannot run in the static
+// build, so drop it there.
+const isStaticBuild = process.argv.includes("build") && !process.env.VITEST;
 
 const config: StorybookConfig = {
   framework: "@storybook/react-vite",
@@ -29,8 +39,8 @@ const config: StorybookConfig = {
   addons: [
     "@storybook/addon-docs",
     "@storybook/addon-a11y",
-    "@storybook/addon-vitest",
     "@storybook-community/storybook-dark-mode",
+    ...(isStaticBuild ? [] : ["@storybook/addon-vitest"]),
   ],
   // The cross-document example (Foundations/Page transitions) is a static multi-page site, served beside Storybook with
   // the ui stylesheets its pages link.
@@ -44,14 +54,69 @@ const config: StorybookConfig = {
   managerHead: (head) => `${head ?? ""}
 <title>${title}</title>
 <meta name="theme-color" content="${palette.night.hex}">
+${fontPreloads}
+<script>window.__ANGLE_LOCKUP_SIZE__=${JSON.stringify(lockupSize)};</script>
 <style>${fontFaces}${managerCss}</style>`,
   // The toolbar's measure and outline tools (on by default; stated so they stay on), and none of Storybook's own
-  // onboarding checklist or what's-new toasts in the chrome.
-  features: { measure: true, outline: true, sidebarOnboardingChecklist: false, menuOnboardingChecklist: false },
+  // onboarding checklist or what's-new toasts.
+  features: {
+    measure: true,
+    outline: true,
+    sidebarOnboardingChecklist: false,
+    menuOnboardingChecklist: false,
+  },
   core: { disableTelemetry: true, disableWhatsNewNotifications: true },
   // The client modules through the React Compiler, as `npm run build` ships them (scripts/react-compiler.mjs), so the
   // stories and their play tests run the compiled components. emailKit() serves the templates as @angleos/email
-  // renders them (email/kit.ts).
-  viteFinal: (vite) => ({ ...vite, plugins: [reactCompiler(), ...(vite.plugins ?? []), tailwindcss(), emailKit()] }),
+  // renders them (email/kit.ts). Static builds publish source maps (valid-source-maps), split heavy vendor chunks, and
+  // include an empty build.json placeholder (deploy.yml overwrites it with the real SHA/timestamp on release).
+  viteFinal: (vite, { configType }) => {
+    const isProd = configType === "PRODUCTION";
+    const plugins = [
+      reactCompiler(),
+      ...(vite.plugins ?? []),
+      tailwindcss(),
+      emailKit(),
+      ...(isProd
+        ? [
+            {
+              name: "angle-default-build-json",
+              generateBundle() {
+                this.emitFile({ type: "asset", fileName: "build.json", source: "{}\n" });
+              },
+            },
+          ]
+        : []),
+    ];
+    if (!isProd) return { ...vite, plugins };
+    const prevOutput =
+      vite.build?.rolldownOptions?.output && !Array.isArray(vite.build.rolldownOptions.output)
+        ? vite.build.rolldownOptions.output
+        : {};
+    const prevSplitting =
+      prevOutput.codeSplitting && typeof prevOutput.codeSplitting === "object" ? prevOutput.codeSplitting : {};
+    return {
+      ...vite,
+      plugins,
+      build: {
+        ...vite.build,
+        sourcemap: true,
+        rolldownOptions: {
+          ...vite.build?.rolldownOptions,
+          output: {
+            ...prevOutput,
+            codeSplitting: {
+              ...prevSplitting,
+              groups: [
+                ...(prevSplitting.groups ?? []),
+                { name: "vendor-react", test: /node_modules\/(?:react|react-dom|scheduler)\// },
+                { name: "vendor-radix", test: /node_modules\/(?:radix-ui|@radix-ui)\// },
+              ],
+            },
+          },
+        },
+      },
+    };
+  },
 };
 export default config;

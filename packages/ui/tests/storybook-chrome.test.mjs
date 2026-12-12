@@ -10,6 +10,7 @@ import opentype from "opentype.js";
 import { contrast, ICON_PATHS, logoParts, palette, scale, type, WORD_PATHS } from "@angleos/brand";
 import { brandStatic, dark, darkMode, light, lockupStatic, managerCss, title } from "../.storybook/chrome.ts";
 import { EM, fontFile, lockupParts, lockupSvg, schemes, WORD } from "../.storybook/lockup.ts";
+import { buildNavGroups, parseStorybookIndexHtml, renderHybridIndexHtml } from "../.storybook/welcome-page.mjs";
 
 const storybook = fileURLToPath(new URL("../.storybook/", import.meta.url));
 const read = (file) => readFileSync(join(storybook, file), "utf8");
@@ -159,4 +160,96 @@ test("every component carries exactly one status tag, and the sidebar badges the
     "Components/Toaster",
     "Labs/CSS-first overlays",
   ]);
+});
+
+test("Storybook performance, SEO, source maps, fallback fonts and a11y chrome wiring (design#234)", () => {
+  // Meta description and sidebar logo preload in manager-head.html.
+  const headHtml = read("manager-head.html");
+  assert.match(headHtml, /<meta\s+name="description"\s+content="[^"]+"/);
+  assert.match(headHtml, /<link\s+rel="preload"\s+as="image"\s+href="\.\/angle\/design\/angle-design-dark\.svg"\s+fetchpriority="high"/);
+
+  // Metric-matched font fallbacks prevent web-font layout shift in docs and chrome.
+  assert.ok(dark.fontBase.includes(`"${type.sans.family} Fallback"`), dark.fontBase);
+  assert.ok(dark.fontCode.includes(`"${type.mono.family} Fallback"`), dark.fontCode);
+  assert.ok(light.fontBase.includes(`"${type.sans.family} Fallback"`), light.fontBase);
+  assert.ok(light.fontCode.includes(`"${type.mono.family} Fallback"`), light.fontCode);
+
+  // Production static build publishes source maps, drops dev-only addon-vitest, and avoids 404 on build.json.
+  const mainTs = read("main.ts");
+  assert.match(mainTs, /sourcemap:\s*true/);
+  assert.match(mainTs, /isStaticBuild\s*\?\s*\[\]\s*:\s*\["@storybook\/addon-vitest"\]/);
+  assert.match(mainTs, /fileName:\s*"build\.json"/);
+
+  // Manager patches mobile navigation button accessible name (WCAG 2.5.3) and sidebar logo priority + dimensions.
+  const managerTsx = read("manager.tsx");
+  assert.match(managerTsx, /Open navigation menu/);
+  assert.match(managerTsx, /\$\{visible\} — Open navigation menu/);
+  assert.match(managerTsx, /setAttribute\("fetchpriority",\s*"high"\)/);
+
+  // Welcome.mdx reserves height around the async Sections story to prevent CLS in full Storybook mode.
+  assert.match(read("Welcome.mdx"), /welcome-sections-slot/);
+  assert.match(read("storybook.css"), /\.welcome-sections-slot\s*\{[\s\S]*min-height:/);
+});
+
+test("static Welcome hybrid index.html renders instant landing page and boots Storybook for story paths", () => {
+  const fakeStock = `<!DOCTYPE html><html><head>
+<meta name="description" content="Angle Design test description." />
+<link href="./sb-manager/runtime.js" rel="modulepreload" />
+<script>window.__ANGLE_LOCKUP_SIZE__={"width":294,"height":23};</script>
+<style>/* The brand's fonts */ body {}</style>
+</head><body>
+<div id="root"></div>
+<script>
+window['FEATURES'] = {"docs": true};
+</script>
+<script type="module">
+import './sb-manager/globals-runtime.js';
+import './sb-addons/docs-2/manager-bundle.js';
+import './sb-manager/runtime.js';
+</script>
+</body></html>`;
+
+  const parsed = parseStorybookIndexHtml(fakeStock);
+  assert.deepEqual(parsed.imports, [
+    "./sb-manager/globals-runtime.js",
+    "./sb-addons/docs-2/manager-bundle.js",
+    "./sb-manager/runtime.js",
+  ]);
+  assert.equal(parsed.description, "Angle Design test description.");
+  assert.throws(() => parseStorybookIndexHtml("<html></html>"), /window\['FEATURES'\]/);
+
+  const fakeIndex = {
+    entries: {
+      "welcome--docs": { id: "welcome--docs", title: "Welcome", type: "docs", tags: ["docs"] },
+      "welcome-sections--sections": { id: "welcome-sections--sections", title: "Welcome sections", type: "story", tags: ["!dev"] },
+      "components-button--default": { id: "components-button--default", title: "Components/Button", type: "story", tags: ["stable"] },
+      "components-codeblock--default": { id: "components-codeblock--default", title: "Components/CodeBlock", type: "story", tags: ["experimental"] },
+      "foundations-colour--guidelines": { id: "foundations-colour--guidelines", title: "Foundations/Colour", type: "story", tags: ["stable"] },
+      "email-templates-welcome--light": { id: "email-templates-welcome--light", title: "Email/Templates/Welcome", type: "story", tags: ["stable"] },
+    },
+  };
+  const groups = buildNavGroups(fakeIndex);
+  assert.deepEqual(groups.map((g) => g.name), ["Foundations", "Components", "Email"]);
+  assert.equal(groups.flatMap((g) => g.items).some((i) => i.label.includes("Welcome sections")), false);
+  const codeBlock = groups.find((g) => g.name === "Components").items.find((i) => i.label === "CodeBlock");
+  assert.equal(codeBlock.status, "experimental");
+  assert.equal(codeBlock.href, "./?path=/story/components-codeblock--default");
+
+  const html = renderHybridIndexHtml({
+    stockHtml: fakeStock,
+    indexJson: fakeIndex,
+    darkLockupSvg: lockupSvg("dark", title),
+    lightLockupSvg: lockupSvg("light", title),
+    title,
+  });
+  const head = html.match(/<head>([\s\S]*?)<\/head>/)[1];
+  assert.equal([...head.matchAll(/<title>/g)].length, 1, "exactly one <title> in <head>");
+  assert.match(html, /<meta name="description" content="Angle Design test description\." \/>/);
+  assert.doesNotMatch(html, /sb-manager\/runtime\.js" rel="modulepreload"/, "no eager Storybook manager preload on landing");
+  assert.match(html, /rel="preload"[^>]*as="font"[^>]*crossorigin="anonymous"/);
+  assert.ok(html.includes(lockupSvg("dark", title)), "inline dark SVG lockup");
+  assert.ok(html.includes(lockupSvg("light", title)), "inline light SVG lockup");
+  assert.doesNotMatch(html, /<h3\b/, "no skipped heading level between h1 and h2");
+  assert.match(html, /window\['FEATURES'\] = \{"docs": true\};/);
+  assert.match(html, /\.\/sb-manager\/runtime\.js/);
 });

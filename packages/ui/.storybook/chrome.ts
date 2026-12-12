@@ -16,8 +16,8 @@ export const lockupStatic = "/angle/design";
 
 export const title = "Angle Design";
 const brand = { brandTitle: title, brandUrl: "/brand/", brandTarget: "_self" };
-const fontBase = `"${type.sans.family}", ui-sans-serif, system-ui, sans-serif`;
-const fontCode = `"${type.mono.family}", ui-monospace, monospace`;
+const fontBase = `"${type.sans.family}", "${type.sans.family} Fallback", ui-sans-serif, system-ui, sans-serif`;
+const fontCode = `"${type.mono.family}", "${type.mono.family} Fallback", ui-monospace, monospace`;
 const { night, jet, silver, white, pear, castleton } = palette;
 const silverScale = scale(silver.hex);
 const castletonScale = scale(castleton.hex);
@@ -103,6 +103,7 @@ export const darkMode = {
 // selected sidebar row in white on a darkened accent, unreadable on Pear: in dark it is Night on Pear.
 export const managerCss = `
 .sidebar-header img[alt="${title}"] { max-width: 100% !important; }
+.sidebar-header img[alt="${title}"] { height: auto; }
 html.dark .sidebar-item[data-selected="true"]::before { background: ${pear.hex} !important; }
 html.dark .sidebar-item[data-selected="true"], html.dark .sidebar-item[data-selected="true"] * { color: ${night.hex} !important; }
 `;
