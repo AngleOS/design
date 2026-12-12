@@ -14,7 +14,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 ## Todo
 
-- [Layout layer: apps compose from Page to Text, and @angleos/ui owns every margin and padding](https://github.com/AngleOS/design/issues/73) `design#73` · Urgent
 - [Mobile keyboard and composer UX pass: one keyboard engine for every ui text field and the Composer, tested on real iOS Safari, iOS PWA and Android Chrome](https://github.com/AngleOS/design/issues/131) `design#131`
 - [Native feel across @angleos/ui and AngleOS apps (tracking)](https://github.com/AngleOS/design/issues/135) `design#135` · High
 - [Press feedback and motion tokens for every pressable ui component](https://github.com/AngleOS/design/issues/139) `design#139`
