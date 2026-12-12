@@ -129,6 +129,14 @@ body {
   --pf-v5-c-button--m-secondary--hover--after--BorderColor: var(--pf-v5-global--BorderColor--200);
   --pf-v5-c-button--m-secondary--focus--after--BorderColor: var(--angle-ring);
   --pf-v5-c-button--m-secondary--active--after--BorderColor: var(--angle-ring);
+  --pf-v5-c-button--m-tertiary--Color: var(--angle-foreground);
+  --pf-v5-c-button--m-tertiary--hover--Color: var(--angle-foreground);
+  --pf-v5-c-button--m-tertiary--focus--Color: var(--angle-foreground);
+  --pf-v5-c-button--m-tertiary--active--Color: var(--angle-foreground);
+  --pf-v5-c-button--m-tertiary--after--BorderColor: var(--pf-v5-global--BorderColor--300);
+  --pf-v5-c-button--m-tertiary--hover--after--BorderColor: var(--pf-v5-global--BorderColor--200);
+  --pf-v5-c-button--m-tertiary--focus--after--BorderColor: var(--angle-ring);
+  --pf-v5-c-button--m-tertiary--active--after--BorderColor: var(--angle-ring);
   --pf-v5-c-button--m-link--Color: var(--angle-primary);
   --pf-v5-c-button--m-link--hover--Color: var(--angle-primary-hover);
 }
@@ -169,6 +177,9 @@ a {
 export function loginCss() {
   return head("login pages") + fontFaces() + "\n" + block(":root", {
     ...lightVars,
+    "--keycloak-logo-url": "none",
+    "--keycloak-logo-height": "0",
+    "--keycloak-logo-width": "0",
     "--keycloak-bg-logo-url": "none",
     "--keycloak-card-top-color": "transparent",
     "--angle-logo": 'url("../img/angle-logo-light.svg")',
@@ -193,6 +204,18 @@ export function loginCss() {
   height: ${LOGO_HEIGHT}px;
   margin: 0 auto;
   background: var(--angle-logo) center / contain no-repeat;
+}
+/* Realms whose default displayNameHtml is <div class="kc-logo-text"> (such as master) draw keycloak.v2's
+   300x63 logo box: hide it so only the Angle lockup in ::before renders. */
+#kc-header-wrapper .kc-logo-text {
+  display: none;
+}
+
+#kc-social-providers .pf-v5-c-button.pf-m-tertiary {
+  --pf-v5-c-button--m-tertiary--after--BorderColor: var(--pf-v5-global--BorderColor--300);
+  --pf-v5-c-button--m-tertiary--hover--after--BorderColor: var(--pf-v5-global--BorderColor--200);
+  --pf-v5-c-button--m-tertiary--focus--after--BorderColor: var(--angle-ring);
+  --pf-v5-c-button--m-tertiary--active--after--BorderColor: var(--angle-ring);
 }
 
 .pf-v5-c-login__main {

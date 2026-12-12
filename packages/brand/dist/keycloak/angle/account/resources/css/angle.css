@@ -162,6 +162,14 @@ body {
   --pf-v5-c-button--m-secondary--hover--after--BorderColor: var(--pf-v5-global--BorderColor--200);
   --pf-v5-c-button--m-secondary--focus--after--BorderColor: var(--angle-ring);
   --pf-v5-c-button--m-secondary--active--after--BorderColor: var(--angle-ring);
+  --pf-v5-c-button--m-tertiary--Color: var(--angle-foreground);
+  --pf-v5-c-button--m-tertiary--hover--Color: var(--angle-foreground);
+  --pf-v5-c-button--m-tertiary--focus--Color: var(--angle-foreground);
+  --pf-v5-c-button--m-tertiary--active--Color: var(--angle-foreground);
+  --pf-v5-c-button--m-tertiary--after--BorderColor: var(--pf-v5-global--BorderColor--300);
+  --pf-v5-c-button--m-tertiary--hover--after--BorderColor: var(--pf-v5-global--BorderColor--200);
+  --pf-v5-c-button--m-tertiary--focus--after--BorderColor: var(--angle-ring);
+  --pf-v5-c-button--m-tertiary--active--after--BorderColor: var(--angle-ring);
   --pf-v5-c-button--m-link--Color: var(--angle-primary);
   --pf-v5-c-button--m-link--hover--Color: var(--angle-primary-hover);
 }

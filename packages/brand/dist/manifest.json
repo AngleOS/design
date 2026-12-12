@@ -2026,7 +2026,7 @@
    "path": "keycloak/angle/account/resources/css/angle.css",
    "group": "keycloak",
    "note": "PatternFly 5 variables from the Paper and Night colourways",
-   "bytes": 11646
+   "bytes": 12270
   },
   {
    "path": "keycloak/angle/account/resources/img/angle-logo-dark.svg",
@@ -2056,7 +2056,7 @@
    "path": "keycloak/angle/login/resources/css/angle.css",
    "group": "keycloak",
    "note": "PatternFly 5 variables from the Paper and Night colourways",
-   "bytes": 10343
+   "bytes": 11692
   },
   {
    "path": "keycloak/angle/login/resources/img/angle-logo-dark.svg",
