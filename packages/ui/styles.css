@@ -521,20 +521,20 @@
 
   /* MessageScroller (src/ai/message-scroller.tsx): top and bottom edge fades painted on the frame outside the
      scrolling viewport, driven by the primitive's DOM data-scrollable attribute so streaming never runs a
-     scroll-driven animation mask or extra React commits. The surface defaults to --background and adapts inside
-     raised surfaces; a consumer on another ground sets --scroller-surface. */
+     scroll-driven animation mask or extra React commits. Built-in grounds sit in --_scroller-surface so a consumer
+     setting --scroller-surface on an ancestor ground or on MessageScroller itself always wins. */
   [data-slot="message-scroller"][data-fade-edges] {
-    --scroller-surface: var(--background);
+    --_scroller-surface: var(--background);
   }
   [data-slot="sidebar"] [data-slot="message-scroller"][data-fade-edges] {
-    --scroller-surface: var(--sidebar);
+    --_scroller-surface: var(--sidebar);
   }
   :is([data-slot="popover-content"], [data-slot="dialog-content"], [data-slot="sheet-content"])
     [data-slot="message-scroller"][data-fade-edges] {
-    --scroller-surface: var(--popover);
+    --_scroller-surface: var(--popover);
   }
   [data-slot="card"] [data-slot="message-scroller"][data-fade-edges] {
-    --scroller-surface: var(--card);
+    --_scroller-surface: var(--card);
   }
   [data-slot="message-scroller"][data-fade-edges]::before,
   [data-slot="message-scroller"][data-fade-edges]::after {
@@ -549,11 +549,11 @@
   }
   [data-slot="message-scroller"][data-fade-edges]::before {
     top: 0;
-    background: linear-gradient(to bottom, var(--scroller-surface), transparent);
+    background: linear-gradient(to bottom, var(--scroller-surface, var(--_scroller-surface)), transparent);
   }
   [data-slot="message-scroller"][data-fade-edges]::after {
     bottom: 0;
-    background: linear-gradient(to top, var(--scroller-surface), transparent);
+    background: linear-gradient(to top, var(--scroller-surface, var(--_scroller-surface)), transparent);
   }
   [data-slot="message-scroller"][data-fade-edges][data-scrollable~="start"]:not([data-pending-scroll])::before {
     opacity: 1;

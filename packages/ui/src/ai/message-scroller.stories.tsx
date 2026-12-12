@@ -154,3 +154,54 @@ export const HardEdges: Story = {
     expect(getComputedStyle(root, "::before").content).toBe("none");
   },
 };
+
+// A custom ground ancestor sets --scroller-surface, inherited cleanly by the fade overlays.
+export const CustomGround: Story = {
+  render: () => (
+    <div
+      data-testid="custom-ground"
+      className="h-[420px] w-full max-w-2xl rounded-xl border border-border bg-muted [--scroller-surface:var(--muted)]"
+    >
+      <MessageScrollerProvider defaultScrollPosition="end">
+        <MessageScroller>
+          <MessageScrollerViewport aria-label="Conversation">
+            <MessageScrollerContent className="p-4">
+              {turns.flatMap(([asked, answered], i) => [
+                <MessageScrollerItem key={`q${i}`} scrollAnchor>
+                  <Message align="end">
+                    <MessageContent>
+                      <Bubble>
+                        <BubbleContent>{asked}</BubbleContent>
+                      </Bubble>
+                    </MessageContent>
+                  </Message>
+                </MessageScrollerItem>,
+                <MessageScrollerItem key={`a${i}`}>
+                  <Message>
+                    <MessageContent>
+                      <StreamingMarkdown>{answered ?? ""}</StreamingMarkdown>
+                    </MessageContent>
+                  </Message>
+                </MessageScrollerItem>,
+              ])}
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+          <MessageScrollerButton />
+        </MessageScroller>
+      </MessageScrollerProvider>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const frame = canvas.getByTestId("custom-ground");
+    const viewport = canvas.getByLabelText("Conversation");
+    const root = viewport.closest('[data-slot="message-scroller"]') as HTMLElement;
+    await waitFor(() => expect(root).toHaveAttribute("data-scrollable", "start"));
+
+    // The fade gradient inherits --scroller-surface from the custom ground ancestor rather than --background.
+    const groundColor = getComputedStyle(frame).backgroundColor;
+    const pageColor = getComputedStyle(document.body).backgroundColor;
+    expect(groundColor).not.toBe(pageColor);
+    expect(getComputedStyle(root, "::before").backgroundImage).toContain(groundColor);
+    expect(getComputedStyle(root, "::after").backgroundImage).toContain(groundColor);
+  },
+};
