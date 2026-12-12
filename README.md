@@ -5,7 +5,7 @@
 [![@angleos/ui on packages.anglehq.net](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackages.anglehq.net%2F%40angleos%252Fui&query=%24%5B%27dist-tags%27%5D.latest&label=%40angleos%2Fui&prefix=v&color=E3EF26&labelColor=07120F)](packages/ui/README.md)
 [![@angleos/email on packages.anglehq.net](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackages.anglehq.net%2F%40angleos%252Femail&query=%24%5B%27dist-tags%27%5D.latest&label=%40angleos%2Femail&prefix=v&color=E3EF26&labelColor=07120F)](packages/email/README.md)
 
-Angle's design system, one npm workspace of three packages. Every project takes them from here, never from its own
+Angle's design system, one npm workspace of four packages. Every project takes them from here, never from its own
 copies.
 
 | Package | What |
@@ -13,6 +13,7 @@ copies.
 | [`@angleos/brand`](packages/brand/README.md) | Angle's identity: marks, palette, type, line motif, every asset rendered from them (logos, app icons, social cards, wallpapers, tokens), the brand book, and the Angle theme for `@angleos/ui` |
 | [`@angleos/ui`](packages/ui/README.md) | a themeable React component library (Radix, Tailwind v4) for Angle's apps and for client apps under their own brands; it names no brand, a theme styles it |
 | [`@angleos/email`](packages/email/README.md) | Angle's transactional emails (sign-in, invite), built from `@angleos/ui`'s components and rendered to HTML and plain text, in Angle's theme or a client's |
+| [`@angleos/lighthouse-config`](packages/lighthouse-config/README.md) | shared Lighthouse 13.8 performance budgets, insight thresholds, explicit agent-readiness assertions (`llms.txt`, ARD, WebMCP) and CLI runner behind the reusable CI gate |
 
 ![Angle brand board](packages/brand/dist/angle-brand-board.png)
 
@@ -35,6 +36,37 @@ A PR or push to master that changes JS or TS also runs React Doctor (https://rea
 (`.github/workflows/react-doctor.yml`, rules in `doctor.config.json`): effects without cleanup, refs read in render,
 missing keys, re-render advice. It lists what the change brings in its job summary and the `react-doctor` artifact, and
 never fails; AngleOS/angle-ai's `kb/React Doctor.md` says how to read it.
+
+## Lighthouse gate
+
+`.github/workflows/lighthouse.yml` is a reusable (`workflow_call`) Lighthouse 13.8 gate for Angle web repositories,
+backed by [`@angleos/lighthouse-config`](packages/lighthouse-config/README.md). It runs mobile and desktop audits on
+`[self-hosted, ci, Linux, X64]` runners, enforces category and Core Web Vitals budgets (performance 95 mobile / 100
+desktop, accessibility/best-practices/SEO/agentic-browsing 100, LCP <= 2.0 s, CLS <= 0.05, TBT <= 150 ms), reports six
+insight/unused-JS checks, and asserts explicit agent readiness (HTTP 200 non-HTML `/llms.txt`, HTTP 200 JSON
+`/.well-known/ard.json`, and WebMCP form coverage or registered imperative tools).
+
+Run the same check locally against a static build or a tailnet-only staging host:
+
+```sh
+# Local build
+npx angleos-lighthouse --serve-dir dist --urls "/" --preset site --no-blocking
+
+# Tailnet staging host (from a Tailscale-connected machine)
+npx angleos-lighthouse --base-url https://docs.angle-ai.dev.ca-server --urls "/" --preset docs --no-blocking
+
+# Tailnet staging host over an SSH tunnel to ca-server's Traefik
+ssh -N -L 8443:127.0.0.1:443 ca-server
+npx angleos-lighthouse \
+  --base-url https://angle-ai.dev.ca-server:8443 \
+  --urls "/sign-in" \
+  --preset app \
+  --extra-chrome-flags "--host-resolver-rules=MAP *.ca-server 127.0.0.1" \
+  --no-blocking
+```
+
+See [`packages/lighthouse-config/README.md`](packages/lighthouse-config/README.md) for all workflow inputs, per-repo
+config overrides, and caller YAML examples.
 
 ## Use it in a project
 

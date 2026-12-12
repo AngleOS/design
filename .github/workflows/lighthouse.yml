@@ -1,0 +1,302 @@
+name: lighthouse
+
+# Reusable Lighthouse gate for Angle web repos (AngleOS/design#233, AngleOS/projects#1259).
+#
+# Runs mobile (simulated throttling, CPU-slowdown calibrated on slow runners) and desktop Lighthouse 13.8 across every
+# requested URL, evaluates the shared performance, accessibility, best-practices, SEO, Core Web Vitals, insight and
+# explicit agent-readiness assertions (HTTP 200 non-HTML /llms.txt + llms-txt audit, HTTP 200 JSON /.well-known/ard.json
+# + ard-schema audit, WebMCP form coverage / registered tool + schema validity), writes a Mobile / Desktop summary table
+# with deltas against the latest default-branch artifact, and uploads HTML/JSON reports + summary.json as an artifact.
+#
+# Runners: defaults to [self-hosted, ci, Linux, X64] (5 GiB RAM cap, pre-baked google-chrome-stable, never Mac, never
+# GitHub-hosted). ci-light is capped at 1 GiB RAM where Chromium + web builds OOM-kill (exit 137) and its 6 slots are
+# reserved for short bookkeeping jobs (AngleOS/infra#644). Callers may pass `runs-on` (e.g. ci-priority on master pushes
+# and agentd/train/* landing candidates).
+on:
+  workflow_call:
+    inputs:
+      urls:
+        description: "URLs or relative paths to audit (one per line, or path to a .json file)"
+        type: string
+        required: false
+        default: "/"
+      build-command:
+        description: "Optional build command to run before auditing (inside working-directory)"
+        type: string
+        required: false
+        default: ""
+      serve-command:
+        description: "Optional command that starts a local server (stopped automatically after auditing)"
+        type: string
+        required: false
+        default: ""
+      serve-dir:
+        description: "Optional static output directory (e.g. dist, out, storybook-static) to serve on an ephemeral port"
+        type: string
+        required: false
+        default: ""
+      base-url:
+        description: "Base URL for relative paths or a live/staging origin (e.g. http://127.0.0.1:4173)"
+        type: string
+        required: false
+        default: ""
+      ready-url:
+        description: "Optional HTTP URL polled until status < 500 when using serve-command"
+        type: string
+        required: false
+        default: ""
+      ready-pattern:
+        description: "Optional regex matched against serve-command output before auditing"
+        type: string
+        required: false
+        default: ""
+      ready-timeout:
+        description: "Seconds to wait for serve-command readiness"
+        type: number
+        required: false
+        default: 60
+      preset:
+        description: "Budget preset: site | app | docs"
+        type: string
+        required: false
+        default: "site"
+      blocking:
+        description: "Fail the workflow when any error assertion fails (default: false, report-only)"
+        type: boolean
+        required: false
+        default: false
+      working-directory:
+        description: "Directory in the caller repository to run install, build, serve and config lookup in"
+        type: string
+        required: false
+        default: "."
+      install-command:
+        description: "Optional dependency install command; when empty, auto-detects pnpm/npm when build or serve is set"
+        type: string
+        required: false
+        default: ""
+      config-path:
+        description: "Optional path (relative to working-directory) to a JSON/JS override config"
+        type: string
+        required: false
+        default: ""
+      runs:
+        description: "Max Lighthouse runs per URL and form factor (early-stops once performance meets budget)"
+        type: number
+        required: false
+        default: 3
+      node-version:
+        description: "Node.js version for actions/setup-node"
+        type: string
+        required: false
+        default: "22"
+      artifact-name:
+        description: "Artifact name for reports and default-branch baseline lookup (unique per surface in monorepos)"
+        type: string
+        required: false
+        default: "lighthouse-reports"
+      runs-on:
+        description: "JSON array of self-hosted Linux runner labels"
+        type: string
+        required: false
+        default: '["self-hosted","ci","Linux","X64"]'
+      design-ref:
+        description: "AngleOS/design ref to load @angleos/lighthouse-config from when called from another repository"
+        type: string
+        required: false
+        default: "master"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  lighthouse:
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout caller repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          clean: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Install caller dependencies
+        if: ${{ inputs.install-command != '' || inputs.build-command != '' || inputs.serve-command != '' }}
+        shell: bash
+        env:
+          INSTALL_CMD: ${{ inputs.install-command }}
+          WORKDIR: ${{ inputs.working-directory }}
+        run: |
+          set -euo pipefail
+          # Preserve any pre-existing node_modules (warm workspace) while cleaning other untracked files.
+          git clean -ffdx -e node_modules -e "$WORKDIR/node_modules" || true
+          cd "$WORKDIR"
+          if [ -n "$INSTALL_CMD" ]; then
+            bash -lc "$INSTALL_CMD"
+            exit 0
+          fi
+          if [ -f pnpm-lock.yaml ] || [ -f "$GITHUB_WORKSPACE/pnpm-lock.yaml" ]; then
+            pnpm install --frozen-lockfile
+          elif [ -f package-lock.json ] || [ -f "$GITHUB_WORKSPACE/package-lock.json" ]; then
+            lock_dir="."
+            [ -f package-lock.json ] || lock_dir="$GITHUB_WORKSPACE"
+            cd "$lock_dir"
+            stamp=node_modules/.lighthouse-install-stamp
+            want=$({ sha256sum package-lock.json; node -v; npm -v; } | sha256sum | cut -d' ' -f1)
+            if [ "$(cat "$stamp" 2>/dev/null || true)" = "$want" ]; then
+              echo "node_modules matches package-lock.json, node $(node -v), npm $(npm -v): npm ci skipped"
+            else
+              rm -f "$stamp"
+              npm ci --no-audit --no-fund ${npm_config_registry:+--replace-registry-host=always}
+              mkdir -p node_modules
+              echo "$want" > "$stamp"
+            fi
+          fi
+
+      - name: Checkout @angleos/lighthouse-config (external callers)
+        if: ${{ github.repository != 'AngleOS/design' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AngleOS/design
+          ref: ${{ inputs.design-ref }}
+          path: .angleos-lighthouse-design
+          persist-credentials: false
+
+      - name: Prepare @angleos/lighthouse-config runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REPOSITORY}" = "AngleOS/design" ] && [ -f "$GITHUB_WORKSPACE/packages/lighthouse-config/bin/lighthouse.mjs" ]; then
+            design_root="$GITHUB_WORKSPACE"
+          else
+            design_root="$RUNNER_TEMP/angleos-design"
+            rm -rf "$design_root"
+            mv "$GITHUB_WORKSPACE/.angleos-lighthouse-design" "$design_root"
+          fi
+          if [ ! -d "$design_root/node_modules/lighthouse" ]; then
+            (cd "$design_root" && npm ci --workspace=@angleos/lighthouse-config --include-workspace-root=false --no-audit --no-fund ${npm_config_registry:+--replace-registry-host=always})
+          fi
+          echo "ANGLEOS_LH_BIN=$design_root/packages/lighthouse-config/bin/lighthouse.mjs" >> "$GITHUB_ENV"
+
+      - name: Locate Chrome or cached Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          chrome=""
+          for bin in "${CHROME_PATH:-}" /usr/bin/google-chrome-stable /usr/bin/google-chrome /usr/bin/chromium /usr/bin/chromium-browser; do
+            if [ -n "$bin" ] && [ -x "$bin" ]; then
+              chrome="$bin"
+              break
+            fi
+          done
+          if [ -z "$chrome" ] && [ -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ] && [ "$PLAYWRIGHT_BROWSERS_PATH" != "0" ]; then
+            # Partition PLAYWRIGHT_BROWSERS_PATH by /etc/os-release ID and VERSION_ID so distro builds do not collide.
+            distro_dir="${PLAYWRIGHT_BROWSERS_PATH%/}/$(. /etc/os-release && echo "${ID:-linux}${VERSION_ID:-}")"
+            echo "PLAYWRIGHT_BROWSERS_PATH=$distro_dir" >> "$GITHUB_ENV"
+            chrome=$(find "$distro_dir" -maxdepth 4 -type f -name chrome -perm -111 2>/dev/null | sort -r | head -1 || true)
+            if [ -z "$chrome" ]; then
+              PLAYWRIGHT_BROWSERS_PATH="$distro_dir" npx --yes playwright install chromium
+              chrome=$(find "$distro_dir" -maxdepth 4 -type f -name chrome -perm -111 2>/dev/null | sort -r | head -1 || true)
+            fi
+          fi
+          if [ -z "$chrome" ]; then
+            echo "::error::No Chrome or cached Chromium binary found on runner"
+            exit 1
+          fi
+          echo "CHROME_PATH=$chrome" >> "$GITHUB_ENV"
+          echo "Using Chrome: $chrome ($("$chrome" --version 2>/dev/null || echo unknown))"
+
+      - name: Build application
+        if: ${{ inputs.build-command != '' }}
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          BUILD_CMD: ${{ inputs.build-command }}
+        run: bash -lc "$BUILD_CMD"
+
+      - name: Fetch previous default-branch baseline summary
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: ${{ inputs.artifact-name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          baseline_out="$RUNNER_TEMP/lighthouse-baseline.json"
+          rm -f "$baseline_out"
+          url="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/artifacts?name=$(node -p 'encodeURIComponent(process.env.ARTIFACT_NAME)')&per_page=30"
+          json=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$url" 2>/dev/null || true)
+          [ -n "$json" ] || { echo "No baseline artifact metadata available"; exit 0; }
+          dl_url=$(printf '%s' "$json" | node -e '
+            const data = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            const branch = process.env.DEFAULT_BRANCH;
+            const cur = Number(process.env.CURRENT_RUN_ID);
+            const hit = (data.artifacts || []).find(
+              (a) => !a.expired && a.workflow_run && a.workflow_run.head_branch === branch && Number(a.workflow_run.id) !== cur
+            );
+            if (hit?.archive_download_url) console.log(hit.archive_download_url);
+          ')
+          [ -n "$dl_url" ] || { echo "No previous ${DEFAULT_BRANCH} artifact named ${ARTIFACT_NAME} found"; exit 0; }
+          zip_path="$RUNNER_TEMP/lighthouse-baseline.zip"
+          if curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -o "$zip_path" "$dl_url"; then
+            unzip -p "$zip_path" summary.json > "$baseline_out" 2>/dev/null || rm -f "$baseline_out"
+            rm -f "$zip_path"
+          fi
+          if [ -s "$baseline_out" ]; then
+            echo "Loaded baseline summary from previous ${DEFAULT_BRANCH} run"
+          else
+            echo "Previous artifact did not contain summary.json; skipping deltas"
+          fi
+
+      - name: Run Lighthouse gate
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          LH_URLS: ${{ inputs.urls }}
+          LH_BASE_URL: ${{ inputs.base-url }}
+          LH_SERVE_COMMAND: ${{ inputs.serve-command }}
+          LH_SERVE_DIR: ${{ inputs.serve-dir }}
+          LH_READY_URL: ${{ inputs.ready-url }}
+          LH_READY_PATTERN: ${{ inputs.ready-pattern }}
+          LH_READY_TIMEOUT: ${{ inputs.ready-timeout }}
+          LH_PRESET: ${{ inputs.preset }}
+          LH_BLOCKING: ${{ inputs.blocking }}
+          LH_CONFIG_PATH: ${{ inputs.config-path }}
+          LH_RUNS: ${{ inputs.runs }}
+        run: |
+          set -euo pipefail
+          out_dir="$RUNNER_TEMP/lighthouse-reports"
+          rm -rf "$out_dir"
+          args=(
+            --urls "$LH_URLS"
+            --preset "$LH_PRESET"
+            --runs "$LH_RUNS"
+            --ready-timeout "$LH_READY_TIMEOUT"
+            --output-dir "$out_dir"
+          )
+          [ -n "$LH_BASE_URL" ] && args+=(--base-url "$LH_BASE_URL")
+          [ -n "$LH_SERVE_COMMAND" ] && args+=(--serve-command "$LH_SERVE_COMMAND")
+          [ -n "$LH_SERVE_DIR" ] && args+=(--serve-dir "$LH_SERVE_DIR")
+          [ -n "$LH_READY_URL" ] && args+=(--ready-url "$LH_READY_URL")
+          [ -n "$LH_READY_PATTERN" ] && args+=(--ready-pattern "$LH_READY_PATTERN")
+          [ -n "$LH_CONFIG_PATH" ] && args+=(--config "$LH_CONFIG_PATH")
+          [ "$LH_BLOCKING" = "true" ] && args+=(--blocking) || args+=(--no-blocking)
+          [ -s "$RUNNER_TEMP/lighthouse-baseline.json" ] && args+=(--baseline "$RUNNER_TEMP/lighthouse-baseline.json")
+          node "$ANGLEOS_LH_BIN" "${args[@]}"
+
+      - name: Upload Lighthouse reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # A full artifact quota (AngleOS/infra#395) must not fail the check.
+        continue-on-error: true
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ runner.temp }}/lighthouse-reports
+          retention-days: 7
+          if-no-files-found: ignore

@@ -107,6 +107,22 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
 
+  # @angleos/lighthouse-config: shared Lighthouse presets, insight rules, explicit agent-readiness checks and CLI.
+  # Runs on [self-hosted, ci, Linux, X64] where google-chrome-stable is pre-baked (never ci-light's 1 GiB limit).
+  lighthouse-config:
+    runs-on: ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'agentd/train/')) && fromJSON('["self-hosted","ci-priority","Linux","X64"]') || fromJSON('["self-hosted","ci","Linux","X64"]') }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/lighthouse-config
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+
   # The repo's own scripts (tests/*.test.mjs), and the workflow lint: every job sets `timeout-minutes` (size it to the
   # job's recent p90 runtime ×2) and every action is pinned to a commit SHA with a `# <version>` comment (design#40).
   # On a pull request, the change-file check (design#99, design#153): the merged result may not change a package's
@@ -147,7 +163,7 @@ jobs:
   # files differ from master's, so once a later push changes them it refuses the tag with a 403. The job then stops
   # without failing and skips `verdaccio`: the newer master run releases the same change files (angle-mail#32).
   release:
-    needs: [brand, ui, email, repo]
+    needs: [brand, ui, email, lighthouse-config, repo]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
