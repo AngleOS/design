@@ -540,7 +540,16 @@ async function probeOriginsViaChrome(origins, { chromePath, extraChromeFlags, ll
 
         const headers = new Headers();
         for (const [k, v] of Object.entries(resource.headers ?? {})) {
-          if (v !== undefined && v !== null) headers.set(k, String(v));
+          if (!k || k.startsWith(":") || v === undefined || v === null) continue;
+          for (const part of String(v).split(/\r?\n/)) {
+            const trimmed = part.trim();
+            if (!trimmed) continue;
+            try {
+              headers.append(k, trimmed);
+            } catch {
+              // Ignore unrelated non-standard response headers so they cannot abort the probe.
+            }
+          }
         }
         return {
           status: resource.httpStatusCode ?? 0,
@@ -701,12 +710,12 @@ export async function runGate({
     log(`[lighthouse] server ready (${probeTarget || readyPattern || "started"})`);
   }
 
-  const targetUrls = resolveUrls({ urls, baseUrl: effectiveBaseUrl, cwd });
   const outAbs = resolve(cwd, outputDir);
-  mkdirSync(outAbs, { recursive: true });
-
   const evaluations = [];
   try {
+    const targetUrls = resolveUrls({ urls, baseUrl: effectiveBaseUrl, cwd });
+    mkdirSync(outAbs, { recursive: true });
+
     // Probe each unique origin once via Chrome CDP so --host-resolver-rules and TLS flags apply identically.
     const uniqueOrigins = [...new Set(targetUrls.map((u) => new URL(u).origin))];
     const probes = await probeOriginsViaChrome(uniqueOrigins, {
