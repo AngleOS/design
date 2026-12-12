@@ -8,3 +8,4 @@ packages/ui/storybook-static/
 __pycache__/
 # Written from @angleos/email's templates on every Storybook start (packages/ui/.storybook/email/kit.ts).
 packages/ui/.storybook/email/templates/
+.lighthouse-gate/

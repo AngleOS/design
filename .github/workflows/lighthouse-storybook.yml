@@ -1,0 +1,43 @@
+name: lighthouse-storybook
+
+# Lighthouse gate for @angleos/ui's Storybook (AngleOS/design#233, AngleOS/design#234).
+# Runs only when UI/brand/Lighthouse files change on PRs or pushes to master, cancelling superseded PR runs.
+# Starts in report-only mode (`blocking: false`); flips to `true` once design#234 lands.
+on:
+  pull_request:
+    paths:
+      - 'packages/ui/**'
+      - 'packages/brand/**'
+      - 'packages/lighthouse-config/**'
+      - '.github/workflows/lighthouse.yml'
+      - '.github/workflows/lighthouse-storybook.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'packages/ui/**'
+      - 'packages/brand/**'
+      - 'packages/lighthouse-config/**'
+      - '.github/workflows/lighthouse.yml'
+      - '.github/workflows/lighthouse-storybook.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: lighthouse-storybook-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  storybook:
+    uses: ./.github/workflows/lighthouse.yml
+    with:
+      working-directory: packages/ui
+      build-command: npm run build-storybook -- --quiet
+      serve-dir: storybook-static
+      urls: "/"
+      preset: app
+      blocking: false
+      artifact-name: storybook-lighthouse
+      runs-on: ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'agentd/train/')) && '["self-hosted","ci-priority","Linux","X64"]' || '["self-hosted","ci","Linux","X64"]' }}

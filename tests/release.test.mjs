@@ -1105,7 +1105,7 @@ test("before a package's first npm publish, publishToVerdaccio publishes its rel
 
 test("packages publish publicly to npm, and ci.yml wires trusted publishing and the Verdaccio job", () => {
   const packages = discoverPackages(repoRoot);
-  assert.deepEqual(packages.map((p) => p.name), ["@angleos/brand", "@angleos/email", "@angleos/ui"]);
+  assert.deepEqual(packages.map((p) => p.name), ["@angleos/brand", "@angleos/email", "@angleos/lighthouse-config", "@angleos/ui"]);
   for (const pkg of packages) {
     assert.equal(pkg.isPrivate, false, `${pkg.name} must not set "private": true`);
     // No publishConfig.registry: it would override the --registry each job passes.

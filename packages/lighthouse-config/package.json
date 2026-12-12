@@ -1,0 +1,57 @@
+{
+  "name": "@angleos/lighthouse-config",
+  "version": "0.1.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "Shared Lighthouse budgets, insight thresholds, explicit agent-readiness assertions (llms.txt, ARD, WebMCP) and CLI runner for Angle web surfaces.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AngleOS/design.git",
+    "directory": "packages/lighthouse-config"
+  },
+  "type": "module",
+  "bin": {
+    "angleos-lighthouse": "./bin/lighthouse.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./presets": {
+      "types": "./src/presets.d.ts",
+      "default": "./src/presets.mjs"
+    },
+    "./assert": {
+      "types": "./src/assert.d.ts",
+      "default": "./src/assert.mjs"
+    },
+    "./summary": {
+      "types": "./src/summary.d.ts",
+      "default": "./src/summary.mjs"
+    },
+    "./runner": {
+      "types": "./src/runner.d.ts",
+      "default": "./src/runner.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "lighthouse": "^13.8.0"
+  }
+}
