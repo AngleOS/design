@@ -66,6 +66,79 @@ font-family: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
 font-family: "Michroma", "Michroma Fallback", "Geist", sans-serif;
 ```
 
+### Preloading the fonts
+
+A browser finds a font only after the stylesheet that declares it has downloaded and parsed, so fonts come last in
+the page's request chain. `@angleos/brand/fonts` gives the `<link rel="preload">` tags that start the first screen's
+fonts from the HTML instead, and `fonts`, the list of every woff2 (family, weight, subset, its path under `fonts/`
+and its CDN URL).
+
+Preload two or three faces at most: the body text's regular and the heading weight, plus the display face if the
+first screen shows it. Each preload takes bandwidth from the page's CSS and images, and a face preloaded but unused
+costs a download for nothing. Every `@font-face` here uses `font-display: swap` and every stack names a
+metric-matched fallback (above), so the faces you don't preload swap in without moving the layout.
+
+A preload is reused only when its URL is exactly the one the `@font-face` loads; otherwise the font downloads twice.
+So take the links from the same source as the stylesheet:
+
+| Stylesheet | `preloadLinks({ critical, … })` |
+|---|---|
+| `@angleos/brand/cdn-fonts.css`, or a `<link>` to https://cdn.anglehq.net/brand/fonts/fonts.css (Geist and Geist Mono) | `source: "cdn"` |
+| the `fonts.css` that `angle-brand fonts <dir>` writes beside the files, for a static host | `base`: where `<dir>` is served (default `/fonts/`) |
+| `@angleos/brand/fonts.css` through Vite or Astro, which rename the files | `urls`: each face's `?url` import |
+
+The faces are `Michroma-Regular`, `Geist-Regular`, `Geist-Medium`, `Geist-SemiBold`, `Geist-Bold`,
+`GeistMono-Regular` and `GeistMono-Medium`. Each link is the face's Latin subset, the file an English page loads.
+
+Astro, in the layout's `<head>`, with `@import "@angleos/brand/fonts.css"` in the global stylesheet:
+
+```astro
+---
+import { preloadHtml } from "@angleos/brand/fonts";
+import regular from "@angleos/brand/fonts/geist/Geist-Regular-latin.woff2?url";
+import semiBold from "@angleos/brand/fonts/geist/Geist-SemiBold-latin.woff2?url";
+const preloads = preloadHtml({ critical: ["Geist-Regular", "Geist-SemiBold"], urls: { "Geist-Regular": regular, "Geist-SemiBold": semiBold } });
+---
+<head>
+  <Fragment set:html={preloads} />
+</head>
+```
+
+Next.js, in the root layout, with `@import "@angleos/brand/cdn-fonts.css"` in `globals.css` (its URLs are absolute,
+so the build leaves them alone). A face loaded with `next/font` is preloaded by Next already; don't add it here too.
+
+```tsx
+import { preloadLinks } from "@angleos/brand/fonts";
+
+const fontPreloads = preloadLinks({ critical: ["Geist-Regular", "Geist-SemiBold"], source: "cdn" });
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <head>
+        {fontPreloads.map((link) => <link key={link.href} {...link} />)}
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+Plain HTML on any static host: run `angle-brand fonts public/fonts` in the build, which copies the files and writes
+`public/fonts/fonts.css`, then put these in the `<head>`, before the stylesheet
+([`tests/fixtures/font-preload/index.html`](tests/fixtures/font-preload/index.html) is a whole page):
+
+```html
+<link rel="preload" href="/fonts/geist/Geist-Regular-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="preload" href="/fonts/geist/Geist-SemiBold-latin.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="stylesheet" href="/fonts/fonts.css">
+```
+
+`crossorigin` is required even on your own origin: fonts are always fetched in CORS mode, and a preload without it
+isn't matched, so the font downloads twice. To check a page, open DevTools' Network panel: each preloaded font is
+requested by the HTML (Initiator: the document, not the stylesheet), once, and Chrome logs no "preloaded but not
+used" warning.
+
 With [`@angleos/ui`](../ui/README.md), Angle's apps take the Angle theme: Paper when light, Night under `.dark`, and
 each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The values are angle-ai's, in `lib/theme.js`.
 
@@ -84,11 +157,12 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 | `@angleos/brand/css` · `/tailwind.css` · `/scss` · `/tokens.json` | the tokens |
 | `@angleos/brand/theme.css` | the Angle theme for `@angleos/ui`; as data: `themes` in `@angleos/brand` |
 | `@angleos/brand/fonts.css` · `/fonts/*` | the fonts, self-hosted, with their metric-matched fallbacks |
+| `@angleos/brand/fonts` | `fonts` (every woff2: family, weight, subset, file, CDN URL), `preloadLinks`, `preloadHtml`: the first screen's fonts from the HTML ([Preloading the fonts](#preloading-the-fonts)) |
 | `@angleos/brand/cdn-fonts.css` | `@font-face` for Geist and Geist Mono from `cdn.anglehq.net`, with size-matched Arial and Courier New fallbacks: for email templates, which can't load the package's files |
 | `@angleos/brand/DESIGN.md` | the design system for coding agents (`dist/DESIGN.md`): point the app's AGENTS.md at it |
 | `@angleos/brand/angle-games/*` | Angle Games, a client brand: see [Client brands: Angle Games](#client-brands-angle-games) |
 | `@angleos/brand/assets/*` | `dist/` files: `assets/logo/svg/angle-icon.svg`, `assets/app-icon/favicon.ico`, … |
-| `angle-brand <web\|logos\|app-icons\|email\|fonts> <dir>` | copies files where a tool needs real files (a web app's `public/`, Electron, Expo); run it in a build script and gitignore the output |
+| `angle-brand <web\|logos\|app-icons\|email\|fonts> <dir>` | copies files where a tool needs real files (a web app's `public/`, Electron, Expo); run it in a build script and gitignore the output. `fonts` also writes `<dir>/fonts.css`, the `@font-face` rules for the copied files |
 
 Changing the brand: edit `lib/`, `npm run build`, add a change file, `.changes/<branch>.md` with `brand: patch` (or
 `minor`) and a one-line summary ([`.changes/README.md`](https://github.com/AngleOS/design/blob/master/.changes/README.md)), and open a PR. Never edit `version`: CI
@@ -141,8 +215,8 @@ pair, and `dist/angle-games/angle-games-brand-board.png` shows the brand at a gl
 
 ```
 lib/                the package: brand.js (palette, colourways, type, geometry, logo rules, motif), marks.js (the vector
-                    marks), svg.js, react.js, theme.js (the Angle theme for @angleos/ui), fonts.css, cli.js, and
-                    their types
+                    marks), svg.js, react.js, theme.js (the Angle theme for @angleos/ui), fonts.css, fonts.js (the
+                    font list and preloads), cli.js, and their types
 src/compose.mjs     the build: every composition: avatars, infra badge, app icons, social, wallpapers, board
 src/tokens.mjs      design tokens in each format
 src/book.mjs        the brand book (dist/index.html)
@@ -208,3 +282,9 @@ from the bucket's CORS policy, [`src/cdn-cors.json`](src/cdn-cors.json) (any ori
 request with an `Origin` header; the publishing token can't change it, so it's applied once by someone with the
 Cloudflare account: `npx wrangler r2 bucket cors set angle-cdn --file packages/brand/src/cdn-cors.json`. `cdn.yml`'s
 smoke test fails while it's missing.
+
+Cloudflare's R2 custom domain caches `GET` requests for `fonts.css` and every `.woff2` at the edge
+(`cf-cache-status: HIT`) per the `Cache-Control` above (`HEAD` / `curl -I` always reports `DYNAMIC`). `cdn.yml`'s
+smoke test checks repeat `GET`s and fails if any font or `fonts.css` isn't a `HIT`. A changed `fonts.css` can be a day
+old at the edge, as in browsers. To serve the fonts yourself instead, `angle-brand fonts <dir>` copies them with a
+`fonts.css` (Preloading the fonts, above).

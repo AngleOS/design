@@ -38,6 +38,10 @@
     "./scss": "./dist/tokens/angle.scss",
     "./tokens.json": "./dist/tokens/angle.tokens.json",
     "./DESIGN.md": "./dist/DESIGN.md",
+    "./fonts": {
+      "types": "./lib/fonts.d.ts",
+      "default": "./lib/fonts.js"
+    },
     "./fonts.css": "./lib/fonts.css",
     "./cdn-fonts.css": "./dist/fonts/fonts.css",
     "./fonts/*": "./fonts/*",
