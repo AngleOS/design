@@ -6,7 +6,7 @@
 //   4. Bundle size: bundling a fixture app importing @angleos/ui and @angleos/email (without the manifest subpath)
 //      produces zero bytes of increase over scripts/no-bloat-baseline.json and bundles no manifest code.
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -228,20 +228,35 @@ export async function checkBundleSize(
     );
   }
   if (violations.length) {
-    throw new Error(`Bundle size check failed:\n  - ${violations.join("\n  - ")}`);
+    throw new Error(
+      `Bundle size check failed:\n  - ${violations.join("\n  - ")}\n  If an intentional @angleos/ui or @angleos/email change grew the bundle (with no manifest leak), run: node scripts/check-no-bloat.mjs --update`,
+    );
   }
   return measured;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const baseline = JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
-  const packed = checkAllPackedTarballs(repoRoot);
-  checkRuntimeDependencies(repoRoot, baseline);
-  checkNoMainEntryImportsManifest(repoRoot);
-  const bundle = await checkBundleSize(repoRoot, baseline);
-  console.log(
-    `no-bloat ok: ${packed.map((p) => `${p.name} (${p.files} files)`).join(", ")}; ` +
-      `ui+email bundle ${bundle.rawBytes} B raw / ${bundle.gzipBytes} B gzip ` +
-      `(baseline ${baseline.bundle.rawBytes} B / ${baseline.bundle.gzipBytes} B)`,
-  );
+  if (process.argv.includes("--update")) {
+    checkNoMainEntryImportsManifest(repoRoot);
+    const measured = await measureFixtureBundle(repoRoot);
+    for (const marker of MANIFEST_LEAK_MARKERS) {
+      if (measured.code.includes(marker)) {
+        throw new Error(`Refusing to update baseline: manifest symbol "${marker}" leaked into the ui+email bundle`);
+      }
+    }
+    const next = { ...baseline, bundle: { rawBytes: measured.rawBytes, gzipBytes: measured.gzipBytes } };
+    writeFileSync(BASELINE_PATH, `${JSON.stringify(next, null, 2)}\n`);
+    console.log(`updated ${BASELINE_PATH}: ${measured.rawBytes} B raw / ${measured.gzipBytes} B gzip`);
+  } else {
+    const packed = checkAllPackedTarballs(repoRoot);
+    checkRuntimeDependencies(repoRoot, baseline);
+    checkNoMainEntryImportsManifest(repoRoot);
+    const bundle = await checkBundleSize(repoRoot, baseline);
+    console.log(
+      `no-bloat ok: ${packed.map((p) => `${p.name} (${p.files} files)`).join(", ")}; ` +
+        `ui+email bundle ${bundle.rawBytes} B raw / ${bundle.gzipBytes} B gzip ` +
+        `(baseline ${baseline.bundle.rawBytes} B / ${baseline.bundle.gzipBytes} B)`,
+    );
+  }
 }
