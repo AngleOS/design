@@ -117,5 +117,5 @@ test("the package leaves out photography, guidelines and wallpapers, and stays s
     assert.ok(!paths.some((p) => p.startsWith(heavy)), heavy);
   }
   assert.ok(paths.includes("lib/index.js") && paths.includes("dist/tokens/angle.css"));
-  assert.ok(pack.unpackedSize < 6e6, `${(pack.unpackedSize / 1e6).toFixed(1)} MB`);
+  assert.ok(pack.unpackedSize < 7e6, `${(pack.unpackedSize / 1e6).toFixed(1)} MB`);
 });

@@ -43,8 +43,8 @@ const flat = {
 export function color(ref) {
   if (ref.startsWith("#")) return ref.toUpperCase();
   const [name, step] = ref.split("-");
-  if (step) return scales[name][step];
-  return flat[name];
+  if (step) return Object.hasOwn(scales, name) && Object.hasOwn(scales[name], step) ? scales[name][step] : undefined;
+  return Object.hasOwn(flat, name) ? flat[name] : undefined;
 }
 
 // Plain mixes for the surfaces between a ground and its text (the only colours not named above).
