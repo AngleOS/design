@@ -5,13 +5,13 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
-- [@angleos/email Keycloak emails: 'a Angle account' → 'an Angle account'; and duplicate password-change emails](https://github.com/AngleOS/design/issues/252) `design#252` · Low
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 - [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
+- [@angleos/email Keycloak emails: 'a Angle account' → 'an Angle account'; and duplicate password-change emails](https://github.com/AngleOS/design/issues/252) `design#252` · Low
 
 ## Todo
 
