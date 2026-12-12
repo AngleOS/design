@@ -388,7 +388,7 @@ npx angleos-ui check --fail-on gradient-text --allow components/legacy/ src
 
 | Bucket | What |
 |---|---|
-| `ui` | Imported from `@angleos/ui` or a subpath (`/marketing`, `/docs`). In an Expo app that is the package's React Native build ([#78](https://github.com/AngleOS/design/issues/78)), under the same names. |
+| `ui` | Imported from `@angleos/ui` or a subpath (`/marketing`, `/docs`, `/ai`). In an Expo app that is the package's React Native build ([#78](https://github.com/AngleOS/design/issues/78)), under the same names. |
 | `raw` | A platform element (`div`, `h1`, `motion.div`, React Native's `View` and `Text`), minus what `raw-element` allows: the document shell, SVG and rendered content. |
 | `shadow` | One of the app's own components with the name of an `@angleos/ui` one (a local `Page`, `Card` or `PageHeader`), imported from the app or declared in the file. |
 | `bypass` | A primitive imported from a package `@angleos/ui` wraps: `radix-ui`, `@radix-ui/*`, `cmdk`, `sonner`, `vaul`. |
@@ -549,7 +549,8 @@ In `@angleos/ui`, for any app:
 - `Command` (cmdk) adds `commandFilter` (rows whose value is an id match by their `keywords`), `CommandLoading` and
   `CommandError` (a server search on its way, or failed with a retry), `useCommandPages` with `CommandBreadcrumb`
   (pages opened in place; Backspace in the empty search goes back), `CommandFooter` (the keys, shown only with a
-  mouse) and `CommandPopover` (anchored to its trigger from `md`, a bottom sheet on a phone).
+  mouse) and `CommandPopover` (anchored to its trigger from `md`, a bottom sheet on a phone that keeps the keyboard
+  down until the search box is tapped).
 - `CommandPaletteProvider` once at the root opens the app's palette with ⌘K (Ctrl+K off a Mac); each page adds its
   commands while it is mounted with `usePaletteCommands`, and `CommandPaletteGroups` renders them in the app's
   `CommandDialog`.

@@ -42,8 +42,30 @@ const run = (args, cwd) => spawnSync(process.execPath, [cli, "coverage", ...args
 
 test("uiExportNames reads every entry point's components and leaves types out", () => {
   const names = uiExportNames();
-  for (const n of ["Button", "Page", "PageHeader", "VStack", "Hero", "Steps"]) assert.ok(names.has(n), n);
+  for (const n of [
+    "Button",
+    "Page",
+    "PageHeader",
+    "VStack",
+    "Hero",
+    "Steps",
+    "AIComposer",
+    "ActiveTools",
+    "DictateButton",
+    "PastedTextChips",
+    "Message",
+    "Bubble",
+    "Attachment",
+    "MessageScroller",
+    "ToolCall",
+    "Reasoning",
+    "StreamingMarkdown",
+    "ModelPicker",
+  ]) {
+    assert.ok(names.has(n), n);
+  }
   assert.ok(!names.has("ButtonProps"));
+  assert.ok(!names.has("AIComposerProps"));
   assert.ok(!names.has("cn"));
 });
 
@@ -97,17 +119,19 @@ test("shadow: the app's own component named like an @angleos/ui one, imported or
   const source = [
     'import { Page } from "@/components/shell/page";',
     'import { PageHeader as Header } from "../shell/page-header";',
+    'import { ActiveTools } from "./active-tools";',
     'import ChatList from "@/components/chat/list";',
     "function Card({ children }) { return children; }",
     "export const A = () => (",
     "  <Page>",
     "    <Header />",
+    "    <ActiveTools />",
     "    <Card />",
     "    <ChatList />",
     "  </Page>",
     ");",
   ].join("\n");
-  assert.deepEqual(buckets(source), ["shadow Page", "shadow Header", "shadow Card"]);
+  assert.deepEqual(buckets(source), ["shadow Page", "shadow Header", "shadow ActiveTools", "shadow Card"]);
 });
 
 test("bypass: a primitive from radix-ui, @radix-ui/*, cmdk, sonner or vaul", () => {
