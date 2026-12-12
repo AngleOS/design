@@ -10,6 +10,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [ui/ai ToolCallHeader: ", failed" doubles a title that already says it failed](https://github.com/AngleOS/design/issues/241) `design#241` · Medium
 - [useReducedMotion / prefersReducedMotion hooks in ui](https://github.com/AngleOS/design/issues/240) `design#240` · Medium
 - [SectionCard: a ref to its heading, so a page can focus a section](https://github.com/AngleOS/design/issues/238) `design#238` · Medium
+- [brand: Angle Games DESIGN.md and extra social sizes](https://github.com/AngleOS/design/issues/237) `design#237` · Medium
 
 ## In Progress
 
@@ -17,7 +18,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
 - [Publish a client's brand assets to cdn.anglehq.net/brands/<slug>/ from its own repo's CI](https://github.com/AngleOS/design/issues/216) `design#216` · Medium
-- [brand: Angle Games DESIGN.md and extra social sizes](https://github.com/AngleOS/design/issues/237) `design#237` · Medium
 
 ## Todo
 
