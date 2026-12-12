@@ -207,15 +207,17 @@ describe("CommandPopover", () => {
     );
   }
 
-  it("opens as a bottom sheet on a phone without auto-focusing the search box, keeping the keyboard down", () => {
+  it("opens as a bottom sheet on a phone, focusing the sheet rather than the search box", () => {
     window.innerWidth = 375;
     render(picker());
 
     const sheet = screen.getByRole("dialog", { name: "Branch" });
     expect(sheet).toHaveAttribute("data-slot", "sheet-content");
+    expect(sheet).toHaveFocus();
     const search = within(sheet).getByRole("combobox", { name: "Search branches" });
     expect(search).not.toHaveFocus();
     expect(search.className).toContain("pointer-coarse:h-11");
+    expect(search.closest("[data-slot=command-input-wrapper]")).toHaveClass("shrink-0");
   });
 
   it("lets a caller override onOpenAutoFocus on a phone", () => {
@@ -226,12 +228,26 @@ describe("CommandPopover", () => {
     expect(onOpenAutoFocus).toHaveBeenCalledOnce();
   });
 
-  it("opens as a popover on a wide screen and focuses the search box", () => {
+  it("opens as a popover on a wide screen, focuses the search box, and forwards modal", () => {
     window.innerWidth = 1024;
-    render(picker({ modal: false }));
+    const { rerender } = render(
+      <>
+        <button type="button">Outside</button>
+        {picker({ modal: false })}
+      </>,
+    );
 
     const popover = screen.getByRole("dialog", { name: "Branch" });
     expect(popover).toHaveAttribute("data-slot", "popover-content");
     expect(within(popover).getByRole("combobox", { name: "Search branches" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Outside" })).toBeInTheDocument();
+
+    rerender(
+      <>
+        <button type="button">Outside</button>
+        {picker({ modal: true })}
+      </>,
+    );
+    expect(screen.queryByRole("button", { name: "Outside" })).not.toBeInTheDocument();
   });
 });

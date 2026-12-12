@@ -562,6 +562,31 @@ describe("AIComposer for an app's composer", () => {
     await userEvent.type(box, "/{ArrowDown}");
     expect(onKeyDown).not.toHaveBeenCalledWith(expect.objectContaining({ key: "ArrowDown" }));
   });
+
+  it("caps active chips on phones when both active and actions are set, and omits empty wrappers for actions alone", () => {
+    const { rerender } = render(
+      <AIComposer
+        onSend={vi.fn()}
+        plus={<button type="button">Tools</button>}
+        active={<span data-testid="chips">Deep research</span>}
+        actions={<button type="button">Repository</button>}
+      />,
+    );
+    const tools = screen.getByRole("button", { name: "Tools" });
+    const chips = screen.getByTestId("chips");
+    const wrapper = tools.parentElement as HTMLElement;
+    expect(wrapper).toContainElement(chips);
+    expect(wrapper).toHaveClass("max-md:max-w-2/5", "md:contents");
+    const start = wrapper.closest("[data-side=start]") as HTMLElement;
+    expect(start).toHaveClass("max-md:contents");
+    expect(screen.getByRole("button", { name: "Repository" }).closest("[data-side=start]")).toBe(start);
+
+    rerender(<AIComposer onSend={vi.fn()} actions={<button type="button">Repository</button>} />);
+    const controls = screen.getByRole("button", { name: "Repository" }).closest("[data-slot=composer-controls]");
+    const actionsOnlyStart = controls?.closest("[data-side=start]") as HTMLElement;
+    expect(actionsOnlyStart.children).toHaveLength(1);
+    expect(actionsOnlyStart.firstElementChild).toBe(controls);
+  });
 });
 
 describe("acceptsFile", () => {

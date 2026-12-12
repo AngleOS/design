@@ -83,7 +83,7 @@ function CommandInput({
   return (
     <div
       data-slot="command-input-wrapper"
-      className="-mx-1 flex h-(--control) pointer-coarse:min-h-11 items-center gap-2 border-b px-3"
+      className="-mx-1 flex h-(--control) shrink-0 pointer-coarse:min-h-11 items-center gap-2 border-b px-3"
     >
       <SearchIcon aria-hidden className="size-4 shrink-0 opacity-50" />
       <CommandPrimitive.Input
@@ -276,7 +276,7 @@ function CommandBreadcrumb({
     <nav
       data-slot="command-breadcrumb"
       aria-label="Pages"
-      className={cn("-mx-1 flex min-w-0 items-center gap-1 border-b px-1 py-1 text-sm", className)}
+      className={cn("-mx-1 flex min-w-0 shrink-0 items-center gap-1 border-b px-1 py-1 text-sm", className)}
       {...props}
     >
       <Button variant="ghost" size="sm" onClick={onBack}>
@@ -314,7 +314,7 @@ function CommandFooter({
     <div
       data-slot="command-footer"
       className={cn(
-        "-mx-1 -mb-1 flex items-center gap-4 border-t px-3 py-2 text-xs text-muted-foreground pointer-coarse:hidden",
+        "-mx-1 -mb-1 flex shrink-0 items-center gap-4 border-t px-3 py-2 text-xs text-muted-foreground pointer-coarse:hidden",
         className,
       )}
       {...props}

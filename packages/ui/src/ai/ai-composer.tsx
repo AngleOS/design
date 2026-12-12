@@ -513,18 +513,33 @@ export function AIComposer<P = File>({
         )}
         {(attachments || tools || active || actions || plus !== undefined) && (
           // On a phone's one row, the chips shrink and scroll before the text box does. When actions are present,
-          // max-md:contents lets actions take its own full-width row below while md: keeps +, active and actions in
-          // one shrinking start group so side="end" stays on the same row.
+          // max-md:contents lets actions take its own full-width row below while keeping + and active capped at
+          // max-w-2/5 on phones, and md:contents puts +, active and actions in one shrinking start group on wider screens.
           <ComposerActions
             side="start"
             className={cn(actions ? "max-md:contents" : active && "max-md:max-w-2/5")}
           >
-            {plus !== undefined ? (
-              plus
+            {actions ? (
+              (attachments || tools || active || plus !== undefined) && (
+                <div className={cn("flex min-w-0 items-end gap-1 md:contents", active && "max-md:max-w-2/5")}>
+                  {plus !== undefined ? (
+                    plus
+                  ) : (
+                    <PlusMenu attachments={attachments} full={files.length >= max} onFiles={addFiles} tools={tools} />
+                  )}
+                  {active}
+                </div>
+              )
             ) : (
-              <PlusMenu attachments={attachments} full={files.length >= max} onFiles={addFiles} tools={tools} />
+              <>
+                {plus !== undefined ? (
+                  plus
+                ) : (
+                  <PlusMenu attachments={attachments} full={files.length >= max} onFiles={addFiles} tools={tools} />
+                )}
+                {active}
+              </>
             )}
-            {active}
             {actions && (
               // A touch row is a 44 px target tall, so a small control alone in it keeps its hit area off the "+" above.
               <div
