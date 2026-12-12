@@ -150,7 +150,8 @@ function findPlaywrightChromiumInDir(baseDir) {
 
 /**
  * Finds an existing Chrome or Chromium executable without downloading one: `chromePath` arg → `CHROME_PATH` env →
- * system Chrome/Chromium (pre-baked on `[self-hosted, ci, Linux, X64]`) → Playwright's cached Chromium.
+ * system Chrome/Chromium (pre-baked on `[self-hosted, ci, Linux, X64]`) → Playwright's cached Chromium under
+ * `PLAYWRIGHT_BROWSERS_PATH` or `~/.cache/ms-playwright`.
  */
 export function findChrome(explicitPath = process.env.CHROME_PATH) {
   if (explicitPath && existsSync(explicitPath)) return explicitPath;

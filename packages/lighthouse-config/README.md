@@ -53,7 +53,8 @@ informative table when forms lack annotations. This runner checks each requireme
 ## Run locally
 
 Install `@angleos/lighthouse-config` or run it from a checkout of `AngleOS/design` (Node 22, Chrome or Playwright
-Chromium on the machine; set `CHROME_PATH` to pick a specific binary):
+Chromium on the machine; set `CHROME_PATH` to pick a specific binary, or `PLAYWRIGHT_BROWSERS_PATH` to point at a
+shared Playwright browser cache):
 
 ```sh
 # Audit a built static site (Astro dist/, Next out/, Storybook storybook-static/)

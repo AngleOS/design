@@ -195,6 +195,7 @@ jobs:
             fi
           done
           if [ -z "$chrome" ] && [ -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ] && [ "$PLAYWRIGHT_BROWSERS_PATH" != "0" ]; then
+            # Partition PLAYWRIGHT_BROWSERS_PATH by /etc/os-release ID and VERSION_ID so distro builds do not collide.
             distro_dir="${PLAYWRIGHT_BROWSERS_PATH%/}/$(. /etc/os-release && echo "${ID:-linux}${VERSION_ID:-}")"
             echo "PLAYWRIGHT_BROWSERS_PATH=$distro_dir" >> "$GITHUB_ENV"
             chrome=$(find "$distro_dir" -maxdepth 4 -type f -name chrome -perm -111 2>/dev/null | sort -r | head -1 || true)
