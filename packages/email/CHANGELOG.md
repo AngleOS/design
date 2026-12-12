@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.3](https://github.com/AngleOS/design/compare/email-v0.4.2...email-v0.4.3) (2026-12-12)
+
+
+### Bug Fixes
+
+* **email:** use 'an Angle account' in Keycloak email-update confirmation ([#287](https://github.com/AngleOS/design/issues/287)) ([c3f2656](https://github.com/AngleOS/design/commit/c3f265649946077acaaac59a920e94b34abeef79))
+
 ## [0.4.2](https://github.com/AngleOS/design/compare/email-v0.4.1...email-v0.4.2) (2026-12-12)
 
 
