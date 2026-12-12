@@ -89,3 +89,13 @@ test("both modes set the same variables, so dark never falls back to a light val
     assert.deepEqual(Object.keys(vars(text, ":root.pf-v5-theme-dark")).sort(), light.sort(), part);
   }
 });
+
+test("login theme suppresses Keycloak's default master realm logo and styles IdP buttons with brand tokens", () => {
+  const light = vars(css.login, ":root");
+  assert.equal(light["--keycloak-logo-url"], "none");
+  assert.equal(light["--keycloak-logo-height"], "0");
+  assert.equal(light["--keycloak-logo-width"], "0");
+  assert.match(css.login, /#kc-header-wrapper \.kc-logo-text\s*\{\s*display:\s*none;\s*\}/);
+  assert.match(css.login, /--pf-v5-c-button--m-tertiary--Color:\s*var\(--angle-foreground\);/);
+  assert.match(css.login, /#kc-social-providers \.pf-v5-c-button\.pf-m-tertiary\s*\{[^}]*--pf-v5-c-button--m-tertiary--after--BorderColor:\s*var\(--pf-v5-global--BorderColor--300\);/);
+});
