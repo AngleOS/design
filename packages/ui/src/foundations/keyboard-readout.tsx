@@ -2,8 +2,9 @@
 
 // The keyboard test pages' readout (Foundations/Keyboard, Components/KeyboardFrame): what the browser reports and what
 // the keyboard engine publishes, live, for checking the engine on a real phone. Not exported from the package.
-import { useEffect, useLayoutEffect, useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useKeyboard } from "../hooks/use-keyboard.js";
+import { keyboardSnapshot, subscribeKeyboard } from "../lib/keyboard.js";
 import { cn } from "../lib/utils.js";
 
 // What the engine needs of the page's viewport (README, "Phones and the keyboard"). Storybook's iframe declares
@@ -78,6 +79,59 @@ function useLayoutShift(): number | undefined {
   return supported ? total : undefined;
 }
 
+// Samples a pinned element (such as KeyboardFrameFooter) per painted frame whenever the engine publishes or the
+// element resizes while the keyboard is open, counting any frame where its bottom edge sits under the keyboard.
+function useUnderKeyboard(target: RefObject<HTMLElement | null> | undefined, open: boolean) {
+  const [overlap, setOverlap] = useState({ frames: 0, maxPx: 0 });
+  const stats = useRef({ frames: 0, maxPx: 0 });
+  useEffect(() => {
+    if (!target || !open) return;
+    let raf = 0;
+    let until = 0;
+    const measure = () => {
+      const node = target.current;
+      const v = window.visualViewport;
+      const snap = keyboardSnapshot();
+      // Skip a rAF callback that ran earlier in the same frame than the keyboard engine's publish() (before paint).
+      if (!node || !v || Math.round(v.offsetTop) !== snap.visibleTop || Math.round(v.height) !== snap.visibleHeight) {
+        return;
+      }
+      const visibleBottom = v.offsetTop + v.height;
+      const under = Math.round(node.getBoundingClientRect().bottom - visibleBottom);
+      if (under > 1) {
+        stats.current = {
+          frames: stats.current.frames + 1,
+          maxPx: Math.max(stats.current.maxPx, under),
+        };
+        setOverlap(stats.current);
+      }
+    };
+    const sample = (now: number) => {
+      raf = 0;
+      measure();
+      if (now < until) raf = window.requestAnimationFrame(sample);
+    };
+    const watch = () => {
+      until = performance.now() + 400;
+      if (raf === 0) raf = window.requestAnimationFrame(sample);
+    };
+    const onPublish = () => {
+      measure();
+      watch();
+    };
+    watch();
+    const unsubscribe = subscribeKeyboard(onPublish);
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(watch) : undefined;
+    if (target.current) observer?.observe(target.current);
+    return () => {
+      unsubscribe();
+      observer?.disconnect();
+      if (raf !== 0) window.cancelAnimationFrame(raf);
+    };
+  }, [target, open]);
+  return overlap;
+}
+
 function Reading({ name, value }: { name: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col">
@@ -87,12 +141,25 @@ function Reading({ name, value }: { name: string; value: string }) {
   );
 }
 
-export function KeyboardReadout({ className }: { className?: string }) {
+export function KeyboardReadout({
+  className,
+  target,
+}: {
+  className?: string;
+  /** Pinned element (such as KeyboardFrameFooter) to sample per frame against the keyboard's top edge. */
+  target?: RefObject<HTMLElement | null>;
+}) {
   const keyboard = useKeyboard();
   const viewport = useViewport();
   const shift = useLayoutShift();
+  const under = useUnderKeyboard(target, keyboard.open);
   return (
-    <section aria-label="Keyboard readout" className={cn("border-b bg-muted px-4 py-2 text-xs", className)}>
+    <section
+      aria-label="Keyboard readout"
+      data-under-keyboard-frames={target ? under.frames : undefined}
+      data-under-keyboard-max={target ? under.maxPx : undefined}
+      className={cn("border-b bg-muted px-4 py-2 text-xs", className)}
+    >
       <dl className="grid grid-cols-3 gap-x-3 gap-y-1">
         <Reading name="Keyboard" value={keyboard.open ? "open" : "closed"} />
         <Reading name="--keyboard-inset" value={`${keyboard.inset}px`} />
@@ -103,6 +170,12 @@ export function KeyboardReadout({ className }: { className?: string }) {
         <Reading name="offsetTop" value={`${viewport.offsetTop}px`} />
         <Reading name="scale" value={`${viewport.scale}`} />
         <Reading name="Layout shift" value={shift === undefined ? "not reported here" : shift.toFixed(3)} />
+        {target && (
+          <Reading
+            name="Under keyboard"
+            value={under.frames === 0 ? "0px" : `${under.maxPx}px (${under.frames}f)`}
+          />
+        )}
       </dl>
     </section>
   );

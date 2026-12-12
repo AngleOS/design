@@ -102,18 +102,21 @@ async function safariKeyboard(page, offsetTop = 0) {
 
 const FIELDS = ["foundations-keyboard--fields", "Delivery note", "Leave by the door"];
 const SHEETS = ["foundations-keyboard--dialogs-and-sheets", "Comment", "Looks good"];
+const PAGE_COMPOSER = ["foundations-keyboard--composer", "Comment", "Line one\nLine two"];
 const COMPOSER = ["components-keyboardframe--composer", "Message", ""];
 
 describe("on a phone", () => {
-  test("every text field is at least 16 px, so Safari doesn't zoom into it", async () => {
+  test("every text field and composer is at least 16 px, so Safari doesn't zoom into it", async () => {
     for (const device of [iPhone, pixel]) {
-      const page = await open(device, ...FIELDS);
-      const sizes = await page.$$eval("input, textarea", (fields) =>
-        fields.map((f) => [f.id || f.getAttribute("aria-label"), parseFloat(getComputedStyle(f).fontSize)]),
-      );
-      assert.ok(sizes.length >= 5, `${sizes.length} fields`);
-      for (const [field, size] of sizes) assert.ok(size >= 16, `${field}: ${size}px`);
-      await page.context().close();
+      for (const story of [FIELDS, PAGE_COMPOSER, COMPOSER]) {
+        const page = await open(device, ...story);
+        const sizes = await page.$$eval("input, textarea", (fields) =>
+          fields.map((f) => [f.id || f.getAttribute("aria-label"), parseFloat(getComputedStyle(f).fontSize)]),
+        );
+        assert.ok(sizes.length >= 1, `${story[0]}: ${sizes.length} fields`);
+        for (const [field, size] of sizes) assert.ok(size >= 16, `${story[0]} ${field}: ${size}px`);
+        await page.context().close();
+      }
     }
   });
 });
@@ -188,7 +191,8 @@ describe("iOS Safari's keyboard (emulated)", () => {
     const message = page.getByRole("textbox", { name: "Message" });
     const send = async (text) => {
       await message.fill(text);
-      await message.press("Enter");
+      // On a touch screen Composer leaves Enter to insert a newline and sends from the Send button.
+      await page.getByRole("button", { name: "Send" }).tap();
       await log.getByText(text).waitFor();
     };
     await atEnd();
@@ -203,6 +207,168 @@ describe("iOS Safari's keyboard (emulated)", () => {
     await send("Proofs are back on Friday.");
     await page.waitForTimeout(SETTLE_MS);
     assert.equal(await log.evaluate((l) => l.scrollTop), 0, "the reader who scrolled back was moved");
+    await page.context().close();
+  });
+
+  test("Composer stays above the keyboard on every frame while Safari pans and while growing up to 40% of --visible-height", async () => {
+    const page = await open(iPhone, ...COMPOSER);
+    const message = page.getByRole("textbox", { name: "Message" });
+    assert.equal(await message.getAttribute("enterkeyhint"), "enter");
+
+    // Open the keyboard and let its initial glide finish.
+    const keyboard = await safariKeyboard(page, 0);
+    const visibleHeight = keyboard.bottom - keyboard.top;
+    const readout = page.locator("[aria-label='Keyboard readout']");
+    const underBefore = Number(await readout.getAttribute("data-under-keyboard-frames"));
+
+    // Sample the composer footer's bottom edge against visualViewport.offsetTop + visualViewport.height on every
+    // painted frame (queued from resize/scroll after the keyboard engine's own listener, so each frame is sampled
+    // after publish() writes CSS variables and right before paint) while Safari pans and while the composer grows.
+    await page.evaluate(() => {
+      const footer = document.querySelector("[data-slot=keyboard-frame-footer]");
+      window.__samples = [];
+      let raf = 0;
+      const sample = () => {
+        raf = 0;
+        const v = window.visualViewport;
+        window.__samples.push(footer.getBoundingClientRect().bottom - (v.offsetTop + v.height));
+      };
+      const onChange = () => {
+        if (raf === 0) raf = requestAnimationFrame(sample);
+      };
+      window.__sampleNow = onChange;
+      window.visualViewport.addEventListener("resize", onChange);
+      window.visualViewport.addEventListener("scroll", onChange);
+      const observer = new ResizeObserver(onChange);
+      observer.observe(footer);
+      window.__stopSampling = () => {
+        window.visualViewport.removeEventListener("resize", onChange);
+        window.visualViewport.removeEventListener("scroll", onChange);
+        observer.disconnect();
+        if (raf !== 0) cancelAnimationFrame(raf);
+      };
+    });
+
+    // Pan down and back up: KeyboardFrameFooter's combined translate keeps it invariant with zero frames under.
+    // Wait two real animation frames per step so headless Chromium always samples every step even under CPU load.
+    const twoFrames = () =>
+      page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    for (const offsetTop of [40, 80, 120, 60, 0]) {
+      await page.evaluate(
+        ([height, top]) => window.__keyboard({ height, offsetTop: top }),
+        [visibleHeight, offsetTop],
+      );
+      await twoFrames();
+    }
+
+    const beforeHeight = await message.evaluate((el) => el.getBoundingClientRect().height);
+    const manyLines = Array.from({ length: 14 }, (_, i) => `Line ${i + 1} of the reply`).join("\n");
+    await message.fill(manyLines);
+    await message.evaluate((el) => el.setSelectionRange(el.value.length, el.value.length));
+    await twoFrames();
+
+    const { samples, maxOverlap } = await page.evaluate(() => {
+      window.__stopSampling();
+      const max = Math.max(-Infinity, ...window.__samples);
+      return { samples: window.__samples.length, maxOverlap: max };
+    });
+    assert.ok(samples >= 6, `expected >= 6 painted-frame samples across pans and growth, got ${samples}`);
+    assert.ok(maxOverlap <= 2, `composer dipped ${maxOverlap.toFixed(1)}px under the keyboard`);
+    // The on-screen readout also records no new under-keyboard frames during panning and growth.
+    assert.equal(
+      Number(await readout.getAttribute("data-under-keyboard-frames")),
+      underBefore,
+      "readout recorded under-keyboard frames during panning or growth",
+    );
+
+    const metrics = await message.evaluate((el) => ({
+      height: el.getBoundingClientRect().height,
+      clientHeight: el.clientHeight,
+      scrollHeight: el.scrollHeight,
+      scrollTop: el.scrollTop,
+    }));
+    assert.ok(metrics.height > beforeHeight + 40, `composer didn't grow: ${beforeHeight} -> ${metrics.height}`);
+    assert.ok(
+      metrics.height <= visibleHeight * 0.4 + 2,
+      `composer exceeded 40% of visibleHeight (${visibleHeight * 0.4}): ${metrics.height}`,
+    );
+    assert.ok(metrics.scrollHeight > metrics.clientHeight, "expected 14 lines to overflow max-height");
+    assert.ok(
+      metrics.scrollTop + metrics.clientHeight >= metrics.scrollHeight - 2,
+      `caret at end not visible: scrollTop=${metrics.scrollTop}, clientHeight=${metrics.clientHeight}, scrollHeight=${metrics.scrollHeight}`,
+    );
+
+    // Reader at the end stays above the grown composer; a reader who scrolled back keeps their place.
+    const log = page.getByRole("log", { name: "Messages" });
+    await page.waitForFunction(() => {
+      const l = document.querySelector("[role=log]");
+      return l.scrollHeight - l.scrollTop - l.clientHeight <= 1;
+    });
+    const footer = await box(page.locator("[data-slot=keyboard-frame-footer]"));
+    const lastMessage = log.locator("li").last();
+    assert.ok((await box(lastMessage)).bottom <= footer.top + 1, "latest message went under the grown composer");
+
+    await log.evaluate((l) => l.scrollTo({ top: 0 }));
+    await page.waitForTimeout(100);
+    await message.fill(`${manyLines}\nOne more line`);
+    await page.waitForTimeout(200);
+    assert.equal(await log.evaluate((l) => l.scrollTop), 0, "growing composer moved a reader who scrolled back");
+
+    await page.context().close();
+  });
+
+  test("Composer grows via its JS fallback when the browser lacks CSS field-sizing: content", async () => {
+    const context = await browser.newContext(iPhone);
+    await context.addInitScript(fakeSafariKeyboard);
+    await context.addInitScript(() => {
+      const orig = CSS.supports.bind(CSS);
+      CSS.supports = (...args) => {
+        if (String(args[0]).includes("field-sizing")) return false;
+        return orig(...args);
+      };
+    });
+    const page = await context.newPage();
+    await page.goto(`${base}/iframe.html?id=${COMPOSER[0]}&viewMode=story`);
+    await page.addStyleTag({ content: "textarea { field-sizing: fixed !important; }" });
+    const message = page.getByRole("textbox", { name: "Message" });
+    await message.waitFor();
+    await page.waitForFunction(
+      ([el]) => el.value === "" && document.activeElement === el,
+      [await message.elementHandle()],
+    );
+
+    const keyboard = await safariKeyboard(page, 0);
+    const visibleHeight = keyboard.bottom - keyboard.top;
+    const oneLine = await message.evaluate((el) => el.getBoundingClientRect().height);
+    const lines = Array.from({ length: 10 }, (_, i) => `Fallback line ${i + 1}`).join("\n");
+    await message.fill(lines);
+    await page.waitForTimeout(150);
+
+    const grown = await message.evaluate((el) => ({
+      height: el.getBoundingClientRect().height,
+      inlineHeight: el.style.height,
+    }));
+    assert.ok(grown.inlineHeight.endsWith("px"), `expected inline fallback height, got "${grown.inlineHeight}"`);
+    assert.ok(grown.height > oneLine + 40, `fallback didn't grow: ${oneLine} -> ${grown.height}`);
+    assert.ok(grown.height <= visibleHeight * 0.4 + 2, `fallback exceeded 40% cap: ${grown.height}`);
+
+    await page.getByRole("button", { name: "Send" }).tap();
+    await page.waitForTimeout(150);
+    assert.equal(await message.evaluate((el) => el.style.height), "", "fallback height wasn't cleared on send");
+    await context.close();
+  });
+
+  test("a page-level Composer stays above the keyboard as it grows", async () => {
+    const page = await open(iPhone, ...PAGE_COMPOSER);
+    const comment = page.getByRole("textbox", { name: "Comment" });
+    await comment.blur();
+    await page.evaluate(() => scrollTo(0, 0));
+    const reply = page.getByRole("textbox", { name: "Reply" });
+    await reply.tap();
+    const keyboard = await safariKeyboard(page, 0);
+    await reply.fill(Array.from({ length: 8 }, (_, i) => `Reply line ${i + 1}`).join("\n"));
+    await page.waitForTimeout(200);
+    assert.ok((await box(reply)).bottom <= keyboard.bottom + 1, "growing page composer went under the keyboard");
     await page.context().close();
   });
 });
@@ -220,6 +386,33 @@ describe("Android Chrome's keyboard (emulated: the window shrinks)", () => {
     assert.equal(await sheet.count(), 1, "it became a centred dialog");
     assert.equal(await published(page, "--keyboard-inset"), "0px");
     near((await box(sheet)).bottom, height - KEYBOARD_PX, "the sheet's foot");
+    await page.context().close();
+  });
+
+  test("KeyboardFrame with Composer sits on the shrunk window, grows up to 40% and keeps the caret visible", async () => {
+    const page = await open(pixel, ...COMPOSER);
+    const { width, height } = pixel.viewport;
+    const shrunk = height - KEYBOARD_PX;
+    await page.setViewportSize({ width, height: shrunk });
+    await page.waitForTimeout(SETTLE_MS);
+    assert.equal(await published(page, "--keyboard-inset"), "0px");
+    near((await box(page.locator("[data-slot=keyboard-frame-footer]"))).bottom, shrunk, "the footer's foot");
+
+    const message = page.getByRole("textbox", { name: "Message" });
+    const lines = Array.from({ length: 14 }, (_, i) => `Android line ${i + 1}`).join("\n");
+    await message.fill(lines);
+    await message.evaluate((el) => el.setSelectionRange(el.value.length, el.value.length));
+    await page.waitForTimeout(200);
+
+    const metrics = await message.evaluate((el) => ({
+      height: el.getBoundingClientRect().height,
+      clientHeight: el.clientHeight,
+      scrollHeight: el.scrollHeight,
+      scrollTop: el.scrollTop,
+    }));
+    assert.ok(metrics.height <= shrunk * 0.4 + 2, `Android composer exceeded 40% cap: ${metrics.height}`);
+    assert.ok(metrics.scrollTop + metrics.clientHeight >= metrics.scrollHeight - 2, "Android caret not visible");
+    near((await box(page.locator("[data-slot=keyboard-frame-footer]"))).bottom, shrunk, "grown footer's foot");
     await page.context().close();
   });
 });
