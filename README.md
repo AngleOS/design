@@ -106,7 +106,7 @@ Each package releases on its own version from Conventional Commit squash titles 
 (`D-20261212-release-please`, design#192). Use `fix(<pkg>): …`, `feat(<pkg>): …`, or `feat(<pkg>)!: …` as the PR title
 and never edit `version` in `package.json` or `.release-please-manifest.json` by hand.
 
-On `master`, `.github/workflows/release-please.yml` opens and updates one release PR (`chore(master): release`) using
+On `master`, `.github/workflows/release-please.yml` opens and updates one release PR (`chore: release master`) using
 the `angle-agents` GitHub App token so CI runs on it. With `release-please`'s `node-workspace` plugin, the release PR
 updates each changed package's `version`, `CHANGELOG.md`, `.release-please-manifest.json`, workspace sibling dependency
 ranges (for example `@angleos/ui` in `@angleos/brand` and `@angleos/email`), and `package-lock.json`. When that release

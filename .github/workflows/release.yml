@@ -20,10 +20,13 @@ on:
         required: true
         type: string
 
-# One publish run at a time: when a release PR tags sibling packages on the same commit, dependency order is
-# preserved and concurrent tag triggers settle idempotently.
+# Scope concurrency per tag: GitHub Actions keeps at most one running and one pending run per concurrency group even
+# with cancel-in-progress: false, so a shared group would cancel the second pending tag when 3+ packages tag together
+# on one release PR (every @angleos/ui release tags ui, brand, and email via node-workspace). Concurrent sibling runs
+# are safe because taggedPackagesAtHead publishes runtime dependencies in topological order and publishTarball is
+# idempotent (ALREADY_PUBLISHED).
 concurrency:
-  group: release-publish
+  group: release-publish-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 permissions:

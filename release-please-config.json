@@ -5,14 +5,15 @@
   "include-v-in-tag": true,
   "tag-separator": "-",
   "bump-minor-pre-major": true,
+  "sequential-calls": true,
   "packages": {
-    "packages/brand": {
-      "component": "brand",
-      "package-name": "@angleos/brand"
-    },
     "packages/ui": {
       "component": "ui",
       "package-name": "@angleos/ui"
+    },
+    "packages/brand": {
+      "component": "brand",
+      "package-name": "@angleos/brand"
     },
     "packages/email": {
       "component": "email",

@@ -10,7 +10,7 @@ date: 2026-12-12
   `.release-please-manifest.json`, `node-workspace` plugin), replacing per-PR `.changes/*.md` files.
   - **Cadence:** `.github/workflows/release-please.yml` runs on every push to `master` (ignoring `kb/**`) plus
     `workflow_dispatch`, serialized with `concurrency: release-please`. Bursts of merges naturally coalesce into the
-    single open release PR (`chore(master): release`) while CI and review run, and merging that PR tags and creates
+    single open release PR (`chore: release master`) while CI and review run, and merging that PR tags and creates
     GitHub Releases immediately.
   - **Auth:** `release-please.yml` mints an `angle-agents` App token scoped to `design` from `ANGLE_AGENTS_APP_KEY` in
     the master-only `release` environment (never a repo/org secret, never on `pull_request`). Because it uses the App

@@ -1,6 +1,6 @@
 name: release-please
 
-# Maintains one release PR (`chore(master): release`) from Conventional Commit squash titles on master, and creates
+# Maintains one release PR (`chore: release master`) from Conventional Commit squash titles on master, and creates
 # `<package>-v<version>` tags and GitHub Releases when that PR lands (design#192, D-20261212-release-please).
 #
 # Runs on every merge to master (ignoring kb/**) plus manual dispatch: bursts naturally batch into the one open

@@ -565,6 +565,12 @@ test("repo release wiring: release-please config/manifest, acyclic workspace gra
     rpConfig.plugins.some((p) => p === "node-workspace" || p?.type === "node-workspace"),
     "release-please uses the node-workspace plugin",
   );
+  assert.equal(rpConfig["sequential-calls"], true, "release-please creates sibling tags sequentially in topological order");
+  assert.deepEqual(
+    Object.keys(rpConfig.packages),
+    ["packages/ui", "packages/brand", "packages/email", "packages/lighthouse-config"],
+    "release-please-config.json orders packages topologically so sibling tags exist before dependents trigger",
+  );
 
   // Every package is public, names AngleOS/design in repository, matches release-please config/manifest, and forms an
   // acyclic dependency graph across dependencies + devDependencies + optionalDependencies (which node-workspace checks).
@@ -627,6 +633,11 @@ test("repo release wiring: release-please config/manifest, acyclic workspace gra
 
   const relYml = readFileSync(join(repoRoot, ".github/workflows/release.yml"), "utf8");
   assert.match(relYml, /tags: \['\*-v\*'\]/);
+  assert.match(
+    relYml,
+    /group: release-publish-\$\{\{ inputs\.tag \|\| github\.ref_name \}\}/,
+    "release.yml scopes concurrency per tag so 3+ simultaneous package tags never cancel each other",
+  );
   assert.match(relYml, /runs-on: ubuntu-latest/);
   assert.match(relYml, /id-token: write/);
   assert.match(relYml, /node-version: 24/);
