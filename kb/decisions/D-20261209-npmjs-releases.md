@@ -6,9 +6,11 @@ date: 2026-12-09
 ## D-20261209-npmjs-releases · `@angleos/*` releases on npm; packages.anglehq.net for canaries and a mirror
 
 - Decision: each new `version` of `@angleos/brand` and `@angleos/ui` on master is published to npmjs.com under the
-  `@angleos` org by trusted publishing: ci.yml's `release` job, GitHub-hosted (npm takes provenance only from a
-  cloud-hosted runner), on Node 24 for npm >= 11.5.1, `--access public --provenance`, no stored npm token. Each
-  package's trusted publisher on npmjs.com names AngleOS/design and `ci.yml`. Consumers install them with no `.npmrc`.
+  `@angleos` org by trusted publishing: originally ci.yml's `release` job, moved to `release.yml` (triggered by
+  `release-please` `<package>-v<version>` tags) by `D-20261212-release-please` (design#192), GitHub-hosted (npm takes
+  provenance only from a cloud-hosted runner), on Node 24 for npm >= 11.5.1, `--access public --provenance`, no stored
+  npm token. Each package's trusted publisher on npmjs.com names AngleOS/design and `release.yml`. Consumers install
+  them with no `.npmrc`.
 - `https://packages.anglehq.net/` (Verdaccio on ca-server) stays, with two jobs, both from ci.yml's `verdaccio` job
   after the release: a copy of every release, the very tarball npm serves, so the integrity hash is the same on both;
   and a canary of each package on every master commit that changes it,

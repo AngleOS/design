@@ -102,43 +102,29 @@ A canary is a prerelease, so no `^` range picks one up by accident. Remove the `
 
 ## Release
 
-Each package releases on its own version, numbered when a change merges (design#153). A PR that changes a package
-adds a change file of its own, `.changes/<branch>.md`, and never edits `version` in the package's `package.json`:
+Each package releases on its own version from Conventional Commit squash titles via `release-please`
+(`D-20261212-release-please`, design#192). Use `fix(<pkg>): …`, `feat(<pkg>): …`, or `feat(<pkg>)!: …` as the PR title
+and never edit `version` in `package.json` or `.release-please-manifest.json` by hand.
 
-```
-ui: minor
+On `master`, `.github/workflows/release-please.yml` opens and updates one release PR (`chore(master): release`) using
+the `angle-agents` GitHub App token so CI runs on it. With `release-please`'s `node-workspace` plugin, the release PR
+updates each changed package's `version`, `CHANGELOG.md`, `.release-please-manifest.json`, workspace sibling dependency
+ranges (for example `@angleos/ui` in `@angleos/brand` and `@angleos/email`), and `package-lock.json`. When that release
+PR merges, `release-please` creates `<package>-v<version>` tags and GitHub Releases.
 
-Input presets for autofill.
-```
+Each `<package>-v<version>` tag triggers `.github/workflows/release.yml`: the `npm` job (`scripts/release.mjs npm`,
+GitHub-hosted, Node 24) publishes the tagged package to npm by trusted publishing with provenance (no stored npm
+token), and the `verdaccio` job (`scripts/release.mjs verdaccio`) mirrors that exact tarball to
+`https://packages.anglehq.net/` under `latest` (or packs from the workspace while a package awaits its first hand npm
+publish under design#92). Each package's trusted publisher on npmjs.com names `AngleOS/design` and `release.yml`.
+Master pushes also run `ci.yml`'s `verdaccio` job (`scripts/release.mjs canary` on ca-server's deploy runner) to
+publish canary builds under the `canary` dist-tag.
 
-One `<package>: patch|minor|major` line per package it changes (`brand` or `ui`), a blank line, then one line for the
-release note. Take patch for a fix, minor for a feature, major for a breaking change such as a removed or renamed
-export. Each PR's file has its own name, so parallel PRs never edit the same line. [`.changes/README.md`](.changes/README.md)
-has the details.
-
-On master, CI's `release` job (`scripts/release.mjs npm`, GitHub-hosted) takes the change files added since each
-package's last `<package>-v*` tag, bumps the package once by the largest level among them (two patches and a minor
-on `ui-v0.21.0` make `0.22.0`), and tags the commit `ui-v0.22.0` through the GitHub API. Nothing is pushed to master:
-the tag is the release's record, and the tarball is packed at its version. The job publishes it to npm by trusted
-publishing, with no stored npm token, and creates a GitHub Release whose note lists the change files' summaries. Then
-the `verdaccio` job (`scripts/release.mjs verdaccio`, on ca-server's deploy runner) copies that release to
-Verdaccio through `https://packages.anglehq.net/` with the publisher token and publishes the canaries
-(D-20261209-npmjs-releases in `kb/02 - Decisions.md`). Each package's trusted publisher on npmjs.com names
-AngleOS/design and `ci.yml`. A rerun finds its tag on the commit and publishes only what's missing.
-
-CI's `repo` job runs `scripts/release.mjs check` on each PR's merged result. It fails a PR that changes a package's
-source (anything in `packages/<package>/` but its tests and stories, devDependencies, and new ranges for dependencies
-it already has) without adding a change file for that package, and its message shows the file to add. It also fails
-a PR that edits `version`, and a change file that doesn't parse. On master, the release job fails rather than skips
-a package whose source changed since its last tag with no change file.
-
-`version` in each `package.json` stays at the last number set by hand, before change files; the tags and
-`npm view @angleos/ui versions` show what's released.
-
-A package that needs a sibling at runtime (in `dependencies`, `optionalDependencies` or `peerDependencies`) names it
-with a range its workspace `version` satisfies, as in `"@angleos/ui": "^0.22.0"`, so npm links the workspace copy.
-The release job publishes the sibling first and packs the dependent with the sibling's release in this run, `^0.23.0`
-if a change file just took ui there. A PR that changes both packages adds a change file line for each.
+CI's `repo` job runs `scripts/release.mjs check` on every PR. It refuses hand edits to `version`,
+`.release-please-manifest.json`, and new `.changes/` files on feature PRs, and verifies that `release-please` PRs keep
+every edited `package.json` version in sync with `.release-please-manifest.json`. `package-lock.json` and
+`packages/brand/dist/**` are marked `merge=angle-generated` in `.gitattributes` with generators in
+`.angle/generators.toml` so merges regenerate them instead of conflicting.
 
 ## License
 

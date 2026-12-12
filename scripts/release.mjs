@@ -1,45 +1,35 @@
 #!/usr/bin/env node
-// Releases every package in packages/*/ (D-006, D-20261209-npmjs-releases). A check on pull requests, then two
-// steps on master, each its own ci.yml job. Versions are numbered at merge, not in the PR (design#153): a PR that
-// changes a package adds a change file of its own, `.changes/<branch>.md` (see parseChangeFile), and never edits
-// `version`, so parallel PRs never touch the same line.
+// Releases every package in packages/*/ (D-006, D-20261209-npmjs-releases, D-20261212-release-please).
+// Versions, CHANGELOG.md and GitHub Releases come from Conventional Commit squash titles via release-please
+// (.github/workflows/release-please.yml). This script holds the PR guard and the registry publishing steps:
 //
-//   node scripts/release.mjs check      On a pull request's merged result, in the `repo` job: fails when the change
-//                                       edits a package's source with no change file for it, when it edits a
-//                                       package's `version` by hand, or when a change file it adds doesn't parse.
-//   node scripts/release.mjs npm        Numbers each package's release (see planRelease): one bump above its last
-//                                       <pkg>-v<version> tag by the largest level among the change files added since,
-//                                       and tags it on GitHub at this commit. That version goes to npmjs.com by
-//                                       trusted publishing (npm takes the job's OIDC token in place of a stored one and
-//                                       attaches provenance; that needs npm >= 11.5.1 on a GitHub-hosted runner), then
-//                                       the GitHub Release <pkg>-v<version>, a note with the change files' summaries.
-//   node scripts/release.mjs verdaccio  To packages.anglehq.net with the publisher token: mirrors that
-//                                       release, the very tarball npmjs serves, so a project whose .npmrc points the
-//                                       scope at https://packages.anglehq.net/ keeps getting releases with the same
-//                                       integrity hash; and publishes a canary of each package under the `canary`
-//                                       dist-tag (see canaryVersion).
+//   node scripts/release.mjs check      On a pull request's merged result, in ci.yml's `repo` job: refuses hand
+//                                       edits to `version` in packages/*/package.json, `.release-please-manifest.json`,
+//                                       and new `.changes/` files. Allows release-please PRs (`release-please--*`)
+//                                       and agentd landing-chain candidates (`agentd/train/*`) when every edited
+//                                       package version matches `.release-please-manifest.json`.
+//   node scripts/release.mjs npm        On a release-please tag push (<pkg>-v<version>), in release.yml's `npm` job:
+//                                       verifies the tag matches packages/<pkg>/package.json's `version` and publishes
+//                                       to npmjs.com by trusted publishing (OIDC + provenance, npm >= 11.5.1 on a
+//                                       GitHub-hosted runner). Also publishes any tagged runtime workspace dependency
+//                                       at HEAD first, in dependency order.
+//   node scripts/release.mjs verdaccio  On a release-please tag push, in release.yml's `verdaccio` job: mirrors the
+//                                       npm tarball (exact same integrity hash) to https://packages.anglehq.net/ under
+//                                       `latest`, or packs from the workspace while a package awaits its first hand
+//                                       publish on npmjs (design#92).
+//   node scripts/release.mjs canary     On master pushes, in ci.yml's `verdaccio` job (ca-server's deploy-design
+//                                       runner): publishes a canary of each package under the `canary` dist-tag
+//                                       (<major>.<minor>.<patch+1>-canary.<UTC commit time>.g<sha7>).
 //
-// The tag is the release's record, and nothing is pushed to master: `version` in a package.json stays at the last
-// number set by hand before design#153, and each tarball is packed at its tag's version. A change file stays in
-// .changes/ after its release (a PR may delete it); a release counts only the change files added since the last tag.
-//
-// Until a package's first version is on npmjs (the owner's one-time step, design#92: npm trusts a workflow only for a
-// package that exists), the `npm` step tags its release but doesn't publish it, and `verdaccio` publishes the
-// workspace build of the release to Verdaccio as before D-20261209-npmjs-releases, so releases keep reaching
-// packages.anglehq.net. Once the package is on npmjs, both steps take the npm path above on their own.
-//
-// Every target is checked before it's written, so a rerun or a partial failure publishes only what's missing: a rerun
-// finds its own tag on this commit and finishes that release. The GitHub Release comes after the npm publish, so a
-// failed pack or publish never leaves a note pointing at a version that isn't there. The npm step fails, rather than
-// skips, a package whose source changed since its last tag with no change file: a change that would ship in no release.
+// Every target is checked before it's written, so a rerun or a partial failure publishes only what's missing.
 import { execFile as execFileCb } from "node:child_process";
 import { promisify } from "node:util";
-
-const execFile = promisify(execFileCb);
-import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+const execFile = promisify(execFileCb);
 
 // Releases: where anyone installs from with no .npmrc.
 export const NPM_REGISTRY = "https://registry.npmjs.org/";
@@ -50,6 +40,11 @@ export const DEFAULT_REGISTRY = PUBLIC_REGISTRY;
 // The first npm with trusted publishing (https://docs.npmjs.com/trusted-publishers/).
 export const MIN_NPM_VERSION = "11.5.1";
 export const CANARY_TAG = "canary";
+export const MANIFEST_FILE = ".release-please-manifest.json";
+
+const PLAIN_VERSION = /^\d+\.\d+\.\d+$/;
+// The fields where a package names a workspace sibling it needs at runtime. devDependencies stay as they are.
+const SIBLING_FIELDS = ["dependencies", "optionalDependencies", "peerDependencies"];
 
 export function normalizeRegistryUrl(raw) {
   const url = new URL(raw);
@@ -121,222 +116,114 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-const PLAIN_VERSION = /^\d+\.\d+\.\d+$/;
-
 async function git(rootDir, ...args) {
   const { stdout } = await execFile("git", args, { cwd: rootDir, maxBuffer: 10 * 1024 * 1024 });
   return stdout;
 }
 
-async function isAncestor(rootDir, ancestor, commit) {
+async function gitShowJson(rootDir, refPath) {
   try {
-    await git(rootDir, "merge-base", "--is-ancestor", ancestor, commit);
-    return true;
-  } catch (err) {
-    if (err.code === 1) return false;
-    throw err;
-  }
-}
-
-// Paths in a package that reach neither its tarball nor its build: tests, stories and their config (packages/ui's
-// tsconfig.build.json leaves them out of dist/). Any other change in packages/<pkg>/ changes what the package ships,
-// so it needs a change file and a new release.
-const NOT_SHIPPED = /(^|\/)(tests|\.storybook)\/|(^|\/)(test-setup|vitest\.config)\.[^/]+$|\.(test|stories)\.[^/]+$/;
-
-// package.json ships, but two kinds of edit change nothing a consumer installs: devDependencies, and a new range for
-// a dependency the package already has (a consumer of the released version resolves within its old range anyway).
-// The weekly Dependabot npm PR makes only those, and it can't write a change file. Adding or removing a dependency, or
-// changing any other field, is a source change.
-function shippedManifest(text) {
-  const { devDependencies, dependencies, peerDependencies, optionalDependencies, ...rest } = JSON.parse(text);
-  const names = (deps) => Object.keys(deps ?? {}).sort();
-  return JSON.stringify({ ...rest, dependencies: names(dependencies), peerDependencies: names(peerDependencies), optionalDependencies: names(optionalDependencies) });
-}
-
-async function manifestChanged(rootDir, path, from, to) {
-  try {
-    const [a, b] = await Promise.all([git(rootDir, "show", `${from}:${path}`), git(rootDir, "show", `${to}:${path}`)]);
-    return shippedManifest(a) !== shippedManifest(b);
+    return JSON.parse(await git(rootDir, "show", refPath));
   } catch {
-    return true; // added, removed or unparseable
+    return null;
   }
 }
 
-/** The paths under packages/<pkg>/ whose change ships, between two commits: tests, stories and dependency-only
- * package.json edits aside. Needs the commits' trees, and package.json's blobs when it changed (ci.yml checks out
- * with fetch-depth: 0, filter: blob:none; git fetches a missing blob on demand). */
-export async function sourceChanges({ rootDir, pkg, from, to = "HEAD" }) {
-  const prefix = `packages/${pkg}/`;
-  const out = await git(rootDir, "diff", "--no-renames", "--name-only", from, to, "--", prefix);
-  const changed = [];
-  for (const path of out.split("\n")) {
-    if (!path || NOT_SHIPPED.test(path.slice(prefix.length))) continue;
-    if (path === `${prefix}package.json` && !(await manifestChanged(rootDir, path, from, to))) continue;
-    changed.push(path);
+/** Parses `<pkg>-v<major>.<minor>.<patch>` against the workspace's packages. Throws if `tag` doesn't name a known
+ * package and a plain semver version. */
+export function parseReleaseTag(tag, packages) {
+  if (!tag || typeof tag !== "string") {
+    throw new Error("RELEASE_TAG (or GITHUB_REF_NAME) is required (expected <package>-v<major>.<minor>.<patch>)");
   }
-  return changed;
-}
-
-/** Every released version of a package, each with where it was found: its `<pkg>-v<version>` tags (brand's legacy
- * `v<version>` too) in the checkout, and the plain versions each of `registries` lists (canaries aside). A package a
- * registry doesn't know has none there. */
-export async function releasedVersions({ rootDir, pkg, name, registries }) {
-  const released = new Map();
-  const tagPrefixes = [`${pkg}-v`, ...(pkg === "brand" ? ["v"] : [])];
-  for (const prefix of tagPrefixes) {
-    for (const tag of (await git(rootDir, "tag", "--list", `${prefix}*`)).split("\n")) {
-      const version = tag.slice(prefix.length);
-      if (tag.startsWith(prefix) && PLAIN_VERSION.test(version) && !released.has(version)) released.set(version, `tag ${tag}`);
-    }
-  }
-  for (const registry of registries) {
-    const base = normalizeRegistryUrl(registry);
-    const res = await fetch(`${base}${encodePackageName(name)}`, { headers: { Accept: "application/vnd.npm.install-v1+json" } });
-    if (res.status === 200) {
-      for (const version of Object.keys((await res.json()).versions ?? {})) {
-        if (PLAIN_VERSION.test(version) && !released.has(version)) released.set(version, `on ${base}`);
-      }
-    } else if (res.status !== 404) {
-      const text = await res.text().catch(() => "");
-      throw new Error(`Registry lookup failed for ${name} at ${base}: HTTP ${res.status}${text ? ` — ${text}` : ""}`);
-    }
-  }
-  return released;
-}
-
-/** The free versions one patch, minor and major step above the highest of `taken`. */
-export function nextFreeVersions(taken) {
-  const top = [...taken].filter((v) => PLAIN_VERSION.test(v)).sort(compareVersions).at(-1) ?? "0.0.0";
-  const [major, minor, patch] = top.split(".").map(Number);
-  return { patch: `${major}.${minor}.${patch + 1}`, minor: `${major}.${minor + 1}.0`, major: `${major + 1}.0.0` };
-}
-
-function listPaths(paths) {
-  return paths.length > 3 ? `${paths.slice(0, 3).join(", ")} and ${paths.length - 3} more` : paths.join(", ");
-}
-
-// Change files (design#153). Each PR that changes a package adds its own, so no two PRs edit the same file.
-export const CHANGES_DIR = ".changes";
-export const LEVELS = ["patch", "minor", "major"];
-
-const maxLevel = (a, b) => (LEVELS.indexOf(a) >= LEVELS.indexOf(b) ? a : b);
-
-/** A change file: one `<package>: patch|minor|major` line for each package it releases (the folder name, `ui`, or the
- * package name, `@angleos/ui`), a blank line, then the summary the release note lists:
- *
- *     ui: minor
- *
- *     Input presets for autofill.
- *
- * Returns { file, bumps: Map<pkg, level>, summary }, or throws with what to fix. */
-export function parseChangeFile(text, { file, packages }) {
-  const lines = text.replace(/\r\n/g, "\n").split("\n");
-  const bumps = new Map();
-  let i = 0;
-  for (; i < lines.length && lines[i].trim() !== ""; i++) {
-    const m = /^\s*([^\s:]+)\s*:\s*(\S+)\s*$/.exec(lines[i]);
-    const pkg = m && packages.find((p) => p.pkg === m[1] || p.name === m[1]);
-    if (!m || !pkg || !LEVELS.includes(m[2])) {
-      throw new Error(
-        `${file}: line ${i + 1} is "${lines[i]}"; each line before the blank line is "<package>: patch|minor|major", ` +
-          `with a package of ${packages.map((p) => p.pkg).join(", ")}.`,
-      );
-    }
-    bumps.set(pkg.pkg, maxLevel(bumps.get(pkg.pkg) ?? "patch", m[2]));
-  }
-  const summary = lines.slice(i).join("\n").trim();
-  if (bumps.size === 0) throw new Error(`${file}: the first line is "<package>: patch|minor|major", as in "ui: minor".`);
-  if (!summary) throw new Error(`${file}: no summary; after the "<package>: <level>" lines, a blank line and one line on what changed.`);
-  return { file, bumps, summary };
-}
-
-const isChangeFile = (path) => path.startsWith(`${CHANGES_DIR}/`) && path.endsWith(".md") && !/(^|\/)README\.md$/i.test(path);
-
-/** The change files `to` has that `from` didn't (every one in `to` when `from` is null), parsed. `filter` is git
- * diff's --diff-filter: "A" for added; the PR check also reads "AM" to validate the ones a PR edits. */
-export async function changeFiles({ rootDir, from, to = "HEAD", packages, filter = "A" }) {
-  const out = from
-    ? await git(rootDir, "diff", "--no-renames", "--name-only", `--diff-filter=${filter}`, from, to, "--", `${CHANGES_DIR}/`)
-    : await git(rootDir, "ls-tree", "-r", "--name-only", to, "--", `${CHANGES_DIR}/`);
-  const files = out.split("\n").filter(isChangeFile).sort();
-  return Promise.all(files.map(async (file) => parseChangeFile(await git(rootDir, "show", `${to}:${file}`), { file, packages })));
-}
-
-/** A package's release tags, lowest version first: `<pkg>-v<version>`, and brand's legacy `v<version>`, each with the
- * commit it points at. */
-export async function releaseTags({ rootDir, pkg }) {
-  const prefixes = [`${pkg}-v`, ...(pkg === "brand" ? ["v"] : [])];
-  const out = await git(rootDir, "for-each-ref", "--format=%(refname:strip=2)%09%(objectname)%09%(*objectname)", ...prefixes.map((p) => `refs/tags/${p}*`));
-  const byVersion = new Map();
-  for (const line of out.split("\n").filter(Boolean)) {
-    const [tag, object, peeled] = line.split("\t");
-    const prefix = prefixes.find((p) => tag.startsWith(p));
+  // Match longest package directory name first so hyphenated names (lighthouse-config) match unambiguously.
+  const ordered = [...packages].sort((a, b) => b.pkg.length - a.pkg.length);
+  for (const p of ordered) {
+    const prefix = `${p.pkg}-v`;
+    if (!tag.startsWith(prefix)) continue;
     const version = tag.slice(prefix.length);
-    // <pkg>-v<version> wins over brand's legacy v<version> for the same version.
-    if (PLAIN_VERSION.test(version) && (!byVersion.has(version) || prefix !== "v")) byVersion.set(version, { version, tag, commit: peeled || object });
-  }
-  return [...byVersion.values()].sort((a, b) => compareVersions(a.version, b.version));
-}
-
-/** The last commit that changed `version` in packages/<pkg>/package.json: where a version set by hand, before
- * design#153, was released from. */
-async function versionCommit(rootDir, pkg) {
-  const sha = (await git(rootDir, "log", "-1", "--format=%H", "-G", '"version"', "--", `packages/${pkg}/package.json`)).trim();
-  if (!sha) throw new Error(`No commit sets version in packages/${pkg}/package.json: is the checkout shallow?`);
-  return sha;
-}
-
-/** What the release of `pkg` at HEAD is. `from` is the last release: its highest tag, or, while `version` in
- * package.json is above every tag (a number set by hand before design#153, which may have no tag), that version and
- * the commit that set it. The change files for `pkg` added since `from` make one release, a bump above every version
- * released anywhere (tags and `registries`) by their largest level; with none, the release is `from` itself.
- * Returns { version, tag, from: { version, tag, commit }, changes, level }; `tag !== from.tag` means it isn't tagged
- * yet, and `behind` is set (to the newest tag) when HEAD is older than the newest release, which has its changes. */
-export async function planRelease({ rootDir, pkg, name, version: manifestVersion, packages, registries }) {
-  const top = (await releaseTags({ rootDir, pkg })).at(-1);
-  // A rerun of an older master run, after a newer one released: that release already has this commit's changes.
-  if (top && !(await isAncestor(rootDir, top.commit, "HEAD"))) {
-    if (!(await isAncestor(rootDir, "HEAD", top.commit))) {
-      throw new Error(`${top.tag} is at ${top.commit.slice(0, 7)}, which isn't in HEAD's history or after it: release from master`);
+    if (PLAIN_VERSION.test(version)) {
+      return { ...p, tag, tagVersion: version };
     }
-    return { version: top.version, tag: top.tag, from: top, changes: [], level: null, behind: top };
   }
-  const from =
-    top && compareVersions(top.version, manifestVersion) >= 0
-      ? top
-      : { version: manifestVersion, tag: null, commit: await versionCommit(rootDir, pkg) };
-  const changes = (await changeFiles({ rootDir, from: from.commit, packages })).filter((c) => c.bumps.has(pkg));
-  if (changes.length === 0) return { version: from.version, tag: from.tag ?? `${pkg}-v${from.version}`, from, changes, level: null };
-  const level = changes.map((c) => c.bumps.get(pkg)).reduce(maxLevel);
-  const released = await releasedVersions({ rootDir, pkg, name, registries });
-  const version = nextFreeVersions([...released.keys(), from.version])[level];
-  return { version, tag: `${pkg}-v${version}`, from, changes, level };
-}
-
-/** The summaries of the change files a release `tag` of `pkg` carries: those added since the tag below it. */
-export async function releaseNotes({ rootDir, pkg, packages, tag }) {
-  const tags = await releaseTags({ rootDir, pkg });
-  const i = tags.findIndex((t) => t.tag === tag);
-  if (i < 0) return [];
-  const changes = await changeFiles({ rootDir, from: tags[i - 1]?.commit ?? null, to: tags[i].commit, packages });
-  return changes.filter((c) => c.bumps.has(pkg)).map((c) => c.summary);
-}
-
-const branchSlug = (branch) => branch.replace(/^refs\/heads\//, "").replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "<your-branch>";
-
-/** The change file to add, as the check's message shows it. */
-function changeFileHint(pkg, branch) {
-  return (
-    `add ${CHANGES_DIR}/${branchSlug(branch)}.md:\n\n    ${pkg}: minor\n\n    What changed, in one line, for the release note.\n\n` +
-    `Take patch for a fix, minor for a feature, major for a breaking change (a removed or renamed export). The release ` +
-    `job numbers the version at merge (design#153).`
+  throw new Error(
+    `Tag "${tag}" does not match <package>-v<major>.<minor>.<patch> for any package (${packages.map((p) => p.pkg).join(", ")})`,
   );
 }
 
-/** The `check` step, on a pull request's merged result (design#99, design#153): a package whose source the change
- * edits needs a change file for it that the PR adds, or the change ships in no release; `version` is never edited by
- * hand, since the release job numbers it at merge; and every change file the PR adds or edits must parse. */
-export async function checkChanges({
+/** Runtime workspace dependencies of `pkg` (from dependencies, optionalDependencies, peerDependencies). */
+function runtimeDeps(pkg, byName) {
+  const manifest = JSON.parse(readFileSync(join(pkg.dir, "package.json"), "utf8"));
+  return SIBLING_FIELDS.flatMap((f) => Object.keys(manifest[f] ?? {})).filter((d) => byName.has(d) && d !== pkg.name);
+}
+
+/** The packages with each one after the siblings it depends on at runtime, so a release never reaches a registry
+ * before a release it needs. */
+export function dependencyOrder(packages) {
+  const byName = new Map(packages.map((p) => [p.name, p]));
+  const order = [];
+  const visit = (p, path) => {
+    if (order.includes(p)) return;
+    if (path.includes(p.name)) throw new Error(`${[...path, p.name].join(" -> ")}: packages can't depend on each other in a cycle`);
+    for (const dep of runtimeDeps(p, byName)) visit(byName.get(dep), [...path, p.name]);
+    order.push(p);
+  };
+  for (const p of packages) visit(p, []);
+  return order;
+}
+
+/** Resolves the package named by `tag`, verifies its `package.json` version equals the tag's version, and includes any
+ * runtime workspace dependencies that are also tagged at HEAD (matching their `package.json` version), ordered in
+ * `dependencyOrder`. This guarantees a dependent never publishes before a sibling released in the same commit. */
+export async function taggedPackagesAtHead({ rootDir, tag, packages }) {
+  const primary = parseReleaseTag(tag, packages);
+  if (primary.version !== primary.tagVersion) {
+    throw new Error(
+      `Tag ${tag} names version ${primary.tagVersion}, but packages/${primary.pkg}/package.json has version ${primary.version}`,
+    );
+  }
+
+  const headTags = (await git(rootDir, "tag", "--points-at", "HEAD"))
+    .split("\n")
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const taggedByName = new Map([[primary.name, { ...primary, tag }]]);
+  for (const t of headTags) {
+    let parsed;
+    try {
+      parsed = parseReleaseTag(t, packages);
+    } catch {
+      continue;
+    }
+    if (parsed.version === parsed.tagVersion && !taggedByName.has(parsed.name)) {
+      taggedByName.set(parsed.name, { ...parsed, tag: t });
+    }
+  }
+
+  // Collect transitive runtime dependencies of `primary` that are also tagged at HEAD.
+  const byName = new Map(packages.map((p) => [p.name, p]));
+  const needed = new Set([primary.name]);
+  const walk = (pkg) => {
+    for (const depName of runtimeDeps(pkg, byName)) {
+      if (taggedByName.has(depName) && !needed.has(depName)) {
+        needed.add(depName);
+        walk(byName.get(depName));
+      }
+    }
+  };
+  walk(primary);
+
+  return dependencyOrder([...needed].map((name) => taggedByName.get(name)));
+}
+
+/** The `check` step, on a pull request's merged result (ci.yml's `repo` job):
+ * - Normal PRs may never edit `version` in packages/<pkg>/package.json or existing entries in
+ *   `.release-please-manifest.json`, and may not add files under `.changes/`.
+ * - release-please PRs (`release-please--*`) and agentd landing-chain candidates (`agentd/train/*`) may update
+ *   versions, provided every changed package's `package.json` `version` matches `.release-please-manifest.json`.
+ * - When `.release-please-manifest.json` does not exist on `base` yet (the initial bootstrap PR introducing
+ *   release-please), every package's `package.json` `version` must match `.release-please-manifest.json` and an
+ *   existing `<pkg>-v<version>` tag. */
+export async function checkVersions({
   rootDir = process.cwd(),
   base = `origin/${process.env.GITHUB_BASE_REF || "master"}`,
   branch = process.env.GITHUB_HEAD_REF || "",
@@ -345,78 +232,82 @@ export async function checkChanges({
   const mergeBase = (await git(rootDir, "merge-base", base, "HEAD")).trim();
   const packages = discoverPackages(rootDir);
   const problems = [];
-  const added = [];
-  const touched = (await git(rootDir, "diff", "--no-renames", "--name-status", "--diff-filter=AM", mergeBase, "HEAD", "--", `${CHANGES_DIR}/`))
+
+  const addedChanges = (await git(rootDir, "diff", "--no-renames", "--name-only", "--diff-filter=AM", mergeBase, "HEAD", "--", ".changes/"))
     .split("\n")
-    .map((line) => line.split("\t"))
-    .filter(([, file]) => file && isChangeFile(file));
-  for (const [status, file] of touched) {
-    try {
-      const change = parseChangeFile(await git(rootDir, "show", `HEAD:${file}`), { file, packages });
-      if (status === "A") added.push(change);
-    } catch (err) {
-      problems.push(err.message);
+    .filter(Boolean);
+  if (addedChanges.length) {
+    problems.push(
+      `Don't add files under .changes/ (${addedChanges.join(", ")}): release-please computes versions and changelogs ` +
+        `from Conventional Commit PR titles (design#192). Remove those files.`,
+    );
+  }
+
+  const manifestPath = join(rootDir, MANIFEST_FILE);
+  const headManifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : null;
+  const baseManifest = await gitShowJson(rootDir, `${mergeBase}:${MANIFEST_FILE}`);
+  const allowVersionBump = branch.startsWith("release-please--") || branch.startsWith("agentd/train/");
+
+  if (!headManifest) {
+    problems.push(`Missing ${MANIFEST_FILE}: release-please manifest must track every package in packages/*/.`);
+  } else if (!baseManifest) {
+    // Bootstrap PR introducing release-please: verify manifest matches package.json and existing release tags.
+    for (const { pkg, version } of packages) {
+      const key = `packages/${pkg}`;
+      if (headManifest[key] !== version) {
+        problems.push(`${key}/package.json version is ${version}, but ${MANIFEST_FILE} has ${headManifest[key] ?? "(missing)"}.`);
+      }
+      const tag = `${pkg}-v${version}`;
+      const existingTag = (await git(rootDir, "tag", "--list", tag)).trim();
+      if (!existingTag) {
+        problems.push(`Bootstrap ${key} version ${version} has no existing git tag ${tag}.`);
+      }
+    }
+  } else if (allowVersionBump) {
+    for (const { pkg, version } of packages) {
+      const key = `packages/${pkg}`;
+      const basePkg = await gitShowJson(rootDir, `${mergeBase}:${key}/package.json`);
+      if (basePkg && basePkg.version !== version && headManifest[key] !== version) {
+        problems.push(
+          `${key}/package.json: version is ${version}, but ${MANIFEST_FILE} has ${headManifest[key] ?? "(missing)"}. Keep them in sync.`,
+        );
+      }
+    }
+    const pkgByPath = new Map(packages.map((p) => [`packages/${p.pkg}`, p]));
+    for (const [path, baseVer] of Object.entries(baseManifest)) {
+      const headVer = headManifest[path];
+      if (headVer !== baseVer) {
+        const pkg = pkgByPath.get(path);
+        if (!pkg || pkg.version !== headVer) {
+          problems.push(
+            `${MANIFEST_FILE}: ${path} changed from ${baseVer} to ${headVer ?? "(removed)"}, but ${path}/package.json has ${pkg?.version ?? "(missing)"}.`,
+          );
+        }
+      }
+    }
+  } else {
+    for (const { pkg, version } of packages) {
+      const key = `packages/${pkg}`;
+      const basePkg = await gitShowJson(rootDir, `${mergeBase}:${key}/package.json`);
+      if (basePkg && basePkg.version !== version) {
+        problems.push(
+          `${key}/package.json: version is ${version} here and ${basePkg.version} on ${base}. Don't edit version: ` +
+            `release-please bumps versions and CHANGELOG.md from Conventional Commit PR titles (design#192). Put it back to ${basePkg.version}.`,
+        );
+      }
+    }
+    for (const [path, baseVer] of Object.entries(baseManifest)) {
+      if (headManifest[path] !== baseVer) {
+        problems.push(
+          `${MANIFEST_FILE}: ${path} is ${headManifest[path] ?? "(removed)"} here and ${baseVer} on ${base}. ` +
+            `Don't edit ${MANIFEST_FILE} by hand: release-please owns it (design#192).`,
+        );
+      }
     }
   }
-  for (const { pkg, name, version } of packages) {
-    let baseVersion;
-    try {
-      baseVersion = JSON.parse(await git(rootDir, "show", `${mergeBase}:packages/${pkg}/package.json`)).version;
-    } catch {
-      baseVersion = undefined; // a new package
-    }
-    if (baseVersion !== undefined && baseVersion !== version) {
-      problems.push(
-        `packages/${pkg}/package.json: version is ${version} here and ${baseVersion} on ${base}. Don't edit version: the ` +
-          `release job numbers each release at merge from the change files (design#153). Put it back to ${baseVersion}.`,
-      );
-    }
-    const changed = await sourceChanges({ rootDir, pkg, from: mergeBase });
-    const covering = added.filter((c) => c.bumps.has(pkg));
-    if (changed.length && covering.length === 0) {
-      problems.push(
-        `This change edits packages/${pkg} (${listPaths(changed)}) but adds no change file for ${pkg}, so it would ship ` +
-          `in no release: ${changeFileHint(pkg, branch)}`,
-      );
-    } else if (covering.length) {
-      log(`${name}: ${covering.map((c) => `${c.file} (${c.bumps.get(pkg)})`).join(", ")}`);
-    } else {
-      log(`${name}: no source change`);
-    }
-  }
+
   if (problems.length) throw new Error(problems.join("\n\n"));
-}
-
-async function githubFetch(url, { token, method = "GET", headers = {}, body } = {}) {
-  const res = await fetch(url, {
-    method,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: "application/vnd.github+json",
-      ...headers,
-    },
-    body,
-  });
-  return res;
-}
-
-export async function isGithubTagReleased({ githubApiUrl, repository, token, tag }) {
-  const url = `${githubApiUrl.replace(/\/+$/, "")}/repos/${repository}/releases/tags/${encodeURIComponent(tag)}`;
-  const res = await githubFetch(url, { token });
-  if (res.status === 200) return true;
-  if (res.status === 404) return false;
-  const text = await res.text().catch(() => "");
-  throw new Error(`GitHub release lookup failed for ${tag}: HTTP ${res.status}${text ? ` — ${text}` : ""}`);
-}
-
-export async function isGithubReleased({ githubApiUrl, repository, token, pkg, version }) {
-  const tag = `${pkg}-v${version}`;
-  if (await isGithubTagReleased({ githubApiUrl, repository, token, tag })) return true;
-  // Brand releases before the workspace split were tagged v<version>.
-  if (pkg === "brand" && (await isGithubTagReleased({ githubApiUrl, repository, token, tag: `v${version}` }))) {
-    return true;
-  }
-  return false;
+  log(`release check: ok (${packages.map((p) => `${p.name}@${p.version}`).join(", ")})`);
 }
 
 /** Whether `name@version` is on the registry, from its version document (`/<name>/<version>`), which npmjs serves
@@ -467,49 +358,16 @@ function onlyTarball(destDir, what) {
   return join(destDir, tarballs[0]);
 }
 
-/** Packs the workspace package `name`; with `version`, packs it as that version (package.json is put back after). */
-// The fields where a package names a workspace sibling it needs at runtime. devDependencies stay as they are.
-const SIBLING_FIELDS = ["dependencies", "optionalDependencies", "peerDependencies"];
-
-/** The manifest a package is packed with: `version`, and each workspace sibling it depends on at `^` its release
- * (`siblings`, name to version). `version` in package.json stays at the last number set by hand (design#153), so a
- * range there names the sibling's workspace copy, which an older release may lack. */
-export function releaseManifest(manifest, { version, siblings = new Map() } = {}) {
-  const out = { ...manifest, ...(version ? { version } : {}) };
-  for (const field of SIBLING_FIELDS) {
-    if (!manifest[field]) continue;
-    out[field] = Object.fromEntries(
-      Object.entries(manifest[field]).map(([dep, range]) => [dep, siblings.has(dep) && dep !== manifest.name ? `^${siblings.get(dep)}` : range]),
-    );
-  }
-  return out;
-}
-
-/** The packages with each one after the siblings it depends on at runtime, so a release never reaches a registry
- * before a release it needs. */
-export function dependencyOrder(packages) {
-  const byName = new Map(packages.map((p) => [p.name, p]));
-  const needs = (p) => {
-    const manifest = JSON.parse(readFileSync(join(p.dir, "package.json"), "utf8"));
-    return SIBLING_FIELDS.flatMap((f) => Object.keys(manifest[f] ?? {})).filter((d) => byName.has(d) && d !== p.name);
-  };
-  const order = [];
-  const visit = (p, path) => {
-    if (order.includes(p)) return;
-    if (path.includes(p.name)) throw new Error(`${[...path, p.name].join(" -> ")}: packages can't depend on each other in a cycle`);
-    for (const dep of needs(p)) visit(byName.get(dep), [...path, p.name]);
-    order.push(p);
-  };
-  for (const p of packages) visit(p, []);
-  return order;
-}
-
-export async function packPackage({ rootDir, name, dir, destDir, version, siblings, env }) {
+/** Packs the workspace package `name`; with `version` (used for canaries), packs it at that version and puts
+ * `package.json` back after. Releases already have their version and sibling ranges in `package.json`. */
+export async function packPackage({ rootDir, name, dir, destDir, version, env }) {
   mkdirSync(destDir, { recursive: true });
   const pkgJsonPath = join(dir, "package.json");
   const original = readFileSync(pkgJsonPath, "utf8");
-  const rewrite = Boolean(version || siblings?.size);
-  if (rewrite) writeFileSync(pkgJsonPath, `${JSON.stringify(releaseManifest(JSON.parse(original), { version, siblings }), null, 2)}\n`);
+  if (version) {
+    const manifest = { ...JSON.parse(original), version };
+    writeFileSync(pkgJsonPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  }
   try {
     await execFile("npm", ["pack", "-w", name, "--pack-destination", destDir], {
       cwd: rootDir,
@@ -517,7 +375,7 @@ export async function packPackage({ rootDir, name, dir, destDir, version, siblin
       maxBuffer: 10 * 1024 * 1024,
     });
   } finally {
-    if (rewrite) writeFileSync(pkgJsonPath, original);
+    if (version) writeFileSync(pkgJsonPath, original);
   }
   return onlyTarball(destDir, `-w ${name}`);
 }
@@ -533,58 +391,6 @@ export async function fetchTarball({ name, version, registry, destDir, tmpDir, b
     maxBuffer: 10 * 1024 * 1024,
   });
   return onlyTarball(destDir, `${name}@${version}`);
-}
-
-export async function createGithubRelease({ githubApiUrl, repository, sha, token, pkg, name, version, tag = `${pkg}-v${version}`, notes = [] }) {
-  const base = githubApiUrl.replace(/\/+$/, "");
-  const intro = `Package \`${name}\` ${version}, on npm: https://www.npmjs.com/package/${name}/v/${version}. Install it with \`npm install ${name}@${version}\`.`;
-  const payload = {
-    tag_name: tag,
-    target_commitish: sha,
-    name: `${name} ${version}`,
-    body: [intro, ...(notes.length ? ["", ...notes.map((n) => `- ${n.replace(/\n+/g, " ")}`)] : [])].join("\n"),
-  };
-  const createRes = await githubFetch(`${base}/repos/${repository}/releases`, {
-    token,
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!createRes.ok) {
-    const text = await createRes.text().catch(() => "");
-    throw new Error(`Failed to create GitHub release ${tag}: HTTP ${createRes.status}${text ? ` — ${text}` : ""}`);
-  }
-  return createRes.json();
-}
-
-/** Tags `sha` as `tag` on GitHub (a lightweight tag: the git refs API, which `contents: write` allows; no push to
- * master), then in the checkout, so the rest of the job sees it. A tag already on `sha` is fine (a rerun); on another
- * commit it's an error. Returns `branch`'s newer head, without tagging, when GitHub refuses the tag with a 403 and
- * `branch` has moved past `sha`: the job's token has no `workflows` permission, so GitHub won't let it make a ref
- * whose workflow files differ from the default branch's, as `sha`'s do once a later commit changes them
- * (angle-mail#32). */
-export async function createTag({ rootDir, githubApiUrl, repository, token, tag, sha, branch = "master" }) {
-  const api = `${githubApiUrl.replace(/\/+$/, "")}/repos/${repository}`;
-  const base = `${api}/git`;
-  const res = await githubFetch(`${base}/refs`, {
-    token,
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ref: `refs/tags/${tag}`, sha }),
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    if (res.status === 403) {
-      const tip = await githubFetch(`${api}/commits/${encodeURIComponent(branch)}`, { token });
-      const head = tip.ok ? (await tip.json()).sha : undefined;
-      if (head && head !== sha) return head;
-    }
-    if (res.status !== 422) throw new Error(`Failed to tag ${tag} on GitHub: HTTP ${res.status}${text ? ` — ${text}` : ""}`);
-    const existing = await githubFetch(`${base}/ref/tags/${encodeURIComponent(tag)}`, { token });
-    const at = existing.ok ? (await existing.json()).object?.sha : undefined;
-    if (at !== sha) throw new Error(`${tag} is already on GitHub at ${at ?? "an unknown commit"}, not ${sha}: ${text}`);
-  }
-  await git(rootDir, "update-ref", `refs/tags/${tag}`, sha);
 }
 
 /** A userconfig that sends `packageName` (and its scope) to `registry` only, with the token's env var when given. */
@@ -649,24 +455,15 @@ export async function publishTarball({ tarballPath, packageName, registry, token
   }
 }
 
-/** The `npm` job: each package's release (planRelease) is tagged on GitHub at this commit, published to npmjs when
- * npmjs lacks it, then released on GitHub. A package npmjs has no version of yet is tagged but not published (npm:
- * "awaiting-first-publish"), with no GitHub Release: its first publish is the owner's (design#92). A run that GitHub
- * won't let tag this commit because master has moved on (createTag) stops there and sets the step output
- * `superseded=true`. `authToken` is for tests against a fake registry only: CI passes none, and npm uses the job's
- * OIDC token. */
+/** The `npm` job (release.yml, triggered by a release-please `<pkg>-v<version>` tag): publishes the tagged package
+ * (and any tagged runtime sibling dependency at HEAD, in dependency order) to npmjs.com by trusted publishing. A
+ * package npmjs has no version of yet is skipped ("awaiting-first-publish", design#92) so `verdaccio` publishes it
+ * from the workspace meanwhile. `authToken` is for tests against a fake registry only: CI passes none, and npm uses
+ * the job's OIDC token. */
 export async function releaseToNpm({
   rootDir = process.cwd(),
-  githubApiUrl = process.env.GITHUB_API_URL || "https://api.github.com",
-  repository = process.env.GITHUB_REPOSITORY || "",
-  sha = process.env.GITHUB_SHA || "",
-  ghToken = process.env.GH_TOKEN || "",
-  branch = process.env.GITHUB_REF_NAME || "master",
-  githubOutput = process.env.GITHUB_OUTPUT || "",
+  tag = process.env.RELEASE_TAG || process.env.GITHUB_REF_NAME || "",
   registry = NPM_REGISTRY,
-  // Where a version may already be taken: npm, and Verdaccio's public route, which has the releases made before a
-  // package's first npm publish (design#92).
-  registries = [registry, PUBLIC_REGISTRY],
   authToken,
   provenance = true,
   minNpmVersion = MIN_NPM_VERSION,
@@ -675,11 +472,6 @@ export async function releaseToNpm({
   log = (msg) => console.log(msg),
 } = {}) {
   const npmRegistry = normalizeRegistryUrl(registry);
-  if (!ghToken) throw new Error("GH_TOKEN is required");
-  if (!repository) throw new Error("GITHUB_REPOSITORY is required");
-  const head = (await git(rootDir, "rev-parse", "HEAD")).trim();
-  if (sha && sha !== head) throw new Error(`GITHUB_SHA is ${sha}, but the checkout is at ${head}`);
-  sha = head;
   if (minNpmVersion) {
     const { stdout } = await execFile("npm", ["--version"]);
     const have = stdout.trim();
@@ -690,104 +482,50 @@ export async function releaseToNpm({
 
   const packages = discoverPackages(rootDir);
   if (packages.length === 0) throw new Error(`No packages found under ${join(rootDir, "packages")}`);
+  const targets = await taggedPackagesAtHead({ rootDir, tag, packages });
 
   const summary = [];
-  const stale = [];
-  let superseded = false;
   const tmpDir = mkdtempSync(join(tmpdir(), "angleos-release-"));
   try {
-    // Every package's release first: a dependent's tarball names each sibling's release.
-    const plans = new Map();
-    for (const { pkg, name, version: manifestVersion, isPrivate } of packages) {
+    for (const { dir, pkg, name, version, tag: targetTag, isPrivate } of targets) {
       if (isPrivate) throw new Error(`${name} has "private": true in packages/${pkg}/package.json; remove it to publish`);
-      plans.set(name, await planRelease({ rootDir, pkg, name, version: manifestVersion, packages, registries }));
-    }
-    const siblings = new Map([...plans].map(([name, plan]) => [name, plan.version]));
-    for (const { dir, pkg, name } of dependencyOrder(packages)) {
-      const plan = plans.get(name);
-      const { version, tag, from } = plan;
-      if (plan.behind) {
-        log(`${name}: HEAD is older than ${tag} (${from.commit.slice(0, 7)}), which released its changes; nothing to do`);
-        summary.push({ name, version, tag, github: "skipped", npm: "skipped" });
-        continue;
-      }
-      // Source changed since the last tag and no change file came with it: the change is in no release. A rerun, or a
-      // later commit that leaves the package's source alone, finds the tagged source and goes on.
-      const changed = plan.changes.length === 0 && from.tag ? await sourceChanges({ rootDir, pkg, from: from.commit }) : [];
-      if (changed.length) {
-        stale.push(
-          `${from.tag} was released from ${from.commit.slice(0, 7)}, but packages/${pkg} has changed since ` +
-            `(${listPaths(changed)}) with no change file for ${pkg}, so those changes are in no release. Open a PR to ` +
-            `${changeFileHint(pkg, "")}`,
-        );
-        continue;
-      }
-      if (tag !== from.tag) {
-        const newer = await createTag({ rootDir, githubApiUrl, repository, token: ghToken, tag, sha, branch });
-        if (newer) {
-          // Change files carry over: the newer commit's run counts every one added since each package's last tag.
-          log(
-            `${name}: GitHub refused ${tag} at ${sha.slice(0, 7)} (HTTP 403), and ${branch} has moved on to ` +
-              `${newer.slice(0, 7)}, whose workflow files differ; its run releases these changes, so this one stops here`,
-          );
-          summary.push({ name, version, tag, github: "superseded", npm: "superseded" });
-          superseded = true;
-          break;
-        }
-        log(
-          plan.level
-            ? `tagged ${tag} at ${sha.slice(0, 7)}: ${plan.level} above ${from.version}, from ${plan.changes.map((c) => c.file).join(", ")}`
-            : `tagged ${tag} at ${sha.slice(0, 7)}: the version set in packages/${pkg}/package.json before design#153`,
-        );
-      }
-      const [ghAlreadyReleased, onNpm] = await Promise.all([
-        isGithubReleased({ githubApiUrl, repository, token: ghToken, pkg, version }),
-        isRegistryPublished({ registry: npmRegistry, name, version }),
-      ]);
-
-      let npmStatus = "skipped";
-      if (!onNpm && !(await isRegistryPackage({ registry: npmRegistry, name }))) {
-        log(`${name}@${version}: skipped, ${name} isn't on ${npmRegistry} yet: its first publish and trusted publisher are the owner's (design#92); the verdaccio job publishes it to Verdaccio meanwhile`);
-        summary.push({ name, version, tag, github: "skipped", npm: "awaiting-first-publish" });
-        continue;
-      }
-      if (!onNpm) {
-        const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, pkg), version, siblings });
-        const extraArgs = ["--access", "public", ...(provenance ? ["--provenance"] : [])];
-        const outcome = await publishTarball({ tarballPath: tarball, packageName: name, registry: npmRegistry, token: authToken, tmpDir, extraArgs });
-        if (!(await waitForPublished({ registry: npmRegistry, name, version, attempts: verifyAttempts, delayMs: verifyDelayMs }))) {
-          throw new Error(`Post-publish verification failed: ${name}@${version} not visible at ${npmRegistry}`);
-        }
-        npmStatus = outcome === "exists" ? "skipped" : "published";
-        log(`${npmStatus === "published" ? "published" : "already on npm:"} ${name}@${version} (${npmRegistry})`);
-      } else {
+      const onNpm = await isRegistryPublished({ registry: npmRegistry, name, version });
+      if (onNpm) {
         log(`${name}@${version}: already on ${npmRegistry}`);
+        summary.push({ name, version, tag: targetTag, npm: "skipped" });
+        continue;
       }
-
-      // Only once the version is on npm: the release note says where to install it from.
-      let githubStatus = "skipped";
-      if (!ghAlreadyReleased) {
-        const notes = await releaseNotes({ rootDir, pkg, packages, tag });
-        await createGithubRelease({ githubApiUrl, repository, sha, token: ghToken, pkg, name, version, tag, notes });
-        githubStatus = "released";
-        log(`released ${tag} on GitHub`);
+      if (!(await isRegistryPackage({ registry: npmRegistry, name }))) {
+        log(
+          `${name}@${version}: skipped, ${name} isn't on ${npmRegistry} yet: its first publish and trusted publisher ` +
+            `are the owner's (design#92); the verdaccio job publishes it to Verdaccio meanwhile`,
+        );
+        summary.push({ name, version, tag: targetTag, npm: "awaiting-first-publish" });
+        continue;
       }
-      summary.push({ name, version, tag, github: githubStatus, npm: npmStatus });
+      const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, pkg) });
+      const extraArgs = ["--access", "public", ...(provenance ? ["--provenance"] : [])];
+      const outcome = await publishTarball({ tarballPath: tarball, packageName: name, registry: npmRegistry, token: authToken, tmpDir, extraArgs });
+      if (!(await waitForPublished({ registry: npmRegistry, name, version, attempts: verifyAttempts, delayMs: verifyDelayMs }))) {
+        throw new Error(`Post-publish verification failed: ${name}@${version} not visible at ${npmRegistry}`);
+      }
+      const npmStatus = outcome === "exists" ? "skipped" : "published";
+      log(`${npmStatus === "published" ? "published" : "already on npm:"} ${name}@${version} (${npmRegistry})`);
+      summary.push({ name, version, tag: targetTag, npm: npmStatus });
     }
-    // The verdaccio job mirrors this run's tags, which a superseded run doesn't make; the newer run's job does both.
-    if (githubOutput) appendFileSync(githubOutput, `superseded=${superseded}\n`);
-    if (stale.length) throw new Error(stale.join("\n\n"));
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }
   return summary;
 }
 
-/** The `verdaccio` job: mirrors each package's release (the tag the npm job made, or the last one) to Verdaccio, then publishes its canary there. A package
- * npmjs has no version of yet has its release packed from the workspace instead (mirror:
- * "published-from-workspace"). */
+/** The `verdaccio` job (release.yml, after `npm` on a release-please tag push): mirrors the tagged release (and any
+ * tagged runtime sibling dependency at HEAD, in dependency order) to Verdaccio under `latest`. When the package is on
+ * npmjs, fetches the exact tarball npm serves (identical integrity hash); while a package awaits its first npm publish
+ * (design#92), packs it from the workspace instead ("published-from-workspace"). */
 export async function publishToVerdaccio({
   rootDir = process.cwd(),
+  tag = process.env.RELEASE_TAG || process.env.GITHUB_REF_NAME || "",
   registry = process.env.VERDACCIO_REGISTRY || DEFAULT_REGISTRY,
   publishToken = process.env.VERDACCIO_PUBLISH_TOKEN || "",
   npmRegistry = NPM_REGISTRY,
@@ -799,32 +537,15 @@ export async function publishToVerdaccio({
 
   const packages = discoverPackages(rootDir);
   if (packages.length === 0) throw new Error(`No packages found under ${join(rootDir, "packages")}`);
+  const targets = await taggedPackagesAtHead({ rootDir, tag, packages });
 
   const summary = [];
   const tmpDir = mkdtempSync(join(tmpdir(), "angleos-verdaccio-"));
-  const publish = (tarballPath, name, tag) =>
-    publishTarball({ tarballPath, packageName: name, registry: verdaccio, token: publishToken, tmpDir, caCertPath, tag });
+  const publish = (tarballPath, name, distTag) =>
+    publishTarball({ tarballPath, packageName: name, registry: verdaccio, token: publishToken, tmpDir, caCertPath, tag: distTag });
   try {
-    // The release the npm job tagged at this commit, or the last one before it. No registry lookups: an untagged
-    // release fails here rather than being numbered twice.
-    const plans = new Map();
-    for (const { pkg, name, version: manifestVersion, isPrivate } of packages) {
+    for (const { dir, pkg, name, version, tag: targetTag, isPrivate } of targets) {
       if (isPrivate) throw new Error(`${name} has "private": true in packages/${pkg}/package.json; remove it to publish`);
-      const plan = await planRelease({ rootDir, pkg, name, version: manifestVersion, packages, registries: [] });
-      if (plan.tag !== plan.from.tag) throw new Error(`${name}: ${plan.tag} isn't tagged yet; the release job numbers and tags it first`);
-      plans.set(name, plan);
-    }
-    const siblings = new Map([...plans].map(([name, plan]) => [name, plan.version]));
-    for (const { dir, pkg, name } of dependencyOrder(packages)) {
-      const plan = plans.get(name);
-      const { version } = plan;
-      if (plan.behind) {
-        log(`${name}: HEAD is older than ${plan.tag} (${plan.from.commit.slice(0, 7)}); nothing to do`);
-        summary.push({ name, version, mirror: "skipped", canary: null, canaryStatus: "skipped" });
-        continue;
-      }
-
-      // The release, as npmjs serves it: one tarball and one integrity hash whichever registry a project reads.
       let mirror = "skipped";
       if (!(await isRegistryPublished({ registry: verdaccio, name, version }))) {
         if (await isRegistryPublished({ registry: npmRegistry, name, version })) {
@@ -832,25 +553,55 @@ export async function publishToVerdaccio({
           mirror = (await publish(tarball, name, "latest")) === "published" ? "published" : "skipped";
           log(`${name}@${version}: ${mirror === "published" ? "mirrored from npm to" : "already on"} ${verdaccio}`);
         } else if (!(await isRegistryPackage({ registry: npmRegistry, name }))) {
-          // Before the package's first npm publish (design#92): the release is the workspace build, as before npm.
-          const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, `${pkg}-release`), version, siblings });
+          const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, `${pkg}-release`) });
           mirror = (await publish(tarball, name, "latest")) === "published" ? "published-from-workspace" : "skipped";
-          log(`${name}@${version}: ${mirror === "skipped" ? "already on" : `not on npm yet (design#92), published from the workspace to`} ${verdaccio}`);
+          log(`${name}@${version}: ${mirror === "skipped" ? "already on" : "not on npm yet (design#92), published from the workspace to"} ${verdaccio}`);
         } else {
           throw new Error(`${name}@${version} isn't on ${normalizeRegistryUrl(npmRegistry)}: the npm release job publishes it first`);
         }
+      } else {
+        log(`${name}@${version}: already on ${verdaccio}`);
       }
+      summary.push({ name, version, tag: targetTag, mirror });
+    }
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+  return summary;
+}
 
+/** The `canary` step (ci.yml's `verdaccio` job on master pushes): publishes a canary of every package whose directory
+ * has a newer commit than its last canary on Verdaccio, under the `canary` dist-tag. */
+export async function publishCanaries({
+  rootDir = process.cwd(),
+  registry = process.env.VERDACCIO_REGISTRY || DEFAULT_REGISTRY,
+  publishToken = process.env.VERDACCIO_PUBLISH_TOKEN || "",
+  caCertPath = process.env.NODE_EXTRA_CA_CERTS || "",
+  log = (msg) => console.log(msg),
+} = {}) {
+  const verdaccio = normalizeRegistryUrl(registry);
+  if (!publishToken) throw new Error(`VERDACCIO_PUBLISH_TOKEN is required to publish packages to ${verdaccio}`);
+
+  const packages = discoverPackages(rootDir);
+  if (packages.length === 0) throw new Error(`No packages found under ${join(rootDir, "packages")}`);
+
+  const summary = [];
+  const tmpDir = mkdtempSync(join(tmpdir(), "angleos-canary-"));
+  const publish = (tarballPath, name) =>
+    publishTarball({ tarballPath, packageName: name, registry: verdaccio, token: publishToken, tmpDir, caCertPath, tag: CANARY_TAG });
+  try {
+    for (const { dir, pkg, name, version, isPrivate } of dependencyOrder(packages)) {
+      if (isPrivate) throw new Error(`${name} has "private": true in packages/${pkg}/package.json; remove it to publish`);
       const canary = canaryVersion(version, await lastCommit({ rootDir, path: dir }));
       let canaryStatus = "skipped";
       if (!(await isRegistryPublished({ registry: verdaccio, name, version: canary }))) {
-        const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, `${pkg}-canary`), version: canary, siblings });
-        canaryStatus = (await publish(tarball, name, CANARY_TAG)) === "published" ? "published" : "skipped";
+        const tarball = await packPackage({ rootDir, name, dir, destDir: join(tmpDir, `${pkg}-canary`), version: canary });
+        canaryStatus = (await publish(tarball, name)) === "published" ? "published" : "skipped";
         log(`${name}@${canary}: ${canaryStatus === "published" ? "published to" : "already on"} ${verdaccio} (${CANARY_TAG})`);
       } else {
         log(`${name}@${canary}: already on ${verdaccio}`);
       }
-      summary.push({ name, version, mirror, canary, canaryStatus });
+      summary.push({ name, version, canary, canaryStatus });
     }
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
@@ -859,10 +610,10 @@ export async function publishToVerdaccio({
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  const steps = { check: checkChanges, npm: releaseToNpm, verdaccio: publishToVerdaccio };
+  const steps = { check: checkVersions, npm: releaseToNpm, verdaccio: publishToVerdaccio, canary: publishCanaries };
   const step = steps[process.argv[2]];
   if (!step) {
-    console.error("usage: node scripts/release.mjs check|npm|verdaccio");
+    console.error("usage: node scripts/release.mjs check|npm|verdaccio|canary");
     process.exit(2);
   }
   step().catch((err) => {
