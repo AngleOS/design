@@ -61,6 +61,42 @@ const slugifyToken = (name) =>
 
 const svgToDataUri = (svg) => "data:image/svg+xml," + encodeURIComponent(svg);
 
+function normalizeHttpsUrl(raw, label) {
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new BrandManifestError(`${label} must be a valid https:// URL, got ${JSON.stringify(raw)}`);
+  }
+  if (parsed.protocol !== "https:") {
+    throw new BrandManifestError(`${label} must use https:, got ${JSON.stringify(raw)}`);
+  }
+  return parsed.href;
+}
+
+function validateResolvedManifest(resolved, expectedSlug, requiredPaths = []) {
+  if (!resolved || typeof resolved !== "object" || Array.isArray(resolved)) {
+    throw new BrandManifestError("resolvedManifest must be an object with a urls map");
+  }
+  if (resolved.slug !== undefined && resolved.slug !== expectedSlug) {
+    throw new BrandManifestError(
+      `resolvedManifest slug ${JSON.stringify(resolved.slug)} does not match manifest slug ${JSON.stringify(expectedSlug)}`,
+    );
+  }
+  const urlMap = resolved.urls;
+  if (!urlMap || typeof urlMap !== "object" || Array.isArray(urlMap)) {
+    throw new BrandManifestError("resolvedManifest.urls must be an object mapping logical paths to https:// URLs");
+  }
+  const normalized = {};
+  for (const rel of requiredPaths) {
+    if (!Object.hasOwn(urlMap, rel) || typeof urlMap[rel] !== "string") {
+      throw new BrandManifestError(`resolvedManifest is missing URL for "${rel}"`);
+    }
+    normalized[rel] = normalizeHttpsUrl(urlMap[rel], `resolvedManifest.urls[${JSON.stringify(rel)}]`);
+  }
+  return normalized;
+}
+
 function normalizeHttpsBase(raw, label) {
   let parsed;
   try {
@@ -463,6 +499,11 @@ export function createBrand(manifest, options) {
     ? normalizeHttpsBase(options.cdnBase, "cdnBase")
     : `${DEFAULT_CLIENT_CDN_BASE}${manifest.slug}/`;
 
+  const emailLogoPaths = [manifest.logos.email.light, ...(manifest.logos.email.dark ? [manifest.logos.email.dark] : [])];
+  const defaultResolvedEmailUrls = options.resolvedManifest
+    ? validateResolvedManifest(options.resolvedManifest, manifest.slug, emailLogoPaths)
+    : null;
+
   // Cross-field checks: colourways reference palette or hex; email logos are in publish.public.
   const { list: resolvedPalette, byKey: paletteByKey } = resolvePalette(manifest.palette);
   const resolvedColourways = resolveColourways(manifest.colourways, paletteByKey);
@@ -564,7 +605,11 @@ export function createBrand(manifest, options) {
       };
     },
 
-    toEmailTheme() {
+    toEmailTheme(emailOptions) {
+      const activeResolvedUrls =
+        emailOptions && emailOptions.resolvedManifest !== undefined
+          ? validateResolvedManifest(emailOptions.resolvedManifest, manifest.slug, emailLogoPaths)
+          : defaultResolvedEmailUrls;
       const light = extractEmailScheme(rootBlock, {}, { r: 1, g: 1, b: 1, a: 1 }) ?? {};
       const dark = darkBlock ? extractEmailScheme(darkBlock, rootBlock, { r: 0.067, g: 0.067, b: 0.067, a: 1 }) : undefined;
       const sansFont = resolvedFonts.find((f) => f.role === "sans");
@@ -576,9 +621,10 @@ export function createBrand(manifest, options) {
         resolveVar("font-mono", rootBlock, {}) ??
         (monoFont ? `"${monoFont.family}", "Courier New", Courier, monospace` : undefined);
       const themeRadius = resolveVar("radius", rootBlock, {});
+      const resolveEmailUrl = (rel) => (activeResolvedUrls ? activeResolvedUrls[rel] : `${cdnBase}${rel}`);
       const emailLogo = {
-        src: `${cdnBase}${manifest.logos.email.light}`,
-        ...(manifest.logos.email.dark ? { darkSrc: `${cdnBase}${manifest.logos.email.dark}` } : {}),
+        src: resolveEmailUrl(manifest.logos.email.light),
+        ...(manifest.logos.email.dark ? { darkSrc: resolveEmailUrl(manifest.logos.email.dark) } : {}),
         width: manifest.logos.email.width,
         height: manifest.logos.email.height,
         alt: manifest.logos.email.alt ?? manifest.name,

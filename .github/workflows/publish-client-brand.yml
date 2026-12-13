@@ -1,0 +1,323 @@
+name: publish-client-brand
+
+# Reusable GitHub workflow called by a client repo's CI to publish ONLY the paths listed in `publish.public` of its
+# `brand/brand.json` to an S3-compatible CDN (default: https://cdn.anglehq.net/brands/<slug>/ in Cloudflare R2 bucket
+# `angle-cdn`). Every uploaded file gets a content-hashed filename (e.g. `acme-horizontal.3f9a1c2e.svg`) and a one-year
+# immutable Cache-Control header. Uploads use `rclone copy` only — never `sync` or `delete` — so earlier hashed files
+# referenced by sent emails stay reachable forever.
+#
+# Credentials MUST be scoped to this client's `brands/<slug>/` prefix only (never a bucket-wide key). Pass optional
+# `session-token` when using Cloudflare R2 Temporary Access Credentials or AWS STS credentials. See packages/brand/README.md.
+on:
+  workflow_call:
+    inputs:
+      manifest:
+        description: Path to the client repo's brand.json
+        type: string
+        default: brand/brand.json
+      bucket:
+        description: S3/R2 bucket name (default angle-cdn; override for another bucket or self-hosted S3)
+        type: string
+        default: angle-cdn
+      prefix:
+        description: Object prefix inside the bucket (default brands/<slug>, derived from brand.json; set cdn-base too if the public URL path differs)
+        type: string
+        default: ''
+      cdn-base:
+        description: Optional HTTPS CDN base URL override (default https://cdn.anglehq.net/brands/<slug>/)
+        type: string
+        default: ''
+      s3-provider:
+        description: rclone S3 provider (Cloudflare, AWS, Minio, Other, etc.)
+        type: string
+        default: Cloudflare
+      s3-region:
+        description: Optional S3 region (leave empty for Cloudflare R2; set e.g. us-east-1 for AWS S3)
+        type: string
+        default: ''
+      resolved-manifest-path:
+        description: Path where the resolved manifest JSON (logical names -> hashed CDN URLs) is written and uploaded as an artifact
+        type: string
+        default: brand/brand.resolved.json
+      brand-package:
+        description: npm package spec for @angleos/brand when not already installed in node_modules/.bin
+        type: string
+        default: '@angleos/brand'
+      dry-run:
+        description: Validate, hash and verify publish.public without uploading to the bucket
+        type: boolean
+        default: false
+      smoke-test:
+        description: Verify published email logo URLs return HTTP 200 with immutable Cache-Control after upload
+        type: boolean
+        default: true
+      runs-on:
+        description: Runner label for the publish job
+        type: string
+        default: ubuntu-latest
+    secrets:
+      access-key-id:
+        description: Prefix-scoped S3/R2 access key ID (required unless dry-run is true)
+        required: false
+      secret-access-key:
+        description: Prefix-scoped S3/R2 secret access key (required unless dry-run is true)
+        required: false
+      endpoint:
+        description: S3-compatible endpoint URL, e.g. https://<account-id>.r2.cloudflarestorage.com (required unless dry-run is true)
+        required: false
+      session-token:
+        description: Optional S3/R2 session token (set for Cloudflare R2 Temporary Access Credentials or AWS STS credentials)
+        required: false
+    outputs:
+      slug:
+        description: Validated brand slug from brand.json
+        value: ${{ jobs.publish.outputs.slug }}
+      prefix:
+        description: Bucket prefix published to (e.g. brands/<slug>)
+        value: ${{ jobs.publish.outputs.prefix }}
+      cdn-base:
+        description: HTTPS CDN base URL used for resolved asset URLs
+        value: ${{ jobs.publish.outputs.cdn-base }}
+      resolved-manifest-path:
+        description: Path to the generated resolved manifest JSON
+        value: ${{ jobs.publish.outputs.resolved-manifest-path }}
+      file-count:
+        description: Number of public files staged/published
+        value: ${{ jobs.publish.outputs.file-count }}
+
+permissions:
+  contents: read
+
+env:
+  # rclone, pinned by version and checksum (https://github.com/rclone/rclone/releases/tag/v1.76.0, SHA256SUMS).
+  # Not RCLONE_*: rclone reads every RCLONE_<FLAG> variable as a flag (design#60).
+  PIN_RCLONE_VERSION: v1.76.0
+  PIN_RCLONE_SHA256_AMD64: b00f00b3266c3764413afe599d3ec316f6f43b3e0ea8a0bc1d186d2133e46df7
+  PIN_RCLONE_SHA256_ARM64: ee169016675e23a69d77240565133ff7dbc9b33d16fa8f7053d4af39f1eaeb78
+
+jobs:
+  publish:
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 15
+    outputs:
+      slug: ${{ steps.stage.outputs.slug }}
+      prefix: ${{ steps.stage.outputs.prefix }}
+      cdn-base: ${{ steps.stage.outputs.cdn-base }}
+      resolved-manifest-path: ${{ steps.stage.outputs.resolved-manifest-path }}
+      file-count: ${{ steps.stage.outputs.file-count }}
+    steps:
+      - name: Validate inputs and credentials
+        env:
+          DRY_RUN: ${{ inputs.dry-run && 'true' || 'false' }}
+          BUCKET: ${{ inputs.bucket }}
+          PREFIX_OVERRIDE: ${{ inputs.prefix }}
+          S3_PROVIDER: ${{ inputs.s3-provider }}
+          S3_REGION: ${{ inputs.s3-region }}
+          RESOLVED_MANIFEST_PATH: ${{ inputs.resolved-manifest-path }}
+          BRAND_PACKAGE: ${{ inputs.brand-package }}
+          ACCESS_KEY_ID: ${{ secrets.access-key-id }}
+          SECRET_ACCESS_KEY: ${{ secrets.secret-access-key }}
+          ENDPOINT: ${{ secrets.endpoint }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$BUCKET" =~ ^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$ ]]; then
+            echo "::error::publish-client-brand: invalid bucket name '$BUCKET'"
+            exit 1
+          fi
+          if [ -n "$PREFIX_OVERRIDE" ]; then
+            if [[ "$PREFIX_OVERRIDE" == /* || "$PREFIX_OVERRIDE" == */ || "$PREFIX_OVERRIDE" == *..* ]] \
+              || ! [[ "$PREFIX_OVERRIDE" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]]; then
+              echo "::error::publish-client-brand: invalid prefix '$PREFIX_OVERRIDE' (must be relative, no leading/trailing slash, no '..')"
+              exit 1
+            fi
+          fi
+          if ! [[ "$S3_PROVIDER" =~ ^[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::publish-client-brand: invalid s3-provider '$S3_PROVIDER'"
+            exit 1
+          fi
+          if [ -n "$S3_REGION" ] && ! [[ "$S3_REGION" =~ ^[a-z0-9-]+$ ]]; then
+            echo "::error::publish-client-brand: invalid s3-region '$S3_REGION'"
+            exit 1
+          fi
+          if [ -z "$RESOLVED_MANIFEST_PATH" ]; then
+            echo "::error::publish-client-brand: resolved-manifest-path must not be empty"
+            exit 1
+          fi
+          if [ -z "$BRAND_PACKAGE" ] || [[ "$BRAND_PACKAGE" == -* ]]; then
+            echo "::error::publish-client-brand: invalid brand-package '$BRAND_PACKAGE'"
+            exit 1
+          fi
+          if [ "$DRY_RUN" != "true" ]; then
+            if [ -z "$ACCESS_KEY_ID" ] || [ -z "$SECRET_ACCESS_KEY" ] || [ -z "$ENDPOINT" ]; then
+              echo "::error::publish-client-brand: secrets access-key-id, secret-access-key and endpoint are required when dry-run is false"
+              exit 1
+            fi
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Locate or install brand CLI
+        id: cli
+        env:
+          BRAND_PACKAGE: ${{ inputs.brand-package }}
+        run: |
+          set -euo pipefail
+          if [ -x "./node_modules/.bin/angle-brand-manifest" ]; then
+            echo "bin=./node_modules/.bin/angle-brand-manifest" >> "$GITHUB_OUTPUT"
+          elif [ -x "./node_modules/.bin/brand" ]; then
+            echo "bin=./node_modules/.bin/brand" >> "$GITHUB_OUTPUT"
+          else
+            dir="$RUNNER_TEMP/brand-cli"
+            mkdir -p "$dir"
+            npm install --prefix "$dir" --no-audit --no-fund --ignore-scripts "$BRAND_PACKAGE"
+            if [ -x "$dir/node_modules/.bin/angle-brand-manifest" ]; then
+              bin="$dir/node_modules/.bin/angle-brand-manifest"
+            elif [ -x "$dir/node_modules/.bin/brand" ]; then
+              bin="$dir/node_modules/.bin/brand"
+            else
+              echo "::error::publish-client-brand: installed package '$BRAND_PACKAGE' did not provide an 'angle-brand-manifest' or 'brand' binary"
+              exit 1
+            fi
+            echo "bin=$bin" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Stage public assets and build resolved manifest
+        id: stage
+        env:
+          BRAND_BIN: ${{ steps.cli.outputs.bin }}
+          MANIFEST_PATH: ${{ inputs.manifest }}
+          CDN_BASE_OVERRIDE: ${{ inputs.cdn-base }}
+          PREFIX_OVERRIDE: ${{ inputs.prefix }}
+          RESOLVED_MANIFEST_PATH: ${{ inputs.resolved-manifest-path }}
+          DRY_RUN: ${{ inputs.dry-run && 'true' || 'false' }}
+        run: |
+          set -euo pipefail
+          stage_dir="$RUNNER_TEMP/brand-stage"
+          plan_dir="$RUNNER_TEMP/brand-plan"
+          plan_file="$RUNNER_TEMP/brand.plan"
+          resolved_out="$RESOLVED_MANIFEST_PATH"
+          if [ "$DRY_RUN" = "true" ]; then
+            resolved_out="$RUNNER_TEMP/brand.resolved.json"
+          fi
+
+          args=(publish --manifest "$MANIFEST_PATH")
+          if [ -n "$CDN_BASE_OVERRIDE" ]; then
+            args+=(--cdn-base "$CDN_BASE_OVERRIDE")
+          fi
+          if [ "$DRY_RUN" = "true" ]; then
+            "$BRAND_BIN" "${args[@]}" --dry-run
+            "$BRAND_BIN" "${args[@]}" --dry-run --json > "$resolved_out"
+          else
+            "$BRAND_BIN" "${args[@]}" --stage "$stage_dir" --plan-dir "$plan_dir" --out "$resolved_out" > "$plan_file"
+          fi
+
+          node -e '
+            const fs = require("node:fs");
+            const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const prefixOverride = process.argv[2];
+            const outPath = process.argv[3];
+            const prefix = prefixOverride || `brands/${data.slug}`;
+            const count = Object.keys(data.urls || {}).length;
+            if (!data.slug || count === 0) process.exit(1);
+            const lines = [
+              `slug=${data.slug}`,
+              `prefix=${prefix}`,
+              `cdn-base=${data.cdnBase}`,
+              `resolved-manifest-path=${outPath}`,
+              `file-count=${count}`,
+            ];
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, lines.join("\n") + "\n");
+          ' "$resolved_out" "$PREFIX_OVERRIDE" "$resolved_out"
+
+      - name: Install rclone
+        if: ${{ !inputs.dry-run }}
+        run: |
+          set -euo pipefail
+          case "$(uname -m)" in
+            x86_64) arch=amd64 sum=$PIN_RCLONE_SHA256_AMD64 ;;
+            aarch64|arm64) arch=arm64 sum=$PIN_RCLONE_SHA256_ARM64 ;;
+            *) echo "::error::publish-client-brand: no rclone build pinned for $(uname -m)"; exit 1 ;;
+          esac
+          dir="$RUNNER_TEMP/rclone"
+          mkdir -p "$dir"
+          zip="$dir/rclone.zip"
+          curl -fsSL --retry 3 -o "$zip" "https://github.com/rclone/rclone/releases/download/$PIN_RCLONE_VERSION/rclone-$PIN_RCLONE_VERSION-linux-$arch.zip"
+          echo "$sum  $zip" | sha256sum -c -
+          python3 -m zipfile -e "$zip" "$dir"
+          install -m 0755 "$dir/rclone-$PIN_RCLONE_VERSION-linux-$arch/rclone" "$dir/rclone"
+          echo "$dir" >> "$GITHUB_PATH"
+
+      - name: Upload hashed public assets (rclone copy only, no deletes)
+        if: ${{ !inputs.dry-run }}
+        env:
+          BUCKET: ${{ inputs.bucket }}
+          PREFIX: ${{ steps.stage.outputs.prefix }}
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: ${{ inputs.s3-provider }}
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.access-key-id }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.secret-access-key }}
+          RCLONE_CONFIG_R2_ENDPOINT: ${{ secrets.endpoint }}
+          RCLONE_CONFIG_R2_NO_CHECK_BUCKET: 'true'
+          S3_REGION: ${{ inputs.s3-region }}
+          SESSION_TOKEN: ${{ secrets.session-token }}
+        run: |
+          set -euo pipefail
+          if [ -n "${S3_REGION:-}" ]; then
+            export RCLONE_CONFIG_R2_REGION="$S3_REGION"
+          fi
+          if [ -n "${SESSION_TOKEN:-}" ]; then
+            export RCLONE_CONFIG_R2_SESSION_TOKEN="$SESSION_TOKEN"
+          fi
+          if [ ! -s "$RUNNER_TEMP/brand.plan" ]; then
+            echo "::error::publish-client-brand: upload plan is empty"
+            exit 1
+          fi
+          while IFS=$'\t' read -r list cache type; do
+            echo "::group::$(wc -l < "$list") files: $type, $cache"
+            rclone copy "$RUNNER_TEMP/brand-stage" "r2:${BUCKET}/${PREFIX}" \
+              --files-from-raw "$list" --no-traverse --checksum \
+              --header-upload "Cache-Control: $cache" \
+              --header-upload "Content-Type: $type" \
+              --s3-no-check-bucket --transfers 8 --stats-one-line --stats 30s -v
+            echo "::endgroup::"
+          done < "$RUNNER_TEMP/brand.plan"
+
+      - name: Smoke test published email logos
+        if: ${{ !inputs.dry-run && inputs.smoke-test }}
+        env:
+          RESOLVED_MANIFEST_PATH: ${{ steps.stage.outputs.resolved-manifest-path }}
+        run: |
+          set -euo pipefail
+          urls=$(node -e '
+            const fs = require("node:fs");
+            const data = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const email = data.logos && data.logos.email ? data.logos.email : {};
+            for (const u of [email.light, email.dark].filter(Boolean)) console.log(u);
+          ' "$RESOLVED_MANIFEST_PATH")
+          if [ -z "$urls" ]; then
+            echo "::error::publish-client-brand: resolved manifest has no email logo URLs to smoke test"
+            exit 1
+          fi
+          while IFS= read -r url; do
+            [ -n "$url" ] || continue
+            headers=$(curl -fsS --retry 3 --retry-delay 2 -D - -o /dev/null "$url" | tr -d '\r') \
+              || { echo "::error::publish-client-brand: $url did not load over HTTPS"; exit 1; }
+            grep -qi '^cache-control:.*immutable' <<<"$headers" \
+              || { echo "::error::publish-client-brand: $url missing immutable Cache-Control header"; exit 1; }
+            grep -qiE '^content-type: image/(png|jpeg)' <<<"$headers" \
+              || { echo "::error::publish-client-brand: $url is not served as image/png or image/jpeg"; exit 1; }
+            echo "OK (immutable) $url"
+          done <<<"$urls"
+
+      - name: Upload resolved manifest artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: brand-resolved-manifest-${{ steps.stage.outputs.slug }}
+          path: ${{ steps.stage.outputs.resolved-manifest-path }}
+          if-no-files-found: error

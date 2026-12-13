@@ -81,10 +81,12 @@ test("subpath isolation passes on the workspace and fails when a main entry impo
     writeFileSync(join(tmp, "packages/brand/lib/index.js"), 'import "./manifest.js";\n');
     assert.throws(() => checkNoMainEntryImportsManifest(tmp), /imports the optional manifest subpath/);
 
-    // Runtime manifest loader importing the CLI / init module is caught too
+    // Runtime manifest loader importing the CLI / init / publish module is caught too
     writeFileSync(join(tmp, "packages/brand/lib/index.js"), 'export const x = 1;\n');
     writeFileSync(join(tmp, "packages/brand/lib/manifest.js"), 'import "./manifest-cli.js";\n');
-    assert.throws(() => checkNoMainEntryImportsManifest(tmp), /imports the manifest init\/CLI module/);
+    assert.throws(() => checkNoMainEntryImportsManifest(tmp), /imports the manifest init\/publish\/CLI module/);
+    writeFileSync(join(tmp, "packages/brand/lib/manifest.js"), 'import "./manifest-publish.js";\n');
+    assert.throws(() => checkNoMainEntryImportsManifest(tmp), /imports the manifest init\/publish\/CLI module/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

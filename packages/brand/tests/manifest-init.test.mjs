@@ -429,7 +429,7 @@ test("template mode (CLI and programmatic) writes a commented brand/ folder that
       "theme.css",
       "logo/acme-corp-horizontal.svg",
       "email/acme-corp-email-light.png",
-      "fonts/README.md",
+      "fonts/.gitkeep",
       "README.md",
     ]) {
       assert.ok(existsSync(join(outDir, rel)), `expected ${rel}`);
@@ -471,7 +471,7 @@ test("template mode (CLI and programmatic) writes a commented brand/ folder that
     // Programmatic buildBrandTemplate() for pj new --client reuse
     const tpl = buildBrandTemplate({ name: "Oak & Pine", slug: "oak-pine" });
     assert.deepEqual(validateBrandManifest(tpl.manifest), { valid: true, errors: [] });
-    assert.ok(tpl.files.has("brand.json") && tpl.files.has("theme.css") && tpl.files.has("fonts/README.md"));
+    assert.ok(tpl.files.has("brand.json") && tpl.files.has("theme.css") && tpl.files.has("fonts/.gitkeep"));
   });
 });
 

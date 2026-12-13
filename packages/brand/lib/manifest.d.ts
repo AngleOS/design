@@ -95,11 +95,25 @@ export class BrandManifestError extends Error {
 
 export function validateBrandManifest(data: unknown): ManifestValidationResult;
 
+export interface ResolvedManifestInput {
+  /** Optional brand slug verified against `manifest.slug` when present. */
+  slug?: string;
+  /** Map from logical relative asset path (e.g. `email/acme-light.png`) to hashed HTTPS CDN URL. */
+  urls: Record<string, string>;
+}
+
 export interface CreateBrandOptions {
   /** Path to the brand/ folder containing theme.css, logo/, email/, and fonts/. */
   baseDir: string;
   /** Optional HTTPS CDN base URL (defaults to `https://cdn.anglehq.net/brands/<slug>/`). */
   cdnBase?: string;
+  /** Optional resolved manifest written by `brand publish` so `toEmailTheme()` emits content-hashed CDN URLs. */
+  resolvedManifest?: ResolvedManifestInput;
+}
+
+export interface ToEmailThemeOptions {
+  /** Optional resolved manifest written by `brand publish` to override email logo URLs with content-hashed CDN URLs. */
+  resolvedManifest?: ResolvedManifestInput;
 }
 
 export interface ResolvedPaletteColor {
@@ -231,7 +245,7 @@ export interface Brand {
   readonly fonts: readonly ResolvedFont[];
   readonly publish: { readonly public: readonly string[] };
   toUiTheme(): UiThemeAdapter;
-  toEmailTheme(): EmailThemeInput;
+  toEmailTheme(options?: ToEmailThemeOptions): EmailThemeInput;
   toDesignBrand(): DesignBrand;
   toPrint(): PrintBrand;
 }

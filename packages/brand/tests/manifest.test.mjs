@@ -284,5 +284,5 @@ test("main entries of @angleos/brand never import the optional manifest subpath,
     assert.doesNotMatch(src, /manifest|angle-design/, `${rel} must not import manifest, CLI, or angle-design`);
   }
   const manifestRuntime = readFileSync(join(root, "lib/manifest.js"), "utf8");
-  assert.doesNotMatch(manifestRuntime, /manifest-(?:init|cli)/, "lib/manifest.js must not import the init/CLI modules");
+  assert.doesNotMatch(manifestRuntime, /manifest-(?:init|publish|cli)/, "lib/manifest.js must not import the init/publish/CLI modules");
 });

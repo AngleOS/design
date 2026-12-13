@@ -1087,7 +1087,7 @@ async function extractFonts(html, links, sheetsWithBase, props, pageUrl, fetchFn
         if (detected) {
           license ??= detected;
           licenseText = txt;
-          licenseFileName = candidateName;
+          licenseFileName = candidateName === "LICENSE" ? "LICENSE.txt" : candidateName;
           break;
         }
       }
@@ -1543,7 +1543,7 @@ function buildBrandReadme({ name, slug, fromUrl, missing }) {
     "- `theme.css`: `@angleos/ui` semantic tokens for `:root` (light) and `.dark`.",
     "- `logo/`: vector SVG lockups (`horizontal`, optional `icon`, `dark`, `mono-dark`, `mono-light`).",
     "- `email/`: 2x PNG or JPEG header logos hosted on the CDN (`publish.public`).",
-    "- `fonts/`: self-hosted open-licensed font files (`.woff2`, `.ttf`) and their license (`OFL.txt`).",
+    "- `fonts/`: self-hosted open-licensed font files (`.woff2`, `.ttf`) and their license (`OFL.txt` or `LICENSE.txt`). List each file under `fonts[].files` in `brand.json` and add `@font-face` rules in `theme.css`; only place redistributable or client-licensed font files here.",
     "",
   ];
   if (missing.length) {
@@ -1552,17 +1552,6 @@ function buildBrandReadme({ name, slug, fromUrl, missing }) {
     lines.push("");
   }
   return lines.join("\n");
-}
-
-function buildFontsReadme() {
-  return [
-    "# Brand fonts",
-    "",
-    "Place self-hosted `.woff2` or `.ttf` font files and their license (`OFL.txt` or `LICENSE.txt`) here,",
-    "then list each font file path under `fonts[].files` in `brand.json` and add `@font-face` rules in `theme.css`.",
-    "Only place redistributable or client-licensed font files in this folder.",
-    "",
-  ].join("\n");
 }
 
 /**
@@ -1633,7 +1622,7 @@ export function buildBrandTemplate(options = {}) {
     ["theme.css", themeCss],
     [horizontalRel, buildPlaceholderLogoSvg(name, lightPrimary, lightFg)],
     [emailLightRel, encodePlaceholderEmailPng({ width: 320, height: 80, accentHex: lightPrimary, inkHex: lightFg })],
-    ["fonts/README.md", buildFontsReadme()],
+    ["fonts/.gitkeep", ""],
     ["README.md", buildBrandReadme({ name, slug, fromUrl: undefined, missing: [] })],
   ]);
 
@@ -1784,7 +1773,7 @@ export async function initBrand(options = {}) {
       ["theme.css", themeCss],
       [horizontalRel, horizontalSvg],
       [emailRel, emailBytes],
-      ["fonts/README.md", buildFontsReadme()],
+      ["fonts/.gitkeep", ""],
       ["README.md", buildBrandReadme({ name, slug, fromUrl: extracted.url, missing })],
     ]);
 
