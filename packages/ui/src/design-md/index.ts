@@ -135,7 +135,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
       { module: "card", names: ["Card"], use: "A bounded group of related content and actions. Not for every row of a list." },
       { module: "tabs", names: ["Tabs"], use: "Views of one thing, one at a time." },
       { module: "collapsible", names: ["Collapsible"], use: "A secondary section shown or hidden in place." },
-      { module: "separator", names: ["Separator"], use: "A divider between groups." },
+      { module: "separator", names: ["Separator"], use: "A divider between groups (`variant=\"line\"` hairline or `variant=\"hatch\"` 45-degree diagonal rule for heading underlines and band breaks)." },
       { module: "avatar", names: ["Avatar", "AvatarGroup"], use: "A person or an organisation, with a fallback of initials." },
       { module: "code-block", names: ["CodeBlock"], use: "Code, commands, logs and diffs: highlighted, numbered and foldable when long." },
       { module: "code-line", names: ["CodeLine"], use: "One line to copy, such as an install command, without loading CodeBlock's highlighter." },

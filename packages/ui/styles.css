@@ -130,6 +130,34 @@
   }
 }
 
+/* 45-degree diagonal hatch pattern in the border colour: used by Separator's `hatch` variant and Section's `rule="hatch"`. */
+@utility bg-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--border) 90%, transparent) 0,
+    color-mix(in srgb, var(--border) 90%, transparent) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+}
+
+/* Architectural drafting grid drawn from the border token: used by Section's `pattern="grid"` and `"grid-subtle"`. */
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px);
+  background-size: 3rem 3rem;
+  background-position: center top;
+}
+
+@utility bg-grid-subtle {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--border) 40%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 40%, transparent) 1px, transparent 1px);
+  background-size: 3rem 3rem;
+  background-position: center top;
+}
+
 /* Text that shimmers while what it names is under way, such as a tool call still running: a fainter band sweeps
    across it. A mask fades the text toward what is behind it, so it keeps its own colour and contrast between sweeps.
    With reduced motion the text stays still and whole. */

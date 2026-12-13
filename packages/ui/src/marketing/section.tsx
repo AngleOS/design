@@ -1,11 +1,18 @@
 import type * as React from "react";
 import { type PageWidth, pageWidths } from "../components/page.js";
+import { Separator } from "../components/separator.js";
 import { VStack } from "../components/stack.js";
 import { warnDeprecated } from "../lib/deprecated.js";
 import { cn } from "../lib/utils.js";
 
 /** A section's ground: the page's own, its muted one, or the theme's other scheme (a dark band on a light page). */
 export type SectionTone = "default" | "muted" | "inverse";
+
+/** An architectural background grid drawn from the border token on a full-bleed band. */
+export type SectionPattern = "none" | "grid" | "grid-subtle";
+
+/** An optional heading underline below a section's title. */
+export type SectionRule = "none" | "hatch";
 
 interface SectionBaseProps extends Omit<React.ComponentProps<"section">, "title"> {
   /**
@@ -34,6 +41,10 @@ interface SectionBaseProps extends Omit<React.ComponentProps<"section">, "title"
   tone?: SectionTone;
   /** The title in the theme's `--font-display`, uppercase, for a brand moment. */
   display?: boolean;
+  /** An architectural drafting grid behind a full-bleed band (`grid` or `grid-subtle`). Only with `band`. */
+  pattern?: SectionPattern;
+  /** A 45-degree diagonal hatch underline below the section heading (`hatch`). Only with `title`. */
+  rule?: SectionRule;
   /**
    * Decorative art behind the content (a brand's motif), in an `aria-hidden` layer that clips it: a 12 rem strip along
    * the band's bottom on a phone, so it stays clear of the text, and the band's full height from `lg`. Only with `band`.
@@ -57,6 +68,8 @@ interface UntitledBandProps extends SectionBaseProps {
   title?: undefined;
   /** The lead copy is part of the header, so it goes with a title. */
   description?: undefined;
+  /** The heading underline is part of the header, so it goes with a title. */
+  rule?: undefined;
   band: true;
 }
 
@@ -68,6 +81,12 @@ const tones: Record<SectionTone, string | undefined> = {
   muted: "bg-muted text-foreground",
   // The theme's `.dark` tokens apply to this subtree; the ground and text then read them.
   inverse: "dark bg-background text-foreground",
+};
+
+const patterns: Record<SectionPattern, string | undefined> = {
+  none: undefined,
+  grid: "bg-grid",
+  "grid-subtle": "bg-grid-subtle",
 };
 
 // The gutters Page sets: 16 px on a phone and 24 px from sm, each at least the safe area's inset on its side.
@@ -84,6 +103,8 @@ export function Section({
   width = "wide",
   tone = "default",
   display = false,
+  pattern = "none",
+  rule = "none",
   motif,
   className,
   children,
@@ -110,6 +131,7 @@ export function Section({
           >
             {title}
           </Heading>
+          {rule === "hatch" && <Separator variant="hatch" data-slot="section-rule" className="my-1 w-24" />}
           {description && (
             <p className={cn("max-w-2xl text-muted-foreground", align === "center" && "mx-auto")}>{description}</p>
           )}
@@ -139,8 +161,9 @@ export function Section({
       data-slot="section"
       data-band=""
       data-tone={tone}
+      data-pattern={pattern !== "none" ? pattern : undefined}
       aria-labelledby={titleId}
-      className={cn("w-full", tones[tone], motif && "relative isolate overflow-hidden", className)}
+      className={cn("w-full", tones[tone], patterns[pattern], motif && "relative isolate overflow-hidden", className)}
       {...props}
     >
       {motif && (

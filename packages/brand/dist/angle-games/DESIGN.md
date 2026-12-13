@@ -222,7 +222,7 @@ One component per job: reach for the one below before building another, and keep
 | `Card` | A bounded group of related content and actions. Not for every row of a list. |
 | `Tabs` | Views of one thing, one at a time. |
 | `Collapsible` | A secondary section shown or hidden in place. |
-| `Separator` | A divider between groups. |
+| `Separator` | A divider between groups (`variant="line"` hairline or `variant="hatch"` 45-degree diagonal rule for heading underlines and band breaks). |
 | `Avatar`, `AvatarGroup` | A person or an organisation, with a fallback of initials. |
 | `CodeBlock` | Code, commands, logs and diffs: highlighted, numbered and foldable when long. |
 | `CodeLine` | One line to copy, such as an install command, without loading CodeBlock's highlighter. |

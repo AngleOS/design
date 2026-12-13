@@ -223,7 +223,7 @@ export {
   SectionNav,
 } from "./components/section-nav.js";
 export { type Segment, SegmentedControl } from "./components/segmented-control.js";
-export { Separator } from "./components/separator.js";
+export { Separator, type SeparatorProps, type SeparatorVariant } from "./components/separator.js";
 export {
   Sheet,
   SheetClose,

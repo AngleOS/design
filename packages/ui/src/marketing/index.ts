@@ -50,7 +50,7 @@ export {
   type ScreenSourcesOptions,
   screenSources,
 } from "./screenshot.js";
-export { Section, type SectionProps, type SectionTone } from "./section.js";
+export { Section, type SectionPattern, type SectionProps, type SectionRule, type SectionTone } from "./section.js";
 export { type FooterColumn, SiteFooter, type SiteFooterProps } from "./site-footer.js";
 export { SiteHeader, type SiteHeaderProps } from "./site-header.js";
 export { type StepItem, Steps, type StepsProps } from "./steps.js";
