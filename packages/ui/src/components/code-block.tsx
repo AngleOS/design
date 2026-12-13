@@ -4,7 +4,7 @@ import { ChevronDown, WrapText } from "lucide-react";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "./button.js";
 import { CopyButton } from "./copy-button.js";
-import type { Token } from "../lib/highlight.js";
+import { highlight, type Token } from "../lib/highlight.js";
 import { cn } from "../lib/utils.js";
 
 type Highlighted = { source: string; language: string; lines: Token[][] };
@@ -276,7 +276,6 @@ async function tokeniseLatest(
   latest: { current: { code: string; language: string; signs: readonly DiffSign[] | undefined } },
   setHighlighted: (highlighted: Highlighted) => void,
 ) {
-  const { highlight } = await import("../lib/highlight.js");
   for (;;) {
     const { code, language, signs } = latest.current;
     const runs = await Promise.all(runsOf(code, signs).map((run) => highlight(run, language)));
