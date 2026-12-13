@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.19.1](https://github.com/AngleOS/design/compare/brand-v1.19.0...brand-v1.19.1) (2026-12-13)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.35.0 to ^0.36.0
+
 ## [1.19.0](https://github.com/AngleOS/design/compare/brand-v1.18.0...brand-v1.19.0) (2026-12-13)
 
 
