@@ -59,6 +59,20 @@ export function ogMotif(opts?: {
   peak?: number;
 }): AngleOgMotif;
 
+export function angleGamesLogoSvg(opts?: {
+  colourway?: string;
+  lockup?: AngleGamesLockupName;
+  title?: string;
+  width?: number;
+}): string;
+
+export function angleGamesPetalsSvg(opts?: {
+  width?: number;
+  height?: number;
+  color?: string;
+  peak?: number;
+}): string;
+
 export function ogPreset(opts?: {
   brand?: OgBrand;
   colourway?: OgColourway;

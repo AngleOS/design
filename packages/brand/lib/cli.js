@@ -4,6 +4,7 @@
 // `angle-brand init [dir] [--from-url <site>]` scaffolds or drafts a client brand/ folder (lib/manifest-cli.js).
 // `angle-brand signature` renders the email signature (lib/signature.js) from flags, for scripts and the Mac installer.
 // `angle-brand angle-games-godot <dir>` writes the Angle Games Godot theme into a game (lib/angle-games-godot.js).
+// `angle-brand print ...` delegates to @angleos/print's CLI so PDF/print dependencies stay out of @angleos/brand.
 import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -105,8 +106,21 @@ if (set === "init") {
 }
 if (set === "signature") process.exit(signature(process.argv.slice(3)));
 if (set === "angle-games-godot") process.exit(angleGamesGodot(process.argv.slice(3)));
+if (set === "print") {
+  let runPrintCli;
+  try {
+    ({ runPrintCli } = await import("@angleos/print/cli"));
+  } catch (err) {
+    if (err?.code === "ERR_MODULE_NOT_FOUND") {
+      console.error("angle-brand print requires @angleos/print: install it with `npm install @angleos/print`.");
+      process.exit(1);
+    }
+    throw err;
+  }
+  process.exit(await runPrintCli(process.argv.slice(3)));
+}
 if (!SETS[set] || !dest) {
-  console.error(`usage: angle-brand <${Object.keys(SETS).join("|")}> <dir>\n       angle-brand init [dir] [--from-url <site>]\n       angle-brand signature --help\n       angle-brand angle-games-godot --help\n\nCopies that set of brand files into <dir>.`);
+  console.error(`usage: angle-brand <${Object.keys(SETS).join("|")}> <dir>\n       angle-brand init [dir] [--from-url <site>]\n       angle-brand signature --help\n       angle-brand angle-games-godot --help\n       angle-brand print --help\n\nCopies that set of brand files into <dir>.`);
   process.exit(2);
 }
 mkdirSync(dest, { recursive: true });

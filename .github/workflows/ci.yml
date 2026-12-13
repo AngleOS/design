@@ -108,6 +108,22 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
 
+  # @angleos/print: type-checks and runs brand-rule, vector PDF, mockup PNG, CLI and pack tests.
+  print:
+    runs-on: [self-hosted, ci-light, Linux]
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/print
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - working-directory: .
+        run: npm ci --no-audit --no-fund
+      - run: npm test
+
   # @angleos/lighthouse-config: shared Lighthouse presets, insight rules, explicit agent-readiness checks and CLI.
   # Runs on [self-hosted, ci, Linux, X64] where google-chrome-stable is pre-baked (never ci-light's 1 GiB limit).
   lighthouse-config:
@@ -171,7 +187,7 @@ jobs:
   # deploy.yml: the deploy runner group admits this workflow from master only (its Selected workflows), so the token
   # never reaches a runner that also runs PR code, and it shares deploy.yml's warm node_modules (.github/actions/warm-install).
   verdaccio:
-    needs: [brand, ui, email, lighthouse-config, repo, no-bloat]
+    needs: [brand, ui, email, print, lighthouse-config, repo, no-bloat]
     if: github.event_name == 'push'
     runs-on: [self-hosted, ca-server, deploy-design]
     timeout-minutes: 10
@@ -197,7 +213,7 @@ jobs:
   # red when any failed, was cancelled, or was skipped. Public repo: runs on GitHub-hosted ubuntu-latest.
   ci-ok:
     if: ${{ !cancelled() }}
-    needs: [brand, ui, email, lighthouse-config, repo, no-bloat]
+    needs: [brand, ui, email, print, lighthouse-config, repo, no-bloat]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

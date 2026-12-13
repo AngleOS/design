@@ -21,8 +21,8 @@ const colourRules = ["color-contrast", "link-in-text-block"];
 
 setProjectAnnotations(preview);
 const initialGlobals = inject("storybook/test-initial-globals");
-// The stories main.ts serves: the library's and Storybook's own (the Welcome sections).
-const files = import.meta.glob<StoriesFile>(["../src/**/*.stories.tsx", "./*.stories.tsx"], { eager: true });
+// The stories main.ts serves: the library's, Print & Merch, and Storybook's own (the Welcome sections).
+const files = import.meta.glob<StoriesFile>(["../src/**/*.stories.tsx", "./*.stories.tsx", "./print/**/*.stories.tsx"], { eager: true });
 afterEach(cleanup);
 
 // What fades in as it mounts (a toast, from its @starting-style) is checked once it's there: axe skips what is still

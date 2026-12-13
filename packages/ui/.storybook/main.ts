@@ -13,6 +13,7 @@ import { reactCompiler } from "../scripts/react-compiler.mjs";
 // "Angle Design" (chrome.ts): the brand's favicon and fonts and the sidebar's lockup (lockup.ts, written here into a
 // git-ignored cache) served beside Storybook, the fonts loaded into the manager, and its <title> and theme-color.
 const brandDir = dirname(fileURLToPath(import.meta.resolve("@angleos/brand/package.json")));
+const printDir = fileURLToPath(new URL("../../print/", import.meta.url));
 const lockupDir = fileURLToPath(new URL("../node_modules/.cache/angle-design/", import.meta.url));
 writeLockups(lockupDir, title);
 const lockup = lockupParts("dark");
@@ -33,6 +34,14 @@ function defaultBuildJson() {
       this.emitFile({ type: "asset", fileName: "build.json", source: "{}\n" });
     },
   };
+}
+
+function withPrintAlias(vite: Record<string, any>) {
+  const prevAlias = vite.resolve?.alias;
+  const alias = Array.isArray(prevAlias)
+    ? [...prevAlias, { find: "@angleos/print", replacement: join(printDir, "src/index.mjs") }]
+    : { ...prevAlias, "@angleos/print": join(printDir, "src/index.mjs") };
+  return { ...vite, resolve: { ...vite.resolve, alias } };
 }
 
 function productionBuildConfig(vite: Record<string, any>, isProd: boolean) {
@@ -72,10 +81,10 @@ const config: StorybookConfig = {
   // (email/kit.ts), so a template added to `templates` shows up with no story to write.
   stories: async () => {
     writeTemplateStories(templateStoriesDir, await templateNames());
-    return ["./Welcome.mdx", "./*.stories.tsx", "./email/**/*.stories.tsx", "../src/**/*.stories.tsx"];
+    return ["./Welcome.mdx", "./*.stories.tsx", "./email/**/*.stories.tsx", "./print/**/*.stories.tsx", "../src/**/*.stories.tsx"];
   },
-  // The sidebar: Welcome, then Foundations, Components, the blocks (Marketing, Docs) and the email kit.
-  storySorts: [{ order: ["Welcome", "Foundations", "Components", "Marketing", "Docs", "Email", ["Components", "Templates"], "*"] }],
+  // The sidebar: Welcome, then Foundations, Components, the blocks (Marketing, Docs), the email kit and Print & Merch.
+  storySorts: [{ order: ["Welcome", "Foundations", "Components", "Marketing", "Docs", "Email", ["Components", "Templates"], "Print & Merch", "*"] }],
   addons: [
     "@storybook/addon-docs",
     "@storybook/addon-a11y",
@@ -110,6 +119,6 @@ ${fontPreloads}
   // stories and their play tests run the compiled components. emailKit() serves the templates as @angleos/email
   // renders them (email/kit.ts). Static builds publish source maps (valid-source-maps), split heavy vendor chunks, and
   // include an empty build.json placeholder (deploy.yml overwrites it with the real SHA/timestamp on release).
-  viteFinal: (vite, { configType }) => ({ ...productionBuildConfig(vite, configType === "PRODUCTION"), plugins: [reactCompiler(), ...(vite.plugins ?? []), tailwindcss(), ...(configType === "PRODUCTION" ? [defaultBuildJson()] : []), emailKit()] }),
+  viteFinal: (vite, { configType }) => ({ ...withPrintAlias(productionBuildConfig(vite, configType === "PRODUCTION")), plugins: [reactCompiler(), ...(vite.plugins ?? []), tailwindcss(), ...(configType === "PRODUCTION" ? [defaultBuildJson()] : []), emailKit()] }),
 };
 export default config;

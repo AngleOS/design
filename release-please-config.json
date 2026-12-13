@@ -19,6 +19,10 @@
       "component": "email",
       "package-name": "@angleos/email"
     },
+    "packages/print": {
+      "component": "print",
+      "package-name": "@angleos/print"
+    },
     "packages/lighthouse-config": {
       "component": "lighthouse-config",
       "package-name": "@angleos/lighthouse-config"
