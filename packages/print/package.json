@@ -4,7 +4,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "Physical brand kit: press-ready vector PDFs (bleed, crop marks, outlined fonts), brand-rule validation, desk mockups and CLI for Angle and any @angleos/brand/manifest brand.",
+  "description": "Physical brand kit: press-ready business cards, T-shirt DTG files (300 DPI PNG + vector), polo/hat embroidery variants with Madeira/Isacord thread lists, mockups, and CLI for Angle and any @angleos/brand/manifest brand.",
   "license": "MIT",
   "repository": {
     "type": "git",

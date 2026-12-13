@@ -1,6 +1,6 @@
 // @angleos/print/node — Node-only helpers: loading brands via @angleos/brand/manifest,
-// loading TTF/OTF fonts from disk with opentype.js, rendering SVG mockups to PNG via @resvg/resvg-js,
-// and writing complete production bundles (PDF, mockup PNG, front/back SVGs) to disk.
+// loading TTF/OTF fonts from disk with opentype.js, rendering SVG mockups and 300 DPI print PNGs via @resvg/resvg-js,
+// and writing complete production bundles (business cards, tees, polos, hats) to disk.
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,9 @@ import { angleBrand, createBrand } from "@angleos/brand/manifest";
 import { angleGamesPrintBrand } from "./brands.mjs";
 import { renderBusinessCard } from "./card.mjs";
 import { renderCardDeskMockupSvg } from "./mockup.mjs";
+import { TEE_PRINT_DPI, injectPngDpi, renderTeePrint } from "./apparel.mjs";
+import { renderEmbroideryVariant } from "./embroidery.mjs";
+import { renderHatMockupSvg, renderPoloMockupSvg, renderTeeMockupSvg } from "./apparel-mockup.mjs";
 
 const brandPkgDir = dirname(fileURLToPath(import.meta.resolve("@angleos/brand/package.json")));
 
@@ -211,4 +214,161 @@ export async function generateBusinessCardFiles({
     mockupPng,
     paths,
   };
+}
+
+/**
+ * Generates a complete T-shirt production bundle for one placement (`left-chest`, `full-front`, or `back`):
+ * - 300 DPI transparent PNG at exact vendor print-area dimensions (`1200×1200` or `3600×4800`) with `pHYs` DPI chunk
+ * - Transparent vector print SVG (outlined fonts)
+ * - 1:1 physical-scale vector print PDF (outlined fonts)
+ * - Studio T-shirt mockup PNG
+ */
+export async function generateTeeFiles({
+  brand: brandSpec,
+  colourway,
+  placement = "full-front",
+  lockup,
+  garmentHex,
+  colorMode = "rgb",
+  dpi = TEE_PRINT_DPI,
+  outDir,
+  mockupWidth = 1600,
+}) {
+  const brand = typeof brandSpec === "string" ? loadPrintBrand(brandSpec) : brandSpec;
+  const fonts = loadPrintFonts(brand);
+
+  const tee = renderTeePrint({
+    brand,
+    colourway,
+    placement,
+    lockup,
+    garmentHex,
+    colorMode,
+    dpi,
+    fonts,
+  });
+
+  // Render transparent 300 DPI PNG at exact vendor print-area pixel width, embedding pHYs DPI metadata.
+  const rawPrintPng = await renderSvgToPngAsync(tee.svg, { width: tee.meta.printAreaPx.width });
+  const printPng = Buffer.from(injectPngDpi(rawPrintPng, dpi));
+
+  const mockupSvg = renderTeeMockupSvg({
+    artworkSvg: tee.svg,
+    placement: tee.meta.placement,
+    garmentHex: tee.meta.garmentHex,
+    title: `${brand.name} T-shirt mockup (${tee.meta.placementLabel}) — ${tee.meta.colourway}`,
+  });
+  const mockupPng = await renderSvgToPngAsync(mockupSvg, { width: mockupWidth });
+
+  const base = tee.meta.filenameBase;
+  const paths = outDir
+    ? {
+        png: join(outDir, `${base}.png`),
+        svg: join(outDir, `${base}.svg`),
+        pdf: join(outDir, `${base}.pdf`),
+        mockupPng: join(outDir, `${base}-mockup.png`),
+      }
+    : undefined;
+
+  if (outDir && paths) {
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(paths.png, printPng);
+    writeFileSync(paths.svg, tee.svg);
+    writeFileSync(paths.pdf, tee.pdf);
+    writeFileSync(paths.mockupPng, mockupPng);
+  }
+
+  return {
+    ...tee,
+    printPng,
+    mockupSvg,
+    mockupPng,
+    paths,
+  };
+}
+
+/**
+ * Generates an embroidery digitizer bundle for a polo (left chest) or hat (front panel):
+ * - Flat 1–3 thread embroidery vector SVG
+ * - 2-page digitizer PDF (Page 1: 1:1 hoop artwork; Page 2: spec sheet & Madeira/Isacord thread chart)
+ * - Thread-colour list JSON (`-threads.json`) and plain text (`-threads.txt`)
+ * - Studio garment mockup PNG
+ */
+export async function generateEmbroideryFiles({
+  brand: brandSpec,
+  product = "polo",
+  colourway,
+  lockup = "horizontal",
+  threadChart = "madeira",
+  printfulOnly = false,
+  garmentHex,
+  widthIn,
+  outDir,
+  mockupWidth = 1600,
+}) {
+  const brand = typeof brandSpec === "string" ? loadPrintBrand(brandSpec) : brandSpec;
+  const fonts = loadPrintFonts(brand);
+
+  const embroidery = renderEmbroideryVariant({
+    brand,
+    product,
+    colourway,
+    lockup,
+    threadChart,
+    printfulOnly,
+    garmentHex,
+    widthIn,
+    fonts,
+  });
+
+  const mockupSvg =
+    product === "hat"
+      ? renderHatMockupSvg({
+          artworkSvg: embroidery.svg,
+          garmentHex: embroidery.meta.garmentHex,
+          title: `${brand.name} hat mockup — ${embroidery.meta.colourway}`,
+        })
+      : renderPoloMockupSvg({
+          artworkSvg: embroidery.svg,
+          garmentHex: embroidery.meta.garmentHex,
+          title: `${brand.name} polo mockup — ${embroidery.meta.colourway}`,
+        });
+  const mockupPng = await renderSvgToPngAsync(mockupSvg, { width: mockupWidth });
+
+  const base = embroidery.meta.filenameBase;
+  const paths = outDir
+    ? {
+        svg: join(outDir, `${base}-embroidery.svg`),
+        pdf: join(outDir, `${base}-embroidery.pdf`),
+        threadsJson: join(outDir, `${base}-threads.json`),
+        threadsTxt: join(outDir, `${base}-threads.txt`),
+        mockupPng: join(outDir, `${base}-mockup.png`),
+      }
+    : undefined;
+
+  if (outDir && paths) {
+    mkdirSync(outDir, { recursive: true });
+    writeFileSync(paths.svg, embroidery.svg);
+    writeFileSync(paths.pdf, embroidery.pdf);
+    writeFileSync(paths.threadsJson, embroidery.threadListJson + "\n");
+    writeFileSync(paths.threadsTxt, embroidery.threadListText);
+    writeFileSync(paths.mockupPng, mockupPng);
+  }
+
+  return {
+    ...embroidery,
+    mockupSvg,
+    mockupPng,
+    paths,
+  };
+}
+
+/** Generates a polo left-chest embroidery production bundle and studio mockup PNG. */
+export function generatePoloFiles(options) {
+  return generateEmbroideryFiles({ ...options, product: "polo" });
+}
+
+/** Generates a hat front-panel embroidery production bundle and studio mockup PNG. */
+export function generateHatFiles(options) {
+  return generateEmbroideryFiles({ ...options, product: "hat" });
 }
