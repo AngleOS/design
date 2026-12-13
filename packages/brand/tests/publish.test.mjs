@@ -1,8 +1,8 @@
-// Client brand CDN publisher (`brand publish` in bin/brand.js) and reusable workflow (.github/workflows/publish-client-brand.yml):
-// stable content hashing, publish.public allow-list enforcement, symlink/extension rejection, dry-run and staged upload
-// verification (never staging private or unlisted files), resolved manifest -> createBrand().toEmailTheme(), and
-// stubbed-rclone execution of the reusable workflow's upload step (copy only, immutable headers, optional session_token,
-// non-deletion on republish, S3-provider portability).
+// Client brand CDN publisher (`brand publish` in lib/manifest-publish.js + lib/manifest-cli.js) and reusable workflow
+// (.github/workflows/publish-client-brand.yml): stable content hashing, publish.public allow-list enforcement,
+// symlink/extension rejection, dry-run and staged upload verification (never staging private or unlisted files),
+// resolved manifest -> createBrand().toEmailTheme(), and stubbed-rclone execution of the reusable workflow's upload
+// step (copy only, --no-traverse, immutable headers, optional session_token, non-deletion on republish, S3 portability).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -11,6 +11,7 @@ import { join, relative, sep } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BrandManifestError, createBrand } from "@angleos/brand/manifest";
+import { runManifestCli } from "@angleos/brand/manifest/cli";
 import {
   BrandPublishError,
   CLIENT_CDN_BASE,
@@ -20,15 +21,15 @@ import {
   hashFilename,
   isWithinPublicPaths,
   planBrandPublish,
-  runBrandCli,
   stageBrandPublish,
   verifyStagedPublish,
-} from "@angleos/brand/manifest/cli";
+} from "@angleos/brand/manifest/publish";
 import { lintWorkflows } from "../../../scripts/lint-workflows.mjs";
 
 const brandRoot = fileURLToPath(new URL("..", import.meta.url));
 const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
-const cliPath = join(brandRoot, "bin/brand.js");
+const cliPath = join(brandRoot, "lib/manifest-cli.js");
+const angleBrandCliPath = join(brandRoot, "lib/cli.js");
 const workflowPath = join(repoRoot, ".github/workflows/publish-client-brand.yml");
 const saltmarshFixture = join(brandRoot, "tests/fixtures/saltmarsh");
 
@@ -223,11 +224,22 @@ test("rejects manifests referencing paths outside publish.public, symlink escape
       () => planBrandPublish({ baseDir: psdDir }),
       (err) => err instanceof BrandPublishError && /Unsupported file extension.*logo\/master\.psd/.test(err.message),
     );
+
+    // 9. Rejects cdnBase with query string, fragment, or non-https protocol
+    assert.throws(
+      () => planBrandPublish({ baseDir: dir, cdnBase: "http://cdn.anglehq.net/brands/saltmarsh/" }),
+      (err) => err instanceof BrandPublishError && /must use https:/.test(err.message),
+    );
+    assert.throws(
+      () => planBrandPublish({ baseDir: dir, cdnBase: "https://cdn.anglehq.net/brands/saltmarsh/?v=1" }),
+      (err) => err instanceof BrandPublishError && /query string or fragment/.test(err.message),
+    );
   });
 });
 
-test("dry-run and staged publish never include private or unlisted files, and verifyStagedPublish blocks stray files", () => {
-  withTmp((tmp) => {
+test("dry-run and staged publish never include private or unlisted files, and verifyStagedPublish blocks stray files", async () => {
+  const tmp = mkdtempSync(join(tmpdir(), "brand-publish-test-"));
+  try {
     const dir = join(tmp, "brand");
     copyFixtureWithPrivateFiles(dir);
     const stageDir = join(tmp, "stage");
@@ -235,12 +247,14 @@ test("dry-run and staged publish never include private or unlisted files, and ve
     const outPath = join(tmp, "brand.resolved.json");
 
     // Dry run via CLI writes nothing to disk and reports only publish.public files.
-    let dryOut = "";
-    let dryErr = "";
-    const dryCode = runBrandCli(
+    const dryOutLines = [];
+    const dryErrLines = [];
+    const dryCode = await runManifestCli(
       ["publish", "--manifest", join(dir, "brand.json"), "--stage", stageDir, "--plan-dir", planDir, "--out", outPath, "--dry-run"],
-      { stdout: (s) => { dryOut += s; }, stderr: (s) => { dryErr += s; } },
+      { log: (s) => dryOutLines.push(s), error: (s) => dryErrLines.push(s), cwd: tmp },
     );
+    const dryOut = dryOutLines.join("\n");
+    const dryErr = dryErrLines.join("\n");
     assert.equal(dryCode, 0, dryErr);
     assert.equal(existsSync(stageDir), false, "dry-run must not create stageDir");
     assert.equal(existsSync(planDir), false, "dry-run must not create planDir");
@@ -252,12 +266,13 @@ test("dry-run and staged publish never include private or unlisted files, and ve
     }
 
     // Staged run via CLI stages ONLY hashed publish.public files, writes TSV plan, and writes resolved manifest.
-    let stageOut = "";
-    let stageErr = "";
-    const stageCode = runBrandCli(
-      ["publish", "--manifest", join(dir, "brand.json"), "--stage", stageDir, "--plan-dir", planDir, "--out", outPath],
-      { stdout: (s) => { stageOut += s; }, stderr: (s) => { stageErr += s; } },
+    const stageOutLines = [];
+    const stageErrLines = [];
+    const stageCode = await runManifestCli(
+      ["brand", "publish", "--manifest", join(dir, "brand.json"), "--stage", stageDir, "--plan-dir", planDir, "--out", outPath],
+      { log: (s) => stageOutLines.push(s), error: (s) => stageErrLines.push(s), cwd: tmp },
     );
+    const stageErr = stageErrLines.join("\n");
     assert.equal(stageCode, 0, stageErr);
 
     const stagedFiles = listAllFiles(stageDir);
@@ -270,7 +285,7 @@ test("dry-run and staged publish never include private or unlisted files, and ve
     }
 
     // Check TSV plan lines and rclone list files.
-    const planLines = stageOut.trim().split("\n");
+    const planLines = stageOutLines;
     assert.equal(planLines.length, 2); // image/png and image/svg+xml
     const listedFiles = [];
     for (const line of planLines) {
@@ -295,14 +310,33 @@ test("dry-run and staged publish never include private or unlisted files, and ve
     const bad = JSON.parse(readFileSync(join(dir, "brand.json"), "utf8"));
     bad.logos.horizontal = "private/draft-logo.svg";
     writeFileSync(badManifestPath, JSON.stringify(bad, null, 2));
-    let badErr = "";
-    const badCode = runBrandCli(["publish", "--manifest", badManifestPath, "--dir", dir, "--dry-run"], {
-      stdout: () => {},
-      stderr: (s) => { badErr += s; },
+    const badErrLines = [];
+    const badCode = await runManifestCli(["publish", "--manifest", badManifestPath, "--dir", dir, "--dry-run"], {
+      log: () => {},
+      error: (s) => badErrLines.push(s),
+      cwd: tmp,
     });
     assert.equal(badCode, 1);
-    assert.match(badErr, /outside publish\.public/);
-  });
+    assert.match(badErrLines.join("\n"), /outside publish\.public/);
+
+    // Also works through `angle-brand publish` delegation and a symlinked `brand` bin.
+    const angleBrandOut = execFileSync(
+      process.execPath,
+      [angleBrandCliPath, "publish", "--manifest", join(dir, "brand.json"), "--dry-run"],
+      { encoding: "utf8" },
+    );
+    assert.match(angleBrandOut, /brand publish \(dry-run\): saltmarsh/);
+    const brandBinLink = join(tmp, "brand-bin");
+    symlinkSync(cliPath, brandBinLink);
+    const symlinkOut = execFileSync(
+      brandBinLink,
+      ["publish", "--manifest", join(dir, "brand.json"), "--dry-run", "--json"],
+      { encoding: "utf8" },
+    );
+    assert.equal(JSON.parse(symlinkOut).slug, "saltmarsh");
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 test("resolved manifest's hashed CDN URLs feed createBrand().toEmailTheme()", () => {
@@ -468,6 +502,7 @@ fs.appendFileSync(process.env.RCLONE_LOG, JSON.stringify({ cmd: args[0], src, de
     for (const c of calls1) {
       assert.equal(c.cmd, "copy");
       assert.equal(c.dest, "r2:angle-cdn/brands/saltmarsh");
+      assert.ok(c.args.includes("--no-traverse"));
       assert.ok(c.args.includes("--checksum"));
       assert.ok(c.args.includes("--s3-no-check-bucket"));
       assert.ok(c.headers.includes(`Cache-Control: ${IMMUTABLE_CACHE_CONTROL}`));

@@ -20,7 +20,7 @@ on:
         type: string
         default: angle-cdn
       prefix:
-        description: Object prefix inside the bucket (default brands/<slug>, derived from brand.json)
+        description: Object prefix inside the bucket (default brands/<slug>, derived from brand.json; set cdn-base too if the public URL path differs)
         type: string
         default: ''
       cdn-base:
@@ -40,7 +40,7 @@ on:
         type: string
         default: brand/brand.resolved.json
       brand-package:
-        description: npm package spec for @angleos/brand when not already installed in node_modules/.bin/brand
+        description: npm package spec for @angleos/brand when not already installed in node_modules/.bin
         type: string
         default: '@angleos/brand'
       dry-run:
@@ -113,6 +113,7 @@ jobs:
           PREFIX_OVERRIDE: ${{ inputs.prefix }}
           S3_PROVIDER: ${{ inputs.s3-provider }}
           S3_REGION: ${{ inputs.s3-region }}
+          RESOLVED_MANIFEST_PATH: ${{ inputs.resolved-manifest-path }}
           BRAND_PACKAGE: ${{ inputs.brand-package }}
           ACCESS_KEY_ID: ${{ secrets.access-key-id }}
           SECRET_ACCESS_KEY: ${{ secrets.secret-access-key }}
@@ -136,6 +137,10 @@ jobs:
           fi
           if [ -n "$S3_REGION" ] && ! [[ "$S3_REGION" =~ ^[a-z0-9-]+$ ]]; then
             echo "::error::publish-client-brand: invalid s3-region '$S3_REGION'"
+            exit 1
+          fi
+          if [ -z "$RESOLVED_MANIFEST_PATH" ]; then
+            echo "::error::publish-client-brand: resolved-manifest-path must not be empty"
             exit 1
           fi
           if [ -z "$BRAND_PACKAGE" ] || [[ "$BRAND_PACKAGE" == -* ]]; then
@@ -163,15 +168,20 @@ jobs:
           BRAND_PACKAGE: ${{ inputs.brand-package }}
         run: |
           set -euo pipefail
-          if [ -x "./node_modules/.bin/brand" ]; then
+          if [ -x "./node_modules/.bin/angle-brand-manifest" ]; then
+            echo "bin=./node_modules/.bin/angle-brand-manifest" >> "$GITHUB_OUTPUT"
+          elif [ -x "./node_modules/.bin/brand" ]; then
             echo "bin=./node_modules/.bin/brand" >> "$GITHUB_OUTPUT"
           else
             dir="$RUNNER_TEMP/brand-cli"
             mkdir -p "$dir"
             npm install --prefix "$dir" --no-audit --no-fund --ignore-scripts "$BRAND_PACKAGE"
-            bin="$dir/node_modules/.bin/brand"
-            if [ ! -x "$bin" ]; then
-              echo "::error::publish-client-brand: installed package '$BRAND_PACKAGE' did not provide a 'brand' binary"
+            if [ -x "$dir/node_modules/.bin/angle-brand-manifest" ]; then
+              bin="$dir/node_modules/.bin/angle-brand-manifest"
+            elif [ -x "$dir/node_modules/.bin/brand" ]; then
+              bin="$dir/node_modules/.bin/brand"
+            else
+              echo "::error::publish-client-brand: installed package '$BRAND_PACKAGE' did not provide an 'angle-brand-manifest' or 'brand' binary"
               exit 1
             fi
             echo "bin=$bin" >> "$GITHUB_OUTPUT"
@@ -271,7 +281,7 @@ jobs:
           while IFS=$'\t' read -r list cache type; do
             echo "::group::$(wc -l < "$list") files: $type, $cache"
             rclone copy "$RUNNER_TEMP/brand-stage" "r2:${BUCKET}/${PREFIX}" \
-              --files-from-raw "$list" --checksum \
+              --files-from-raw "$list" --no-traverse --checksum \
               --header-upload "Cache-Control: $cache" \
               --header-upload "Content-Type: $type" \
               --s3-no-check-bucket --transfers 8 --stats-one-line --stats 30s -v
@@ -294,15 +304,16 @@ jobs:
             echo "::error::publish-client-brand: resolved manifest has no email logo URLs to smoke test"
             exit 1
           fi
-          for url in $urls; do
-            headers=$(curl -fsS -D - -o /dev/null "$url" | tr -d '\r') \
+          while IFS= read -r url; do
+            [ -n "$url" ] || continue
+            headers=$(curl -fsS --retry 3 --retry-delay 2 -D - -o /dev/null "$url" | tr -d '\r') \
               || { echo "::error::publish-client-brand: $url did not load over HTTPS"; exit 1; }
             grep -qi '^cache-control:.*immutable' <<<"$headers" \
               || { echo "::error::publish-client-brand: $url missing immutable Cache-Control header"; exit 1; }
             grep -qiE '^content-type: image/(png|jpeg)' <<<"$headers" \
               || { echo "::error::publish-client-brand: $url is not served as image/png or image/jpeg"; exit 1; }
             echo "OK (immutable) $url"
-          done
+          done <<<"$urls"
 
       - name: Upload resolved manifest artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

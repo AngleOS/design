@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import { contrast } from "@angleos/brand";
 import { angleBrand, createBrand, validateBrandManifest } from "@angleos/brand/manifest";
+import { planBrandPublish } from "@angleos/brand/manifest/publish";
 import { angleTheme, createTheme, minContrast, renderEmail, safeDark, safeLight, welcome } from "@angleos/email";
 
 const logo = { src: "https://acme.example/logo.png", width: 120, height: 32, alt: "Acme" };
@@ -78,6 +79,20 @@ test("Saltmarsh client manifest produces a valid EmailTheme and renders emails w
   );
   assert.ok(rendered.html.includes("https://cdn.anglehq.net/brands/saltmarsh/email/saltmarsh-email-light.png"));
   assert.ok(rendered.html.includes("Saltmarsh"));
+
+  // Feeding the resolved manifest from `brand publish` switches rendered emails to content-hashed CDN URLs.
+  const publishPlan = planBrandPublish({ baseDir: fixtureDir });
+  const hashedBrand = createBrand(manifest, { baseDir: fixtureDir, resolvedManifest: publishPlan.resolvedManifest });
+  const hashedTheme = createTheme(hashedBrand.toEmailTheme());
+  assert.equal(hashedTheme.logo.src, publishPlan.resolvedManifest.logos.email.light);
+  assert.equal(hashedTheme.logo.darkSrc, publishPlan.resolvedManifest.logos.email.dark);
+  assert.match(hashedTheme.logo.src, /saltmarsh-email-light\.[0-9a-f]{8}\.png$/);
+  const hashedRendered = await renderEmail(
+    welcome,
+    { name: "Alex", email: "alex@saltmarsh.example", url: "https://saltmarsh.example/start" },
+    hashedTheme,
+  );
+  assert.ok(hashedRendered.html.includes(publishPlan.resolvedManifest.logos.email.light));
 });
 
 test("brand-manifest-v1.json is a valid Draft 2020-12 JSON Schema and agrees with the AOT validator", () => {

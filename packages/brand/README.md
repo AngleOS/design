@@ -161,12 +161,14 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 | `@angleos/brand/cdn-fonts.css` | `@font-face` for Geist and Geist Mono from `cdn.anglehq.net`, with size-matched Arial and Courier New fallbacks: for email templates, which can't load the package's files |
 | `@angleos/brand/DESIGN.md` | the design system for coding agents (`dist/DESIGN.md`): point the app's AGENTS.md at it |
 | `@angleos/brand/manifest` | optional brand manifest loader (`createBrand`, `angleBrand`, `validateBrandManifest`) with `toUiTheme`, `toEmailTheme`, `toDesignBrand` and `toPrint` adapters; never imported by the main entries |
+| `@angleos/brand/manifest/publish` · `/manifest/cli` | Node-only `brand publish` publisher (`lib/manifest-publish.js`, `lib/manifest-cli.js`) that validates `brand/brand.json`, hashes `publish.public` files, writes a resolved manifest, and emits an rclone upload plan |
 | `@angleos/brand/manifest/init` | optional scaffolding and site-extraction helpers (`initBrand`, `buildBrandTemplate`, `extractSiteBrand`); never imported by main entries or `@angleos/brand/manifest` |
 | `@angleos/brand/schemas/brand-manifest-v1.json` | JSON Schema (Draft 2020-12) for a client repo's `brand/brand.json`, also published at `https://cdn.anglehq.net/schemas/brand-manifest-v1.json` |
 | `@angleos/brand/angle-games/*` | Angle Games, a client brand: see [Client brands: Angle Games](#client-brands-angle-games) |
 | `@angleos/brand/assets/*` | `dist/` files: `assets/logo/svg/angle-icon.svg`, `assets/app-icon/favicon.ico`, … |
 | `angle-brand <web\|logos\|app-icons\|email\|fonts> <dir>` | copies files where a tool needs real files (a web app's `public/`, Electron, Expo); run it in a build script and gitignore the output. `fonts` also writes `<dir>/fonts.css`, the `@font-face` rules for the copied files |
-| `angle-brand-manifest init [dir] [--from-url <site>]` | writes an empty, commented client `brand/` template or drafts one from a website (`angle-brand init` runs the same command) |
+| `angle-brand-manifest init [dir] [--from-url <site>]` | writes an empty, commented client `brand/` template or drafts one from a website (`brand init` and `angle-brand init` run the same command) |
+| `brand publish [--manifest brand/brand.json] [--dry-run]` | validates `brand/brand.json`, refuses paths outside `publish.public`, stages content-hashed files, and writes a resolved manifest (`angle-brand-manifest publish` and `angle-brand publish` run the same command) |
 | `angle-brand print <card\|tee\|polo\|hat\|sticker> --brand <angle\|angle-games\|file> --out <dir>` | delegates to [`@angleos/print`](../print/README.md) to render business cards, 300 DPI T-shirt print files, polo/hat embroidery SVG/PDF with Madeira/Isacord thread lists, die-cut stickers with `CutContour`, and studio mockup PNGs |
 
 Changing the brand: edit `lib/`, run `npm run build`, and open a PR with a Conventional Commit title (`fix(brand): …`
@@ -218,6 +220,85 @@ The output validates against `brand-manifest-v1.json`, passes `createBrand()`, a
 part the site did not supply. Scaffolding tools can call `buildBrandTemplate()` or `initBrand()` directly from
 `@angleos/brand/manifest/init`.
 
+### Publishing client assets (`brand publish`)
+
+Client repos publish only the paths listed in `publish.public` to `https://cdn.anglehq.net/brands/<slug>/` (or another
+S3-compatible endpoint). Run `brand publish` locally or from the client repo's CI (also available as
+`angle-brand-manifest publish` and `angle-brand publish`):
+
+```sh
+npx brand publish --manifest brand/brand.json --dry-run
+npx brand publish --manifest brand/brand.json --stage /tmp/brand-stage --plan-dir /tmp/brand-plan --out brand/brand.resolved.json
+```
+
+`brand publish` validates `brand/brand.json`, rejects any logo or font path outside `publish.public`, rejects symlinks
+escaping `publish.public` and unknown file extensions, copies only the allowed files under content-hashed names (such as
+`logo/acme-horizontal.3f9a1c2e.svg`), and writes `brand.resolved.json` mapping each logical path and logo name to its
+hashed HTTPS CDN URL. Pass that resolved manifest to `createBrand()` (or `toEmailTheme()`) so rendered emails point at
+the hashed URLs:
+
+```js
+const resolvedManifest = JSON.parse(readFileSync("./brand/brand.resolved.json", "utf8"));
+const brand = createBrand(manifest, { baseDir: "./brand", resolvedManifest });
+const email = brand.toEmailTheme();    // logo.src and logo.darkSrc use the hashed CDN URLs
+```
+
+From a client repo's GitHub Actions workflow, call `.github/workflows/publish-client-brand.yml` pinned to a commit SHA:
+
+```yaml
+jobs:
+  publish-brand:
+    uses: AngleOS/design/.github/workflows/publish-client-brand.yml@<commit-sha>
+    with:
+      manifest: brand/brand.json
+      bucket: angle-cdn              # default; override for another S3 bucket
+      s3-provider: Cloudflare        # or AWS, Minio, Other
+      # prefix: brands/acme          # defaults to brands/<slug> from brand.json
+      # cdn-base: https://cdn.anglehq.net/brands/acme/
+    secrets:
+      access-key-id: ${{ secrets.BRAND_CDN_ACCESS_KEY_ID }}
+      secret-access-key: ${{ secrets.BRAND_CDN_SECRET_ACCESS_KEY }}
+      endpoint: ${{ secrets.BRAND_CDN_ENDPOINT }}
+      session-token: ${{ secrets.BRAND_CDN_SESSION_TOKEN }}   # required for R2 temporary credentials; omit for static S3 IAM keys
+```
+
+The workflow uploads with `rclone copy --no-traverse` only (never `sync` or `delete`) and sets
+`Cache-Control: public, max-age=31536000, immutable` on every hashed file, so earlier URLs in sent emails stay live.
+
+### Prefix-scoped credentials (never use a bucket-wide key)
+
+Every client repo must store a credential that can write only its own `brands/<slug>/` prefix. Never put the
+bucket-wide `angle-cdn` publishing key into a client repo.
+
+- **Cloudflare R2 (`angle-cdn`, default):** Standard long-lived R2 API tokens scope to a whole bucket, not an object
+  prefix. Issue prefix-scoped **R2 Temporary Access Credentials** from a parent `angle-cdn` R2 token using the
+  [Cloudflare R2 Temporary Credentials API](https://developers.cloudflare.com/r2/api/s3/tokens/) (maximum TTL 7 days /
+  `604800` seconds, scoped to `prefixes: ["brands/<slug>/"]`):
+
+  ```sh
+  curl -fsS -X POST "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/r2/temp-access-credentials" \
+    -H "Authorization: Bearer ${CF_API_TOKEN}" \
+    -H "Content-Type: application/json" \
+    -d '{
+      "bucket": "angle-cdn",
+      "parentAccessKeyId": "'"${PARENT_R2_ACCESS_KEY_ID}"'",
+      "permission": "object-read-write",
+      "ttlSeconds": 604800,
+      "prefixes": ["brands/<slug>/"]
+    }'
+  ```
+
+  Store the returned `accessKeyId`, `secretAccessKey`, and `sessionToken` in the client repo's
+  `BRAND_CDN_ACCESS_KEY_ID`, `BRAND_CDN_SECRET_ACCESS_KEY`, and `BRAND_CDN_SESSION_TOKEN` secrets (plus
+  `BRAND_CDN_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com`). The workflow passes `session-token` to rclone via
+  `RCLONE_CONFIG_R2_SESSION_TOKEN` and sets `--s3-no-check-bucket` and `--no-traverse` so bucket-level list permissions
+  are not needed. When multiple client repos publish regularly, replace manual 7-day rotation with a small GitHub
+  OIDC-to-R2 token broker Worker that verifies the repo's OIDC token and mints 15-minute `brands/<slug>/` credentials
+  on demand.
+- **Other S3-compatible storage (AWS S3, MinIO, Garage):** Create a long-lived IAM credential whose policy grants
+  `s3:PutObject`, `s3:GetObject`, and `s3:HeadObject` on `arn:aws:s3:::<bucket>/brands/<slug>/*`, leave `session-token`
+  unset, and pass `s3-provider`, `bucket`, `prefix`, `cdn-base`, and `s3-region` if required.
+
 ## Client brands: Angle Games
 
 A client brand lives here too, beside Angle's, as a subpath of this package: no package of its own
@@ -268,7 +349,8 @@ pair, and `dist/angle-games/angle-games-brand-board.png` shows the brand at a gl
 lib/                the package: brand.js (palette, colourways, type, geometry, logo rules, motif), marks.js (the vector
                     marks), svg.js, react.js, theme.js (the Angle theme for @angleos/ui), fonts.css, fonts.js (the
                     font list and preloads), manifest.js (optional client manifest loader and adapters), manifest-init.js
-                    (template and --from-url website extractor), manifest-cli.js, cli.js, and their types
+                    (template and --from-url website extractor), manifest-publish.js (content-hashed CDN publisher),
+                    manifest-cli.js, cli.js, and their types
 src/compose.mjs     the build: every composition: avatars, infra badge, app icons, social, wallpapers, board
 src/tokens.mjs      design tokens in each format
 src/book.mjs        the brand book (dist/index.html)

@@ -2,6 +2,7 @@
 // angle-brand: copies brand files into a project, for the places that need real files rather than imports (a web
 // app's public/ directory, an Electron or Expo build). Run it from a build script; gitignore what it writes.
 // `angle-brand init [dir] [--from-url <site>]` scaffolds or drafts a client brand/ folder (lib/manifest-cli.js).
+// `angle-brand publish [--manifest brand/brand.json] ...` stages content-hashed publish.public assets for CDN upload (lib/manifest-cli.js).
 // `angle-brand signature` renders the email signature (lib/signature.js) from flags, for scripts and the Mac installer.
 // `angle-brand angle-games-godot <dir>` writes the Angle Games Godot theme into a game (lib/angle-games-godot.js).
 // `angle-brand print ...` delegates to @angleos/print's CLI so PDF/print dependencies stay out of @angleos/brand.
@@ -100,7 +101,7 @@ function signature(args) {
 }
 
 const [set, dest] = process.argv.slice(2);
-if (set === "init") {
+if (set === "init" || set === "publish") {
   const { runManifestCli } = await import("./manifest-cli.js");
   process.exit(await runManifestCli(process.argv.slice(2)));
 }
@@ -120,7 +121,7 @@ if (set === "print") {
   process.exit(await runPrintCli(process.argv.slice(3)));
 }
 if (!SETS[set] || !dest) {
-  console.error(`usage: angle-brand <${Object.keys(SETS).join("|")}> <dir>\n       angle-brand init [dir] [--from-url <site>]\n       angle-brand signature --help\n       angle-brand angle-games-godot --help\n       angle-brand print --help\n\nCopies that set of brand files into <dir>.`);
+  console.error(`usage: angle-brand <${Object.keys(SETS).join("|")}> <dir>\n       angle-brand init [dir] [--from-url <site>]\n       angle-brand publish [--manifest brand/brand.json] [--dry-run]\n       angle-brand signature --help\n       angle-brand angle-games-godot --help\n       angle-brand print --help\n\nCopies that set of brand files into <dir>.`);
   process.exit(2);
 }
 mkdirSync(dest, { recursive: true });
