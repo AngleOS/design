@@ -657,7 +657,13 @@ function PlusMenu({
   }
   return (
     <>
-      <Suspense>
+      <Suspense
+        fallback={
+          <IconAction label="Add files and tools" className="rounded-full" disabled>
+            <Plus />
+          </IconAction>
+        }
+      >
         <PlusDropdown
           hasAttachments={!!attachments}
           full={full}
@@ -818,9 +824,9 @@ function MessageInput({
   const [aria, setAria] = useState<{ list?: string; active?: string }>({});
   // What each group's load read, by its place in the list, as the "@" list last opened.
   const [loaded, setLoaded] = useState<Record<number, Loaded>>({});
-  const [menuState, setMenuState] = useState({ open: false, count: 0 });
-  const reportMenuState = useCallback((next: { open: boolean; count: number }) => {
-    setMenuState((now) => (now.open === next.open && now.count === next.count ? now : next));
+  const [menuState, setMenuState] = useState({ ready: false, count: 0 });
+  const reportMenuState = useCallback((next: { ready: boolean; count: number }) => {
+    setMenuState((now) => (now.ready === next.ready && now.count === next.count ? now : next));
   }, []);
   // Held as a paste starts: ⌘⇧V pastes a long text as text.
   const shift = useRef(false);
@@ -840,12 +846,16 @@ function MessageInput({
     typed?.kind === "command"
       ? [{ index: 0, options: commands }]
       : groups.map((group, index) => ({ group, index, options: itemsOf(group, index) }));
-  const loading =
-    typed?.kind === "mention" && groups.some((group, i) => group.load && !group.items && loaded[i]?.state === "loading");
   const active = !!typed && typed.at !== dismissed;
-  const open = active && menuState.open;
+  // A space after what matches nothing was a "/" meant as text.
+  const meantAsText =
+    active && typed.kind === "command" && /\s$/.test(typed.query) && menuState.ready && menuState.count === 0;
+  const open = active && !meantAsText;
   const count = active ? menuState.count : 0;
   const menu = open && typed ? typed.kind : null;
+  const loading =
+    typed?.kind === "mention" &&
+    groups.some((group, i) => group.load && !group.items && (!loaded[i] || loaded[i]?.state === "loading"));
 
   // Each group's load runs as the "@" list opens; a read the list closed before it finished is dropped.
   const latestGroups = useRef(groups);
@@ -923,9 +933,9 @@ function MessageInput({
     }
     const key = event.key === "Tab" && !event.shiftKey ? "Enter" : event.key;
     if (!LIST_KEYS.has(key) || event.shiftKey) return;
-    // While the list loads, Enter would send a half-typed mention.
-    if (key === "Enter" && count === 0) {
-      if (loading) event.preventDefault();
+    // While the list (or its chunk) loads, Enter would send a half-typed trigger.
+    if (key === "Enter" && (!menuState.ready || count === 0)) {
+      if (!menuState.ready || loading) event.preventDefault();
       return;
     }
     event.preventDefault();
@@ -977,8 +987,8 @@ function MessageInput({
         }}
         onFocus={(event) => {
           setDismissed(null);
-          if (hasMenu) void loadTriggerMenu();
-          if (pasteLimits) void loadPastedTextChips();
+          if (hasMenu) void loadTriggerMenu().catch(() => {});
+          if (pasteLimits) void loadPastedTextChips().catch(() => {});
           inputProps.onFocus?.(event);
         }}
         {...(open
@@ -1008,7 +1018,7 @@ function MessageInput({
       )}
       {/* Kept in the page while closed, so the count is announced as the list opens and filters. */}
       <p aria-live="polite" className="sr-only">
-        {open && !loading && `${count} ${noun[count === 1 ? 0 : 1]}`}
+        {open && menuState.ready && !loading && `${count} ${noun[count === 1 ? 0 : 1]}`}
       </p>
     </>
   );

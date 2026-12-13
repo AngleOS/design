@@ -53,7 +53,7 @@ export default function TriggerMenu({
   failed: { group: ComposerMentionGroup; i: number }[];
   onPick: (option: TriggerOption, group?: ComposerMentionGroup) => void;
   onRetry: (group: ComposerMentionGroup | undefined, i: number) => void;
-  onState: (state: { open: boolean; count: number }) => void;
+  onState: (state: { ready: boolean; count: number }) => void;
 }) {
   const matches = (option: TriggerOption) => commandFilter(option.id, typed.query, words(option)) > 0;
   const count = sections.reduce((sum, { options }) => sum + options.filter(matches).length, 0);
@@ -62,9 +62,9 @@ export default function TriggerMenu({
   const open = !meantAsText;
 
   useEffect(() => {
-    onState({ open, count });
-  }, [open, count, onState]);
-  useEffect(() => () => onState({ open: false, count: 0 }), [onState]);
+    onState({ ready: true, count });
+  }, [count, onState]);
+  useEffect(() => () => onState({ ready: false, count: 0 }), [onState]);
 
   const label = typed.kind === "command" ? "Commands" : "Mentions";
   return (
