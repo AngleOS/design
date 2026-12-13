@@ -202,18 +202,9 @@ export function writeVectorPdf({
   layers = [],
   pages,
 }) {
-  const toPdfRect = (box) =>
-    `[${pf(box.x)} ${pf(mediaH - (box.y + box.h))} ${pf(box.x + box.w)} ${pf(mediaH - box.y)}]`;
-
-  const mediaRect = `[0 0 ${pf(mediaW)} ${pf(mediaH)}]`;
-  const bleedRect = toPdfRect(bleedBox);
-  const trimRect = toPdfRect(trimBox);
-  const artRect = toPdfRect(artBox);
-
   const hasLayers = layers.length > 0;
   const hasSpots = spotColors.length > 0;
   const needsOverprint = spotColors.some((s) => s.overprint);
-
   // Object allocation:
   // 1: Catalog
   // 2: Pages
@@ -277,20 +268,28 @@ export function writeVectorPdf({
 
   for (let i = 0; i < pages.length; i++) {
     const contentId = 5 + i * 2;
-    const stream = buildPageStream(pages[i], {
-      mediaW,
-      mediaH,
-      bleedBox,
-      trimBox,
+    const page = pages[i];
+    const pW = page.mediaW ?? mediaW;
+    const pH = page.mediaH ?? mediaH;
+    const pBleed = page.bleedBox ?? bleedBox;
+    const pTrim = page.trimBox ?? trimBox;
+    const pArt = page.artBox ?? artBox;
+    const pCrop = page.cropMarks ?? cropMarks;
+    const toRect = (box) => `[${pf(box.x)} ${pf(pH - (box.y + box.h))} ${pf(box.x + box.w)} ${pf(pH - box.y)}]`;
+    const stream = buildPageStream(page, {
+      mediaW: pW,
+      mediaH: pH,
+      bleedBox: pBleed,
+      trimBox: pTrim,
       colorMode,
-      cropMarks,
+      cropMarks: pCrop,
       spotMap,
       layerMap,
     });
     const streamLen = enc.encode(stream).length;
 
     objects.push(
-      `<< /Type /Page /Parent 2 0 R /MediaBox ${mediaRect} /BleedBox ${bleedRect} /TrimBox ${trimRect} /ArtBox ${artRect} /Resources ${resourcesDict} /Contents ${contentId} 0 R >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pf(pW)} ${pf(pH)}] /BleedBox ${toRect(pBleed)} /TrimBox ${toRect(pTrim)} /ArtBox ${toRect(pArt)} /Resources ${resourcesDict} /Contents ${contentId} 0 R >>`,
     );
     objects.push(`<< /Length ${streamLen} >>\nstream\n${stream}endstream`);
   }

@@ -1,6 +1,6 @@
 # @angleos/print
 
-Press-ready physical brand assets and desk mockups generated directly from `@angleos/brand` and any `@angleos/brand/manifest` client brand. Nothing in this package bundles client data or client fixtures.
+Press-ready physical brand assets and studio mockups generated directly from `@angleos/brand` and any `@angleos/brand/manifest` client brand. Nothing in this package bundles client data or client fixtures.
 
 ## Business cards
 
@@ -10,6 +10,26 @@ Each run produces a 2-page vector PDF (front on page 1, back on page 2), a 1600�
 - **Press geometry:** `0.125 in` (`9 pt` / `3.175 mm`) bleed on all four sides (`/BleedBox`), exact `/TrimBox`, `0.125 in` safe area (`/ArtBox`), and `0.25 pt` registration-black crop marks outside the bleed gutter (`/MediaBox`).
 - **Outlined fonts:** every character is converted to cubic Bezier paths with `opentype.js` before writing the PDF or SVG. The PDF has zero `/Font` dictionaries, so print RIPs render identical typography without font substitution.
 - **Person fields:** reuses `@angleos/brand/signature` (`name`, `title`, `email`, `phone` / `phones`, `site`).
+
+## Apparel: T-shirts, polos, and hats
+
+### T-shirts (DTG / DTF)
+
+Generates transparent print files sized to Printful's print areas plus a 1600×1200 studio tee mockup PNG:
+
+- **Placements:** `left-chest` (`4 × 4 in`, `1200 × 1200 px` at 300 DPI), `full-front` (`12 × 16 in`, `3600 × 4800 px` at 300 DPI), and `back` (`12 × 16 in`, `3600 × 4800 px` at 300 DPI).
+- **Outputs:** transparent RGBA PNG at 300 DPI (with embedded `pHYs` `11811 px/m` DPI metadata), transparent vector SVG, 1:1 physical-scale vector PDF (outlined fonts, `sRGB` by default or `CMYK` via `--color-mode cmyk`), and front/back studio tee mockup PNG.
+
+### Polos and hats (embroidery)
+
+Generates flat, digitizer-ready embroidery variants from the brand's vector marks plus a 1600×1200 studio polo or hat mockup PNG:
+
+- **Hoop areas and minimums:**
+  - Polo (`left-chest`): `4.0 × 4.0 in` hoop; minimum width `2.5 in` horizontal / `1.5 in` vertical or icon.
+  - Hat (`front-panel`): `4.5 × 2.25 in` hoop; minimum width `2.25 in` horizontal / `1.5 in` vertical or icon.
+- **Embroidery rules (`assertEmbroideryRules`):** 1–3 flat thread colours, zero gradients, filters, masks, or opacity fades (line-motif fades are excluded), minimum line/stroke width `0.05 in` (`1.27 mm` / `3.6 pt`), minimum negative-space gap `0.04 in` (`1.0 mm` / `2.88 pt`), and `>= 3:1` thread contrast on the garment blank.
+- **Thread-colour mapping:** maps each embroidery colour (and the full brand palette reference) to **Madeira Polyneon 40** (`--thread-chart madeira`, default) or **Isacord 40 Polyester** (`--thread-chart isacord`) via CIE Lab Delta E. Madeira matches flag whether each thread belongs to Printful's 15-colour standard set (`--printful-only` restricts matches to those 15 threads).
+- **Outputs:** flat digitizer vector SVG (`-embroidery.svg`), 2-page digitizer PDF (`-embroidery.pdf`: Page 1 holds 1:1 physical-scale artwork, Page 2 holds the spec and thread swatch sheet), thread lists (`-threads.txt`, `-threads.json`), and garment mockup PNG (`-mockup.png`). DST/PES stitch files are digitized by the vendor and are out of scope.
 
 ## Die-cut stickers
 
@@ -31,62 +51,48 @@ Each run generates die-cut stickers in four shapes (`icon`, `horizontal`, `badge
 Install `@angleos/print` alongside `@angleos/brand` and run through `angle-brand print` (or directly as `angleos-print`):
 
 ```sh
-angle-brand print card \
-  --brand angle \
-  --person person.json \
-  --colourway night \
-  --size us \
-  --out ./out/cards
+# Business cards
+angle-brand print card --brand angle --person person.json --colourway night --size us --out ./out/cards
 
-angle-brand print sticker \
-  --brand angle \
-  --colourway night \
-  --out ./out/stickers
-```
+# T-shirts (left-chest, full-front, back, or all)
+angle-brand print tee --brand angle --placement all --colourway night --out ./out/tees
+angle-brand print tee --brand ./brand/brand.json --placement left-chest --colourway light --out ./out/tees
 
-For Angle Games or a client brand manifest (`brand/brand.json` validated by `createBrand()`):
+# Polos and hats (flat embroidery SVG/PDF + Madeira or Isacord thread list + mockup PNG)
+angle-brand print polo --brand angle --colourway night --thread-chart madeira --out ./out/polos
+angle-brand print hat --brand ./brand/brand.json --colourway dark --thread-chart isacord --out ./out/hats
 
-```sh
-angle-brand print card --brand angle-games --person person.json --colourway dusk --out ./out/cards
-angle-brand print card --brand ./brand/brand.json --person person.json --colourway light --size eu --out ./out/cards
-angle-brand print sticker --brand angle-games --colourway dusk --out ./out/stickers
+# Die-cut stickers (all four shapes or one shape)
+angle-brand print sticker --brand angle --colourway night --out ./out/stickers
 angle-brand print sticker --brand ./brand/brand.json --colourway dark --shape all --out ./out/stickers
 ```
 
-`card` flags:
+Common flags:
 
-| Flag | Default | Description |
-|---|---|---|
-| `--brand` | required | `angle`, `angle-games`, or path to a `brand.json` (or its directory) |
-| `--person` | required | JSON file with `{ name, title, email, phone, site }` (or `phones`) |
-| `--out` | required | Output directory for PDF, mockup PNG, and trimmed SVGs |
-| `--colourway` | brand flagship | Approved solid-ground colourway (`night` or `paper` for Angle) |
-| `--size` | `us` | `us` (`3.5 × 2 in`) or `eu` (`85 × 55 mm`) |
-| `--color-mode` | `cmyk` | `cmyk` (DeviceCMYK, default) or `rgb` (DeviceRGB for digital print portals) |
-| `--mockup-width` | `1600` | Mockup PNG width in pixels (`200`–`6000`) |
-
-`sticker` flags:
-
-| Flag | Default | Description |
-|---|---|---|
-| `--brand` | required | `angle`, `angle-games`, or path to a `brand.json` (or its directory) |
-| `--out` | required | Output directory for PDFs, CutContour SVGs, 300 DPI PNGs, and sheet mockup |
-| `--shape` | `all` | `all`, `icon`, `horizontal`, `badge`, or `motif` |
-| `--colourway` | brand flagship | Approved solid-ground colourway (`night` or `paper` for Angle) |
-| `--color-mode` | `cmyk` | `cmyk` (DeviceCMYK, default) or `rgb` (DeviceRGB) |
-| `--dpi` | `300` | Raster PNG density in DPI (`72`–`1200`, written to PNG `pHYs`) |
-| `--mockup-width` | `1600` | Sheet mockup PNG width in pixels (`200`–`6000`) |
+| Flag | Applies to | Default | Description |
+|---|---|---|---|
+| `--brand` | all | required | `angle`, `angle-games`, or path to a `brand.json` (or its directory) |
+| `--out` | all | required | Output directory for production files and mockup PNGs |
+| `--colourway` | all | brand flagship | Approved colourway (`night`, `paper`, `castleton`, `mono-white`, etc.) |
+| `--person` | `card` | required | JSON file with `{ name, title, email, phone, site }` (or `phones`) |
+| `--size` | `card` | `us` | `us` (`3.5 × 2 in`) or `eu` (`85 × 55 mm`) |
+| `--placement` | `tee` | `full-front` | `left-chest`, `full-front`, `back`, or `all` |
+| `--lockup` | `tee`, `polo`, `hat` | `horizontal` | `horizontal`, `vertical`, or `icon` |
+| `--garment-hex` | `tee`, `polo`, `hat` | colourway ground | Garment blank hex (`#RRGGBB`) or preset (`black`, `white`, `navy`, `charcoal`, `forest`, `cream`) |
+| `--thread-chart` | `polo`, `hat` | `madeira` | `madeira` (Madeira Polyneon 40) or `isacord` (Isacord 40 Polyester) |
+| `--printful-only` | `polo`, `hat` | `false` | Restrict Madeira matching to Printful's 15-colour standard thread palette |
+| `--width-in` | `polo`, `hat` | area default | Override physical embroidery width in inches (validated against minimums and hoop size) |
+| `--shape` | `sticker` | `all` | `all`, `icon`, `horizontal`, `badge`, or `motif` |
+| `--dpi` | `tee`, `sticker` | `300` | Raster PNG density (`72`–`600` for `tee`, `72`–`1200` for `sticker`, written to PNG `pHYs`) |
+| `--color-mode` | `card`, `tee`, `sticker` | `cmyk` (`card`, `sticker`), `rgb` (`tee`) | `cmyk` (DeviceCMYK) or `rgb` (DeviceRGB) |
+| `--mockup-width` | all | `1600` | Mockup PNG width in pixels (`200`–`6000`) |
 
 ## Brand-rule enforcement
 
-Every card render calls `assertCardBrandRules()` and every sticker render calls `assertStickerBrandRules()`, throwing `PrintBrandRuleError` on any violation:
+Every render validates its product rules (`assertCardBrandRules`, `assertStickerBrandRules`, `assertEmbroideryRules`) and throws `PrintBrandRuleError` on any violation:
 
-- `UNAPPROVED_COLOURWAY`: colourway is not listed in the brand's `colourways` or has no solid paper/vinyl ground (mono overlays are for photos).
-- `UNDERSIZED_LOGO`: logo width in points falls below `brand.rules.minWidth` (`96 px = 72 pt = 1.0 in` for Angle horizontal).
-- `CLEAR_SPACE_BREACH`: logo sits closer to a trim edge, cut contour, or foreground element than required (`1 cap height` for Angle, `CLEAR` in `@angleos/brand`).
-- `LOGO_RULE_VIOLATION`: Pear (`#E3EF26`) text on a white or light ground, any text below WCAG AA `4.5:1` contrast, or a logo mark/wordmark below `3:1` contrast against the ground.
-- `SAFE_AREA_BREACH`: any foreground card element extends outside the `0.125 in` safe inset.
-- `CUT_CONTOUR_BREACH`: sticker cut contour is missing, unclosed, overlaps artwork, or provides less clearance than required.
+- **Cards, apparel, and stickers:** `UNAPPROVED_COLOURWAY`, `UNDERSIZED_LOGO`, `CLEAR_SPACE_BREACH` (against trim edge, cut contour, or surrounding elements), `LOGO_RULE_VIOLATION` (Pear `#E3EF26` text on light grounds, text under WCAG AA `4.5:1`, logo or thread under `3:1` against ground/garment), `SAFE_AREA_BREACH`, and `CUT_CONTOUR_BREACH` (missing, unclosed, or insufficient cut-contour clearance on stickers).
+- **Embroidery (`assertEmbroideryRules`):** `EMBROIDERY_GRADIENT_FORBIDDEN` (gradients, filters, masks, or opacity fades), `EMBROIDERY_TOO_MANY_COLORS` / `EMBROIDERY_NO_COLORS` (must be 1–3 flat colours), `EMBROIDERY_STROKE_TOO_THIN` (`< 0.05 in` / `3.6 pt`), `EMBROIDERY_GAP_TOO_NARROW` (`< 0.04 in` / `2.88 pt`), and `EMBROIDERY_UNDERSIZED` / `EMBROIDERY_OVERSIZED` (outside polo left-chest or hat front-panel bounds).
 
 ## CMYK and colour management
 
@@ -150,4 +156,4 @@ const mockupSvg = renderCardDeskMockupSvg({
 const mockupPng = await renderSvgToPngAsync(mockupSvg, { width: 1600 });
 ```
 
-`@angleos/print` (the default export) has zero `node:*` imports and runs identically in browsers (Storybook's **Print & Merch / Business cards** and **Print & Merch / Die-cut stickers** sections call it directly to download the exact same PDF bytes the CLI writes). Nothing in `@angleos/print` is published to the CDN.
+`@angleos/print` (the default export) has zero `node:*` imports and runs identically in browsers (Storybook's **Print & Merch** stories — **Business cards**, **T-shirts**, **Polos**, **Hats**, and **Die-cut stickers** — call it directly to download the exact same PDF bytes the CLI writes). Nothing in `@angleos/print` is published to the CDN.
