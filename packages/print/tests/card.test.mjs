@@ -230,7 +230,7 @@ test("CLI `angle-brand print card` writes PDF and mockup PNG for Angle and Saltm
     assert.equal(code, 1);
     assert.match(errors.join("\n"), /UNAPPROVED_COLOURWAY/);
 
-    // Programmatic helper matches CLI bytes.
+    // Programmatic helper matches CLI bytes and writes every returned path to disk.
     const prog = await generateBusinessCardFiles({
       brand: "angle",
       person: colton,
@@ -238,6 +238,11 @@ test("CLI `angle-brand print card` writes PDF and mockup PNG for Angle and Saltm
       size: "us",
       outDir: join(dir, "out-prog"),
     });
+    assert.ok(prog.paths && Object.keys(prog.paths).length > 0, "paths returned when outDir is set");
+    for (const [key, filePath] of Object.entries(prog.paths)) {
+      assert.ok(existsSync(filePath), `returned path ${key} exists on disk (${filePath})`);
+      assert.ok(readFileSync(filePath).byteLength > 0, `returned path ${key} is non-empty`);
+    }
     assert.equal(Buffer.compare(readFileSync(anglePdfPath), Buffer.from(prog.pdf)), 0);
   } finally {
     rmSync(dir, { recursive: true, force: true });

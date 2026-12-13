@@ -111,7 +111,30 @@ function BusinessCardStudio(args: BusinessCardStoryArgs) {
   const { theme, scheme, colourway: toolbarColourway } = useStoryTheme();
 
   // Brand follows Storybook's toolbar theme switcher by default, with an in-canvas switch for quick comparison.
+  // Switching Storybook's toolbar clears the corresponding in-canvas override so toolbar controls stay responsive.
+  const [prevToolbar, setPrevToolbar] = useState({ theme, scheme, colourway: toolbarColourway });
+  const [prevArgsColourway, setPrevArgsColourway] = useState(args.colourway);
   const [brandOverride, setBrandOverride] = useState<PrintStoryBrandId | null>(null);
+  const [colourwayChoice, setColourwayChoice] = useState<string | null>(null);
+  const [preferToolbarColourway, setPreferToolbarColourway] = useState(false);
+
+  if (
+    prevToolbar.theme !== theme ||
+    prevToolbar.scheme !== scheme ||
+    prevToolbar.colourway !== toolbarColourway
+  ) {
+    const themeChanged = prevToolbar.theme !== theme;
+    setPrevToolbar({ theme, scheme, colourway: toolbarColourway });
+    if (themeChanged) setBrandOverride(null);
+    setColourwayChoice(null);
+    setPreferToolbarColourway(true);
+  }
+  if (prevArgsColourway !== args.colourway) {
+    setPrevArgsColourway(args.colourway);
+    setColourwayChoice(null);
+    setPreferToolbarColourway(false);
+  }
+
   const activeBrandId: PrintStoryBrandId =
     brandOverride ?? (args.brand === "toolbar" ? storyThemeToPrintBrand(theme) : args.brand);
   const activeBrand = STORY_PRINT_BRANDS[activeBrandId];
@@ -119,7 +142,9 @@ function BusinessCardStudio(args: BusinessCardStoryArgs) {
 
   // Derive default colourway from toolbar (for Angle: Night/Paper/Jet/Castleton/Pear/Silver; for others: dark/light).
   const toolbarDefaultColourway = (() => {
-    if (args.colourway && approvedColourways.includes(args.colourway)) return args.colourway;
+    if (!preferToolbarColourway && args.colourway && approvedColourways.includes(args.colourway)) {
+      return args.colourway;
+    }
     if (activeBrandId === "angle") {
       if (toolbarColourway !== "default" && approvedColourways.includes(toolbarColourway)) return toolbarColourway;
       return scheme === "light" && theme === "angle" ? "paper" : "night";
@@ -130,7 +155,6 @@ function BusinessCardStudio(args: BusinessCardStoryArgs) {
     return scheme === "dark" ? "dark" : "light";
   })();
 
-  const [colourwayChoice, setColourwayChoice] = useState<string | null>(null);
   const activeColourway =
     colourwayChoice && approvedColourways.includes(colourwayChoice) ? colourwayChoice : toolbarDefaultColourway;
 
@@ -541,7 +565,7 @@ export const Default: Story = {
 
 export const AnglePaper: Story = {
   name: "Angle (Paper)",
-  args: { brand: "angle", colourway: "paper", view: "mockup" },
+  args: { brand: "toolbar", colourway: "paper", view: "mockup" },
 };
 
 export const Saltmarsh: Story = {

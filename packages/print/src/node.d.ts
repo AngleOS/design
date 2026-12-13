@@ -42,7 +42,6 @@ export interface GeneratedBusinessCardFiles extends RenderedBusinessCard {
   paths?: {
     pdf: string;
     mockupPng: string;
-    mockupSvg: string;
     frontSvg: string;
     backSvg: string;
   };

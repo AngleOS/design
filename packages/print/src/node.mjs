@@ -192,7 +192,6 @@ export async function generateBusinessCardFiles({
     ? {
         pdf: join(outDir, `${base}.pdf`),
         mockupPng: join(outDir, `${base}-mockup.png`),
-        mockupSvg: join(outDir, `${base}-mockup.svg`),
         frontSvg: join(outDir, `${base}-front.svg`),
         backSvg: join(outDir, `${base}-back.svg`),
       }
