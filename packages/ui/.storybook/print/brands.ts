@@ -18,6 +18,7 @@ const SALTMARSH_LOGOS = {
   light: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 40" role="img" aria-label="Saltmarsh"><title>Saltmarsh</title><circle cx="18" cy="20" r="14" fill="none" stroke="#9C4A1A" stroke-width="3"/><path d="M8 23c4-4 7-4 10 0s6 4 10 0" fill="none" stroke="#9C4A1A" stroke-width="3"/><text x="44" y="27" fill="#30231B" font-family="Georgia, serif" font-size="24" font-weight="700">Saltmarsh</text></svg>`,
   dark: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 40" role="img" aria-label="Saltmarsh"><title>Saltmarsh</title><circle cx="18" cy="20" r="14" fill="none" stroke="#D98D54" stroke-width="3"/><path d="M8 23c4-4 7-4 10 0s6 4 10 0" fill="none" stroke="#D98D54" stroke-width="3"/><text x="44" y="27" fill="#F5ECE0" font-family="Georgia, serif" font-size="24" font-weight="700">Saltmarsh</text></svg>`,
   icon: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="Saltmarsh"><title>Saltmarsh</title><circle cx="20" cy="20" r="14" fill="none" stroke="#9C4A1A" stroke-width="3"/><path d="M10 23c4-4 7-4 10 0s6 4 10 0" fill="none" stroke="#9C4A1A" stroke-width="3"/></svg>`,
+  iconDark: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="Saltmarsh"><title>Saltmarsh</title><circle cx="20" cy="20" r="14" fill="none" stroke="#D98D54" stroke-width="3"/><path d="M10 23c4-4 7-4 10 0s6 4 10 0" fill="none" stroke="#D98D54" stroke-width="3"/></svg>`,
   "mono-dark": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 40" role="img" aria-label="Saltmarsh"><title>Saltmarsh</title><circle cx="18" cy="20" r="14" fill="none" stroke="#30231B" stroke-width="3"/><path d="M8 23c4-4 7-4 10 0s6 4 10 0" fill="none" stroke="#30231B" stroke-width="3"/><text x="44" y="27" fill="#30231B" font-family="Georgia, serif" font-size="24" font-weight="700">Saltmarsh</text></svg>`,
   "mono-light": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 40" role="img" aria-label="Saltmarsh"><title>Saltmarsh</title><circle cx="18" cy="20" r="14" fill="none" stroke="#F5ECE0" stroke-width="3"/><path d="M8 23c4-4 7-4 10 0s6 4 10 0" fill="none" stroke="#F5ECE0" stroke-width="3"/><text x="44" y="27" fill="#F5ECE0" font-family="Georgia, serif" font-size="24" font-weight="700">Saltmarsh</text></svg>`,
 } as const;
@@ -86,7 +87,7 @@ export function saltmarshStoryPrintBrand(): PrintBrand {
       if (!Object.hasOwn(colourways, colourway)) {
         throw new Error(`Saltmarsh: unapproved colourway ${JSON.stringify(colourway)}`);
       }
-      if (lockup === "icon") return SALTMARSH_LOGOS.icon;
+      if (lockup === "icon") return colourway === "dark" ? SALTMARSH_LOGOS.iconDark : SALTMARSH_LOGOS.icon;
       if (colourway === "dark") return SALTMARSH_LOGOS.dark;
       if (colourway === "mono-dark") return SALTMARSH_LOGOS["mono-dark"];
       if (colourway === "mono-light") return SALTMARSH_LOGOS["mono-light"];

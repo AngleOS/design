@@ -11,7 +11,9 @@ import opentype from "opentype.js";
 import { angleBrand, createBrand } from "@angleos/brand/manifest";
 import { angleGamesPrintBrand } from "./brands.mjs";
 import { renderBusinessCard } from "./card.mjs";
-import { renderCardDeskMockupSvg } from "./mockup.mjs";
+import { renderCardDeskMockupSvg, renderStickerSheetMockupSvg } from "./mockup.mjs";
+import { setPngDpi } from "./png-dpi.mjs";
+import { STICKER_DPI, STICKER_SHAPES, renderStickerSet } from "./sticker.mjs";
 
 const brandPkgDir = dirname(fileURLToPath(import.meta.resolve("@angleos/brand/package.json")));
 
@@ -207,6 +209,99 @@ export async function generateBusinessCardFiles({
 
   return {
     ...card,
+    mockupSvg,
+    mockupPng,
+    paths,
+  };
+}
+
+/**
+ * Renders a trimmed die-cut sticker SVG to a transparent PNG Buffer at `dpi` (default 300 DPI)
+ * with an embedded PNG `pHYs` DPI metadata chunk.
+ */
+export async function renderStickerToPngAsync(sticker, { dpi = sticker?.meta?.dpi ?? STICKER_DPI } = {}) {
+  const width = Math.max(1, Math.round((sticker.cutContour.bbox.w / 72) * dpi));
+  const raw = await renderSvgToPngAsync(sticker.trimmedSvg, { width });
+  return Buffer.from(setPngDpi(raw, dpi));
+}
+
+/**
+ * Generates a full die-cut sticker production bundle for one or all four shapes (`icon`, `horizontal`, `badge`, `motif`):
+ * - Per shape: vector PDF with `CutContour` spot/layer, vector SVG with `CutContour` layer, and 300 DPI transparent PNG
+ * - Sheet mockup: studio flat-lay die-cut sticker-sheet mockup SVG + PNG
+ */
+export async function generateStickerFiles({
+  brand: brandSpec,
+  shape = "all",
+  colourway,
+  colorMode = "cmyk",
+  dpi = STICKER_DPI,
+  outDir,
+  mockupWidth = 1600,
+}) {
+  const brand = typeof brandSpec === "string" ? loadPrintBrand(brandSpec) : brandSpec;
+  const fonts = loadPrintFonts(brand);
+
+  const requestedShapes =
+    Array.isArray(shape)
+      ? shape
+      : String(shape).trim().toLowerCase() === "all"
+        ? [...STICKER_SHAPES]
+        : [shape];
+
+  const set = renderStickerSet({
+    brand,
+    colourway,
+    colorMode,
+    dpi,
+    shapes: requestedShapes,
+    fonts,
+  });
+
+  const pngs = {};
+  for (const key of set.shapes) {
+    pngs[key] = await renderStickerToPngAsync(set.stickers[key], { dpi });
+  }
+
+  const cw = brand.colourways[set.colourway];
+  const orderedStickers = set.shapes.map((k) => set.stickers[k]);
+  const mockupSvg = renderStickerSheetMockupSvg({
+    stickers: orderedStickers,
+    groundHex: cw.groundHex,
+    title: `${brand.name} die-cut sticker sheet mockup (${set.colourway})`,
+  });
+  const mockupPng = await renderSvgToPngAsync(mockupSvg, { width: mockupWidth });
+
+  let paths;
+  if (outDir) {
+    mkdirSync(outDir, { recursive: true });
+    const shapePaths = {};
+    for (const key of set.shapes) {
+      const st = set.stickers[key];
+      const base = st.meta.filenameBase;
+      const pdfPath = join(outDir, `${base}.pdf`);
+      const svgPath = join(outDir, `${base}.svg`);
+      const pngPath = join(outDir, `${base}-${dpi}dpi.png`);
+      writeFileSync(pdfPath, st.pdf);
+      writeFileSync(svgPath, st.cutSvg);
+      writeFileSync(pngPath, pngs[key]);
+      shapePaths[key] = { pdf: pdfPath, svg: svgPath, png: pngPath };
+    }
+    const mockupBase = set.shapes.length === 1 ? set.stickers[set.shapes[0]].meta.filenameBase : set.sheetFilenameBase;
+    const mockupPngPath = join(outDir, `${mockupBase}-sheet-mockup.png`);
+    const mockupSvgPath = join(outDir, `${mockupBase}-sheet-mockup.svg`);
+    writeFileSync(mockupPngPath, mockupPng);
+    writeFileSync(mockupSvgPath, mockupSvg);
+    paths = {
+      shapes: shapePaths,
+      mockupPng: mockupPngPath,
+      mockupSvg: mockupSvgPath,
+    };
+  }
+
+  return {
+    ...set,
+    pngs,
     mockupSvg,
     mockupPng,
     paths,
