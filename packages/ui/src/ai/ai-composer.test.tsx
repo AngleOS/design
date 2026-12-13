@@ -30,7 +30,7 @@ describe("AIComposer", () => {
     });
 
     await userEvent.type(box, "Draw a fox /");
-    expect(screen.getByRole("listbox", { name: "Commands" })).toBeInTheDocument();
+    expect(await screen.findByRole("listbox", { name: "Commands" })).toBeInTheDocument();
     expect(screen.getAllByRole("option")).toHaveLength(2);
 
     await userEvent.type(box, "ima");
@@ -51,7 +51,7 @@ describe("AIComposer", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 
     await userEvent.type(box, " /");
-    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    expect(await screen.findByRole("listbox")).toBeInTheDocument();
     await userEvent.type(box, "{Escape}");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     await userEvent.type(box, "{Enter}");
@@ -496,7 +496,7 @@ describe("AIComposer for an app's composer", () => {
 
     fireEvent.paste(box, { clipboardData: { files: [], getData: () => long } });
     expect(box).toHaveValue("");
-    expect(screen.getByText("Pasted text")).toBeInTheDocument();
+    expect(await screen.findByText("Pasted text")).toBeInTheDocument();
     expect(screen.getByText("4 lines")).toBeInTheDocument();
 
     fireEvent.keyDown(box, { key: "Shift", shiftKey: true });
@@ -517,7 +517,7 @@ describe("AIComposer for an app's composer", () => {
 
     act(() => ref.current?.setPastes(["one\ntwo\nthree\nfour"]));
     expect(onPastesChange).toHaveBeenLastCalledWith(["one\ntwo\nthree\nfour"]);
-    await userEvent.click(screen.getByRole("button", { name: /Remove/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Remove/ }));
     expect(onPastesChange).toHaveBeenLastCalledWith([]);
   });
 
@@ -526,7 +526,7 @@ describe("AIComposer for an app's composer", () => {
     await userEvent.type(box, "Then");
     fireEvent.paste(box, { clipboardData: { files: [], getData: () => "a long paste" } });
 
-    await userEvent.click(screen.getByRole("button", { name: "Open Pasted text" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Open Pasted text" }));
     await userEvent.click(screen.getByRole("button", { name: "Insert as text" }));
     expect(box).toHaveValue("a long paste\n\nThen");
     expect(screen.queryByText("Pasted text")).not.toBeInTheDocument();

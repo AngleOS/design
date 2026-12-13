@@ -1,33 +1,23 @@
 "use client";
 
 import { ArrowUp, FileText, Mic, Plus, RotateCw, X } from "lucide-react";
-import { Command as CommandPrimitive } from "cmdk";
 import { flushSync } from "react-dom";
 import {
   type ClipboardEvent,
   type Dispatch,
   type KeyboardEvent,
+  lazy,
   type ReactNode,
   type Ref,
   type RefObject,
   type SetStateAction,
+  Suspense,
   useCallback,
   useEffect,
   useImperativeHandle,
   useRef,
   useState,
 } from "react";
-import {
-  Command,
-  CommandEmpty,
-  CommandError,
-  CommandGroup,
-  CommandItem,
-  CommandList,
-  CommandLoading,
-  CommandShortcut,
-  commandFilter,
-} from "../components/command.js";
 import {
   Composer,
   ComposerActions,
@@ -40,14 +30,7 @@ import {
   ComposerSubmit,
   useComposer,
 } from "../components/composer.js";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../components/dropdown-menu.js";
 import { IconAction } from "../components/icon-action.js";
-import { Popover, PopoverAnchor, PopoverContent } from "../components/popover.js";
 import {
   Attachment,
   AttachmentAction,
@@ -58,7 +41,16 @@ import {
   AttachmentTitle,
 } from "./attachment.js";
 import { cn } from "../lib/utils.js";
-import { isLongPaste, type Paste, type PasteLimits, PastedTextChips } from "./pasted-text.js";
+import { isLongPaste, type Paste, type PasteLimits } from "./paste-utils.js";
+import type { TriggerOption } from "./ai-composer-menu.js";
+
+// The "/" and "@" command list (cmdk + Command + Popover), pasted-text chips (ResponsiveDialog), and default "+"
+// dropdown load on demand so routes that render an empty composer don't pay for them on initial paint.
+const loadTriggerMenu = () => import("./ai-composer-menu.js");
+const TriggerMenu = lazy(loadTriggerMenu);
+const loadPastedTextChips = () => import("./pasted-text.js").then((m) => ({ default: m.PastedTextChips }));
+const LazyPastedTextChips = lazy(loadPastedTextChips);
+const PlusDropdown = lazy(() => import("./ai-composer-plus.js"));
 
 /** A command the "/" menu offers. run gets the message without the "/query", and what empties it. */
 export type ComposerCommand = {
@@ -599,10 +591,27 @@ function QueueButton() {
 }
 
 // The pastes' chips, which put one back in the message as text before what is written.
-function Pastes(props: Omit<Parameters<typeof PastedTextChips>[0], "onInsert">) {
+function Pastes({
+  pastes,
+  onChange,
+  onRemove,
+}: {
+  pastes: Paste[];
+  onChange: (key: number, text: string) => void;
+  onRemove: (key: number) => void;
+}) {
   const { text, setText } = useComposer();
-  if (props.pastes.length === 0) return null;
-  return <PastedTextChips {...props} onInsert={(paste) => setText(text ? `${paste}\n\n${text}` : paste)} />;
+  if (pastes.length === 0) return null;
+  return (
+    <Suspense>
+      <LazyPastedTextChips
+        pastes={pastes}
+        onChange={onChange}
+        onRemove={onRemove}
+        onInsert={(paste) => setText(text ? `${paste}\n\n${text}` : paste)}
+      />
+    </Suspense>
+  );
 }
 
 function PlusMenu({
@@ -648,22 +657,14 @@ function PlusMenu({
   }
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <IconAction label="Add files and tools" className="rounded-full">
-            <Plus />
-          </IconAction>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" side="top">
-          {attachments && (
-            <DropdownMenuItem disabled={full} onSelect={() => input.current?.click()}>
-              <FileText />
-              Add files
-            </DropdownMenuItem>
-          )}
-          {tools}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Suspense>
+        <PlusDropdown
+          hasAttachments={!!attachments}
+          full={full}
+          onPickFiles={() => input.current?.click()}
+          tools={tools}
+        />
+      </Suspense>
       {picker}
     </>
   );
@@ -734,8 +735,6 @@ function fileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-type Option = { id: string; label: string; hint?: string; icon?: ReactNode; keywords?: string[] };
-
 // Where a menu's trigger is in the text before the caret, and the query typed after it: "/" where the message is empty
 // or after a space; "@" at a word's start, with no space in what follows.
 function typedQuery(text: string, caret: number, trigger: "/" | "@") {
@@ -746,8 +745,6 @@ function typedQuery(text: string, caret: number, trigger: "/" | "@") {
   if (query.includes("\n") || (trigger === "@" && /\s/.test(query))) return null;
   return { at, query };
 }
-
-const words = (option: Option) => [option.label, ...(option.keywords ?? [])];
 
 const isGroup = (mention: ComposerMention | ComposerMentionGroup): mention is ComposerMentionGroup =>
   "heading" in mention;
@@ -821,6 +818,10 @@ function MessageInput({
   const [aria, setAria] = useState<{ list?: string; active?: string }>({});
   // What each group's load read, by its place in the list, as the "@" list last opened.
   const [loaded, setLoaded] = useState<Record<number, Loaded>>({});
+  const [menuState, setMenuState] = useState({ open: false, count: 0 });
+  const reportMenuState = useCallback((next: { open: boolean; count: number }) => {
+    setMenuState((now) => (now.open === next.open && now.count === next.count ? now : next));
+  }, []);
   // Held as a paste starts: ⌘⇧V pastes a long text as text.
   const shift = useRef(false);
 
@@ -835,18 +836,16 @@ function MessageInput({
     const read = loaded[i];
     return group.items ?? (read?.state === "done" ? read.items : []);
   };
-  const sections: { group?: ComposerMentionGroup; index: number; options: Option[] }[] =
+  const sections: { group?: ComposerMentionGroup; index: number; options: TriggerOption[] }[] =
     typed?.kind === "command"
       ? [{ index: 0, options: commands }]
       : groups.map((group, index) => ({ group, index, options: itemsOf(group, index) }));
-  const matches = (option: Option) => !!typed && commandFilter(option.id, typed.query, words(option)) > 0;
-  const count = sections.reduce((sum, { options }) => sum + options.filter(matches).length, 0);
   const loading =
     typed?.kind === "mention" && groups.some((group, i) => group.load && !group.items && loaded[i]?.state === "loading");
-  // A space after what matches nothing was a "/" meant as text.
-  const meantAsText = typed?.kind === "command" && count === 0 && /\s$/.test(typed.query);
-  const open = !!typed && typed.at !== dismissed && !meantAsText;
-  const menu = open ? typed.kind : null;
+  const active = !!typed && typed.at !== dismissed;
+  const open = active && menuState.open;
+  const count = active ? menuState.count : 0;
+  const menu = open && typed ? typed.kind : null;
 
   // Each group's load runs as the "@" list opens; a read the list closed before it finished is dropped.
   const latestGroups = useRef(groups);
@@ -901,7 +900,7 @@ function MessageInput({
     textarea.current?.setSelectionRange(caretAt, caretAt);
   }
 
-  function pick(option: Option, group?: ComposerMentionGroup) {
+  function pick(option: TriggerOption, group?: ComposerMentionGroup) {
     if (!typed) return;
     const end = typed.at + 1 + typed.query.length;
     if (typed.kind === "command") {
@@ -942,9 +941,9 @@ function MessageInput({
     onLongPaste(pasted);
   }
 
-  const label = typed?.kind === "command" ? "Commands" : "Mentions";
   const noun = typed?.kind === "command" ? ["command", "commands"] : ["match", "matches"];
   const failed = groups.flatMap((group, i) => (!group.items && loaded[i]?.state === "error" ? [{ group, i }] : []));
+  const hasMenu = commands.length > 0 || groups.length > 0;
   return (
     <>
       <ComposerInput
@@ -978,6 +977,8 @@ function MessageInput({
         }}
         onFocus={(event) => {
           setDismissed(null);
+          if (hasMenu) void loadTriggerMenu();
+          if (pasteLimits) void loadPastedTextChips();
           inputProps.onFocus?.(event);
         }}
         {...(open
@@ -990,71 +991,21 @@ function MessageInput({
             }
           : {})}
       />
-      <Popover open={open}>
-        <PopoverAnchor virtualRef={form} />
-        <PopoverContent
-          side="top"
-          align="start"
-          className="w-80 p-0"
-          onOpenAutoFocus={(event) => event.preventDefault()}
-          onCloseAutoFocus={(event) => event.preventDefault()}
-        >
-          <Command ref={watchList} label={label} filter={commandFilter} loop>
-            {/* The search, hidden: the message box is where the query is typed. */}
-            <CommandPrimitive.Input hidden tabIndex={-1} value={typed?.query ?? ""} />
-            <CommandList label={label} className="max-h-72 pb-0">
-              {!loading && failed.length === 0 && (
-                <CommandEmpty className="px-2 py-1.5 text-start text-muted-foreground">
-                  {typed?.kind === "command" ? "No command matches." : "Nothing matches."}
-                </CommandEmpty>
-              )}
-              {sections.map(({ group, index, options }) => (
-                <CommandGroup
-                  key={index}
-                  heading={
-                    group?.description ? (
-                      <>
-                        {group.heading}
-                        <span className="block font-normal">{group.description}</span>
-                      </>
-                    ) : (
-                      group?.heading || undefined
-                    )
-                  }
-                  value={`group-${index}`}
-                  className="p-0"
-                >
-                  {options.map((option) => (
-                    <CommandItem
-                      key={option.id}
-                      value={`${index}:${option.id}`}
-                      keywords={words(option)}
-                      onSelect={() => pick(option, group)}
-                      // A press would take focus from the message box, dropping a phone's keyboard.
-                      onMouseDown={(event) => event.preventDefault()}
-                    >
-                      {option.icon ?? group?.icon}
-                      <span className="truncate">{option.label}</span>
-                      {option.hint && (
-                        <CommandShortcut className="truncate tracking-normal">{option.hint}</CommandShortcut>
-                      )}
-                    </CommandItem>
-                  ))}
-                </CommandGroup>
-              ))}
-              {loading && <CommandLoading />}
-              {failed.map(({ group, i }) => (
-                // Its retry keeps the focus in the message box, as a row does.
-                <div key={i} onMouseDown={(event) => event.preventDefault()}>
-                  <CommandError onRetry={() => load(group, i)}>
-                    {group.heading ? `${group.heading} couldn't load.` : "This list couldn't load."}
-                  </CommandError>
-                </div>
-              ))}
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
+      {active && typed && (
+        <Suspense>
+          <TriggerMenu
+            anchor={form}
+            listRef={watchList}
+            typed={typed}
+            sections={sections}
+            loading={loading}
+            failed={failed}
+            onPick={pick}
+            onRetry={load}
+            onState={reportMenuState}
+          />
+        </Suspense>
+      )}
       {/* Kept in the page while closed, so the count is announced as the list opens and filters. */}
       <p aria-live="polite" className="sr-only">
         {open && !loading && `${count} ${noun[count === 1 ? 0 : 1]}`}

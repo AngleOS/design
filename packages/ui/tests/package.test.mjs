@@ -224,6 +224,14 @@ test("every export resolves, and the tarball ships the build and the CSS, not th
   assert.deepEqual(paths.filter((p) => /^(src|\.storybook|tests)\/|\.stories\.|\.test\.|test-setup\./.test(p)), []);
 });
 
+test("AIComposer keeps cmdk, Command, Popover, DropdownMenu and PastedTextChips off its static import graph", () => {
+  const source = readFileSync(join(root, "dist/ai/ai-composer.js"), "utf8");
+  const staticImports = [...source.matchAll(/^import\b[^;]+from\s+["']([^"']+)["'];/gm)].map((m) => m[1]);
+  for (const lazy of ["cmdk", "../components/command.js", "../components/popover.js", "../components/dropdown-menu.js", "./pasted-text.js"]) {
+    assert.ok(!staticImports.includes(lazy), `AIComposer should not statically import ${lazy}`);
+  }
+});
+
 test("SiteHeader's phone menu works from a static render: a native popover its button names, no client JS", () => {
   const html = renderToStaticMarkup(
     createElement(SiteHeader, {
