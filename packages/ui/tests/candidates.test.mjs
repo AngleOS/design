@@ -122,10 +122,31 @@ export function Header() {
 }
 `;
 
+const radioFieldSet = (legend, items) => `import { Field, FieldLabel, FieldLegend, FieldSet, RadioGroup, RadioGroupItem } from "@angleos/ui";
+
+export function Picker({ value, onValueChange }) {
+  return (
+    <FieldSet>
+      <FieldLegend variant="label">${legend}</FieldLegend>
+      <RadioGroup value={value} onValueChange={onValueChange}>
+        {${items}.map((item) => (
+          <Field key={item.value} orientation="horizontal">
+            <RadioGroupItem id={item.value} value={item.value} />
+            <FieldLabel htmlFor={item.value}>{item.label}</FieldLabel>
+          </Field>
+        ))}
+      </RadioGroup>
+    </FieldSet>
+  );
+}
+`;
+
 const FILES = {
   "src/members.tsx": confirm("Sign out all members?", "Sign out"),
   "src/sharing.tsx": confirm("Replace the link?", "Replace"),
   "src/data.tsx": confirm("Delete your account?", "Delete"),
+  "src/problem.tsx": radioFieldSet("What is it about?", "categories"),
+  "src/report.tsx": radioFieldSet("Reason", "reasons"),
   "src/runs.tsx": header("c", ["When", "Took"]),
   "src/batches.tsx": header("r", ["Batch", "Status"]),
   "src/runs-again.tsx": header("run", ["When", "Took"]),
@@ -263,6 +284,16 @@ test("a family a recipe matches is `provided`, named for the @angleos/ui compone
       ["action", ["Sign out", "Replace", "Delete"]],
     ],
   );
+});
+
+test("a FieldSet wrapping a RadioGroup is `provided` as RadioGroupFieldSet", () => {
+  const copies = ["src/problem.tsx", "src/report.tsx"].map((f) => loc(f, "<FieldSet>", "</FieldSet>"));
+  const { report: r } = report([family(6, 12, "Picker > FieldSet", copies)]);
+  const [f] = triageReactDoctor(r).families;
+  assert.equal(f.kind, "provided");
+  assert.equal(f.name, "RadioGroupFieldSet");
+  assert.equal(f.platform, "web");
+  assert.equal(f.why, "a radio group in a fieldset with a legend");
 });
 
 test("a family no recipe matches is `new`: a proposed name, and a list prop for leaves that share one", () => {

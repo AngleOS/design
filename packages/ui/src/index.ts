@@ -211,6 +211,12 @@ export {
 } from "./components/popover.js";
 export { Progress } from "./components/progress.js";
 export { RadioGroup, RadioGroupItem } from "./components/radio-group.js";
+export {
+  RadioGroupFieldSet,
+  type RadioGroupFieldSetLayout,
+  type RadioGroupFieldSetProps,
+  type RadioGroupOption,
+} from "./components/radio-group-fieldset.js";
 export { ResponsiveDialog } from "./components/responsive-dialog.js";
 export { SearchInput } from "./components/search-input.js";
 export { SectionCard, type SectionCardProps } from "./components/section-card.js";

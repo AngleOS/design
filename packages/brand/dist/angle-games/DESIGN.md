@@ -198,7 +198,8 @@ One component per job: reach for the one below before building another, and keep
 | `NativeSelect` | One of a list, in a form: the platform's own picker, best on a phone. |
 | `Checkbox` | An independent yes or no in a form, or a row's selection. |
 | `Switch` | A setting that takes effect at once, with no Save. |
-| `RadioGroup` | One of a few options in a form, each with room for a description. |
+| `RadioGroup` | Low-level radio primitives for custom option rows. |
+| `RadioGroupFieldSet` | One of a few options in a form: `<fieldset>`, `<legend>`, `RadioGroup`, optional hint and error, in `vertical` rows or `card` options. |
 | `FormActions` | A form's buttons: the primary first, then the others, then a status line ("Saved"). `sticky` keeps them on a phone's screen under a long form. |
 
 **Overlays**
