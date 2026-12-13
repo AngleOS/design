@@ -59,6 +59,10 @@ export const Hatch: Story = {
     for (const rule of rules) {
       await expect(rule).toHaveAttribute("data-variant", "hatch");
     }
-    await expect(Math.round(rules[0].getBoundingClientRect().width)).toBe(96);
+    const [firstRule] = rules;
+    await expect(firstRule).toBeDefined();
+    if (firstRule) {
+      await expect(Math.round(firstRule.getBoundingClientRect().width)).toBe(96);
+    }
   },
 };

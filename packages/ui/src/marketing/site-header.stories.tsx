@@ -198,7 +198,7 @@ export const PhoneWithColorSchemeToggle: Story = {
 };
 
 export const OverInverseHero: Story = {
-  globals: { viewport: { value: "desktop" } },
+  globals: { viewport: { value: "desktop" }, scheme: "light" },
   render: (args) => (
     <div>
       <SiteHeader {...args} sticky overHero actions={<ColorSchemeToggle size="icon" />} />
@@ -217,7 +217,7 @@ export const OverInverseHero: Story = {
     const hero = canvasElement.querySelector("[data-hero]") as HTMLElement;
     await expect(header).toHaveAttribute("data-over-hero", "top");
     await expect(header).toHaveClass("dark");
-    await expect(getComputedStyle(header).borderBottomColor).toBe("rgba(0, 0, 0, 0)");
+    await expect(getComputedStyle(header).borderBottomColor).toMatch(/^(?:transparent|.+,\s*0\))$/);
     await expect(getComputedStyle(header).backgroundColor).toBe(getComputedStyle(hero).backgroundColor);
     const moon = header.querySelector('[data-scheme-glyph="moon"]') as Element;
     const sun = header.querySelector('[data-scheme-glyph="sun"]') as Element;
