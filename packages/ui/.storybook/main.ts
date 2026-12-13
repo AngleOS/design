@@ -36,6 +36,14 @@ function defaultBuildJson() {
   };
 }
 
+function withPrintAlias(vite: Record<string, any>) {
+  const prevAlias = vite.resolve?.alias;
+  const alias = Array.isArray(prevAlias)
+    ? [...prevAlias, { find: "@angleos/print", replacement: join(printDir, "src/index.mjs") }]
+    : { ...prevAlias, "@angleos/print": join(printDir, "src/index.mjs") };
+  return { ...vite, resolve: { ...vite.resolve, alias } };
+}
+
 function productionBuildConfig(vite: Record<string, any>, isProd: boolean) {
   if (!isProd) return vite;
   const prevOutput =
@@ -111,19 +119,6 @@ ${fontPreloads}
   // stories and their play tests run the compiled components. emailKit() serves the templates as @angleos/email
   // renders them (email/kit.ts). Static builds publish source maps (valid-source-maps), split heavy vendor chunks, and
   // include an empty build.json placeholder (deploy.yml overwrites it with the real SHA/timestamp on release).
-  viteFinal: (vite, { configType }) => {
-    const base = productionBuildConfig(vite, configType === "PRODUCTION");
-    return {
-      ...base,
-      resolve: {
-        ...base.resolve,
-        alias: {
-          ...(base.resolve?.alias && !Array.isArray(base.resolve.alias) ? base.resolve.alias : {}),
-          "@angleos/print": join(printDir, "src/index.mjs"),
-        },
-      },
-      plugins: [reactCompiler(), ...(vite.plugins ?? []), tailwindcss(), ...(configType === "PRODUCTION" ? [defaultBuildJson()] : []), emailKit()],
-    };
-  },
+  viteFinal: (vite, { configType }) => ({ ...withPrintAlias(productionBuildConfig(vite, configType === "PRODUCTION")), plugins: [reactCompiler(), ...(vite.plugins ?? []), tailwindcss(), ...(configType === "PRODUCTION" ? [defaultBuildJson()] : []), emailKit()] }),
 };
 export default config;
