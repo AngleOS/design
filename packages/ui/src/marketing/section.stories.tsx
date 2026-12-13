@@ -155,3 +155,26 @@ export const MotifBandPhone: Story = {
   globals: { viewport: { value: "phone", isRotated: false } },
   play: undefined,
 };
+
+export const GridAndHatchBand: Story = {
+  parameters: { layout: "fullscreen" },
+  args: {
+    id: "architecture",
+    title: "Formal architecture",
+    description: "An architectural coordinate grid behind an inverse band with a 45-degree hatch heading underline.",
+    band: true,
+    tone: "inverse",
+    display: true,
+    pattern: "grid",
+    rule: "hatch",
+    children: regions,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const region = canvas.getByRole("region", { name: "Formal architecture" });
+    await expect(region).toHaveAttribute("data-pattern", "grid");
+    await expect(getComputedStyle(region).backgroundColor).not.toBe(getComputedStyle(document.body).backgroundColor);
+    const rule = canvasElement.querySelector('[data-slot="section-rule"]');
+    await expect(rule).toHaveAttribute("data-variant", "hatch");
+    await expect(Math.round((rule as HTMLElement).getBoundingClientRect().width)).toBe(96);
+  },
+};

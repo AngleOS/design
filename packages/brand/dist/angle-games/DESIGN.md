@@ -222,7 +222,7 @@ One component per job: reach for the one below before building another, and keep
 | `Card` | A bounded group of related content and actions. Not for every row of a list. |
 | `Tabs` | Views of one thing, one at a time. |
 | `Collapsible` | A secondary section shown or hidden in place. |
-| `Separator` | A divider between groups. |
+| `Separator` | A divider between groups (`variant="line"` hairline or `variant="hatch"` 45-degree diagonal rule for heading underlines and band breaks). |
 | `Avatar`, `AvatarGroup` | A person or an organisation, with a fallback of initials. |
 | `CodeBlock` | Code, commands, logs and diffs: highlighted, numbered and foldable when long. |
 | `CodeLine` | One line to copy, such as an install command, without loading CodeBlock's highlighter. |
@@ -287,6 +287,12 @@ One component per job: reach for the one below before building another, and keep
   `rounded-2xl` ×1.8, `rounded-3xl` ×2.2, `rounded-4xl` ×2.6.
 - Depth comes from surface tokens, not shadows: `card` and `popover` sit a step off `background`, divided by
   `border`. Focus shows `ring`.
+- Marketing and static sites: alternate `Section` `band` grounds (`default`, `muted`, `inverse`) and use
+  `Section`'s `pattern="grid" | "grid-subtle"` and `rule="hatch"` (or `Separator variant="hatch"`) for
+  architectural structure. Pair an inverse dark hero with `SiteHeader` `sticky overHero` (and
+  `observeHeaderOverHero` in static Astro headers) so light-mode pages transition cleanly to a frosted light
+  header past the hero. When `og:site_name` is set, capitalize the text after `<site_name>: ` in `og:title` so
+  iMessage link cards don't start lowercase when the site prefix is stripped.
 
 ## 7. States and accessibility
 
@@ -385,6 +391,7 @@ Don't:
 - Use the display face in dense, working UI.
 - Put a small uppercase label (an eyebrow) above a heading, a pill badge above a hero's h1, or an icon on top of
   each card in a row of identical cards: the heading names the section.
+- Draw square CSS corner-tick gradients on `rounded-*` frames (`border-radius` clips them into jagged corner artifacts).
 
 ## 11. Agent prompt guide
 

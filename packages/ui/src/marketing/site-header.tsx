@@ -6,6 +6,7 @@ import { Button } from "../components/button.js";
 import { Haptic } from "../components/haptic.js";
 import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
+import { observeHeaderOverHero } from "./over-hero.js";
 import { type ContainerWidth, containerWidthClass, type LinkComponent, linkProps, type NavLink } from "./types.js";
 
 export interface SiteHeaderProps extends React.ComponentProps<"header"> {
@@ -31,6 +32,15 @@ export interface SiteHeaderProps extends React.ComponentProps<"header"> {
   primaryAction?: React.ReactNode;
   /** Stick to the top of the viewport with a translucent backdrop. */
   sticky?: boolean;
+  /**
+   * Pair a sticky header with an inverse (dark) hero band on light pages: renders in `.dark` matching the hero at
+   * `scrollY = 0` (`data-over-hero="top"`), switches to frosted blur while scrolling through the hero, and drops `.dark`
+   * once scrolled past it. Static sites without React hydration can call `observeHeaderOverHero(header)` from a small
+   * client script.
+   */
+  overHero?: boolean;
+  /** Selector for the hero band tracked by `overHero` (defaults to `[data-hero]` or the section wrapping `Hero`). */
+  heroSelector?: string;
   /** Show a bottom border separating the header from page content. */
   bordered?: boolean;
   /** Maximum inner width of the header row. */
@@ -60,19 +70,34 @@ export function SiteHeader({
   actions,
   primaryAction,
   sticky = false,
+  overHero = false,
+  heroSelector,
   bordered = false,
   maxWidth = "5xl",
   linkComponent: Link = "a",
   className,
+  ref,
   ...props
 }: SiteHeaderProps) {
   // useId's "_R_0_" doesn't start with a letter, which strict HTML validators (html-validate's valid-id) reject.
   const menuId = `site-header-menu${React.useId()}`;
+  const headerRef = React.useRef<HTMLElement>(null);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const menuRef = React.useRef<HTMLElement>(null);
   // Unknown until hydrated: a static render leaves aria-expanded to the browser, which derives it from popovertarget.
   const [open, setOpen] = React.useState<boolean>();
   const hasMenu = links.length > 0;
+
+  const setHeaderRef = (node: HTMLElement | null) => {
+    headerRef.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  };
+
+  React.useEffect(() => {
+    if (!overHero) return;
+    return observeHeaderOverHero(headerRef.current, { selector: heroSelector });
+  }, [overHero, heroSelector]);
 
   React.useEffect(() => {
     const menu = menuRef.current;
@@ -133,11 +158,15 @@ export function SiteHeader({
 
   return (
     <header
+      ref={setHeaderRef}
       data-slot="site-header"
+      data-over-hero={overHero ? "top" : undefined}
       className={cn(
         "w-full",
         sticky && "sticky top-0 z-40 bg-background/85 backdrop-blur-md",
         (sticky || bordered) && "border-b border-border",
+        overHero &&
+          "dark transition-colors duration-(--duration-base) data-[over-hero=top]:border-b-transparent data-[over-hero=top]:bg-background data-[over-hero=top]:backdrop-blur-none",
         className,
       )}
       {...props}

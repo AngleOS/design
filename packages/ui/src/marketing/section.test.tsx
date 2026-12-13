@@ -84,12 +84,38 @@ describe("Section", () => {
     expect(region).not.toHaveClass("isolate", "overflow-hidden");
   });
 
+  it("renders a diagonal hatch heading underline when rule='hatch'", () => {
+    render(
+      <Section id="method" title="How we design software" rule="hatch" description="Architecture before code." />,
+    );
+    const region = screen.getByRole("region", { name: "How we design software" });
+    const rule = region.querySelector('[data-slot="section-rule"]');
+    expect(rule).toHaveAttribute("data-variant", "hatch");
+    expect(rule).toHaveClass("pattern-hatch", "w-24");
+    expect(rule).not.toHaveClass("w-full");
+  });
+
+  it("applies architectural grid patterns only on full-bleed bands without stripping tone grounds", () => {
+    const { rerender } = render(<Section id="gov" title="Government" band tone="inverse" pattern="grid" />);
+    const region = screen.getByRole("region", { name: "Government" });
+    expect(region).toHaveAttribute("data-pattern", "grid");
+    expect(region).toHaveClass("dark", "bg-background", "pattern-grid");
+
+    rerender(<Section id="gov" title="Government" band tone="muted" pattern="grid-subtle" />);
+    expect(screen.getByRole("region", { name: "Government" })).toHaveClass("bg-muted", "pattern-grid-subtle");
+
+    rerender(<Section id="gov" title="Government" pattern="grid" />);
+    expect(screen.getByRole("region", { name: "Government" })).not.toHaveClass("pattern-grid");
+  });
+
   it("keeps title required on a section that isn't a band (type-level)", () => {
     // @ts-expect-error A section that isn't a band needs a title.
     const untitled = <Section id="s" />;
     // @ts-expect-error The lead copy goes with a title.
     const leadOnly = <Section band description="Lead" />;
-    expect([untitled, leadOnly]).toHaveLength(2);
+    // @ts-expect-error The heading underline goes with a title.
+    const ruleOnly = <Section band rule="hatch" />;
+    expect([untitled, leadOnly, ruleOnly]).toHaveLength(3);
   });
 });
 

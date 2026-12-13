@@ -130,6 +130,35 @@
   }
 }
 
+/* 45-degree diagonal hatch pattern in the border colour: named `pattern-*` rather than `bg-*` so tailwind-merge never
+   treats it as a conflicting background-colour utility alongside `bg-background` or `bg-muted`. */
+@utility pattern-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--border) 90%, transparent) 0,
+    color-mix(in srgb, var(--border) 90%, transparent) 1px,
+    transparent 1px,
+    transparent 6px
+  );
+}
+
+/* Architectural drafting grid drawn from the border token: used by Section's `pattern="grid"` and `"grid-subtle"`. */
+@utility pattern-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px);
+  background-size: 3rem 3rem;
+  background-position: center top;
+}
+
+@utility pattern-grid-subtle {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--border) 40%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 40%, transparent) 1px, transparent 1px);
+  background-size: 3rem 3rem;
+  background-position: center top;
+}
+
 /* Text that shimmers while what it names is under way, such as a tool call still running: a fainter band sweeps
    across it. A mask fades the text toward what is behind it, so it keeps its own colour and contrast between sweeps.
    With reduced motion the text stays still and whole. */
@@ -593,12 +622,22 @@
     mask-image: linear-gradient(to left, black calc(100% - var(--space-lg)), transparent);
   }
   [data-slot="attachment-group"][data-fade-edges][data-scrollable="start end"]:where([dir="rtl"], [dir="rtl"] *) {
-    mask-image: linear-gradient(
-      to left,
-      transparent,
-      black var(--space-lg),
-      black calc(100% - var(--space-lg)),
-      transparent
-    );
+    mask-image: linear-gradient(to left, transparent, black var(--space-lg), black calc(100% - var(--space-lg)), transparent);
+  }
+
+  /* ColorSchemeToggle (src/components/color-scheme-toggle.tsx): sync the Moon/Sun glyph strictly to `:root.dark` so a
+     toggle placed inside a local `.dark` subtree (such as an inverse SiteHeader over a dark hero on a light page) still
+     shows the Moon glyph matching the page's light scheme from first paint. */
+  [data-slot="color-scheme-toggle"] [data-scheme-glyph="moon"] {
+    opacity: 1;
+  }
+  [data-slot="color-scheme-toggle"] [data-scheme-glyph="sun"] {
+    opacity: 0;
+  }
+  :root.dark [data-slot="color-scheme-toggle"] [data-scheme-glyph="moon"] {
+    opacity: 0;
+  }
+  :root.dark [data-slot="color-scheme-toggle"] [data-scheme-glyph="sun"] {
+    opacity: 1;
   }
 }
