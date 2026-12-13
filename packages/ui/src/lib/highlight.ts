@@ -1,15 +1,10 @@
 import type { CSSProperties } from "react";
-import {
-  createCssVariablesTheme,
-  createHighlighterCore,
-  type HighlighterCore,
-  type LanguageRegistration,
-} from "shiki/core";
-import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
+import type { HighlighterCore, LanguageRegistration } from "shiki/core";
 
-// The highlighter CodeBlock loads on first use, so no page pays for Shiki until it shows code. Each grammar is its
-// own chunk, imported the first time a block in that language appears; a language not listed stays plain text.
-// Terminal output is the `ansi` language, which Shiki colours from the escape codes with no grammar to load.
+// The highlighter shared by CodeBlock and callers outside it (diffs, file previews). Shiki's core, regex engine and
+// each grammar are lazily imported on first use, so importing `highlight` or `grammarName` adds no Shiki code to a
+// page's initial bundle and a language not listed stays plain text. Terminal output is the `ansi` language, which Shiki
+// colours from the escape codes with no grammar to load.
 
 type Grammar = () => Promise<{ default: LanguageRegistration[] }>;
 
@@ -70,64 +65,72 @@ export function grammarName(language: string): string | null {
 
 // Token colours are the theme's --code-* variables, so one tokenisation serves light and dark and follows a theme
 // switch without highlighting again. A theme keeps each of them at AA on --muted.
-const theme = createCssVariablesTheme({
-  name: "tokens",
-  variableDefaults: {
-    foreground: "var(--foreground)",
-    background: "transparent",
-    "token-comment": "var(--muted-foreground)",
-    "token-keyword": "var(--code-keyword)",
-    "token-string": "var(--code-string)",
-    "token-string-expression": "var(--code-string)",
-    "token-function": "var(--code-title)",
-    "token-constant": "var(--code-number)",
-    "token-parameter": "var(--code-attr)",
-    "token-link": "var(--code-string)",
-    "token-punctuation": "var(--foreground)",
-    "token-inserted": "var(--code-green)",
-    "token-deleted": "var(--code-keyword)",
-    "token-changed": "var(--code-attr)",
-    // Terminals draw black and white as dim and plain text, so neither vanishes into a dark or light ground.
-    "ansi-black": "var(--muted-foreground)",
-    "ansi-red": "var(--destructive)",
-    "ansi-green": "var(--code-green)",
-    "ansi-yellow": "var(--caution)",
-    "ansi-blue": "var(--code-number)",
-    "ansi-magenta": "var(--code-title)",
-    "ansi-cyan": "var(--code-string)",
-    "ansi-white": "var(--foreground)",
-    "ansi-bright-black": "var(--muted-foreground)",
-    "ansi-bright-red": "var(--destructive)",
-    "ansi-bright-green": "var(--code-green)",
-    "ansi-bright-yellow": "var(--caution)",
-    "ansi-bright-blue": "var(--code-number)",
-    "ansi-bright-magenta": "var(--code-title)",
-    "ansi-bright-cyan": "var(--code-string)",
-    "ansi-bright-white": "var(--foreground)",
-  },
-});
+const variableDefaults = {
+  foreground: "var(--foreground)",
+  background: "transparent",
+  "token-comment": "var(--muted-foreground)",
+  "token-keyword": "var(--code-keyword)",
+  "token-string": "var(--code-string)",
+  "token-string-expression": "var(--code-string)",
+  "token-function": "var(--code-title)",
+  "token-constant": "var(--code-number)",
+  "token-parameter": "var(--code-attr)",
+  "token-link": "var(--code-string)",
+  "token-punctuation": "var(--foreground)",
+  "token-inserted": "var(--code-green)",
+  "token-deleted": "var(--code-keyword)",
+  "token-changed": "var(--code-attr)",
+  // Terminals draw black and white as dim and plain text, so neither vanishes into a dark or light ground.
+  "ansi-black": "var(--muted-foreground)",
+  "ansi-red": "var(--destructive)",
+  "ansi-green": "var(--code-green)",
+  "ansi-yellow": "var(--caution)",
+  "ansi-blue": "var(--code-number)",
+  "ansi-magenta": "var(--code-title)",
+  "ansi-cyan": "var(--code-string)",
+  "ansi-white": "var(--foreground)",
+  "ansi-bright-black": "var(--muted-foreground)",
+  "ansi-bright-red": "var(--destructive)",
+  "ansi-bright-green": "var(--code-green)",
+  "ansi-bright-yellow": "var(--caution)",
+  "ansi-bright-blue": "var(--code-number)",
+  "ansi-bright-magenta": "var(--code-title)",
+  "ansi-bright-cyan": "var(--code-string)",
+  "ansi-bright-white": "var(--foreground)",
+};
 
 let highlighter: Promise<HighlighterCore> | undefined;
 const loading = new Map<string, Promise<void>>();
 
 function core(): Promise<HighlighterCore> {
-  highlighter ??= createHighlighterCore({
-    themes: [theme],
-    langs: [],
-    engine: createJavaScriptRegexEngine(),
-  });
+  highlighter ??= Promise.all([import("shiki/core"), import("shiki/engine/javascript")])
+    .then(([{ createCssVariablesTheme, createHighlighterCore }, { createJavaScriptRegexEngine }]) =>
+      createHighlighterCore({
+        themes: [createCssVariablesTheme({ name: "tokens", variableDefaults })],
+        langs: [],
+        engine: createJavaScriptRegexEngine(),
+      }),
+    )
+    .catch((err) => {
+      highlighter = undefined;
+      throw err;
+    });
   return highlighter;
 }
 
 async function withGrammar(name: string, grammar: Grammar): Promise<HighlighterCore> {
-  const shiki = await core();
   let load = loading.get(name);
   if (!load) {
-    load = grammar().then((grammar) => shiki.loadLanguage(grammar.default));
+    load = Promise.all([core(), grammar()])
+      .then(([shiki, mod]) => shiki.loadLanguage(mod.default))
+      .catch((err) => {
+        loading.delete(name);
+        throw err;
+      });
     loading.set(name, load);
   }
   await load;
-  return shiki;
+  return core();
 }
 
 export type Token = { content: string; style: CSSProperties };
@@ -139,7 +142,7 @@ const tokenizeOptions = { tokenizeTimeLimit: 0, tokenizeMaxLineLength: 1000 };
 
 // Lines of tokens for code in language, or null when the language has no grammar here.
 export async function highlight(code: string, language: string): Promise<Token[][] | null> {
-  const name = language === "ansi" ? language : grammarName(language);
+  const name = language.toLowerCase() === "ansi" ? "ansi" : grammarName(language);
   if (!name) return null;
   const grammar = grammars[name];
   const shiki = grammar ? await withGrammar(name, grammar) : await core();

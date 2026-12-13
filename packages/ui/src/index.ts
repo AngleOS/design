@@ -352,6 +352,7 @@ export {
   type HapticsLevel,
   hapticPatterns,
 } from "./lib/haptics.js";
+export { grammarName, highlight, type Token } from "./lib/highlight.js";
 export { MAIN_COLUMN_ID } from "./lib/main-column.js";
 export {
   type PressKind,

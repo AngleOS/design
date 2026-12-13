@@ -541,6 +541,10 @@ Runtime UX helpers exported from `@angleos/ui`:
 - `CodeBlock` shows code with a copy button, a wrap toggle, line numbers from 10 lines, an optional fold, and diff
   `signs`. It's plain text at once and coloured from the `--code-*` tokens once Shiki (imported on first use) has
   tokenised it.
+- `highlight(code, language)` and `grammarName(language)` (with the `Token` type) expose the same Shiki tokeniser for
+  code outside `CodeBlock`, such as diffs or file previews: `highlight()` resolves to `Token[][]` (lines of
+  `{ content, style }` spans coloured with the `--code-*` tokens) or `null` when the language has no grammar. Shiki and
+  each grammar load lazily on the first call, so importing them adds no Shiki code to the initial bundle.
 - `CodeLine` is one line to copy, such as an install command, in `CodeBlock`'s box. It never loads Shiki, so a page that
   shows only a command keeps the grammars out of its build.
 

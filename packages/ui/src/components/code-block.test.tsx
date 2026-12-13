@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CodeBlock } from "./code-block.js";
+import { highlight } from "../index.js";
 
 // The highlighter and a grammar load on first use, which on a busy machine takes seconds rather than vi.waitFor's 1 s.
 function eventually<T>(callback: () => T | Promise<T>): Promise<T> {
@@ -183,6 +184,19 @@ describe("CodeBlock", () => {
 
     expect(code().hasAttribute("data-line-numbers")).toBe(false);
     expect(code().children).toHaveLength(12);
+  });
+
+  it("produces the same tokens and colours as the exported highlight()", async () => {
+    const sample = 'const count: number = 42;\nreturn "ok";';
+    const expected = await highlight(sample, "typescript");
+    expect(expected).not.toBeNull();
+
+    render(<CodeBlock code={sample} language="typescript" />);
+    const spans = await highlighted();
+    const flat = expected!.flat();
+    expect(spans.map((s) => ({ content: s.textContent, color: s.style.color }))).toEqual(
+      flat.map((t) => ({ content: t.content, color: t.style.color ?? "" })),
+    );
   });
 
   it("keeps every line of a long block, coloured and the streaming tail, under its number", async () => {
