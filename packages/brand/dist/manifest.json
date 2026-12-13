@@ -132,7 +132,7 @@
    "path": "angle-games/DESIGN.md",
    "group": "angle-games",
    "note": "the design system for coding agents: read it before writing UI",
-   "bytes": 32481
+   "bytes": 32628
   },
   {
    "path": "angle-games/godot/angle_games_cream.tres",
@@ -1798,7 +1798,7 @@
    "path": "DESIGN.md",
    "group": "tokens",
    "note": "the design system for coding agents: read it before writing UI",
-   "bytes": 32124
+   "bytes": 32271
   },
   {
    "path": "email/angle-email-logo-chip.png",

@@ -24,6 +24,9 @@ import {
   ItemTitle,
   type LinkComponent as CoreLinkComponent,
   prefersReducedMotion,
+  RadioGroupFieldSet,
+  type RadioGroupFieldSetLayout,
+  type RadioGroupOption,
   Stack,
   Text,
   type Token,
@@ -242,3 +245,43 @@ type _PrefersReducedMotion = Assert<Equal<typeof prefersReducedMotion, () => boo
 type _GrammarName = Assert<Equal<typeof grammarName, (language: string) => string | null>>;
 type _Highlight = Assert<Equal<typeof highlight, (code: string, language: string) => Promise<Token[][] | null>>>;
 type _Token = Assert<Equal<Token, { content: string; style: React.CSSProperties }>>;
+
+// --- RadioGroupFieldSet: generic inference from options and empty-string initial controlled value ---
+
+type _RadioLayout = Assert<Equal<RadioGroupFieldSetLayout, "vertical" | "card">>;
+
+export function RadioGroupFieldSetChecks() {
+  type Reason = "bug" | "billing";
+  const options: readonly RadioGroupOption<Reason>[] = [
+    { value: "bug", label: "Bug" },
+    { value: "billing", label: "Billing" },
+  ];
+  const [value, setValue] = React.useState<Reason | "">("");
+
+  return (
+    <>
+      <RadioGroupFieldSet
+        legend="Reason"
+        options={options}
+        value={value}
+        onValueChange={(next) => {
+          const typed: Reason = next;
+          setValue(typed);
+        }}
+        layout="card"
+      />
+      <RadioGroupFieldSet
+        legend="Reason"
+        options={options}
+        // @ts-expect-error "unknown" is not in Reason | ""
+        value="unknown"
+      />
+      <RadioGroupFieldSet
+        legend="Reason"
+        options={options}
+        // @ts-expect-error only "vertical" and "card" are valid layouts
+        layout="grid"
+      />
+    </>
+  );
+}

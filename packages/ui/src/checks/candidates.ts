@@ -285,6 +285,12 @@ export const RECIPES: readonly Recipe[] = [
       classesOf(root.el).some((c) => /^(?:border|rounded)(?:-|$)/.test(c)),
   },
   {
+    use: "RadioGroupFieldSet",
+    why: "a radio group in a fieldset with a legend",
+    platform: "web",
+    test: (t) => named(t, /^(?:fieldset|FieldSet)$/) && named(t, /^RadioGroup$/),
+  },
+  {
     use: "Field",
     why: "a label over a control",
     platform: "web",
