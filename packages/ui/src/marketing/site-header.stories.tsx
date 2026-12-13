@@ -202,7 +202,7 @@ export const OverInverseHero: Story = {
   render: (args) => (
     <div>
       <SiteHeader {...args} sticky overHero actions={<ColorSchemeToggle size="icon" />} />
-      <section data-hero="" className="dark bg-background bg-grid-subtle px-6 py-16 text-foreground">
+      <section data-hero="" className="dark bg-background pattern-grid-subtle px-6 py-16 text-foreground">
         <div className="mx-auto max-w-5xl space-y-3">
           <h1 className="font-display text-3xl tracking-wide uppercase">Dark hero on a light page</h1>
           <p className="max-w-xl text-muted-foreground">
@@ -213,8 +213,15 @@ export const OverInverseHero: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const header = canvasElement.querySelector('[data-slot="site-header"]');
+    const header = canvasElement.querySelector('[data-slot="site-header"]') as HTMLElement;
+    const hero = canvasElement.querySelector("[data-hero]") as HTMLElement;
     await expect(header).toHaveAttribute("data-over-hero", "top");
     await expect(header).toHaveClass("dark");
+    await expect(getComputedStyle(header).borderBottomColor).toBe("rgba(0, 0, 0, 0)");
+    await expect(getComputedStyle(header).backgroundColor).toBe(getComputedStyle(hero).backgroundColor);
+    const moon = header.querySelector('[data-scheme-glyph="moon"]') as Element;
+    const sun = header.querySelector('[data-scheme-glyph="sun"]') as Element;
+    await expect(getComputedStyle(moon).opacity).toBe("1");
+    await expect(getComputedStyle(sun).opacity).toBe("0");
   },
 };

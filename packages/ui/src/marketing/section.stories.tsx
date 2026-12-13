@@ -172,7 +172,9 @@ export const GridAndHatchBand: Story = {
   play: async ({ canvas, canvasElement }) => {
     const region = canvas.getByRole("region", { name: "Formal architecture" });
     await expect(region).toHaveAttribute("data-pattern", "grid");
+    await expect(getComputedStyle(region).backgroundColor).not.toBe(getComputedStyle(document.body).backgroundColor);
     const rule = canvasElement.querySelector('[data-slot="section-rule"]');
     await expect(rule).toHaveAttribute("data-variant", "hatch");
+    await expect(Math.round((rule as HTMLElement).getBoundingClientRect().width)).toBe(96);
   },
 };

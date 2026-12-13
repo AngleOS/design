@@ -76,6 +76,7 @@ export function SiteHeader({
   maxWidth = "5xl",
   linkComponent: Link = "a",
   className,
+  ref,
   ...props
 }: SiteHeaderProps) {
   // useId's "_R_0_" doesn't start with a letter, which strict HTML validators (html-validate's valid-id) reject.
@@ -86,6 +87,12 @@ export function SiteHeader({
   // Unknown until hydrated: a static render leaves aria-expanded to the browser, which derives it from popovertarget.
   const [open, setOpen] = React.useState<boolean>();
   const hasMenu = links.length > 0;
+
+  const setHeaderRef = (node: HTMLElement | null) => {
+    headerRef.current = node;
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  };
 
   React.useEffect(() => {
     if (!overHero) return;
@@ -151,14 +158,15 @@ export function SiteHeader({
 
   return (
     <header
-      ref={headerRef}
+      ref={setHeaderRef}
       data-slot="site-header"
       data-over-hero={overHero ? "top" : undefined}
       className={cn(
         "w-full",
         sticky && "sticky top-0 z-40 bg-background/85 backdrop-blur-md",
         (sticky || bordered) && "border-b border-border",
-        overHero && "dark transition-colors duration-(--duration-base)",
+        overHero &&
+          "dark transition-colors duration-(--duration-base) data-[over-hero=top]:border-b-transparent data-[over-hero=top]:bg-background data-[over-hero=top]:backdrop-blur-none",
         className,
       )}
       {...props}

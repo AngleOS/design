@@ -85,8 +85,8 @@ const tones: Record<SectionTone, string | undefined> = {
 
 const patterns: Record<SectionPattern, string | undefined> = {
   none: undefined,
-  grid: "bg-grid",
-  "grid-subtle": "bg-grid-subtle",
+  grid: "pattern-grid",
+  "grid-subtle": "pattern-grid-subtle",
 };
 
 // The gutters Page sets: 16 px on a phone and 24 px from sm, each at least the safe area's inset on its side.

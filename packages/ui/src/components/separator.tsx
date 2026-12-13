@@ -13,8 +13,8 @@ export interface SeparatorProps extends React.ComponentProps<typeof SeparatorPri
   variant?: SeparatorVariant;
 }
 
-const hatchClasses =
-  "shrink-0 bg-hatch border-border data-horizontal:h-2 data-horizontal:w-full data-horizontal:border-y data-vertical:w-2 data-vertical:self-stretch data-vertical:border-x";
+const hatchHorizontal = "shrink-0 pattern-hatch border-border h-2 w-full border-y";
+const hatchVertical = "shrink-0 pattern-hatch border-border w-2 self-stretch border-x";
 
 function Separator({
   className,
@@ -23,6 +23,7 @@ function Separator({
   variant = "line",
   ...props
 }: SeparatorProps) {
+  const hatchClasses = orientation === "vertical" ? hatchVertical : hatchHorizontal;
   return (
     <SeparatorPrimitive.Root
       data-slot="separator"

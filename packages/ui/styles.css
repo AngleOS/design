@@ -130,8 +130,9 @@
   }
 }
 
-/* 45-degree diagonal hatch pattern in the border colour: used by Separator's `hatch` variant and Section's `rule="hatch"`. */
-@utility bg-hatch {
+/* 45-degree diagonal hatch pattern in the border colour: named `pattern-*` rather than `bg-*` so tailwind-merge never
+   treats it as a conflicting background-colour utility alongside `bg-background` or `bg-muted`. */
+@utility pattern-hatch {
   background-image: repeating-linear-gradient(
     -45deg,
     color-mix(in srgb, var(--border) 90%, transparent) 0,
@@ -142,7 +143,7 @@
 }
 
 /* Architectural drafting grid drawn from the border token: used by Section's `pattern="grid"` and `"grid-subtle"`. */
-@utility bg-grid {
+@utility pattern-grid {
   background-image:
     linear-gradient(to right, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px),
     linear-gradient(to bottom, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px);
@@ -150,7 +151,7 @@
   background-position: center top;
 }
 
-@utility bg-grid-subtle {
+@utility pattern-grid-subtle {
   background-image:
     linear-gradient(to right, color-mix(in srgb, var(--border) 40%, transparent) 1px, transparent 1px),
     linear-gradient(to bottom, color-mix(in srgb, var(--border) 40%, transparent) 1px, transparent 1px);
@@ -638,13 +639,5 @@
   }
   :root.dark [data-slot="color-scheme-toggle"] [data-scheme-glyph="sun"] {
     opacity: 1;
-  }
-
-  /* SiteHeader `overHero` (src/marketing/site-header.tsx): at scroll y = 0 match the inverse hero ground seamlessly
-     with no border seam; once scrolling through the hero, SiteHeader's frosted bg-background/85 backdrop-blur-md takes
-     over, and past the hero observeHeaderOverHero drops `.dark` for light mode. */
-  [data-slot="site-header"][data-over-hero="top"] {
-    background-color: var(--background);
-    border-bottom-color: transparent;
   }
 }
