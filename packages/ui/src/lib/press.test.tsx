@@ -377,7 +377,8 @@ const PRESSABLE_SOURCE =
 
 const COVERED: Record<string, string> = {
   "ai/active-tools.tsx": "its chips are Buttons",
-  "ai/ai-composer.tsx": "its buttons are IconActions, and its menu and slash/mention rows are DropdownMenuItem and CommandItem",
+  "ai/ai-composer.tsx": "its buttons are IconActions, and its attachment rows use AttachmentAction",
+  "ai/ai-composer-plus.tsx": "its trigger is an IconAction and its items are DropdownMenuItems",
   "ai/attachment.tsx": "AttachmentTrigger lights the Attachment; AttachmentAction is an IconAction",
   "ai/bubble.tsx": "BubbleContent asChild lights as a row",
   "ai/confirmation.tsx": "ConfirmationAction is a Button",
