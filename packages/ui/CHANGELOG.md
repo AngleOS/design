@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.35.0](https://github.com/AngleOS/design/compare/ui-v0.34.0...ui-v0.35.0) (2026-12-13)
+
+
+### Features
+
+* **print:** add @angleos/print business cards, CLI, and Storybook Print & Merch section ([#319](https://github.com/AngleOS/design/issues/319)) ([ac2c179](https://github.com/AngleOS/design/commit/ac2c1799653ccad2b31f033e170f11f3faa1ad41))
+* **ui:** add hatch/grid patterns, SiteHeader overHero, and static marketing site fixes ([#315](https://github.com/AngleOS/design/issues/315)) ([2c70758](https://github.com/AngleOS/design/commit/2c7075895207c2fc74b00dc5eaf0a70754208c12))
+* **ui:** export highlight, grammarName and Token ([#317](https://github.com/AngleOS/design/issues/317)) ([429ae67](https://github.com/AngleOS/design/commit/429ae675e28e980153a3fb146980ef326ebc4fc9))
+
 ## [0.34.0](https://github.com/AngleOS/design/compare/ui-v0.33.1...ui-v0.34.0) (2026-12-13)
 
 
