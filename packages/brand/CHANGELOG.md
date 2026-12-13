@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.20.0](https://github.com/AngleOS/design/compare/brand-v1.19.1...brand-v1.20.0) (2026-12-13)
+
+
+### Features
+
+* **print:** add apparel (tees, polos, hats), embroidery variants, thread lists, and mockups ([#324](https://github.com/AngleOS/design/issues/324)) ([ef7a18f](https://github.com/AngleOS/design/commit/ef7a18fafd50d758d073b1460d29b2559e24e266))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.36.0 to ^0.37.0
+
 ## [1.19.1](https://github.com/AngleOS/design/compare/brand-v1.19.0...brand-v1.19.1) (2026-12-13)
 
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.37.0](https://github.com/AngleOS/design/compare/ui-v0.36.0...ui-v0.37.0) (2026-12-13)
+
+
+### Features
+
+* **print:** add apparel (tees, polos, hats), embroidery variants, thread lists, and mockups ([#324](https://github.com/AngleOS/design/issues/324)) ([ef7a18f](https://github.com/AngleOS/design/commit/ef7a18fafd50d758d073b1460d29b2559e24e266))
+
+
+### Performance Improvements
+
+* **ui:** lazy-load AIComposer command menu, paste chips, and plus dropdown ([#329](https://github.com/AngleOS/design/issues/329)) ([3a4a007](https://github.com/AngleOS/design/commit/3a4a007da1aa72ca6a04c8f3590ceee6fb18b9b7))
+
 ## [0.36.0](https://github.com/AngleOS/design/compare/ui-v0.35.0...ui-v0.36.0) (2026-12-13)
 
 
