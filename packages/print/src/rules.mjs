@@ -2,6 +2,7 @@
 // Every violation throws PrintBrandRuleError with a machine-readable `code` and concrete measurements.
 import { CLEAR, MIN_WIDTH, lockups, palette as anglePalette } from "@angleos/brand";
 import { contrast, isDarkHex, normalizeHex } from "./color.mjs";
+import { measureCutContourClearance } from "./contour.mjs";
 
 /** CSS px to print PostScript pt (96 CSS px = 72 pt = 1 inch). */
 export const CSS_PX_TO_PT = 72 / 96;
@@ -249,4 +250,101 @@ export function assertCardBrandRules(brand, spec) {
   if (spec.safeBox && spec.safeElements) {
     assertSafeArea(brand, spec.safeBox, spec.safeElements);
   }
+}
+
+/**
+ * Enforces that a die-cut sticker has a valid closed cut-contour path offset strictly outside every foreground
+ * artwork point by at least `minOffsetPt`.
+ */
+export function assertCutContour(brand, { cutCommands, artworkPoints, minOffsetPt = 4.5 }) {
+  if (!Array.isArray(cutCommands) || cutCommands.length < 3) {
+    throw new PrintBrandRuleError(
+      "CUT_CONTOUR_BREACH",
+      `${brand.name}: sticker is missing a closed CutContour vector path`,
+      { brand: brand.slug },
+    );
+  }
+  const hasClose = cutCommands.some((c) => c.type === "Z");
+  if (!hasClose) {
+    throw new PrintBrandRuleError(
+      "CUT_CONTOUR_BREACH",
+      `${brand.name}: CutContour path must be closed (ending with Z)`,
+      { brand: brand.slug },
+    );
+  }
+  if (!Array.isArray(artworkPoints) || artworkPoints.length === 0) {
+    throw new PrintBrandRuleError(
+      "CUT_CONTOUR_BREACH",
+      `${brand.name}: sticker has no measurable foreground artwork inside CutContour`,
+      { brand: brand.slug },
+    );
+  }
+  const clearance = measureCutContourClearance(artworkPoints, cutCommands);
+  // Allow 0.2 pt tolerance for dense polygon approximation of cubic Bezier curves.
+  if (!clearance.allInside || clearance.minClearancePt < minOffsetPt - 0.2) {
+    throw new PrintBrandRuleError(
+      "CUT_CONTOUR_BREACH",
+      `${brand.name}: CutContour clearance ${clearance.minClearancePt.toFixed(2)} pt is below required ${minOffsetPt.toFixed(2)} pt (${clearance.outsideCount} artwork points outside cut path)`,
+      {
+        brand: brand.slug,
+        minClearancePt: clearance.minClearancePt,
+        minOffsetPt,
+        outsideCount: clearance.outsideCount,
+      },
+    );
+  }
+  return clearance;
+}
+
+/**
+ * Runs the full brand-rule and die-cut validation suite on a sticker specification:
+ * approved solid-ground colourway, logoRules/contrast, closed CutContour offset strictly outside all artwork,
+ * minimum logo width, and logo clear space against both the cut contour and surrounding elements.
+ */
+export function assertStickerBrandRules(brand, spec) {
+  const cw = assertApprovedColourway(brand, spec.colourway, { requireGround: true });
+  const groundHex = spec.groundHex ?? cw.groundHex;
+  const markHex = spec.markHex ?? cw.markHex;
+  const wordHex = spec.wordHex ?? cw.wordHex;
+
+  assertLogoAndColorRules(brand, {
+    groundHex,
+    markHex,
+    wordHex,
+    textColors: spec.textColors ?? [],
+  });
+
+  const clearance = assertCutContour(brand, {
+    cutCommands: spec.cutCommands,
+    artworkPoints: spec.artworkPoints,
+    minOffsetPt: spec.minOffsetPt ?? 4.5,
+  });
+
+  for (const logo of spec.logos ?? []) {
+    const lockup = logo.lockup ?? "horizontal";
+    assertMinLogoWidth(brand, lockup, logo.box.w);
+    const clearPt = assertClearSpace(brand, {
+      lockup,
+      logoBox: logo.box,
+      trimBox: clearance.contourBbox,
+      obstacles: logo.obstacles ?? [],
+    });
+    if (Array.isArray(logo.points) && logo.points.length > 0) {
+      const logoClearance = measureCutContourClearance(logo.points, spec.cutCommands);
+      if (!logoClearance.allInside || logoClearance.minClearancePt < clearPt - 0.25) {
+        throw new PrintBrandRuleError(
+          "CLEAR_SPACE_BREACH",
+          `${brand.name}: ${lockup} logo sits ${logoClearance.minClearancePt.toFixed(2)} pt from CutContour (requires ${clearPt.toFixed(2)} pt clear space)`,
+          {
+            brand: brand.slug,
+            lockup,
+            minClearancePt: logoClearance.minClearancePt,
+            clearPt,
+          },
+        );
+      }
+    }
+  }
+
+  return clearance;
 }
