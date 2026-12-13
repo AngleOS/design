@@ -5,7 +5,9 @@ import { lockups, palette, type } from "./brand.js";
 import { logoDataUri, motifDataUri } from "./svg.js";
 import { themes } from "./theme.js";
 import { color as angleGamesColor, themes as angleGamesThemes } from "./angle-games.js";
-import { angleGamesLockups, angleGamesLogoDataUri, angleGamesPetalsDataUri } from "./angle-games-marks.js";
+import { angleGamesLockups, angleGamesLogoDataUri, angleGamesLogoSvg, angleGamesPetalsDataUri, angleGamesPetalsSvg } from "./angle-games-marks.js";
+
+export { angleGamesLogoSvg, angleGamesPetalsSvg };
 
 const OG_BASE_WIDTH = 1200;
 const OG_BASE_HEIGHT = 630;
