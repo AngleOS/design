@@ -6,13 +6,13 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
 - [Publish a client's brand assets to cdn.anglehq.net/brands/<slug>/ from its own repo's CI](https://github.com/AngleOS/design/issues/216) `design#216` · Medium
-- [useReducedMotion / prefersReducedMotion hooks in ui](https://github.com/AngleOS/design/issues/240) `design#240` · Medium
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 - [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
+- [brand init --from-url: draft a client's brand/ folder from its website](https://github.com/AngleOS/design/issues/217) `design#217` · Medium
 
 ## Todo
 
@@ -29,7 +29,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Print kit: apparel (tees, polos, hats) with embroidery variants and mockups](https://github.com/AngleOS/design/issues/212) `design#212` · Low
 - [Print kit: die-cut stickers with cut contours and a sticker-sheet mockup](https://github.com/AngleOS/design/issues/213) `design#213` · Low
 - [Print kit: written ordering recommendation (vendors, APIs, cost), no ordering](https://github.com/AngleOS/design/issues/214) `design#214` · Low
-- [brand init --from-url: draft a client's brand/ folder from its website](https://github.com/AngleOS/design/issues/217) `design#217` · Medium
 - [Export highlight() from ui for code outside CodeBlock](https://github.com/AngleOS/design/issues/239) `design#239` · Medium
 - [Verify design#192 release-please flow on master and update projects' angleos.breaking()](https://github.com/AngleOS/design/issues/273) `design#273` · Low
 
