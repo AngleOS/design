@@ -12,6 +12,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BrandManifestError, createBrand } from "@angleos/brand/manifest";
 import { runManifestCli } from "@angleos/brand/manifest/cli";
+import { initBrand } from "@angleos/brand/manifest/init";
 import {
   BrandPublishError,
   CLIENT_CDN_BASE,
@@ -213,6 +214,37 @@ test("rejects manifests referencing paths outside publish.public, symlink escape
     singleFileSymlinkManifest.publish.public = ["logo/leak.svg", "logo/", "email/"];
     assert.throws(
       () => planBrandPublish({ baseDir: symlinkDir, manifest: singleFileSymlinkManifest }),
+      (err) => err instanceof BrandPublishError && /Symlink escapes/.test(err.message),
+    );
+
+    // 7b. Symlinked publish.public directory entry pointing to private/ or baseDir (.) or via symlinked parent segment
+    const symlinkDirEntry = join(tmp, "brand-symlink-dir");
+    copyFixtureWithPrivateFiles(symlinkDirEntry);
+    rmSync(join(symlinkDirEntry, "logo"), { recursive: true, force: true });
+    symlinkSync(join(symlinkDirEntry, "private"), join(symlinkDirEntry, "logo"));
+    assert.throws(
+      () => planBrandPublish({ baseDir: symlinkDirEntry }),
+      (err) => err instanceof BrandPublishError && /Symlink escapes/.test(err.message),
+    );
+
+    const symlinkDotDir = join(tmp, "brand-symlink-dot");
+    copyFixtureWithPrivateFiles(symlinkDotDir);
+    rmSync(join(symlinkDotDir, "logo"), { recursive: true, force: true });
+    symlinkSync(symlinkDotDir, join(symlinkDotDir, "logo"));
+    assert.throws(
+      () => planBrandPublish({ baseDir: symlinkDotDir }),
+      (err) => err instanceof BrandPublishError && /Symlink escapes/.test(err.message),
+    );
+
+    const symlinkParentDir = join(tmp, "brand-symlink-parent");
+    copyFixtureWithPrivateFiles(symlinkParentDir);
+    mkdirSync(join(symlinkParentDir, "private/logo"), { recursive: true });
+    writeFileSync(join(symlinkParentDir, "private/logo/leak.svg"), '<svg xmlns="http://www.w3.org/2000/svg"/>\n');
+    symlinkSync(join(symlinkParentDir, "private"), join(symlinkParentDir, "assets"));
+    const nestedPublicManifest = structuredClone(baseManifest);
+    nestedPublicManifest.publish.public = ["logo/", "email/", "assets/logo/"];
+    assert.throws(
+      () => planBrandPublish({ baseDir: symlinkParentDir, manifest: nestedPublicManifest }),
       (err) => err instanceof BrandPublishError && /Symlink escapes/.test(err.message),
     );
 
@@ -590,4 +622,60 @@ fs.appendFileSync(process.env.RCLONE_LOG, JSON.stringify({ cmd: args[0], src, de
     }
     assert.equal(listAllFiles(join(mockS3, "custom-s3-bucket/clients/saltmarsh")).length, 7);
   });
+});
+
+test("brand/ folders scaffolded by initBrand (template and --from-url with extensionless LICENSE) publish cleanly", async () => {
+  const tmp = mkdtempSync(join(tmpdir(), "brand-init-publish-"));
+  try {
+    // 1. Template mode: initBrand() -> planBrandPublish() -> stageBrandPublish()
+    const tplDir = join(tmp, "harbor-tpl");
+    await initBrand({ outDir: tplDir, name: "Harbor Co" });
+    const tplPlan = planBrandPublish({ baseDir: tplDir });
+    const tplStage = join(tmp, "tpl-stage");
+    stageBrandPublish(tplPlan, { stageDir: tplStage });
+    const tplLogical = tplPlan.files.map((f) => f.logicalPath).sort();
+    assert.deepEqual(tplLogical, ["email/harbor-co-email-light.png", "logo/harbor-co-horizontal.svg"]);
+    assert.equal(listAllFiles(tplStage).length, 2);
+
+    // 2. --from-url mode where a hosted open font serves an extensionless `LICENSE` file
+    const mockFetch = async (url) => {
+      const u = new URL(String(url));
+      if (u.pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /\n", { status: 200 });
+      if (u.pathname === "/") {
+        return new Response(
+          `<!doctype html><html><head><title>Cove Studio</title><style>
+            @font-face { font-family: "Cove Sans"; font-weight: 400; src: url("/fonts/cove-400.woff2") format("woff2"); }
+            body { font-family: "Cove Sans", sans-serif; color: #111827; background: #FFFFFF; }
+          </style></head><body><header><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 32"><rect width="120" height="32" fill="#1D4ED8"/></svg></header></body></html>`,
+          { status: 200, headers: { "content-type": "text/html" } },
+        );
+      }
+      if (u.pathname === "/fonts/cove-400.woff2") {
+        return new Response(Buffer.from("wOF2fakefontbytes"), { status: 200, headers: { "content-type": "font/woff2" } });
+      }
+      if (u.pathname === "/fonts/LICENSE") {
+        return new Response("SIL Open Font License, Version 1.1\n", { status: 200, headers: { "content-type": "text/plain" } });
+      }
+      return new Response("Not Found", { status: 404 });
+    };
+
+    const urlDir = join(tmp, "cove-url");
+    await initBrand({ outDir: urlDir, fromUrl: "https://cove.example/", fetch: mockFetch, rasterizeSvg: false });
+    assert.ok(existsSync(join(urlDir, "fonts/CoveSans-LICENSE.txt")), "extensionless LICENSE saved as .txt");
+    const urlPlan = planBrandPublish({ baseDir: urlDir });
+    const urlStage = join(tmp, "url-stage");
+    stageBrandPublish(urlPlan, { stageDir: urlStage });
+    const urlLogical = urlPlan.files.map((f) => f.logicalPath).sort();
+    assert.deepEqual(urlLogical, [
+      "email/cove-studio-email-light.png",
+      "fonts/CoveSans-400.woff2",
+      "fonts/CoveSans-LICENSE.txt",
+      "logo/cove-studio-horizontal.svg",
+    ]);
+    const licenseAsset = urlPlan.files.find((f) => f.logicalPath === "fonts/CoveSans-LICENSE.txt");
+    assert.equal(licenseAsset?.contentType, "text/plain; charset=utf-8");
+    assert.equal(listAllFiles(urlStage).length, 4);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });

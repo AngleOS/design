@@ -296,8 +296,10 @@ bucket-wide `angle-cdn` publishing key into a client repo.
   OIDC-to-R2 token broker Worker that verifies the repo's OIDC token and mints 15-minute `brands/<slug>/` credentials
   on demand.
 - **Other S3-compatible storage (AWS S3, MinIO, Garage):** Create a long-lived IAM credential whose policy grants
-  `s3:PutObject`, `s3:GetObject`, and `s3:HeadObject` on `arn:aws:s3:::<bucket>/brands/<slug>/*`, leave `session-token`
-  unset, and pass `s3-provider`, `bucket`, `prefix`, `cdn-base`, and `s3-region` if required.
+  `s3:PutObject` and `s3:GetObject` on `arn:aws:s3:::<bucket>/brands/<slug>/*` (and `s3:ListBucket` on
+  `arn:aws:s3:::<bucket>` conditioned on `s3:prefix` = `brands/<slug>/*` so AWS S3 returns `404` instead of `403` on
+  `HeadObject` for new keys), leave `session-token` unset, and pass `s3-provider`, `bucket`, `prefix`, `cdn-base`, and
+  `s3-region` if required.
 
 ## Client brands: Angle Games
 

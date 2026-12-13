@@ -280,6 +280,13 @@ export function planBrandPublish(options = {}) {
           { path: fieldPath, message: `${entry} is not a directory` },
         ]);
       }
+      const realRel = toPosixRelative(baseDirReal, real);
+      if (!realRel || !isWithinPublicPaths(`${realRel}/_`, publicList)) {
+        throw new BrandPublishError(
+          `Symlink escapes allowed publish path at ${fieldPath}: ${entry} -> ${realRel || "."}/`,
+          [{ path: fieldPath, message: `symlink target ${realRel || "."}/ is outside publish.public` }],
+        );
+      }
       walkPublicDirectory(baseDirReal, trimmed, real, discovered);
     } else {
       if (!st.isFile()) {
