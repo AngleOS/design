@@ -6,6 +6,10 @@ import type {
   PrintColorMode,
   PrintFonts,
   RenderedBusinessCard,
+  RenderedSticker,
+  RenderedStickerSet,
+  StickerShapeId,
+  StickerShapeInput,
 } from "./index.js";
 
 export const BUNDLED_FONT_PATHS: Readonly<{
@@ -48,3 +52,28 @@ export interface GeneratedBusinessCardFiles extends RenderedBusinessCard {
 }
 
 export function generateBusinessCardFiles(options: GenerateBusinessCardOptions): Promise<GeneratedBusinessCardFiles>;
+
+export function renderStickerToPngAsync(sticker: RenderedSticker, options?: { dpi?: number }): Promise<Buffer>;
+
+export interface GenerateStickerFilesOptions {
+  brand: string | PrintBrand;
+  shape?: "all" | StickerShapeInput | readonly StickerShapeInput[];
+  colourway?: string;
+  colorMode?: PrintColorMode;
+  dpi?: number;
+  outDir?: string;
+  mockupWidth?: number;
+}
+
+export interface GeneratedStickerFiles extends RenderedStickerSet {
+  pngs: Partial<Record<StickerShapeId, Buffer>>;
+  mockupSvg: string;
+  mockupPng: Buffer;
+  paths?: {
+    shapes: Partial<Record<StickerShapeId, { pdf: string; svg: string; png: string }>>;
+    mockupPng: string;
+    mockupSvg: string;
+  };
+}
+
+export function generateStickerFiles(options: GenerateStickerFilesOptions): Promise<GeneratedStickerFiles>;

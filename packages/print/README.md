@@ -11,6 +11,21 @@ Each run produces a 2-page vector PDF (front on page 1, back on page 2), a 1600�
 - **Outlined fonts:** every character is converted to cubic Bezier paths with `opentype.js` before writing the PDF or SVG. The PDF has zero `/Font` dictionaries, so print RIPs render identical typography without font substitution.
 - **Person fields:** reuses `@angleos/brand/signature` (`name`, `title`, `email`, `phone` / `phones`, `site`).
 
+## Die-cut stickers
+
+Each run generates die-cut stickers in four shapes (`icon`, `horizontal`, `badge`, `motif`) plus a 1600×1100 studio die-cut sticker-sheet mockup:
+
+- **Shapes:**
+  - `icon`: contoured die-cut hugging the brand icon (up to 3 in wide)
+  - `horizontal`: contoured die-cut hugging the horizontal lockup (4 in wide)
+  - `badge`: 3 × 3 in (`216 × 216 pt`) circular die-cut badge with concentric framing and brand domain
+  - `motif`: 3.5 × 2.25 in (`252 × 162 pt`) die-cut featuring the brand's line/petals/contour motif and lockup
+- **Cut contour (`CutContour`):**
+  - **PDF 1.5:** separate `/OCG` layers (`Artwork` and `CutContour`), plus a named `/Separation /CutContour /DeviceCMYK` spot colour (100% magenta `C0 M100 Y0 K0`) stroked at `0.25 pt` with overprint (`/OP true`), `0.125 in` (`9 pt`) bleed outside the cut contour, and zero `/Font` objects.
+  - **SVG:** separate `Artwork` (`Bleed` + `Foreground`) and `CutContour` layers with `<path id="cut-contour" data-cut-contour="true" stroke="#EC008C" stroke-width="0.25"/>`.
+- **300 DPI PNG:** transparent PNG clipped to the exact `CutContour` boundary (no cut line baked into the print image) with a PNG `pHYs` chunk set to `300 DPI` (`11811 px/m`).
+- **Sticker-sheet mockup:** studio flat-lay SVG + PNG placing all four die-cut stickers onto a matte vinyl backing liner.
+
 ## CLI
 
 Install `@angleos/print` alongside `@angleos/brand` and run through `angle-brand print` (or directly as `angleos-print`):
@@ -22,6 +37,11 @@ angle-brand print card \
   --colourway night \
   --size us \
   --out ./out/cards
+
+angle-brand print sticker \
+  --brand angle \
+  --colourway night \
+  --out ./out/stickers
 ```
 
 For Angle Games or a client brand manifest (`brand/brand.json` validated by `createBrand()`):
@@ -29,9 +49,11 @@ For Angle Games or a client brand manifest (`brand/brand.json` validated by `cre
 ```sh
 angle-brand print card --brand angle-games --person person.json --colourway dusk --out ./out/cards
 angle-brand print card --brand ./brand/brand.json --person person.json --colourway light --size eu --out ./out/cards
+angle-brand print sticker --brand angle-games --colourway dusk --out ./out/stickers
+angle-brand print sticker --brand ./brand/brand.json --colourway dark --shape all --out ./out/stickers
 ```
 
-Flags:
+`card` flags:
 
 | Flag | Default | Description |
 |---|---|---|
@@ -43,15 +65,28 @@ Flags:
 | `--color-mode` | `cmyk` | `cmyk` (DeviceCMYK, default) or `rgb` (DeviceRGB for digital print portals) |
 | `--mockup-width` | `1600` | Mockup PNG width in pixels (`200`–`6000`) |
 
+`sticker` flags:
+
+| Flag | Default | Description |
+|---|---|---|
+| `--brand` | required | `angle`, `angle-games`, or path to a `brand.json` (or its directory) |
+| `--out` | required | Output directory for PDFs, CutContour SVGs, 300 DPI PNGs, and sheet mockup |
+| `--shape` | `all` | `all`, `icon`, `horizontal`, `badge`, or `motif` |
+| `--colourway` | brand flagship | Approved solid-ground colourway (`night` or `paper` for Angle) |
+| `--color-mode` | `cmyk` | `cmyk` (DeviceCMYK, default) or `rgb` (DeviceRGB) |
+| `--dpi` | `300` | Raster PNG density in DPI (`72`–`1200`, written to PNG `pHYs`) |
+| `--mockup-width` | `1600` | Sheet mockup PNG width in pixels (`200`–`6000`) |
+
 ## Brand-rule enforcement
 
-Every render calls `assertCardBrandRules()` and throws `PrintBrandRuleError` on any violation:
+Every card render calls `assertCardBrandRules()` and every sticker render calls `assertStickerBrandRules()`, throwing `PrintBrandRuleError` on any violation:
 
-- `UNAPPROVED_COLOURWAY`: colourway is not listed in the brand's `colourways` or has no solid paper ground (mono overlays are for photos).
+- `UNAPPROVED_COLOURWAY`: colourway is not listed in the brand's `colourways` or has no solid paper/vinyl ground (mono overlays are for photos).
 - `UNDERSIZED_LOGO`: logo width in points falls below `brand.rules.minWidth` (`96 px = 72 pt = 1.0 in` for Angle horizontal).
-- `CLEAR_SPACE_BREACH`: logo sits closer to a trim edge or foreground element than required (`1 cap height` for Angle, `CLEAR` in `@angleos/brand`).
-- `LOGO_RULE_VIOLATION`: Pear (`#E3EF26`) text on a white or light ground, any text below WCAG AA `4.5:1` contrast, or a logo mark/wordmark below `3:1` contrast against the card stock.
-- `SAFE_AREA_BREACH`: any foreground element extends outside the `0.125 in` safe inset.
+- `CLEAR_SPACE_BREACH`: logo sits closer to a trim edge, cut contour, or foreground element than required (`1 cap height` for Angle, `CLEAR` in `@angleos/brand`).
+- `LOGO_RULE_VIOLATION`: Pear (`#E3EF26`) text on a white or light ground, any text below WCAG AA `4.5:1` contrast, or a logo mark/wordmark below `3:1` contrast against the ground.
+- `SAFE_AREA_BREACH`: any foreground card element extends outside the `0.125 in` safe inset.
+- `CUT_CONTOUR_BREACH`: sticker cut contour is missing, unclosed, overlaps artwork, or provides less clearance than required.
 
 ## CMYK and colour management
 
@@ -115,4 +150,4 @@ const mockupSvg = renderCardDeskMockupSvg({
 const mockupPng = await renderSvgToPngAsync(mockupSvg, { width: 1600 });
 ```
 
-`@angleos/print` (the default export) has zero `node:*` imports and runs identically in browsers (Storybook's **Print & Merch / Business cards** section uses it directly to download the exact same PDF bytes the CLI writes). Nothing in `@angleos/print` is published to the CDN.
+`@angleos/print` (the default export) has zero `node:*` imports and runs identically in browsers (Storybook's **Print & Merch / Business cards** and **Print & Merch / Die-cut stickers** sections call it directly to download the exact same PDF bytes the CLI writes). Nothing in `@angleos/print` is published to the CDN.

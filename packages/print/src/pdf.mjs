@@ -1,7 +1,8 @@
-// Deterministic, zero-dependency pure-JS PDF 1.4 vector writer for @angleos/print.
+// Deterministic, zero-dependency pure-JS PDF 1.4 / 1.5 vector writer for @angleos/print.
 // Runs identically in Node and browsers (byte-for-byte identical output between CLI and Storybook).
 // Emits /MediaBox, /BleedBox, /TrimBox, /ArtBox (safe area), press crop marks, /DeviceCMYK or /DeviceRGB
-// colour operators, vector paths (including outlined glyphs), and zero /Font objects.
+// colour operators, optional /Separation spot colours (e.g. CutContour) with overprint /ExtGState,
+// optional PDF 1.5 /OCG layers (Artwork, CutContour), vector paths (including outlined glyphs), and zero /Font objects.
 import { hexToCmyk, hexToRgbUnit, normalizeHex } from "./color.mjs";
 
 const enc = new TextEncoder();
@@ -19,6 +20,8 @@ const pdfString = (s) =>
     .replaceAll(")", "\\)")
     .replace(/[^\x20-\x7E]/g, " ") +
   ")";
+
+const pdfName = (s) => "/" + String(s).replace(/[^A-Za-z0-9._-]/g, "");
 
 function colorOps(hex, colorMode, isStroke) {
   const norm = normalizeHex(hex);
@@ -42,21 +45,29 @@ function joinCode(join) {
   return 0;
 }
 
+function emitPathCommands(lines, commands, py) {
+  for (const c of commands) {
+    if (c.type === "M") lines.push(`${pf(c.x)} ${pf(py(c.y))} m`);
+    else if (c.type === "L") lines.push(`${pf(c.x)} ${pf(py(c.y))} l`);
+    else if (c.type === "C") {
+      lines.push(`${pf(c.x1)} ${pf(py(c.y1))} ${pf(c.x2)} ${pf(py(c.y2))} ${pf(c.x)} ${pf(py(c.y))} c`);
+    } else if (c.type === "Z") lines.push("h");
+  }
+}
+
 /**
- * Compiles one page's vector ops (in top-left card coordinates where TrimBox starts at (trimOffsetX, trimOffsetY))
- * into a PDF 1.4 content stream, including press crop marks strictly outside BleedBox.
+ * Compiles one page's vector ops (in top-left coordinates) into a PDF content stream,
+ * including optional named spot colours, optional PDF layers (/OC BDC...EMC), and press crop marks.
  */
-function buildPageStream(page, { mediaW, mediaH, bleedBox, trimBox, colorMode, cropMarks }) {
+function buildPageStream(page, { mediaW, mediaH, bleedBox, trimBox, colorMode, cropMarks, spotMap, layerMap }) {
   const lines = [];
   const py = (y) => mediaH - y;
 
-  // Clip card artwork cleanly to BleedBox so nothing spills into the crop-mark gutter.
-  lines.push("q");
-  lines.push(`${pf(bleedBox.x)} ${pf(mediaH - (bleedBox.y + bleedBox.h))} ${pf(bleedBox.w)} ${pf(bleedBox.h)} re W n`);
-
   const emitShape = (op) => {
-    const hasFill = op.fill && op.fill !== "none";
-    const hasStroke = op.stroke && op.stroke !== "none" && (op.strokeWidth ?? 0) > 0;
+    const hasSpotFill = Boolean(op.spotFill && spotMap.has(op.spotFill));
+    const hasSpotStroke = Boolean(op.spotStroke && spotMap.has(op.spotStroke) && (op.strokeWidth ?? 0) > 0);
+    const hasFill = hasSpotFill || (op.fill && op.fill !== "none");
+    const hasStroke = hasSpotStroke || (op.stroke && op.stroke !== "none" && (op.strokeWidth ?? 0) > 0);
     if (!hasFill && !hasStroke) return;
 
     lines.push("q");
@@ -64,8 +75,25 @@ function buildPageStream(page, { mediaW, mediaH, bleedBox, trimBox, colorMode, c
       const c = op.clip;
       lines.push(`${pf(c.x)} ${pf(mediaH - (c.y + c.h))} ${pf(c.w)} ${pf(c.h)} re W n`);
     }
-    if (hasFill) lines.push(colorOps(op.fill, colorMode, false));
-    if (hasStroke) {
+    if (op.clipCommands && op.clipCommands.length > 0) {
+      emitPathCommands(lines, op.clipCommands, py);
+      lines.push("W n");
+    }
+    if (hasSpotFill) {
+      const spot = spotMap.get(op.spotFill);
+      if (spot.overprint) lines.push("/GSOP gs");
+      lines.push(`/${spot.csKey} cs ${pf(op.spotTint ?? 1)} scn`);
+    } else if (hasFill) {
+      lines.push(colorOps(op.fill, colorMode, false));
+    }
+    if (hasSpotStroke) {
+      const spot = spotMap.get(op.spotStroke);
+      if (spot.overprint) lines.push("/GSOP gs");
+      lines.push(`/${spot.csKey} CS ${pf(op.spotTint ?? 1)} SCN`);
+      lines.push(`${pf(op.strokeWidth)} w`);
+      if (op.strokeLinecap) lines.push(`${capCode(op.strokeLinecap)} J`);
+      if (op.strokeLinejoin) lines.push(`${joinCode(op.strokeLinejoin)} j`);
+    } else if (hasStroke) {
       lines.push(colorOps(op.stroke, colorMode, true));
       lines.push(`${pf(op.strokeWidth)} w`);
       if (op.strokeLinecap) lines.push(`${capCode(op.strokeLinecap)} J`);
@@ -77,13 +105,7 @@ function buildPageStream(page, { mediaW, mediaH, bleedBox, trimBox, colorMode, c
     } else if (op.type === "line") {
       lines.push(`${pf(op.x1)} ${pf(py(op.y1))} m ${pf(op.x2)} ${pf(py(op.y2))} l`);
     } else if (op.type === "path") {
-      for (const c of op.commands) {
-        if (c.type === "M") lines.push(`${pf(c.x)} ${pf(py(c.y))} m`);
-        else if (c.type === "L") lines.push(`${pf(c.x)} ${pf(py(c.y))} l`);
-        else if (c.type === "C") {
-          lines.push(`${pf(c.x1)} ${pf(py(c.y1))} ${pf(c.x2)} ${pf(py(c.y2))} ${pf(c.x)} ${pf(py(c.y))} c`);
-        } else if (c.type === "Z") lines.push("h");
-      }
+      emitPathCommands(lines, op.commands, py);
     }
 
     if (hasFill && hasStroke) lines.push("B");
@@ -92,8 +114,36 @@ function buildPageStream(page, { mediaW, mediaH, bleedBox, trimBox, colorMode, c
     lines.push("Q");
   };
 
-  for (const op of page.ops) emitShape(op);
-  lines.push("Q");
+  if (layerMap.size > 0) {
+    // Emit each declared layer cleanly in order (e.g. Artwork clipped to bleed/contour, then CutContour unclipped).
+    for (const [layerName, ocKey] of layerMap.entries()) {
+      const layerOps = page.ops.filter((op) => (op.layer ?? layerName) === layerName);
+      if (layerOps.length === 0) continue;
+      lines.push(`/OC /${ocKey} BDC`);
+      const clipForLayer = page.layerClips?.[layerName];
+      if (clipForLayer && clipForLayer.length > 0) {
+        lines.push("q");
+        emitPathCommands(lines, clipForLayer, py);
+        lines.push("W n");
+        for (const op of layerOps) emitShape(op);
+        lines.push("Q");
+      } else {
+        for (const op of layerOps) emitShape(op);
+      }
+      lines.push("EMC");
+    }
+  } else {
+    // Default (business cards): clip artwork cleanly to BleedBox so nothing spills into the crop-mark gutter.
+    lines.push("q");
+    if (page.clipCommands && page.clipCommands.length > 0) {
+      emitPathCommands(lines, page.clipCommands, py);
+      lines.push("W n");
+    } else {
+      lines.push(`${pf(bleedBox.x)} ${pf(mediaH - (bleedBox.y + bleedBox.h))} ${pf(bleedBox.w)} ${pf(bleedBox.h)} re W n`);
+    }
+    for (const op of page.ops) emitShape(op);
+    lines.push("Q");
+  }
 
   // Press crop marks outside BleedBox indicating exact TrimBox corners.
   if (cropMarks) {
@@ -133,7 +183,8 @@ function buildPageStream(page, { mediaW, mediaH, bleedBox, trimBox, colorMode, c
 }
 
 /**
- * Writes a multi-page vector PDF 1.4 document with exact print geometry boxes (/MediaBox, /BleedBox, /TrimBox, /ArtBox).
+ * Writes a multi-page vector PDF document with exact print geometry boxes (/MediaBox, /BleedBox, /TrimBox, /ArtBox).
+ * Supports optional /Separation spot colours (e.g. CutContour) and PDF 1.5 /OCG layers.
  * Every text glyph must already be outlined as path commands (zero /Font objects).
  */
 export function writeVectorPdf({
@@ -147,6 +198,8 @@ export function writeVectorPdf({
   artBox,
   colorMode = "cmyk",
   cropMarks = true,
+  spotColors = [],
+  layers = [],
   pages,
 }) {
   const toPdfRect = (box) =>
@@ -157,31 +210,92 @@ export function writeVectorPdf({
   const trimRect = toPdfRect(trimBox);
   const artRect = toPdfRect(artBox);
 
+  const hasLayers = layers.length > 0;
+  const hasSpots = spotColors.length > 0;
+  const needsOverprint = spotColors.some((s) => s.overprint);
+
   // Object allocation:
   // 1: Catalog
   // 2: Pages
   // 3: Info
   // 4 + 2*i: Page i
   // 5 + 2*i: Content stream i
+  // Optional extra objects after pages (keeps default card object numbering 100% identical):
+  // - tint transform functions for each spot colour
+  // - overprint /ExtGState (if needed)
+  // - /OCG dictionaries for each layer (if needed)
   const objects = [];
   const pageRefs = pages.map((_, i) => `${4 + i * 2} 0 R`).join(" ");
+  let nextObjId = 4 + pages.length * 2;
 
-  objects.push(`<< /Type /Catalog /Pages 2 0 R >>`);
+  const spotMap = new Map();
+  const extraObjects = [];
+  const colorSpaceEntries = [];
+  for (let i = 0; i < spotColors.length; i++) {
+    const s = spotColors[i];
+    const [c, m, y, k] = s.cmyk ?? [0, 1, 0, 0];
+    const fnObjId = nextObjId++;
+    extraObjects.push(`<< /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [${pf(c)} ${pf(m)} ${pf(y)} ${pf(k)}] /N 1 >>`);
+    const csKey = `CS${i}`;
+    spotMap.set(s.name, { csKey, overprint: Boolean(s.overprint) });
+    colorSpaceEntries.push(`/${csKey} [/Separation ${pdfName(s.name)} /DeviceCMYK ${fnObjId} 0 R]`);
+  }
+
+  let overprintGsId = null;
+  if (needsOverprint) {
+    overprintGsId = nextObjId++;
+    extraObjects.push(`<< /Type /ExtGState /OP true /op true /OPM 1 >>`);
+  }
+
+  const layerMap = new Map();
+  const ocgRefs = [];
+  const propertyEntries = [];
+  for (let i = 0; i < layers.length; i++) {
+    const name = layers[i];
+    const ocgId = nextObjId++;
+    extraObjects.push(`<< /Type /OCG /Name ${pdfString(name)} >>`);
+    const ocKey = `OC${i}`;
+    layerMap.set(name, ocKey);
+    ocgRefs.push(`${ocgId} 0 R`);
+    propertyEntries.push(`/${ocKey} ${ocgId} 0 R`);
+  }
+
+  const catalogOc = hasLayers
+    ? ` /OCProperties << /OCGs [${ocgRefs.join(" ")}] /D << /Order [${ocgRefs.join(" ")}] /ON [${ocgRefs.join(" ")}] >> >>`
+    : "";
+  objects.push(`<< /Type /Catalog /Pages 2 0 R${catalogOc} >>`);
   objects.push(`<< /Type /Pages /Kids [${pageRefs}] /Count ${pages.length} >>`);
   objects.push(
-    `<< /Title ${pdfString(title)} /Author ${pdfString(author)} /Creator ${pdfString(creator)} /Producer ${pdfString("@angleos/print vector PDF 1.4")} >>`,
+    `<< /Title ${pdfString(title)} /Author ${pdfString(author)} /Creator ${pdfString(creator)} /Producer ${pdfString(hasLayers ? "@angleos/print vector PDF 1.5" : "@angleos/print vector PDF 1.4")} >>`,
   );
+
+  const resourceParts = [`/ProcSet [/PDF]`];
+  if (hasSpots) resourceParts.push(`/ColorSpace << ${colorSpaceEntries.join(" ")} >>`);
+  if (overprintGsId !== null) resourceParts.push(`/ExtGState << /GSOP ${overprintGsId} 0 R >>`);
+  if (hasLayers) resourceParts.push(`/Properties << ${propertyEntries.join(" ")} >>`);
+  const resourcesDict = `<< ${resourceParts.join(" ")} >>`;
 
   for (let i = 0; i < pages.length; i++) {
     const contentId = 5 + i * 2;
-    const stream = buildPageStream(pages[i], { mediaW, mediaH, bleedBox, trimBox, colorMode, cropMarks });
+    const stream = buildPageStream(pages[i], {
+      mediaW,
+      mediaH,
+      bleedBox,
+      trimBox,
+      colorMode,
+      cropMarks,
+      spotMap,
+      layerMap,
+    });
     const streamLen = enc.encode(stream).length;
 
     objects.push(
-      `<< /Type /Page /Parent 2 0 R /MediaBox ${mediaRect} /BleedBox ${bleedRect} /TrimBox ${trimRect} /ArtBox ${artRect} /Resources << /ProcSet [/PDF] >> /Contents ${contentId} 0 R >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox ${mediaRect} /BleedBox ${bleedRect} /TrimBox ${trimRect} /ArtBox ${artRect} /Resources ${resourcesDict} /Contents ${contentId} 0 R >>`,
     );
     objects.push(`<< /Length ${streamLen} >>\nstream\n${stream}endstream`);
   }
+
+  objects.push(...extraObjects);
 
   // Assemble deterministic PDF bytes with exact xref byte offsets.
   const chunks = [];
@@ -192,8 +306,8 @@ export function writeVectorPdf({
     offset += bytes.length;
   };
 
-  // Binary comment line (% followed by 4 bytes >= 0x80) per PDF 1.4 section 3.4.1
-  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  // Binary comment line (% followed by 4 bytes >= 0x80) per PDF spec section 3.4.1
+  push(`%PDF-${hasLayers ? "1.5" : "1.4"}\n%\xE2\xE3\xCF\xD3\n`);
 
   const offsets = [0];
   for (let i = 0; i < objects.length; i++) {
