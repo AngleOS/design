@@ -13,7 +13,7 @@ copies.
 | [`@angleos/brand`](packages/brand/README.md) | Angle's identity: marks, palette, type, line motif, every asset rendered from them (logos, app icons, social cards, wallpapers, tokens), the brand book, and the Angle theme for `@angleos/ui` |
 | [`@angleos/ui`](packages/ui/README.md) | a themeable React component library (Radix, Tailwind v4) for Angle's apps and for client apps under their own brands; it names no brand, a theme styles it |
 | [`@angleos/email`](packages/email/README.md) | Angle's transactional emails (sign-in, invite), built from `@angleos/ui`'s components and rendered to HTML and plain text, in Angle's theme or a client's |
-| [`@angleos/print`](packages/print/README.md) | physical brand kit: press-ready vector business card PDFs (bleed, crop marks, safe area, outlined fonts), brand-rule enforcement, studio desk mockup PNGs, and `angle-brand print card` CLI for Angle, Angle Games and any `@angleos/brand/manifest` client brand |
+| [`@angleos/print`](packages/print/README.md) | physical brand kit: press-ready vector business cards and die-cut stickers (bleed, crop marks, `CutContour` spot/layer, 300 DPI PNGs, outlined fonts), brand-rule enforcement, studio mockups, and `angle-brand print` CLI for Angle, Angle Games and any `@angleos/brand/manifest` client brand |
 | [`@angleos/lighthouse-config`](packages/lighthouse-config/README.md) | shared Lighthouse 13.8 performance budgets, insight thresholds, explicit agent-readiness assertions (`llms.txt`, ARD, WebMCP) and CLI runner behind the reusable CI gate |
 
 ![Angle brand board](packages/brand/dist/angle-brand-board.png)
@@ -71,7 +71,7 @@ config overrides, and caller YAML examples.
 
 ## Print and merch
 
-[`@angleos/print`](packages/print/README.md) renders press-ready vector PDFs and desk mockup PNGs from `@angleos/brand` (Angle, Angle Games) or any client brand loaded through `@angleos/brand/manifest` (`createBrand()`). Run `angle-brand print card --brand <angle|angle-games|file> --person <file> --out <dir>` or use Storybook's **Print & Merch / Business cards** section, which calls the same browser-safe vector renderer to download byte-for-byte identical PDFs. Nothing from `@angleos/print` is published to the CDN.
+[`@angleos/print`](packages/print/README.md) renders press-ready vector PDFs, CutContour SVGs, 300 DPI PNGs and studio mockup PNGs from `@angleos/brand` (Angle, Angle Games) or any client brand loaded through `@angleos/brand/manifest` (`createBrand()`). Run `angle-brand print card` or `angle-brand print sticker`, or use Storybook's **Print & Merch** section (**Business cards** and **Die-cut stickers**), which calls the same browser-safe vector renderer to download byte-for-byte identical PDFs. Nothing from `@angleos/print` is published to the CDN.
 
 **CMYK approach:** `@angleos/print` writes **DeviceCMYK** by default using calibrated SWOP/GRACoL Coated mixes for Angle's palette (Night rich black `C75 M55 Y60 K90` capped at 280% TAC; Castleton Green `C85 M30 Y75 K35`; Pear `C14 M0 Y92 K0` with zero magenta/black) and a 280% TAC-capped GCR transform for client brands. Pear (`#E3EF26`) sits outside the 4-colour CMYK gamut and shifts slightly warmer and less luminous on press; on flagship runs specify **Pantone 387 C / 388 C** as a spot plate on coated stock, or pass `--color-mode rgb` for digital print vendors (such as Moo) that convert sRGB PDFs through an extended-gamut RIP. See [`packages/print/README.md`](packages/print/README.md#cmyk-and-colour-management) for full palette conversions and stock guidance.
 
