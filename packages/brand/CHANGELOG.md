@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.21.0](https://github.com/AngleOS/design/compare/brand-v1.20.0...brand-v1.21.0) (2026-12-13)
+
+
+### Features
+
+* **brand:** add brand publish CLI and reusable client CDN workflow ([#340](https://github.com/AngleOS/design/issues/340)) ([3011992](https://github.com/AngleOS/design/commit/3011992e59a18da3e3acee2594dc66a51eb428be))
+
 ## [1.20.0](https://github.com/AngleOS/design/compare/brand-v1.19.1...brand-v1.20.0) (2026-12-13)
 
 
