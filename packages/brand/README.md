@@ -161,10 +161,12 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 | `@angleos/brand/cdn-fonts.css` | `@font-face` for Geist and Geist Mono from `cdn.anglehq.net`, with size-matched Arial and Courier New fallbacks: for email templates, which can't load the package's files |
 | `@angleos/brand/DESIGN.md` | the design system for coding agents (`dist/DESIGN.md`): point the app's AGENTS.md at it |
 | `@angleos/brand/manifest` | optional brand manifest loader (`createBrand`, `angleBrand`, `validateBrandManifest`) with `toUiTheme`, `toEmailTheme`, `toDesignBrand` and `toPrint` adapters; never imported by the main entries |
+| `@angleos/brand/manifest/init` | optional scaffolding and site-extraction helpers (`initBrand`, `buildBrandTemplate`, `extractSiteBrand`); never imported by main entries or `@angleos/brand/manifest` |
 | `@angleos/brand/schemas/brand-manifest-v1.json` | JSON Schema (Draft 2020-12) for a client repo's `brand/brand.json`, also published at `https://cdn.anglehq.net/schemas/brand-manifest-v1.json` |
 | `@angleos/brand/angle-games/*` | Angle Games, a client brand: see [Client brands: Angle Games](#client-brands-angle-games) |
 | `@angleos/brand/assets/*` | `dist/` files: `assets/logo/svg/angle-icon.svg`, `assets/app-icon/favicon.ico`, … |
 | `angle-brand <web\|logos\|app-icons\|email\|fonts> <dir>` | copies files where a tool needs real files (a web app's `public/`, Electron, Expo); run it in a build script and gitignore the output. `fonts` also writes `<dir>/fonts.css`, the `@font-face` rules for the copied files |
+| `angle-brand-manifest init [dir] [--from-url <site>]` | writes an empty, commented client `brand/` template or drafts one from a website (`angle-brand init` runs the same command) |
 
 Changing the brand: edit `lib/`, run `npm run build`, and open a PR with a Conventional Commit title (`fix(brand): …`
 or `feat(brand): …`). Never edit `version`: `release-please` bumps the version, updates `CHANGELOG.md`, and cuts
@@ -191,6 +193,29 @@ const print = brand.toPrint();         // palette, colourways, vector lockups, f
 
 const angle = angleBrand();            // same Brand shape, derived directly from @angleos/brand
 ```
+
+### Scaffolding a client `brand/` folder
+
+`angle-brand-manifest init` (also available as `angle-brand init`) lives under the optional manifest subpath so app
+bundles never load CLI or website-fetching code:
+
+```sh
+# Empty, commented brand/ template (brand.json, theme.css, logo/, email/, fonts/)
+npx angle-brand-manifest init ./brand --name "Acme"
+
+# Draft brand/ folder from an existing website (respects robots.txt)
+npx angle-brand-manifest init ./brand --from-url https://acme.example
+```
+
+With `--from-url`, the CLI checks `robots.txt` and reads the page, its stylesheets, and linked brand assets to extract:
+
+- a logo (header SVG, `<link rel="icon">`, `apple-touch-icon`, or `og:image`),
+- the accent and ground colours (generating a WCAG 2.1 AA light and dark `theme.css`),
+- open-licensed fonts (OFL, Apache 2.0, UFL; proprietary font files are never copied).
+
+The output validates against `brand-manifest-v1.json`, passes `createBrand()`, and prints a `Missing:` list for any
+part the site did not supply. Scaffolding tools can call `buildBrandTemplate()` or `initBrand()` directly from
+`@angleos/brand/manifest/init`.
 
 ## Client brands: Angle Games
 
@@ -241,7 +266,8 @@ pair, and `dist/angle-games/angle-games-brand-board.png` shows the brand at a gl
 ```
 lib/                the package: brand.js (palette, colourways, type, geometry, logo rules, motif), marks.js (the vector
                     marks), svg.js, react.js, theme.js (the Angle theme for @angleos/ui), fonts.css, fonts.js (the
-                    font list and preloads), manifest.js (optional client manifest loader and adapters), cli.js, and their types
+                    font list and preloads), manifest.js (optional client manifest loader and adapters), manifest-init.js
+                    (template and --from-url website extractor), manifest-cli.js, cli.js, and their types
 src/compose.mjs     the build: every composition: avatars, infra badge, app icons, social, wallpapers, board
 src/tokens.mjs      design tokens in each format
 src/book.mjs        the brand book (dist/index.html)

@@ -62,6 +62,9 @@ const MANIFEST_LEAK_MARKERS = [
   "BrandManifestError",
   "brand-manifest-v1",
   "DEFAULT_CLIENT_CDN_BASE",
+  "extractSiteBrand",
+  "buildBrandTemplate",
+  "runManifestCli",
 ];
 
 /** Inspects packed tarball file paths for one @angleos/* package. Returns violation messages (empty = ok). */
@@ -156,10 +159,18 @@ export function checkNoMainEntryImportsManifest(rootDir = repoRoot) {
       violations.push(`packages/brand/${rel} imports the optional manifest subpath`);
     }
   }
+  // Also keep the manifest runtime loader (lib/manifest.js) isolated from the CLI / website-extraction subpath.
+  const manifestRuntime = join(rootDir, "packages/brand/lib/manifest.js");
+  if (existsSync(manifestRuntime)) {
+    const src = readFileSync(manifestRuntime, "utf8");
+    if (/(?:from|\bimport\s*\(?)\s*["'][^"']*manifest-(?:init|cli)/.test(src)) {
+      violations.push("packages/brand/lib/manifest.js imports the manifest init/CLI module");
+    }
+  }
   for (const pkg of ["ui", "email"]) {
     for (const file of walkJsFiles(join(rootDir, "packages", pkg, "dist"))) {
       const src = readFileSync(file, "utf8");
-      if (/@angleos\/brand\/manifest|dist\/manifest\/validator/.test(src)) {
+      if (/@angleos\/brand\/manifest|dist\/manifest\/validator|manifest-(?:init|cli)/.test(src)) {
         violations.push(`${file} imports @angleos/brand/manifest`);
       }
     }
