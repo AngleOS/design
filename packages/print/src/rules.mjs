@@ -252,6 +252,363 @@ export function assertCardBrandRules(brand, spec) {
   }
 }
 
+// ---------------------------------------------------------------- Embroidery validation rules
+
+/** PostScript points per inch (72 pt = 1 in). */
+export const PT_PER_IN = 72;
+
+/**
+ * Commercial flat-embroidery technical minimums (aligned with Printful and commercial digitizers):
+ * - 1–3 flat thread colours
+ * - zero gradients, filters, masks, or opacity fades
+ * - minimum satin-stitch / stroke width: 0.05 in (1.27 mm, 3.6 pt)
+ * - minimum negative-space gap: 0.04 in (1.0 mm, 2.88 pt)
+ * - minimum embroidered lettering cap height: 0.25 in (6.35 mm, 18 pt)
+ */
+export const EMBROIDERY_RULES = Object.freeze({
+  minColors: 1,
+  maxColors: 3,
+  minLineWidthIn: 0.05,
+  minLineWidthPt: 0.05 * PT_PER_IN, // 3.6 pt (1.27 mm)
+  minGapWidthIn: 0.04,
+  minGapWidthPt: 0.04 * PT_PER_IN, // 2.88 pt (1.016 mm)
+  minLetterHeightIn: 0.25,
+  minLetterHeightPt: 0.25 * PT_PER_IN, // 18 pt (6.35 mm)
+});
+
+/**
+ * Embroidery hoop areas and minimum artwork dimensions per apparel product.
+ * Matches kb/Print kit ordering.md (polo left chest ~3.5–4 in; hat front panel 4–4.5 × 2–2.25 in).
+ */
+export const EMBROIDERY_AREAS = Object.freeze({
+  polo: Object.freeze({
+    id: "polo",
+    label: "Polo shirt",
+    placement: "left-chest",
+    placementLabel: "Left chest",
+    hoopWidthIn: 4.0,
+    hoopHeightIn: 4.0,
+    hoopWidthPt: 4.0 * PT_PER_IN, // 288 pt
+    hoopHeightPt: 4.0 * PT_PER_IN, // 288 pt
+    minWidthIn: Object.freeze({ horizontal: 2.5, vertical: 1.5, icon: 1.5, wordmark: 2.5 }),
+    minHeightIn: 0.32,
+    defaultWidthIn: Object.freeze({ horizontal: 3.5, vertical: 2.1, icon: 1.85, wordmark: 3.25 }),
+  }),
+  hat: Object.freeze({
+    id: "hat",
+    label: "Cap / Hat",
+    placement: "front-panel",
+    placementLabel: "Front panel",
+    hoopWidthIn: 4.5,
+    hoopHeightIn: 2.25,
+    hoopWidthPt: 4.5 * PT_PER_IN, // 324 pt
+    hoopHeightPt: 2.25 * PT_PER_IN, // 162 pt
+    minWidthIn: Object.freeze({ horizontal: 2.25, vertical: 1.5, icon: 1.5, wordmark: 2.25 }),
+    minHeightIn: 0.32,
+    defaultWidthIn: Object.freeze({ horizontal: 4.0, vertical: 2.1, icon: 2.0, wordmark: 3.6 }),
+  }),
+});
+
+/** Computes tight axis-aligned bounding box for a vector op's commands / geometry. */
+function vectorOpBounds(op) {
+  if (op.type === "rect") {
+    return { x: op.x, y: op.y, w: op.w, h: op.h };
+  }
+  if (op.type === "line") {
+    const minX = Math.min(op.x1, op.x2);
+    const minY = Math.min(op.y1, op.y2);
+    return { x: minX, y: minY, w: Math.abs(op.x2 - op.x1), h: Math.abs(op.y2 - op.y1) };
+  }
+  if (op.type === "path" && Array.isArray(op.commands) && op.commands.length > 0) {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    const visit = (x, y) => {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    };
+    for (const c of op.commands) {
+      if (c.type === "M" || c.type === "L") visit(c.x, c.y);
+      else if (c.type === "C") {
+        visit(c.x1, c.y1);
+        visit(c.x2, c.y2);
+        visit(c.x, c.y);
+      }
+    }
+    if (Number.isFinite(minX)) {
+      const pad = op.stroke && op.stroke !== "none" ? (op.strokeWidth ?? 0) / 2 : 0;
+      return { x: minX - pad, y: minY - pad, w: maxX - minX + 2 * pad, h: maxY - minY + 2 * pad };
+    }
+  }
+  return null;
+}
+
+/** Minimum Euclidean gap between two axis-aligned boxes (0 when touching or overlapping). */
+function boxGap(a, b) {
+  const dx = Math.max(0, a.x - (b.x + b.w), b.x - (a.x + a.w));
+  const dy = Math.max(0, a.y - (b.y + b.h), b.y - (a.y + a.h));
+  return Math.hypot(dx, dy);
+}
+
+/** Extracts flat colours, gradient/fade markers, and strokes from a raw SVG string. */
+function inspectEmbroiderySvg(svg, artworkWidthPt) {
+  const gradients = [];
+  if (/<(?:linearGradient|radialGradient)\b/i.test(svg)) gradients.push("SVG gradient element");
+  if (/\b(?:fill|stroke)\s*=\s*["']\s*url\(#/i.test(svg)) gradients.push("url(#...) paint reference");
+  if (/<(?:filter|mask)\b/i.test(svg)) gradients.push("SVG filter or mask");
+  for (const m of svg.matchAll(/\b(?:opacity|fill-opacity|stroke-opacity)\s*=\s*["']([^"']+)["']/gi)) {
+    const val = parseFloat(m[1]);
+    if (Number.isFinite(val) && val < 0.999) {
+      gradients.push(`${m[0]} (opacity fade < 1)`);
+    }
+  }
+
+  const colors = new Set();
+  for (const m of svg.matchAll(/\b(?:fill|stroke)\s*=\s*["']\s*(#[0-9a-f]{3}|#[0-9a-f]{6})\s*["']/gi)) {
+    colors.add(normalizeHex(m[1]));
+  }
+
+  // Scale SVG user units to physical points when checking stroke-width attributes.
+  // If the SVG declares physical width (e.g. width="4.00in" or "101.6mm"), scale by physicalWidth / viewBox.w;
+  // otherwise scale by artworkWidthPt / viewBox.w.
+  let unitToPt = 1;
+  const vbMatch = svg.match(/viewBox\s*=\s*["']([^"']+)["']/i);
+  if (vbMatch) {
+    const parts = vbMatch[1].trim().split(/[\s,]+/).map(Number);
+    if (parts.length === 4 && parts[2] > 0) {
+      const rootMatch = svg.match(/<svg\b[^>]*>/i);
+      const wAttr = rootMatch?.[0].match(/\bwidth\s*=\s*["']([\d.]+)\s*(in|mm|pt)\s*["']/i);
+      if (wAttr) {
+        const val = parseFloat(wAttr[1]);
+        const unit = wAttr[2].toLowerCase();
+        const physicalW = unit === "in" ? val * PT_PER_IN : unit === "mm" ? (val * PT_PER_IN) / 25.4 : val;
+        unitToPt = physicalW / parts[2];
+      } else if (artworkWidthPt > 0) {
+        unitToPt = artworkWidthPt / parts[2];
+      }
+    }
+  }
+
+  const strokeWidthsPt = [];
+  for (const m of svg.matchAll(/<[^>]+stroke\s*=\s*["'](?!none["'])[^"']+["'][^>]*>/gi)) {
+    const sw = m[0].match(/\bstroke-width\s*=\s*["']([^"']+)["']/i);
+    if (sw) {
+      const val = parseFloat(sw[1]);
+      if (Number.isFinite(val)) strokeWidthsPt.push(val * unitToPt);
+    }
+  }
+
+  return { gradients, colors: [...colors], strokeWidthsPt };
+}
+
+/**
+ * Validates an embroidery variant against all technical and brand constraints.
+ * Throws `PrintBrandRuleError` on:
+ * - `EMBROIDERY_GRADIENT_FORBIDDEN`: gradients, `url(#...)`, filters, masks, or opacity fades < 1
+ * - `EMBROIDERY_NO_COLORS` / `EMBROIDERY_TOO_MANY_COLORS`: outside 1–3 flat thread colours
+ * - `EMBROIDERY_STROKE_TOO_THIN`: any stroke or minimum feature below 0.05 in (3.6 pt)
+ * - `EMBROIDERY_GAP_TOO_NARROW`: any measured or specified gap below 0.04 in (2.88 pt)
+ * - `EMBROIDERY_UNDERSIZED` / `EMBROIDERY_OVERSIZED`: outside polo/hat physical bounds
+ * - `LOGO_RULE_VIOLATION`: thread colour fails 3:1 contrast against `garmentHex`
+ */
+export function assertEmbroideryRules(
+  brand,
+  {
+    product = "polo",
+    lockup = "horizontal",
+    artworkWidthPt,
+    artworkHeightPt,
+    svg,
+    ops,
+    garmentHex,
+    minStrokePt,
+    minGapPt,
+    gapBoxes,
+  },
+) {
+  const area = EMBROIDERY_AREAS[product];
+  if (!area) {
+    throw new Error(`Unknown embroidery product ${JSON.stringify(product)} (use "polo" or "hat")`);
+  }
+
+  const label = `${brand?.name ?? "Brand"} ${product} embroidery`;
+
+  // 1. Physical size bounds for polo left chest / hat front panel
+  const minWidthIn = area.minWidthIn[lockup] ?? area.minWidthIn.horizontal;
+  const minWidthPt = minWidthIn * PT_PER_IN;
+  const minHeightPt = area.minHeightIn * PT_PER_IN;
+
+  if (typeof artworkWidthPt !== "number" || artworkWidthPt < minWidthPt - 1e-3) {
+    throw new PrintBrandRuleError(
+      "EMBROIDERY_UNDERSIZED",
+      `${label}: width ${(artworkWidthPt / PT_PER_IN).toFixed(2)} in (${artworkWidthPt.toFixed(1)} pt) is below ${product} minimum ${minWidthIn.toFixed(2)} in (${minWidthPt.toFixed(1)} pt)`,
+      { brand: brand?.slug, product, lockup, artworkWidthPt, minWidthPt, minWidthIn },
+    );
+  }
+  if (typeof artworkHeightPt !== "number" || artworkHeightPt < minHeightPt - 1e-3) {
+    throw new PrintBrandRuleError(
+      "EMBROIDERY_UNDERSIZED",
+      `${label}: height ${(artworkHeightPt / PT_PER_IN).toFixed(2)} in (${artworkHeightPt.toFixed(1)} pt) is below ${product} minimum ${area.minHeightIn.toFixed(2)} in (${minHeightPt.toFixed(1)} pt)`,
+      { brand: brand?.slug, product, lockup, artworkHeightPt, minHeightPt, minHeightIn: area.minHeightIn },
+    );
+  }
+  if (artworkWidthPt > area.hoopWidthPt + 1e-3 || artworkHeightPt > area.hoopHeightPt + 1e-3) {
+    throw new PrintBrandRuleError(
+      "EMBROIDERY_OVERSIZED",
+      `${label}: ${(artworkWidthPt / PT_PER_IN).toFixed(2)} × ${(artworkHeightPt / PT_PER_IN).toFixed(2)} in exceeds ${product} hoop area ${area.hoopWidthIn} × ${area.hoopHeightIn} in`,
+      { brand: brand?.slug, product, artworkWidthPt, artworkHeightPt, hoopWidthPt: area.hoopWidthPt, hoopHeightPt: area.hoopHeightPt },
+    );
+  }
+
+  // 2. Gradients, motif fades, filters, masks, partial opacity
+  const colors = new Set();
+  const strokesPt = [];
+
+  if (typeof svg === "string") {
+    const inspected = inspectEmbroiderySvg(svg, artworkWidthPt);
+    if (inspected.gradients.length > 0) {
+      throw new PrintBrandRuleError(
+        "EMBROIDERY_GRADIENT_FORBIDDEN",
+        `${label}: embroidery must be flat with no gradients or fades (found: ${inspected.gradients.join(", ")})`,
+        { brand: brand?.slug, product, gradients: inspected.gradients },
+      );
+    }
+    for (const c of inspected.colors) colors.add(c);
+    strokesPt.push(...inspected.strokeWidthsPt);
+  }
+
+  if (Array.isArray(ops)) {
+    for (const op of ops) {
+      if (typeof op.opacity === "number" && op.opacity < 0.999) {
+        throw new PrintBrandRuleError(
+          "EMBROIDERY_GRADIENT_FORBIDDEN",
+          `${label}: partial opacity (${op.opacity}) is forbidden in embroidery`,
+          { brand: brand?.slug, product, opacity: op.opacity },
+        );
+      }
+      if (typeof op.fill === "string" && /url\(/i.test(op.fill)) {
+        throw new PrintBrandRuleError(
+          "EMBROIDERY_GRADIENT_FORBIDDEN",
+          `${label}: gradient fill ${op.fill} is forbidden in embroidery`,
+          { brand: brand?.slug, product, fill: op.fill },
+        );
+      }
+      if (typeof op.stroke === "string" && /url\(/i.test(op.stroke)) {
+        throw new PrintBrandRuleError(
+          "EMBROIDERY_GRADIENT_FORBIDDEN",
+          `${label}: gradient stroke ${op.stroke} is forbidden in embroidery`,
+          { brand: brand?.slug, product, stroke: op.stroke },
+        );
+      }
+      if (op.fill && op.fill !== "none") colors.add(normalizeHex(op.fill));
+      if (op.stroke && op.stroke !== "none") {
+        colors.add(normalizeHex(op.stroke));
+        if (typeof op.strokeWidth === "number") strokesPt.push(op.strokeWidth);
+      }
+      // Catch thin filled primitive bars (e.g. hairline <rect> dividers) under minimum stitch width.
+      if (op.type === "rect" && op.fill && op.fill !== "none") {
+        const thin = Math.min(op.w, op.h);
+        if (thin < EMBROIDERY_RULES.minLineWidthPt - 1e-3) {
+          strokesPt.push(thin);
+        }
+      }
+    }
+  }
+
+  // 3. Colour count (1–3 flat thread colours)
+  const colorList = [...colors];
+  if (colorList.length < EMBROIDERY_RULES.minColors) {
+    throw new PrintBrandRuleError(
+      "EMBROIDERY_NO_COLORS",
+      `${label}: embroidery artwork must contain at least 1 flat thread colour`,
+      { brand: brand?.slug, product, colors: colorList },
+    );
+  }
+  if (colorList.length > EMBROIDERY_RULES.maxColors) {
+    throw new PrintBrandRuleError(
+      "EMBROIDERY_TOO_MANY_COLORS",
+      `${label}: uses ${colorList.length} colours (${colorList.join(", ")}); embroidery allows at most ${EMBROIDERY_RULES.maxColors} thread colours`,
+      { brand: brand?.slug, product, colors: colorList, maxColors: EMBROIDERY_RULES.maxColors },
+    );
+  }
+
+  // 4. Minimum stroke / line width (0.05 in = 3.6 pt)
+  if (typeof minStrokePt === "number") strokesPt.push(minStrokePt);
+  for (const sw of strokesPt) {
+    if (sw < EMBROIDERY_RULES.minLineWidthPt - 1e-3) {
+      throw new PrintBrandRuleError(
+        "EMBROIDERY_STROKE_TOO_THIN",
+        `${label}: stroke width ${(sw / PT_PER_IN).toFixed(3)} in (${sw.toFixed(2)} pt) is below minimum ${EMBROIDERY_RULES.minLineWidthIn} in (${EMBROIDERY_RULES.minLineWidthPt.toFixed(1)} pt)`,
+        { brand: brand?.slug, product, strokePt: sw, minLineWidthPt: EMBROIDERY_RULES.minLineWidthPt },
+      );
+    }
+  }
+
+  // 5. Minimum gap width (0.04 in = 2.88 pt)
+  if (typeof minGapPt === "number" && minGapPt < EMBROIDERY_RULES.minGapWidthPt - 1e-3) {
+    throw new PrintBrandRuleError(
+      "EMBROIDERY_GAP_TOO_NARROW",
+      `${label}: gap width ${(minGapPt / PT_PER_IN).toFixed(3)} in (${minGapPt.toFixed(2)} pt) is below minimum ${EMBROIDERY_RULES.minGapWidthIn} in (${EMBROIDERY_RULES.minGapWidthPt.toFixed(2)} pt)`,
+      { brand: brand?.slug, product, gapPt: minGapPt, minGapWidthPt: EMBROIDERY_RULES.minGapWidthPt },
+    );
+  }
+
+  if (Array.isArray(gapBoxes) && gapBoxes.length >= 2) {
+    for (let i = 0; i < gapBoxes.length; i++) {
+      for (let j = i + 1; j < gapBoxes.length; j++) {
+        const g = boxGap(gapBoxes[i], gapBoxes[j]);
+        if (g > 1e-3 && g < EMBROIDERY_RULES.minGapWidthPt - 1e-3) {
+          throw new PrintBrandRuleError(
+            "EMBROIDERY_GAP_TOO_NARROW",
+            `${label}: gap ${(g / PT_PER_IN).toFixed(3)} in (${g.toFixed(2)} pt) between "${gapBoxes[i].label ?? `part ${i + 1}`}" and "${gapBoxes[j].label ?? `part ${j + 1}`}" is below minimum ${EMBROIDERY_RULES.minGapWidthIn} in (${EMBROIDERY_RULES.minGapWidthPt.toFixed(2)} pt)`,
+            { brand: brand?.slug, product, gapPt: g, minGapWidthPt: EMBROIDERY_RULES.minGapWidthPt },
+          );
+        }
+      }
+    }
+  } else if (Array.isArray(ops) && ops.length >= 2) {
+    // Check explicit gap between distinct non-overlapping top-level vector groups when shapes have disjoint boxes.
+    const boxes = ops
+      .filter((op) => op.checkGap)
+      .map((op) => vectorOpBounds(op))
+      .filter(Boolean);
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const g = boxGap(boxes[i], boxes[j]);
+        if (g > 1e-3 && g < EMBROIDERY_RULES.minGapWidthPt - 1e-3) {
+          throw new PrintBrandRuleError(
+            "EMBROIDERY_GAP_TOO_NARROW",
+            `${label}: element gap ${(g / PT_PER_IN).toFixed(3)} in (${g.toFixed(2)} pt) is below minimum ${EMBROIDERY_RULES.minGapWidthIn} in (${EMBROIDERY_RULES.minGapWidthPt.toFixed(2)} pt)`,
+            { brand: brand?.slug, product, gapPt: g, minGapWidthPt: EMBROIDERY_RULES.minGapWidthPt },
+          );
+        }
+      }
+    }
+  }
+
+  // 6. Thread-to-garment contrast (3:1 minimum logo legibility)
+  if (garmentHex) {
+    const bg = normalizeHex(garmentHex);
+    for (const fg of colorList) {
+      const ratio = contrast(fg, bg);
+      if (ratio < PRINT_CONTRAST.logo) {
+        throw new PrintBrandRuleError(
+          "LOGO_RULE_VIOLATION",
+          `${label}: thread colour ${fg} on garment ${bg} fails ${PRINT_CONTRAST.logo}:1 contrast (${ratio.toFixed(2)}:1)`,
+          { brand: brand?.slug, product, fg, bg, ratio, min: PRINT_CONTRAST.logo },
+        );
+      }
+    }
+  }
+
+  return { colors: colorList };
+}
+
+// ---------------------------------------------------------------- Die-cut sticker validation rules
+
 /**
  * Enforces that a die-cut sticker has a valid closed cut-contour path offset strictly outside every foreground
  * artwork point by at least `minOffsetPt`.

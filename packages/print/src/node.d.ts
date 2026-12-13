@@ -1,15 +1,21 @@
 import type { Font } from "opentype.js";
 import type {
+  ApparelLockup,
   CardSizeInput,
+  EmbroideryProductId,
   PersonInput,
   PrintBrand,
   PrintColorMode,
   PrintFonts,
   RenderedBusinessCard,
+  RenderedEmbroideryVariant,
   RenderedSticker,
   RenderedStickerSet,
+  RenderedTeePrint,
   StickerShapeId,
   StickerShapeInput,
+  TeePlacementInput,
+  ThreadChartId,
 } from "./index.js";
 
 export const BUNDLED_FONT_PATHS: Readonly<{
@@ -77,3 +83,57 @@ export interface GeneratedStickerFiles extends RenderedStickerSet {
 }
 
 export function generateStickerFiles(options: GenerateStickerFilesOptions): Promise<GeneratedStickerFiles>;
+
+export interface GenerateTeeOptions {
+  brand: string | PrintBrand;
+  colourway?: string;
+  placement?: TeePlacementInput;
+  lockup?: ApparelLockup;
+  garmentHex?: string;
+  colorMode?: PrintColorMode;
+  dpi?: number;
+  outDir?: string;
+  mockupWidth?: number;
+}
+
+export interface GeneratedTeeFiles extends RenderedTeePrint {
+  printPng: Buffer;
+  mockupSvg: string;
+  mockupPng: Buffer;
+  paths?: {
+    png: string;
+    svg: string;
+    pdf: string;
+    mockupPng: string;
+  };
+}
+
+export interface GenerateEmbroideryOptions {
+  brand: string | PrintBrand;
+  product?: EmbroideryProductId;
+  colourway?: string;
+  lockup?: ApparelLockup;
+  threadChart?: ThreadChartId | string;
+  printfulOnly?: boolean;
+  garmentHex?: string;
+  widthIn?: number;
+  outDir?: string;
+  mockupWidth?: number;
+}
+
+export interface GeneratedEmbroideryFiles extends RenderedEmbroideryVariant {
+  mockupSvg: string;
+  mockupPng: Buffer;
+  paths?: {
+    svg: string;
+    pdf: string;
+    threadsJson: string;
+    threadsTxt: string;
+    mockupPng: string;
+  };
+}
+
+export function generateTeeFiles(options: GenerateTeeOptions): Promise<GeneratedTeeFiles>;
+export function generateEmbroideryFiles(options: GenerateEmbroideryOptions): Promise<GeneratedEmbroideryFiles>;
+export function generatePoloFiles(options: Omit<GenerateEmbroideryOptions, "product">): Promise<GeneratedEmbroideryFiles>;
+export function generateHatFiles(options: Omit<GenerateEmbroideryOptions, "product">): Promise<GeneratedEmbroideryFiles>;

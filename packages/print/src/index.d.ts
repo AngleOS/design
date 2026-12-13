@@ -117,7 +117,14 @@ export type PrintBrandRuleCode =
   | "CLEAR_SPACE_BREACH"
   | "LOGO_RULE_VIOLATION"
   | "SAFE_AREA_BREACH"
-  | "CUT_CONTOUR_BREACH";
+  | "CUT_CONTOUR_BREACH"
+  | "EMBROIDERY_GRADIENT_FORBIDDEN"
+  | "EMBROIDERY_NO_COLORS"
+  | "EMBROIDERY_TOO_MANY_COLORS"
+  | "EMBROIDERY_STROKE_TOO_THIN"
+  | "EMBROIDERY_GAP_TOO_NARROW"
+  | "EMBROIDERY_UNDERSIZED"
+  | "EMBROIDERY_OVERSIZED";
 
 export type StickerShapeId = "icon" | "horizontal" | "badge" | "motif";
 export type StickerShapeInput = StickerShapeId | "mark" | "lockup" | "circle";
@@ -458,3 +465,241 @@ export function parseSvgToVectorShapes(
     opacity: number;
   }[];
 };
+
+// ---------------------------------------------------------------- Threads & Embroidery
+
+export type ThreadChartId = "madeira" | "isacord";
+export type EmbroideryProductId = "polo" | "hat";
+export type TeePlacementId = "left-chest" | "full-front" | "back";
+export type TeePlacementInput = TeePlacementId | "chest" | "pocket" | "front" | "full-back";
+export type ApparelLockup = "horizontal" | "vertical" | "icon" | "wordmark";
+
+export interface ThreadSwatch {
+  readonly chart: ThreadChartId;
+  readonly code: string;
+  readonly name: string;
+  readonly hex: string;
+  readonly printfulStandard: boolean;
+}
+
+export interface ThreadChartSpec {
+  readonly id: ThreadChartId;
+  readonly label: string;
+  readonly threads: readonly ThreadSwatch[];
+}
+
+export interface MatchedThread {
+  sourceHex: string;
+  paletteToken?: string;
+  paletteName?: string;
+  chart: ThreadChartId;
+  chartLabel: string;
+  code: string;
+  name: string;
+  threadHex: string;
+  deltaE: number;
+  printfulStandard: boolean;
+  note?: string;
+}
+
+export interface EmbroideryAreaSpec {
+  readonly id: EmbroideryProductId;
+  readonly label: string;
+  readonly placement: "left-chest" | "front-panel";
+  readonly placementLabel: string;
+  readonly hoopWidthIn: number;
+  readonly hoopHeightIn: number;
+  readonly hoopWidthPt: number;
+  readonly hoopHeightPt: number;
+  readonly minWidthIn: Readonly<Record<ApparelLockup, number>>;
+  readonly minHeightIn: number;
+  readonly defaultWidthIn: Readonly<Record<ApparelLockup, number>>;
+}
+
+export interface TeePlacementSpec {
+  readonly id: TeePlacementId;
+  readonly label: string;
+  readonly widthIn: number;
+  readonly heightIn: number;
+  readonly widthPt: number;
+  readonly heightPt: number;
+  readonly widthPx300: number;
+  readonly heightPx300: number;
+  readonly side: "front" | "back";
+}
+
+export const PT_PER_IN: number;
+export const EMBROIDERY_RULES: Readonly<{
+  minColors: number;
+  maxColors: number;
+  minLineWidthIn: number;
+  minLineWidthPt: number;
+  minGapWidthIn: number;
+  minGapWidthPt: number;
+  minLetterHeightIn: number;
+  minLetterHeightPt: number;
+}>;
+export const EMBROIDERY_AREAS: Readonly<Record<EmbroideryProductId, EmbroideryAreaSpec>>;
+export const MADEIRA_THREADS: readonly ThreadSwatch[];
+export const ISACORD_THREADS: readonly ThreadSwatch[];
+export const THREAD_CHARTS: Readonly<Record<ThreadChartId, ThreadChartSpec>>;
+export const GARMENT_BLANKS: Readonly<Record<"black" | "white" | "navy" | "charcoal" | "forest" | "cream", string>>;
+export const TEE_PRINT_DPI: number;
+export const TEE_PLACEMENTS: Readonly<Record<TeePlacementId, TeePlacementSpec>>;
+
+export function resolveThreadChart(chart?: string): ThreadChartSpec;
+export function hexToLab(hex: string): [number, number, number];
+export function deltaE(hexA: string, hexB: string): number;
+export function matchThreadColor(
+  hex: string,
+  options?: { chart?: ThreadChartId | string; printfulOnly?: boolean; token?: string; name?: string },
+): MatchedThread;
+export function findBrandPaletteEntry(brand: PrintBrand, hex: string): { token: string; name: string; hex: string } | null;
+export function mapBrandPaletteToThreads(
+  brand: PrintBrand,
+  options?: { chart?: ThreadChartId | string; printfulOnly?: boolean },
+): MatchedThread[];
+export function formatThreadListText(options: {
+  brandName: string;
+  productLabel: string;
+  placementLabel: string;
+  colourway: string;
+  garmentHex: string;
+  artworkWidthIn: number;
+  artworkHeightIn: number;
+  hoopWidthIn: number;
+  hoopHeightIn: number;
+  chartLabel: string;
+  threads: MatchedThread[];
+  paletteThreads?: MatchedThread[];
+}): string;
+
+export function assertEmbroideryRules(
+  brand: PrintBrand,
+  spec: {
+    product?: EmbroideryProductId;
+    lockup?: ApparelLockup;
+    artworkWidthPt: number;
+    artworkHeightPt: number;
+    svg?: string;
+    ops?: (VectorOp & { opacity?: number; checkGap?: boolean })[];
+    garmentHex?: string;
+    minStrokePt?: number;
+    minGapPt?: number;
+    gapBoxes?: Box[];
+  },
+): { colors: string[] };
+
+export function approvedApparelColourways(brand: PrintBrand): string[];
+export function resolveGarmentHex(brand: PrintBrand, colourwayName: string, garmentHexOverride?: string): string;
+export function availableApparelLockups(brand: PrintBrand): ApparelLockup[];
+export function resolveBrandLogoSvg(brand: PrintBrand, options: { lockup?: ApparelLockup; colourway: string }): string;
+
+export interface RenderEmbroideryOptions {
+  brand: PrintBrand;
+  product?: EmbroideryProductId;
+  colourway?: string;
+  lockup?: ApparelLockup;
+  threadChart?: ThreadChartId | string;
+  printfulOnly?: boolean;
+  garmentHex?: string;
+  widthIn?: number;
+  fonts?: PrintFonts;
+  overrides?: {
+    svg?: string;
+    rawOutputSvg?: string;
+    preserveThinStrokes?: boolean;
+    preserveOpacity?: boolean;
+    minStrokePt?: number;
+    minGapPt?: number;
+  };
+}
+
+export interface RenderedEmbroideryVariant {
+  svg: string;
+  pdf: Uint8Array;
+  threads: MatchedThread[];
+  paletteThreads: MatchedThread[];
+  threadListText: string;
+  threadListJson: string;
+  ops: VectorOp[];
+  meta: {
+    brand: string;
+    brandName: string;
+    product: EmbroideryProductId;
+    productLabel: string;
+    placement: "left-chest" | "front-panel";
+    placementLabel: string;
+    lockup: ApparelLockup;
+    colourway: string;
+    garmentHex: string;
+    threadChart: ThreadChartId;
+    threadChartLabel: string;
+    colorCount: number;
+    artworkIn: { width: number; height: number };
+    artworkPt: { w: number; h: number };
+    hoopIn: { width: number; height: number };
+    hoopPt: { w: number; h: number };
+    filenameBase: string;
+  };
+}
+
+export function renderEmbroideryVariant(options: RenderEmbroideryOptions): RenderedEmbroideryVariant;
+export function renderPoloEmbroidery(options: Omit<RenderEmbroideryOptions, "product">): RenderedEmbroideryVariant;
+export function renderHatEmbroidery(options: Omit<RenderEmbroideryOptions, "product">): RenderedEmbroideryVariant;
+
+export interface RenderTeeOptions {
+  brand: PrintBrand;
+  colourway?: string;
+  placement?: TeePlacementInput;
+  lockup?: ApparelLockup;
+  garmentHex?: string;
+  colorMode?: PrintColorMode;
+  dpi?: number;
+  fonts?: PrintFonts;
+}
+
+export interface RenderedTeePrint {
+  svg: string;
+  pdf: Uint8Array;
+  ops: VectorOp[];
+  meta: {
+    brand: string;
+    brandName: string;
+    product: "tee";
+    productLabel: string;
+    placement: TeePlacementId;
+    placementLabel: string;
+    side: "front" | "back";
+    lockup: ApparelLockup;
+    colourway: string;
+    garmentHex: string;
+    colorMode: PrintColorMode;
+    dpi: number;
+    printAreaIn: { width: number; height: number };
+    printAreaPt: { w: number; h: number };
+    printAreaPx: { width: number; height: number };
+    filenameBase: string;
+  };
+}
+
+export function resolveTeePlacement(placement?: TeePlacementInput): TeePlacementSpec;
+export function renderTeePrint(options: RenderTeeOptions): RenderedTeePrint;
+export function injectPngDpi(pngBytes: Uint8Array, dpi?: number): Uint8Array;
+
+export function renderTeeMockupSvg(options: {
+  artworkSvg: string;
+  placement?: TeePlacementId;
+  garmentHex?: string;
+  title?: string;
+}): string;
+export function renderPoloMockupSvg(options: {
+  artworkSvg: string;
+  garmentHex?: string;
+  title?: string;
+}): string;
+export function renderHatMockupSvg(options: {
+  artworkSvg: string;
+  garmentHex?: string;
+  title?: string;
+}): string;
