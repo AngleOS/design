@@ -6,16 +6,14 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
 - [Print kit: business cards for Angle and Saltmarsh, with CLI and a Storybook Print & Merch section](https://github.com/AngleOS/design/issues/211) `design#211` · High
-- [Print kit: written ordering recommendation (vendors, APIs, cost), no ordering](https://github.com/AngleOS/design/issues/214) `design#214` · Medium
 - [Publish a client's brand assets to cdn.anglehq.net/brands/<slug>/ from its own repo's CI](https://github.com/AngleOS/design/issues/216) `design#216` · Medium
-- [brand init --from-url: draft a client's brand/ folder from its website](https://github.com/AngleOS/design/issues/217) `design#217` · Medium
-- [Export highlight() from ui for code outside CodeBlock](https://github.com/AngleOS/design/issues/239) `design#239` · Medium
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 - [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
+- [Export highlight() from ui for code outside CodeBlock](https://github.com/AngleOS/design/issues/239) `design#239` · Medium
 
 ## Todo
 
