@@ -10,6 +10,8 @@ import {
   PrintBrandRuleError,
   TEE_PLACEMENTS,
   anglePrintBrand,
+  approvedApparelColourways,
+  availableApparelLockups,
   renderTeeMockupSvg,
   renderTeePrint,
 } from "../src/index.mjs";
@@ -114,7 +116,7 @@ test("renders T-shirt left-chest, full-front, and back placements at 300 DPI tra
   assertValidTeePdf(fromNode.pdf, { widthPt: 864, heightPt: 1152, colorMode: "cmyk" });
   assert.match(renderTeeMockupSvg({ artworkSvg: fromNode.svg, placement: "back", garmentHex: "#07120F" }), /<svg\b/);
 
-  // Brand rules enforced on tees: unapproved colourway & low contrast
+  // Brand rules enforced on tees: unapproved colourway, low contrast, and explicit unsupported lockup
   assert.throws(
     () => renderTeePrint({ brand: angle, colourway: "neon", placement: "full-front", fonts }),
     (err) => err instanceof PrintBrandRuleError && err.code === "UNAPPROVED_COLOURWAY",
@@ -123,6 +125,35 @@ test("renders T-shirt left-chest, full-front, and back placements at 300 DPI tra
     () => renderTeePrint({ brand: angle, colourway: "night", garmentHex: "#FFFFFF", placement: "full-front", fonts }),
     (err) => err instanceof PrintBrandRuleError && err.code === "LOGO_RULE_VIOLATION",
   );
+  assert.throws(
+    () => renderTeePrint({ brand: saltmarsh, colourway: "light", placement: "left-chest", lockup: "vertical", fonts }),
+    /unsupported T-shirt lockup/i,
+  );
+  assert.throws(
+    () => renderTeePrint({ brand: angle, colourway: "night", placement: "full-front", lockup: "typo", fonts }),
+    /unsupported T-shirt lockup/i,
+  );
+});
+
+test("renders T-shirts across all brands, placements, and available lockups without clear-space breach", () => {
+  const brands = [
+    loadPrintBrand("angle"),
+    loadPrintBrand("angle-games"),
+    loadPrintBrand(saltmarshManifestPath),
+  ];
+  for (const brand of brands) {
+    const fonts = loadPrintFonts(brand);
+    const lockups = availableApparelLockups(brand);
+    const colourways = approvedApparelColourways(brand);
+    for (const colourway of colourways) {
+      for (const placement of ["left-chest", "full-front", "back"]) {
+        for (const lockup of lockups) {
+          const res = renderTeePrint({ brand, colourway, placement, lockup, fonts });
+          assert.ok(res.pdf.byteLength > 200, `${brand.slug} ${colourway} ${placement} ${lockup}`);
+        }
+      }
+    }
+  }
 });
 
 test("CLI `angle-brand print <tee|polo|hat>` writes production files and mockups for Angle and Saltmarsh", async () => {

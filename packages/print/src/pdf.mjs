@@ -149,14 +149,6 @@ export function writeVectorPdf({
   cropMarks = true,
   pages,
 }) {
-  const toPdfRect = (box) =>
-    `[${pf(box.x)} ${pf(mediaH - (box.y + box.h))} ${pf(box.x + box.w)} ${pf(mediaH - box.y)}]`;
-
-  const mediaRect = `[0 0 ${pf(mediaW)} ${pf(mediaH)}]`;
-  const bleedRect = toPdfRect(bleedBox);
-  const trimRect = toPdfRect(trimBox);
-  const artRect = toPdfRect(artBox);
-
   // Object allocation:
   // 1: Catalog
   // 2: Pages

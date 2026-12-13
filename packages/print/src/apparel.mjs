@@ -17,6 +17,7 @@ import {
   assertApprovedColourway,
   assertClearSpace,
   assertMinLogoWidth,
+  requiredClearSpacePt,
 } from "./rules.mjs";
 import {
   commandsToSvgPath,
@@ -201,7 +202,15 @@ export function renderTeePrint({
   const cw = assertApprovedColourway(brand, colourway, { requireGround: false });
   const garmentHex = resolveGarmentHex(brand, colourway, garmentHexOverride);
   const validLockups = availableApparelLockups(brand);
-  const lockup = requestedLockup && validLockups.includes(requestedLockup) ? requestedLockup : "horizontal";
+  let lockup = "horizontal";
+  if (requestedLockup !== undefined && requestedLockup !== "") {
+    if (!validLockups.includes(requestedLockup)) {
+      throw new Error(
+        `${brand.name}: unsupported T-shirt lockup ${JSON.stringify(requestedLockup)} (available: ${validLockups.join(", ")})`,
+      );
+    }
+    lockup = requestedLockup;
+  }
 
   // Verify mark and wordmark contrast against the garment fabric (>= 3:1).
   const markHex = normalizeHex(cw.markHex);
@@ -227,18 +236,23 @@ export function renderTeePrint({
   const parsed = parseSvgToVectorShapes(logoSvg, { fallbackFont: fonts?.display });
   const aspect = parsed.viewBox.w / parsed.viewBox.h;
 
+  // Clamps desired logo dimensions so both the logo and its required clear space on every side fit inside `(areaW, areaH)`.
+  const clearPerPtW = requiredClearSpacePt(brand, lockup, 1, 1 / aspect);
+  const fitLogoWidth = (desiredW, maxH) => {
+    const maxWByClearX = (areaW - 2) / (1 + 2 * clearPerPtW);
+    const maxWByClearY = (areaH - 2) / (1 / aspect + 2 * clearPerPtW);
+    return Math.min(desiredW, maxH * aspect, maxWByClearX, maxWByClearY);
+  };
+
   const ops = [];
   const obstacles = [];
   let logoBox;
 
   if (placement.id === "left-chest") {
-    // 4 × 4 in chest pocket area: centered logo with generous clear space inside 288 × 288 pt
-    let logoW = lockup === "horizontal" ? 236 : lockup === "vertical" ? 168 : 148;
-    let logoH = logoW / aspect;
-    if (logoH > 196) {
-      logoH = 196;
-      logoW = logoH * aspect;
-    }
+    // 4 × 4 in chest pocket area: centered logo clamped to respect brand clear space inside 288 × 288 pt
+    const desiredW = lockup === "horizontal" ? 236 : lockup === "vertical" ? 168 : 148;
+    const logoW = fitLogoWidth(desiredW, 196);
+    const logoH = logoW / aspect;
     const lx = (areaW - logoW) / 2;
     const ly = (areaH - logoH) / 2;
     const placed = placeLogoOps(logoSvg, { x: lx, y: ly, width: logoW, fallbackFont: fonts?.display });
@@ -246,33 +260,29 @@ export function renderTeePrint({
     logoBox = placed.box;
   } else if (placement.id === "full-front") {
     // 12 × 16 in front print area: bold chest placement positioned in the upper-chest focal zone (never belly-low)
-    let logoW = lockup === "horizontal" ? 680 : lockup === "vertical" ? 440 : 380;
-    let logoH = logoW / aspect;
-    if (logoH > 420) {
-      logoH = 420;
-      logoW = logoH * aspect;
-    }
+    const desiredW = lockup === "horizontal" ? 680 : lockup === "vertical" ? 440 : 380;
+    const logoW = fitLogoWidth(desiredW, 420);
+    const logoH = logoW / aspect;
+    const clearPt = requiredClearSpacePt(brand, lockup, logoW, logoH);
     const lx = (areaW - logoW) / 2;
-    const ly = lockup === "horizontal" ? 220 : 180;
+    const ly = Math.max(lockup === "horizontal" ? 220 : 180, clearPt + 2);
     const placed = placeLogoOps(logoSvg, { x: lx, y: ly, width: logoW, fallbackFont: fonts?.display });
     ops.push(...placed.ops);
     logoBox = placed.box;
   } else {
     // 12 × 16 in back print area: architectural upper-back lockup + brand graphic accent + domain line
-    let logoW = lockup === "horizontal" ? 620 : lockup === "vertical" ? 410 : 340;
-    let logoH = logoW / aspect;
-    if (logoH > 380) {
-      logoH = 380;
-      logoW = logoH * aspect;
-    }
+    const desiredW = lockup === "horizontal" ? 620 : lockup === "vertical" ? 410 : 340;
+    const logoW = fitLogoWidth(desiredW, 380);
+    const logoH = logoW / aspect;
+    const clearPt = requiredClearSpacePt(brand, lockup, logoW, logoH);
     const lx = (areaW - logoW) / 2;
-    const ly = 196;
+    const ly = Math.max(196, clearPt + 2);
     const placed = placeLogoOps(logoSvg, { x: lx, y: ly, width: logoW, fallbackFont: fonts?.display });
     ops.push(...placed.ops);
     logoBox = placed.box;
 
     // Place architectural rule well below logo clear space
-    const accentTopY = ly + logoH + Math.max(96, logoH * 0.85);
+    const accentTopY = ly + logoH + Math.max(96, logoH * 0.85, clearPt + 24);
     if (brand.slug === "angle") {
       const band = buildAngleBackGraphic({
         areaW,

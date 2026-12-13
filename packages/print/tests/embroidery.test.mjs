@@ -261,26 +261,62 @@ test("maps Angle and client brand palette colours to Madeira and Isacord threads
   assert.equal(mWhite.printfulStandard, true);
 
   const mPear = matchThreadColor("#E3EF26", { chart: "madeira" });
-  assert.equal(mPear.code, "1949");
+  assert.equal(mPear.code, "1935");
+  assert.equal(mPear.name, "Fluorescent Yellow");
   assert.equal(mPear.printfulStandard, false);
+  assert.ok(mPear.deltaE > 0, "real catalog RGB approximation has non-zero Delta E");
   assert.match(mPear.note ?? "", /Printful's 15-thread/i);
+
+  const mCastleton = matchThreadColor("#145237", { chart: "madeira" });
+  assert.equal(mCastleton.code, "1703");
+  assert.equal(mCastleton.name, "Fir Green");
+  assert.equal(mCastleton.printfulStandard, false);
+  assert.ok(mCastleton.deltaE > 0);
 
   // Printful-only mode constrains matches to Printful's 15-thread standard set
   const mPearPrintful = matchThreadColor("#E3EF26", { chart: "madeira", printfulOnly: true });
   assert.equal(mPearPrintful.printfulStandard, true);
 
-  // Isacord 40
+  // Isacord 40 Polyester
   const iPear = matchThreadColor("#E3EF26", { chart: "isacord" });
   assert.equal(iPear.chart, "isacord");
-  assert.equal(iPear.code, "0310");
+  assert.equal(iPear.code, "6010");
+  assert.equal(iPear.name, "Mountain Dew");
+  assert.ok(iPear.deltaE > 0);
+
+  const iCastleton = matchThreadColor("#145237", { chart: "isacord" });
+  assert.equal(iCastleton.code, "5324");
+  assert.equal(iCastleton.name, "Bright Green");
 
   const iTerracotta = matchThreadColor("#9C4A1A", { chart: "isacord" });
-  assert.equal(iTerracotta.code, "1352");
+  assert.equal(iTerracotta.code, "1115");
+  assert.equal(iTerracotta.name, "Copper");
+  assert.ok(iTerracotta.deltaE > 0);
 
   // Full palette mapping covers every swatch
   const angle = anglePrintBrand();
   const mapped = mapBrandPaletteToThreads(angle, { chart: "madeira" });
   assert.equal(mapped.length, Object.keys(angle.palette).length);
+});
+
+test("Angle Games polo and hat embroidery never bloats filled twinkle strokes across lockups", () => {
+  const ag = loadPrintBrand("angle-games");
+  const fonts = loadPrintFonts(ag);
+  for (const product of ["polo", "hat"]) {
+    for (const lockup of ["horizontal", "vertical", "icon"]) {
+      const res = renderEmbroideryVariant({ brand: ag, product, colourway: "dusk", lockup, fonts });
+      for (const op of res.ops) {
+        if (op.fill && op.fill !== "none") {
+          assert.equal(
+            op.stroke,
+            "none",
+            `Angle Games ${product} ${lockup}: filled shape (${op.fill}) must not keep a bloated stroke (${op.stroke} ${op.strokeWidth}pt)`,
+          );
+        }
+      }
+      assert.doesNotMatch(res.svg, /stroke-width="3\.78"/, `${product} ${lockup} SVG has no bloated 3.78 pt twinkle stroke`);
+    }
+  }
 });
 
 test("renders flat embroidery SVG, 2-page digitizer PDF, thread list and mockup PNG for Angle, Angle Games, and Saltmarsh", async () => {

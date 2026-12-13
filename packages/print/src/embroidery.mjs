@@ -349,9 +349,21 @@ export function renderEmbroideryVariant({
     if (rawFill === "none" && rawStroke === "none") continue;
 
     const fill = rawFill !== "none" && !/url\(/i.test(rawFill) ? normalizeHex(rawFill) : rawFill;
-    const stroke = rawStroke !== "none" && !/url\(/i.test(rawStroke) ? normalizeHex(rawStroke) : rawStroke;
+    let stroke = rawStroke !== "none" && !/url\(/i.test(rawStroke) ? normalizeHex(rawStroke) : rawStroke;
     let strokeWidth = s.strokeWidth * scale;
-    if (stroke !== "none" && !isAngleTrademark && !overrides.preserveThinStrokes && strokeWidth < EMBROIDERY_RULES.minLineWidthPt) {
+
+    // If a filled shape carries a thin matching-colour tip-rounding stroke (e.g. Angle Games' twinkle star),
+    // drop the redundant decorative stroke rather than expanding it into a bloated 3.78 pt outline.
+    if (fill !== "none" && stroke === fill && !overrides.preserveThinStrokes) {
+      stroke = "none";
+      strokeWidth = 0;
+    } else if (
+      fill === "none" &&
+      stroke !== "none" &&
+      !isAngleTrademark &&
+      !overrides.preserveThinStrokes &&
+      strokeWidth < EMBROIDERY_RULES.minLineWidthPt
+    ) {
       strokeWidth = +(EMBROIDERY_RULES.minLineWidthPt * 1.05).toFixed(4);
     }
 
