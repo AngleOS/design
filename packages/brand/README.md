@@ -31,7 +31,7 @@ Angle's marks, colour, type and line motif, and every asset rendered from them. 
 ## Use it in a project
 
 Every Angle project takes the brand from here, never from its own copies: `@angleos/brand` is this repo as a
-package (about 6 MB: code, fonts, logos, web icons, tokens, Angle Games, and the optional manifest loader/schema; no photography or wallpapers). Each release is published to
+package (under 7 MB: code, fonts, logos, web icons, tokens, Angle Games, and the optional manifest loader/schema; no photography or wallpapers). Each release is published to
 npm (`kb/02 - Decisions.md`, D-20261209-npmjs-releases): depend on `"@angleos/brand": "^1.8.0"`, and install a
 master canary from `https://packages.anglehq.net/` as [the repo's README](https://github.com/AngleOS/design#canary-builds) describes. A project
 takes a new release by bumping that range, and builds from the installed package rather than committing copies of
@@ -153,7 +153,7 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 |---|---|
 | `@angleos/brand` | palette, scales, colourways, type, mark paths, lockups, `logoRules`, `logoSvg`, `logoDataUri`, `motifSvg`, `motifDataUri`, `contrast` |
 | `@angleos/brand/react` | `Logo`, `Mark`, `Wordmark`, `Motif`: no hooks, so Server Components work |
-| `@angleos/brand/og` | `ogPreset`, `ogTheme`, `ogLogo`, `ogMotif`, `ogFonts`: Angle presets for `@angleos/ui/og` and `next/og` |
+| `@angleos/brand/og` | `ogPreset`, `ogTheme`, `ogLogo`, `ogMotif`, `ogFonts`, `angleGamesOgFonts`: Angle and Angle Games (`cream`, `dusk`) presets for `@angleos/ui/og` and `next/og` |
 | `@angleos/brand/css` · `/tailwind.css` · `/scss` · `/tokens.json` | the tokens |
 | `@angleos/brand/theme.css` | the Angle theme for `@angleos/ui`; as data: `themes` in `@angleos/brand` |
 | `@angleos/brand/fonts.css` · `/fonts/*` | the fonts, self-hosted, with their metric-matched fallbacks |
@@ -161,11 +161,13 @@ each colourway as a class (`.angle-jet`; the dark ones with `.dark` too). The va
 | `@angleos/brand/cdn-fonts.css` | `@font-face` for Geist and Geist Mono from `cdn.anglehq.net`, with size-matched Arial and Courier New fallbacks: for email templates, which can't load the package's files |
 | `@angleos/brand/DESIGN.md` | the design system for coding agents (`dist/DESIGN.md`): point the app's AGENTS.md at it |
 | `@angleos/brand/manifest` | optional brand manifest loader (`createBrand`, `angleBrand`, `validateBrandManifest`) with `toUiTheme`, `toEmailTheme`, `toDesignBrand` and `toPrint` adapters; never imported by the main entries |
-| `@angleos/brand/manifest/cli` · `/manifest/publish` | Node-only `brand publish` CLI (`bin/brand.js`) that validates `brand/brand.json`, hashes `publish.public` files, writes a resolved manifest, and emits an rclone upload plan |
+| `@angleos/brand/manifest/init` | optional scaffolding and site-extraction helpers (`initBrand`, `buildBrandTemplate`, `extractSiteBrand`); never imported by main entries or `@angleos/brand/manifest` |
 | `@angleos/brand/schemas/brand-manifest-v1.json` | JSON Schema (Draft 2020-12) for a client repo's `brand/brand.json`, also published at `https://cdn.anglehq.net/schemas/brand-manifest-v1.json` |
 | `@angleos/brand/angle-games/*` | Angle Games, a client brand: see [Client brands: Angle Games](#client-brands-angle-games) |
 | `@angleos/brand/assets/*` | `dist/` files: `assets/logo/svg/angle-icon.svg`, `assets/app-icon/favicon.ico`, … |
 | `angle-brand <web\|logos\|app-icons\|email\|fonts> <dir>` | copies files where a tool needs real files (a web app's `public/`, Electron, Expo); run it in a build script and gitignore the output. `fonts` also writes `<dir>/fonts.css`, the `@font-face` rules for the copied files |
+| `angle-brand-manifest init [dir] [--from-url <site>]` | writes an empty, commented client `brand/` template or drafts one from a website (`angle-brand init` runs the same command) |
+| `angle-brand print <card\|tee\|polo\|hat\|sticker> --brand <angle\|angle-games\|file> --out <dir>` | delegates to [`@angleos/print`](../print/README.md) to render business cards, 300 DPI T-shirt print files, polo/hat embroidery SVG/PDF with Madeira/Isacord thread lists, die-cut stickers with `CutContour`, and studio mockup PNGs |
 
 Changing the brand: edit `lib/`, run `npm run build`, and open a PR with a Conventional Commit title (`fix(brand): …`
 or `feat(brand): …`). Never edit `version`: `release-please` bumps the version, updates `CHANGELOG.md`, and cuts
@@ -193,83 +195,28 @@ const print = brand.toPrint();         // palette, colourways, vector lockups, f
 const angle = angleBrand();            // same Brand shape, derived directly from @angleos/brand
 ```
 
-### Publishing client assets (`brand publish`)
+### Scaffolding a client `brand/` folder
 
-Client repos publish only the paths listed in `publish.public` to `https://cdn.anglehq.net/brands/<slug>/` (or another
-S3-compatible endpoint). Run `brand publish` locally or from the client repo's CI:
+`angle-brand-manifest init` (also available as `angle-brand init`) lives under the optional manifest subpath so app
+bundles never load CLI or website-fetching code:
 
 ```sh
-npx brand publish --manifest brand/brand.json --dry-run
-npx brand publish --manifest brand/brand.json --stage /tmp/brand-stage --plan-dir /tmp/brand-plan --out brand/brand.resolved.json
+# Empty, commented brand/ template (brand.json, theme.css, logo/, email/, fonts/)
+npx angle-brand-manifest init ./brand --name "Acme"
+
+# Draft brand/ folder from an existing website (respects robots.txt)
+npx angle-brand-manifest init ./brand --from-url https://acme.example
 ```
 
-`brand publish` validates `brand/brand.json`, rejects any logo or font path outside `publish.public`, rejects symlinks
-escaping `publish.public` and unknown file extensions, copies only the allowed files under content-hashed names (such as
-`logo/acme-horizontal.3f9a1c2e.svg`), and writes `brand.resolved.json` mapping each logical path and logo name to its
-hashed HTTPS CDN URL. Pass that resolved manifest to `createBrand()` (or `toEmailTheme()`) so rendered emails point at
-the hashed URLs:
+With `--from-url`, the CLI checks `robots.txt` and reads the page, its stylesheets, and linked brand assets to extract:
 
-```js
-const resolvedManifest = JSON.parse(readFileSync("./brand/brand.resolved.json", "utf8"));
-const brand = createBrand(manifest, { baseDir: "./brand", resolvedManifest });
-const email = brand.toEmailTheme();    // logo.src and logo.darkSrc use the hashed CDN URLs
-```
+- a logo (header SVG, `<link rel="icon">`, `apple-touch-icon`, or `og:image`),
+- the accent and ground colours (generating a WCAG 2.1 AA light and dark `theme.css`),
+- open-licensed fonts (OFL, Apache 2.0, UFL; proprietary font files are never copied).
 
-From a client repo's GitHub Actions workflow, call `.github/workflows/publish-client-brand.yml` pinned to a commit SHA:
-
-```yaml
-jobs:
-  publish-brand:
-    uses: AngleOS/design/.github/workflows/publish-client-brand.yml@<commit-sha>
-    with:
-      manifest: brand/brand.json
-      bucket: angle-cdn              # default; override for another S3 bucket
-      s3-provider: Cloudflare        # or AWS, Minio, Other
-      # prefix: brands/acme          # defaults to brands/<slug> from brand.json
-      # cdn-base: https://cdn.anglehq.net/brands/acme/
-    secrets:
-      access-key-id: ${{ secrets.BRAND_CDN_ACCESS_KEY_ID }}
-      secret-access-key: ${{ secrets.BRAND_CDN_SECRET_ACCESS_KEY }}
-      endpoint: ${{ secrets.BRAND_CDN_ENDPOINT }}
-      session-token: ${{ secrets.BRAND_CDN_SESSION_TOKEN }}   # required for R2 temporary credentials; omit for static S3 IAM keys
-```
-
-The workflow uploads with `rclone copy` only (never `sync` or `delete`) and sets
-`Cache-Control: public, max-age=31536000, immutable` on every hashed file, so earlier URLs in sent emails stay live.
-
-### Prefix-scoped credentials (never use a bucket-wide key)
-
-Every client repo must store a credential that can write only its own `brands/<slug>/` prefix. Never put the
-bucket-wide `angle-cdn` publishing key into a client repo.
-
-- **Cloudflare R2 (`angle-cdn`, default):** Standard long-lived R2 API tokens scope to a whole bucket, not an object
-  prefix. Issue prefix-scoped **R2 Temporary Access Credentials** from a parent `angle-cdn` R2 token using the
-  [Cloudflare R2 Temporary Credentials API](https://developers.cloudflare.com/r2/api/tokens/#temporary-access-credentials)
-  (`ttlSeconds` up to `604800`, 7 days):
-
-  ```sh
-  curl -fsS -X POST "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/r2/temp-access-credentials" \
-    -H "Authorization: Bearer ${CF_API_TOKEN}" \
-    -H "Content-Type: application/json" \
-    -d '{
-      "bucket": "angle-cdn",
-      "parentAccessKeyId": "'"${PARENT_R2_ACCESS_KEY_ID}"'",
-      "permission": "object-read-write",
-      "ttlSeconds": 604800,
-      "prefixes": ["brands/<slug>/"]
-    }'
-  ```
-
-  Store the returned `accessKeyId`, `secretAccessKey`, and `sessionToken` in the client repo's
-  `BRAND_CDN_ACCESS_KEY_ID`, `BRAND_CDN_SECRET_ACCESS_KEY`, and `BRAND_CDN_SESSION_TOKEN` secrets (plus
-  `BRAND_CDN_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com`). The workflow passes `session-token` to rclone via
-  `RCLONE_CONFIG_R2_SESSION_TOKEN` and sets `--s3-no-check-bucket` so bucket-level list permissions are not needed. When
-  multiple client repos publish regularly, replace manual 7-day rotation with a small GitHub OIDC-to-R2 token broker
-  Worker that verifies the repo's OIDC token and mints 15-minute `brands/<slug>/` credentials on demand.
-- **Other S3-compatible storage (AWS S3, MinIO, Garage):** Create a long-lived IAM credential whose policy grants
-  `s3:PutObject`, `s3:GetObject`, and `s3:HeadObject` on `arn:aws:s3:::<bucket>/brands/<slug>/*` (and `s3:ListBucket`
-  conditioned on `s3:prefix` = `brands/<slug>/*`), leave `session-token` unset, and pass `s3-provider`, `bucket`,
-  `prefix`, `cdn-base`, and `s3-region` if required.
+The output validates against `brand-manifest-v1.json`, passes `createBrand()`, and prints a `Missing:` list for any
+part the site did not supply. Scaffolding tools can call `buildBrandTemplate()` or `initBrand()` directly from
+`@angleos/brand/manifest/init`.
 
 ## Client brands: Angle Games
 
@@ -293,8 +240,9 @@ warm neutrals (cream, dusk, ink). Nunito sets titles and headings; Geist sets bo
 | `@angleos/brand/angle-games/theme.css` | the Angle Games theme for `@angleos/ui`; `.angle-games-cream` and `.angle-games-dusk` set either on one surface |
 | `@angleos/brand/angle-games/fonts.css` | `@font-face` for Nunito SemiBold and Bold, from the package's `fonts/nunito/` |
 | `@angleos/brand/angle-games/css` · `/tokens.json` | the raw palette as `--angle-games-*` and as W3C design tokens |
+| `@angleos/brand/angle-games/DESIGN.md` | the Angle Games design system for coding agents (`dist/angle-games/DESIGN.md`) |
 | `@angleos/brand/angle-games/godot` | `themeTres()`, `tokenCfg()`, `tokenData()`: the Godot 4 theme, from the same tokens as `theme.css` |
-| `@angleos/brand/angle-games/assets/*` | `dist/angle-games/` files: logos (`assets/logo/svg/angle-games-horizontal-dusk.svg`), the approved alternate marks (`assets/logo/alternates/*.svg`), app icons, social art, a repo README's hero, dividers and badges (`assets/readme/*.svg`) and the Godot themes. The alternates' and README art's PNGs, the brand board and the Godot fonts are in the repo's `dist/angle-games/`, not the package |
+| `@angleos/brand/angle-games/assets/*` | `dist/angle-games/` files: logos (`assets/logo/svg/angle-games-horizontal-dusk.svg`), the approved alternate marks (`assets/logo/alternates/*.svg`), app icons, social art (Open Graph, GitHub preview, X header, LinkedIn banner), a repo README's hero, dividers and badges (`assets/readme/*.svg`) and the Godot themes. The alternates' and README art's PNGs, the brand board and the Godot fonts are in the repo's `dist/angle-games/`, not the package |
 | `angle-brand angle-games-web <dir>` | the favicons, touch and PWA icons and manifest, for a web app's `public/` |
 | `angle-brand angle-games-godot <dir> [--res res://brand/]` | both Godot themes, the tokens as `.cfg` and `.json`, the Geist and Nunito fonts the themes load, `icon.svg` and `boot_splash.png`, with fonts found under the game's `--res` path |
 
@@ -317,10 +265,10 @@ pair, and `dist/angle-games/angle-games-brand-board.png` shows the brand at a gl
 ## Layout
 
 ```
-bin/brand.js        Node-only `brand publish` CLI (manifest validation, content hashing, staging and rclone plan)
 lib/                the package: brand.js (palette, colourways, type, geometry, logo rules, motif), marks.js (the vector
                     marks), svg.js, react.js, theme.js (the Angle theme for @angleos/ui), fonts.css, fonts.js (the
-                    font list and preloads), manifest.js (optional client manifest loader and adapters), cli.js, and their types
+                    font list and preloads), manifest.js (optional client manifest loader and adapters), manifest-init.js
+                    (template and --from-url website extractor), manifest-cli.js, cli.js, and their types
 src/compose.mjs     the build: every composition: avatars, infra badge, app icons, social, wallpapers, board
 src/tokens.mjs      design tokens in each format
 src/book.mjs        the brand book (dist/index.html)

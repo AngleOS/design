@@ -4,16 +4,13 @@
 // Angle Games' logo from @angleos/brand/angle-games.
 import { createContext, useContext } from "react";
 import { Logo, Motif } from "@angleos/brand/react";
-import { ogPreset, type OgColourway } from "@angleos/brand/og";
-import { color as angleGamesColor, fonts as angleGamesFonts, themes as angleGamesThemes } from "@angleos/brand/angle-games";
-import angleGamesCream from "@angleos/brand/angle-games/assets/logo/svg/angle-games-horizontal-cream.svg?raw";
-import angleGamesDusk from "@angleos/brand/angle-games/assets/logo/svg/angle-games-horizontal-dusk.svg?raw";
+import { ogLogo, ogPreset, type AngleOgColourway } from "@angleos/brand/og";
 import { OG_SIZE, svgDataUri, type ImageSize, type OgBackgroundArt, type OgLogo, type OgTheme } from "../src/og/index.js";
 
 export type StoryThemeName = "neutral" | "angle" | "demo" | "angle-games";
 export type StoryScheme = "light" | "dark";
 
-const ANGLE_COLOURWAYS = new Set<OgColourway>(["night", "jet", "castleton", "pear", "silver", "paper"]);
+const ANGLE_COLOURWAYS = new Set<AngleOgColourway>(["night", "jet", "castleton", "pear", "silver", "paper"]);
 
 const StoryThemeContext = createContext<{ theme: StoryThemeName; scheme: StoryScheme; colourway: string }>({
   theme: "neutral",
@@ -39,9 +36,7 @@ export function useStoryTheme() {
   return useContext(StoryThemeContext);
 }
 
-// Angle Games' logo for the scheme and its drifting petals, for the motif slot and the OG card: every colour from its
-// tokens (@angleos/brand/angle-games), so the stories can't drift from the brand.
-const angleGamesLogo = (scheme: StoryScheme) => (scheme === "dark" ? angleGamesDusk : angleGamesCream);
+// Angle Games' drifting petals for the hero/CTA motif slot (themed via currentColor).
 const PETALS = [
   [300, 330, 26, 30],
   [360, 250, 20, -40],
@@ -55,8 +50,8 @@ const petalsSvg = (fill: string) =>
       `<path transform="translate(${x} ${y}) rotate(${deg})" d="M0 ${-len}C${len * 0.62} ${-len * 0.45} ${len * 0.62} ${len * 0.45} 0 ${len}C${-len * 0.62} ${len * 0.45} ${-len * 0.62} ${-len * 0.45} 0 ${-len}Z" fill="${fill}"/>`,
   ).join("");
 
-function resolveAngleColourway(scheme: StoryScheme, colourway: string): OgColourway {
-  if (ANGLE_COLOURWAYS.has(colourway as OgColourway)) return colourway as OgColourway;
+function resolveAngleColourway(scheme: StoryScheme, colourway: string): AngleOgColourway {
+  if (ANGLE_COLOURWAYS.has(colourway as AngleOgColourway)) return colourway as AngleOgColourway;
   return scheme === "dark" ? "night" : "paper";
 }
 
@@ -67,7 +62,8 @@ export function StoryBrandLogo({ className = "h-5 w-auto" }: { className?: strin
     return <Logo colourway={resolveAngleColourway(scheme, colourway)} className={className} />;
   }
   if (theme === "angle-games") {
-    return <img src={svgDataUri(angleGamesLogo(scheme))} alt="Angle Games" className={className} />;
+    const logo = ogLogo({ colourway: scheme === "dark" ? "dusk" : "cream" });
+    return <img src={logo.src} alt={logo.alt} className={className} />;
   }
   if (theme === "demo") {
     return (
@@ -167,23 +163,7 @@ export function useStoryOgPreset(size: ImageSize = OG_SIZE): StoryOgPreset {
   }
 
   if (theme === "angle-games") {
-    const dark = scheme === "dark";
-    const c = angleGamesThemes[dark ? "dusk" : "cream"].colors;
-    const artSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${artSize}" height="${artSize}" viewBox="0 0 420 420" opacity="0.35">${petalsSvg(angleGamesColor(dark ? "petal-300" : "petal-500"))}</svg>`;
-    return {
-      size,
-      theme: {
-        background: c.background,
-        foreground: c.foreground,
-        muted: c["muted-foreground"],
-        frameBackground: c.card,
-        frameBorder: c.border,
-        fontFamily: angleGamesFonts.display,
-        bodyFontFamily: angleGamesFonts.sans,
-      },
-      logo: { src: svgDataUri(angleGamesLogo(scheme)), width: Math.round(320 * scale), height: Math.round(31 * scale), alt: "Angle Games" },
-      backgroundArt: { src: svgDataUri(artSvg), width: artSize, height: artSize, position: "bottom-right" },
-    };
+    return ogPreset({ colourway: scheme === "dark" ? "dusk" : "cream", size });
   }
 
   if (theme === "demo") {

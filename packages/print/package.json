@@ -1,0 +1,57 @@
+{
+  "name": "@angleos/print",
+  "version": "0.4.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "Physical brand kit: press-ready business cards, T-shirt DTG files (300 DPI PNG + vector), polo/hat embroidery variants with Madeira/Isacord thread lists, mockups, and CLI for Angle and any @angleos/brand/manifest brand.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AngleOS/design.git",
+    "directory": "packages/print"
+  },
+  "type": "module",
+  "bin": {
+    "angleos-print": "./bin/print.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./node": {
+      "types": "./src/node.d.ts",
+      "default": "./src/node.mjs"
+    },
+    "./cli": {
+      "types": "./src/cli.d.ts",
+      "default": "./src/cli.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@angleos/brand": "^1.20.0",
+    "@resvg/resvg-js": "2.6.2",
+    "opentype.js": "^2.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/opentype.js": "^1.3.10",
+    "@typescript/native": "npm:typescript@7.0.2"
+  }
+}

@@ -5,6 +5,7 @@
 
 export type HapticEffect = "selection" | "light" | "success" | "error";
 export type HapticMode = "tick" | "vibrate";
+export type HapticsLevel = "selection" | "all" | "off";
 
 // Plain pulses of 10 to 25 ms: shorter ones, or patterns that pulse-width-modulate a strength, many phone motors drop.
 export const hapticPatterns: Record<HapticEffect, number | number[]> = {

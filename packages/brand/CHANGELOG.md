@@ -1,5 +1,70 @@
 # Changelog
 
+## [1.20.0](https://github.com/AngleOS/design/compare/brand-v1.19.1...brand-v1.20.0) (2026-12-13)
+
+
+### Features
+
+* **print:** add apparel (tees, polos, hats), embroidery variants, thread lists, and mockups ([#324](https://github.com/AngleOS/design/issues/324)) ([ef7a18f](https://github.com/AngleOS/design/commit/ef7a18fafd50d758d073b1460d29b2559e24e266))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.36.0 to ^0.37.0
+
+## [1.19.1](https://github.com/AngleOS/design/compare/brand-v1.19.0...brand-v1.19.1) (2026-12-13)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.35.0 to ^0.36.0
+
+## [1.19.0](https://github.com/AngleOS/design/compare/brand-v1.18.0...brand-v1.19.0) (2026-12-13)
+
+
+### Features
+
+* **brand:** add brand init [--from-url] CLI in manifest subpath ([#316](https://github.com/AngleOS/design/issues/316)) ([4b677d0](https://github.com/AngleOS/design/commit/4b677d0f68d1f72c2b7b928150b646a9a83dcf8d))
+* **print:** add @angleos/print business cards, CLI, and Storybook Print & Merch section ([#319](https://github.com/AngleOS/design/issues/319)) ([ac2c179](https://github.com/AngleOS/design/commit/ac2c1799653ccad2b31f033e170f11f3faa1ad41))
+* **ui:** add hatch/grid patterns, SiteHeader overHero, and static marketing site fixes ([#315](https://github.com/AngleOS/design/issues/315)) ([2c70758](https://github.com/AngleOS/design/commit/2c7075895207c2fc74b00dc5eaf0a70754208c12))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.34.0 to ^0.35.0
+
+## [1.18.0](https://github.com/AngleOS/design/compare/brand-v1.17.4...brand-v1.18.0) (2026-12-13)
+
+
+### Features
+
+* **brand:** add Angle Games DESIGN.md, social headers, and OG presets ([#302](https://github.com/AngleOS/design/issues/302)) ([8bdd355](https://github.com/AngleOS/design/commit/8bdd355c2efe8836dd4805b7189894925dfca189))
+* **brand:** add brand manifest v1 schema, createBrand() loader and no-bloat CI checks ([#296](https://github.com/AngleOS/design/issues/296)) ([4caf337](https://github.com/AngleOS/design/commit/4caf3374397e97ec8cf03170cd5b30efcf758b7c))
+* **ui:** add headingRef to SectionCard for programmatic heading focus ([#298](https://github.com/AngleOS/design/issues/298)) ([11bafb1](https://github.com/AngleOS/design/commit/11bafb1fffd376f43bc1850bce52da070858c298))
+* **ui:** haptics on by default for selection controls with HapticsProvider level ([#295](https://github.com/AngleOS/design/issues/295)) ([56a11c2](https://github.com/AngleOS/design/commit/56a11c26d7da7aabf1b6672433e73c2e4427a1ec))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.33.1 to ^0.34.0
+
+## [1.17.4](https://github.com/AngleOS/design/compare/brand-v1.17.3...brand-v1.17.4) (2026-12-12)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.33.0 to ^0.33.1
+
 ## [1.17.3](https://github.com/AngleOS/design/compare/brand-v1.17.2...brand-v1.17.3) (2026-12-12)
 
 

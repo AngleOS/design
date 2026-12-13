@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pretendHapticDevice } from "../../.storybook/haptic-device.js";
+import { HapticsProvider } from "../hooks/use-haptics.js";
 import {
   BottomSheet,
   BottomSheetBackRow,
@@ -343,5 +345,69 @@ describe("BottomSheet physics", () => {
     fireEvent.pointerUp(header(), { clientY: 400, pointerId: 1 });
     expect(sheet().style.height).toBe("calc(var(--visible-height,100dvh)*0.85)");
     expect(offset()).toBe("");
+  });
+
+  it("plays a selection haptic on Android for detent changes and snaps, and stays silent with haptics={false} or level='off'", () => {
+    const pretend = pretendHapticDevice("android");
+    try {
+      const { rerender } = render(<Detents onOpenAutoFocus={(event) => event.preventDefault()} />);
+
+      // Tapping the header without dragging stays silent.
+      fireEvent.pointerDown(header(), { clientY: 500, pointerId: 1 });
+      now += 20;
+      fireEvent.pointerUp(header(), { clientY: 500, pointerId: 1 });
+      expect(pretend.vibrations).toEqual([]);
+
+      // Dragging up to the large detent plays a selection pulse.
+      fireEvent.pointerDown(header(), { clientY: 500, pointerId: 1 });
+      now += 50;
+      fireEvent.pointerMove(header(), { clientY: 300, pointerId: 1 });
+      fireEvent.pointerUp(header(), { clientY: 300, pointerId: 1 });
+      settled();
+      expect(pretend.vibrations).toEqual([10]);
+
+      // Dragging slowly back down to medium plays another selection pulse.
+      fireEvent.pointerDown(header(), { clientY: 200, pointerId: 1 });
+      now += 500;
+      fireEvent.pointerMove(header(), { clientY: 450, pointerId: 1 });
+      now += 200;
+      fireEvent.pointerUp(header(), { clientY: 450, pointerId: 1 });
+      settled();
+      expect(sheet().style.height).toBe("calc(var(--visible-height,100dvh)*0.5)");
+      expect(pretend.vibrations).toEqual([10, 10]);
+
+      // Focusing a text field snaps from medium to large and plays a selection pulse.
+      act(() => screen.getByRole("textbox", { name: "Search" }).focus());
+      settled();
+      expect(sheet().style.height).toBe("calc(var(--visible-height,100dvh)*0.85)");
+      expect(pretend.vibrations).toEqual([10, 10, 10]);
+
+      // haptics={false} silences detent snaps.
+      rerender(<Detents haptics={false} onOpenAutoFocus={(event) => event.preventDefault()} />);
+      fireEvent.pointerDown(header(), { clientY: 200, pointerId: 1 });
+      now += 500;
+      fireEvent.pointerMove(header(), { clientY: 450, pointerId: 1 });
+      now += 200;
+      fireEvent.pointerUp(header(), { clientY: 450, pointerId: 1 });
+      settled();
+      expect(sheet().style.height).toBe("calc(var(--visible-height,100dvh)*0.5)");
+      expect(pretend.vibrations).toEqual([10, 10, 10]);
+
+      // HapticsProvider level="off" silences detent snaps even with haptics={true}.
+      rerender(
+        <HapticsProvider level="off">
+          <Detents haptics onOpenAutoFocus={(event) => event.preventDefault()} />
+        </HapticsProvider>,
+      );
+      fireEvent.pointerDown(header(), { clientY: 500, pointerId: 1 });
+      now += 50;
+      fireEvent.pointerMove(header(), { clientY: 300, pointerId: 1 });
+      fireEvent.pointerUp(header(), { clientY: 300, pointerId: 1 });
+      settled();
+      expect(sheet().style.height).toBe("calc(var(--visible-height,100dvh)*0.85)");
+      expect(pretend.vibrations).toEqual([10, 10, 10]);
+    } finally {
+      pretend.undo();
+    }
   });
 });

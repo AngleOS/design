@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createRef } from "react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -30,7 +30,7 @@ describe("AIComposer", () => {
     });
 
     await userEvent.type(box, "Draw a fox /");
-    expect(screen.getByRole("listbox", { name: "Commands" })).toBeInTheDocument();
+    expect(await screen.findByRole("listbox", { name: "Commands" })).toBeInTheDocument();
     expect(screen.getAllByRole("option")).toHaveLength(2);
 
     await userEvent.type(box, "ima");
@@ -51,7 +51,7 @@ describe("AIComposer", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 
     await userEvent.type(box, " /");
-    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    expect(await screen.findByRole("listbox")).toBeInTheDocument();
     await userEvent.type(box, "{Escape}");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     await userEvent.type(box, "{Enter}");
@@ -65,7 +65,7 @@ describe("AIComposer", () => {
     });
 
     await userEvent.type(box, "Ask @wr");
-    expect(screen.getByRole("listbox", { name: "Mentions" })).toBeInTheDocument();
+    expect(await screen.findByRole("listbox", { name: "Mentions" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("option", { name: /Writer/ }));
     expect(box).toHaveValue("Ask @Writer ");
 
@@ -107,12 +107,22 @@ describe("AIComposer", () => {
     expect(box).toHaveValue("Notes");
   });
 
-  it("offers voice while empty, and Stop while a reply streams", async () => {
+  it("offers voice while empty with a custom icon and prefetch, and Stop while a reply streams", async () => {
     const onStart = vi.fn();
+    const onPrepare = vi.fn();
     const onStop = vi.fn();
-    const { rerender } = render(<AIComposer onSend={vi.fn()} voice={{ onStart }} />);
+    const { rerender } = render(
+      <AIComposer
+        onSend={vi.fn()}
+        voice={{ onStart, onPrepare, icon: <span data-testid="voice-icon" /> }}
+      />,
+    );
 
-    await userEvent.click(screen.getByRole("button", { name: "Voice mode" }));
+    const voiceButton = screen.getByRole("button", { name: "Voice mode" });
+    expect(within(voiceButton).getByTestId("voice-icon")).toBeInTheDocument();
+    await userEvent.hover(voiceButton);
+    expect(onPrepare).toHaveBeenCalled();
+    await userEvent.click(voiceButton);
     expect(onStart).toHaveBeenCalled();
 
     rerender(<AIComposer onSend={vi.fn()} voice={{ onStart }} streaming onStop={onStop} />);
@@ -129,7 +139,7 @@ describe("AIComposer", () => {
     });
 
     await userEvent.type(box, "/rep");
-    const list = screen.getByRole("listbox", { name: "Commands" });
+    const list = await screen.findByRole("listbox", { name: "Commands" });
     expect(list.closest("[data-slot=command]")).not.toBeNull();
     expect(box).toHaveAttribute("aria-controls", list.id);
     expect(screen.getByRole("option", { name: "Deep research" })).toHaveAttribute("data-slot", "command-item");
@@ -194,7 +204,7 @@ describe("AIComposer for an app's composer", () => {
 
     await userEvent.type(box, "@");
     expect(load).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(await screen.findByText("Loading…")).toBeInTheDocument();
     expect(screen.getByText("Agents")).toBeInTheDocument();
     // Enter while the list loads would send a half-typed mention.
     await userEvent.type(box, "pla{Enter}");
@@ -223,7 +233,7 @@ describe("AIComposer for an app's composer", () => {
       ],
     });
     await userEvent.type(box, "@");
-    expect(screen.getByText("Agents start a new chat.")).toBeInTheDocument();
+    expect(await screen.findByText("Agents start a new chat.")).toBeInTheDocument();
   });
 
   it("says a group's list couldn't load, and tries again", async () => {
@@ -486,7 +496,7 @@ describe("AIComposer for an app's composer", () => {
 
     fireEvent.paste(box, { clipboardData: { files: [], getData: () => long } });
     expect(box).toHaveValue("");
-    expect(screen.getByText("Pasted text")).toBeInTheDocument();
+    expect(await screen.findByText("Pasted text")).toBeInTheDocument();
     expect(screen.getByText("4 lines")).toBeInTheDocument();
 
     fireEvent.keyDown(box, { key: "Shift", shiftKey: true });
@@ -507,7 +517,7 @@ describe("AIComposer for an app's composer", () => {
 
     act(() => ref.current?.setPastes(["one\ntwo\nthree\nfour"]));
     expect(onPastesChange).toHaveBeenLastCalledWith(["one\ntwo\nthree\nfour"]);
-    await userEvent.click(screen.getByRole("button", { name: /Remove/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Remove/ }));
     expect(onPastesChange).toHaveBeenLastCalledWith([]);
   });
 
@@ -516,10 +526,23 @@ describe("AIComposer for an app's composer", () => {
     await userEvent.type(box, "Then");
     fireEvent.paste(box, { clipboardData: { files: [], getData: () => "a long paste" } });
 
-    await userEvent.click(screen.getByRole("button", { name: "Open Pasted text" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Open Pasted text" }));
     await userEvent.click(screen.getByRole("button", { name: "Insert as text" }));
     expect(box).toHaveValue("a long paste\n\nThen");
     expect(screen.queryByText("Pasted text")).not.toBeInTheDocument();
+  });
+
+  it("opens the lazy + dropdown with files and tools when tools are passed without a custom plus slot", async () => {
+    render(<AIComposer onSend={vi.fn()} attachments={{}} tools={<div role="menuitem">Web search</div>} />);
+
+    const trigger = screen.getByRole("button", { name: "Add files and tools" });
+    expect(trigger).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Add files and tools" })).toBeEnabled(),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add files and tools" }));
+    expect(await screen.findByRole("menuitem", { name: "Add files" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Web search" })).toBeInTheDocument();
   });
 
   it("puts the app's own +, controls and trailing buttons in their places", async () => {
@@ -539,7 +562,9 @@ describe("AIComposer for an app's composer", () => {
     expect(box).toHaveAttribute("id", "message");
     expect(screen.queryByRole("button", { name: "Add files" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tools" }).closest("[data-side=start]")).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Repository" }).closest("[data-slot=composer-controls]")).not.toBeNull();
+    const controls = screen.getByRole("button", { name: "Repository" }).closest("[data-slot=composer-controls]");
+    expect(controls).not.toBeNull();
+    expect(controls?.closest("[data-side=start]")).toHaveClass("max-md:contents");
     const end = screen.getByRole("button", { name: "Dictate" }).closest("[data-side=end]") as HTMLElement;
     expect(within(end).getByRole("button", { name: "Send" })).toBeInTheDocument();
 
@@ -549,6 +574,31 @@ describe("AIComposer for an app's composer", () => {
     // A key the "/" list takes is the list's.
     await userEvent.type(box, "/{ArrowDown}");
     expect(onKeyDown).not.toHaveBeenCalledWith(expect.objectContaining({ key: "ArrowDown" }));
+  });
+
+  it("caps active chips on phones when both active and actions are set, and omits empty wrappers for actions alone", () => {
+    const { rerender } = render(
+      <AIComposer
+        onSend={vi.fn()}
+        plus={<button type="button">Tools</button>}
+        active={<span data-testid="chips">Deep research</span>}
+        actions={<button type="button">Repository</button>}
+      />,
+    );
+    const tools = screen.getByRole("button", { name: "Tools" });
+    const chips = screen.getByTestId("chips");
+    const wrapper = tools.parentElement as HTMLElement;
+    expect(wrapper).toContainElement(chips);
+    expect(wrapper).toHaveClass("max-md:max-w-2/5", "md:contents");
+    const start = wrapper.closest("[data-side=start]") as HTMLElement;
+    expect(start).toHaveClass("max-md:contents");
+    expect(screen.getByRole("button", { name: "Repository" }).closest("[data-side=start]")).toBe(start);
+
+    rerender(<AIComposer onSend={vi.fn()} actions={<button type="button">Repository</button>} />);
+    const controls = screen.getByRole("button", { name: "Repository" }).closest("[data-slot=composer-controls]");
+    const actionsOnlyStart = controls?.closest("[data-side=start]") as HTMLElement;
+    expect(actionsOnlyStart.children).toHaveLength(1);
+    expect(actionsOnlyStart.firstElementChild).toBe(controls);
   });
 });
 

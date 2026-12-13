@@ -392,7 +392,13 @@ export function ComposerActions({
     <div
       data-slot="composer-actions"
       data-side={side}
-      className={cn("flex min-w-0 items-end gap-1", side === "end" && "ms-auto", className)}
+      className={cn(
+        "flex min-w-0 items-end gap-1",
+        side === "start" &&
+          "md:group-data-[layout=responsive]/composer:flex-1 md:group-data-[layout=responsive]/composer:items-center",
+        side === "end" && "ms-auto md:group-data-[layout=responsive]/composer:items-center",
+        className,
+      )}
       {...props}
     />
   );
@@ -404,7 +410,7 @@ export type ComposerSubmitProps = Omit<ComponentProps<typeof Button>, "type"> & 
   stopLabel?: string;
   icon?: ReactNode;
   /** What it does instead while the box is empty, as a phone's voice mode: one button, so focus stays on it. */
-  whenEmpty?: { label: string; icon: ReactNode; onClick: () => void };
+  whenEmpty?: { label: string; icon: ReactNode; onClick: () => void; onPrepare?: () => void };
 };
 
 /**
@@ -418,7 +424,9 @@ export function ComposerSubmit({
   whenEmpty,
   className,
   onClick,
+  onFocus,
   onMouseDown,
+  onPointerEnter,
   children,
   ...props
 }: ComposerSubmitProps) {
@@ -434,6 +442,14 @@ export function ComposerSubmit({
       size={worded ? "default" : "icon"}
       aria-label={worded ? undefined : name}
       aria-disabled={(!stopping && !idle && !ready) || undefined}
+      onPointerEnter={(event) => {
+        onPointerEnter?.(event);
+        if (idle) whenEmpty.onPrepare?.();
+      }}
+      onFocus={(event) => {
+        onFocus?.(event);
+        if (idle) whenEmpty.onPrepare?.();
+      }}
       onMouseDown={(event) => {
         onMouseDown?.(event);
         // Keeps a phone's software keyboard up when Send is tapped while typing in the box.

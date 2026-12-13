@@ -10,6 +10,7 @@ import { themeTres, tokenData, tokenCfg, FONT_FILES } from "../../lib/angle-game
 import { fontPath, lockups, place, resolve, heightAt, doc, sparkle, petal, altLockup, CLEAR } from "./logo.mjs";
 import { loadFont, layout } from "./text.mjs";
 import { tokens } from "./tokens.mjs";
+import { angleGamesDesignMd } from "./design.mjs";
 
 const G = "angle-games";
 /** A bundled font file by name: Geist-*.ttf from fonts/geist/, Nunito-*.ttf from fonts/nunito/. */
@@ -278,6 +279,12 @@ export async function buildAngleGames({ out, png, ico }) {
   }
   o("social/github-social-preview.png",
     await png(bannerSvg(1280, 640, "dusk", { tagline: TAGLINE, lockupWidth: 620, taglineSize: 38 }), 1280), "a repo's social preview");
+  const xHeader = bannerSvg(1500, 500, "dusk", { tagline: TAGLINE, lockupWidth: 640, taglineSize: 36, offsetY: -8 });
+  o("social/x-header.svg", xHeader, "X / Twitter header, 1500×500");
+  o("social/x-header.png", await png(xHeader, 1500), "X / Twitter header, 1500×500");
+  const liBanner = bannerSvg(1584, 396, "dusk", { tagline: TAGLINE, lockupWidth: 560, taglineSize: 30 });
+  o("social/linkedin-banner.svg", liBanner, "LinkedIn banner, 1584×396");
+  o("social/linkedin-banner.png", await png(liBanner, 1584), "LinkedIn banner, 1584×396");
 
   for (const [file, body] of Object.entries(tokens())) o(`tokens/${file}`, body);
 
@@ -302,6 +309,7 @@ export async function buildAngleGames({ out, png, ico }) {
     o(`readme/badge-${slug}-dusk.svg`, badge(label, dark[0], "#F8EEE6", dark[1]), "README status badge");
   }
 
+  o("DESIGN.md", angleGamesDesignMd(), "the design system for coding agents: read it before writing UI");
   o("CONTRAST.md", contrastReport());
   const b = board();
   o("angle-games-brand-board.svg", b, "one-glance overview");

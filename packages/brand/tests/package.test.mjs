@@ -117,6 +117,6 @@ test("the package leaves out photography, guidelines and wallpapers, and stays s
     assert.ok(!paths.some((p) => p.startsWith(heavy)), heavy);
   }
   assert.ok(paths.includes("lib/index.js") && paths.includes("dist/tokens/angle.css"));
-  // Angle + Angle Games + optional manifest subpath/schema stays just over 6 MB (~6.05 MB); photography/wallpapers are >90 MB.
-  assert.ok(pack.unpackedSize < 6.2e6, `${(pack.unpackedSize / 1e6).toFixed(2)} MB`);
+  // Angle + Angle Games + optional manifest subpath/schema stays under 7 MB (~6.3 MB); photography/wallpapers are >90 MB.
+  assert.ok(pack.unpackedSize < 7e6, `${(pack.unpackedSize / 1e6).toFixed(2)} MB`);
 });

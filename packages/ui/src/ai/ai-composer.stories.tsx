@@ -283,7 +283,7 @@ export const LongPaste: Story = {
     await userEvent.click(box);
     await userEvent.paste(log);
     await expect(box).toHaveValue("");
-    await expect(canvas.getByText("60 lines")).toBeVisible();
+    await expect(await canvas.findByText("60 lines")).toBeVisible();
 
     await userEvent.click(canvas.getByRole("button", { name: "Open Pasted text" }));
     await expect(await page.findByRole("textbox", { name: "Pasted text" })).toHaveValue(log);

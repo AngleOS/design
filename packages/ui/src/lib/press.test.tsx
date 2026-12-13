@@ -4,7 +4,8 @@
 // nor exempt with a reason, so a new pressable component can't skip it.
 import { render } from "@testing-library/react";
 import { FileText, Search, Wrench } from "lucide-react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { pretendHapticDevice } from "../../.storybook/haptic-device.js";
 import {
   Attachment,
   AttachmentAction,
@@ -25,6 +26,7 @@ import { Reasoning, ReasoningTrigger } from "../ai/reasoning.js";
 import { Source, Sources, SourcesContent, SourcesTrigger } from "../ai/sources.js";
 import { Task, TaskItem } from "../ai/task.js";
 import { ToolCall, ToolCallHeader } from "../ai/tool-call.js";
+import { HapticsProvider } from "../hooks/use-haptics.js";
 import { Badge } from "../components/badge.js";
 import { BottomSheetRow } from "../components/bottom-sheet.js";
 import { Button } from "../components/button.js";
@@ -79,6 +81,24 @@ const EXEMPT: [selector: string, reason: string][] = [
   ['[data-slot="site-header-brand"] a', "the brand mark's link, as a text link"],
   ['ol[aria-label="Sources"] a', "an inline text link in a sources list"],
 ];
+
+// Pressable elements that intentionally carry no haptic even under HapticsProvider level="all", and why.
+const HAPTIC_EXEMPT: [selector: string, reason: string][] = [
+  ...EXEMPT,
+  ['[data-slot="docs-card"]', "a content-site docs link (@angleos/ui/docs), kept free of client JS"],
+  ['[data-slot="toggle-group-item"][aria-checked="true"]', "the already-picked segment stays silent"],
+  ['nav[aria-label="Console"] a[aria-current="page"]', "the current section-nav page stays silent"],
+];
+
+// Selection controls in the gallery: on by default at level="selection" (unpicked items).
+const SELECTION_SLOTS = new Set([
+  "switch",
+  "toggle",
+  "toggle-group-item",
+  "checkbox",
+  "radio-group-item",
+  "tabs-trigger",
+]);
 
 // The rendered element's press: its own, or the row's it belongs to. A link Item's press is on the Item, under the
 // ItemTitle's link stretched over it; an AttachmentTrigger's press is on the Attachment under it.
@@ -298,6 +318,54 @@ describe("the press treatment", () => {
   });
 });
 
+describe("the press treatment and haptics stay in step", () => {
+  let undo: (() => void) | undefined;
+  afterEach(() => {
+    undo?.();
+    undo = undefined;
+  });
+
+  const hasHaptic = (el: Element) => el.querySelector(":scope > [data-haptic]") !== null;
+  const isSelection = (el: Element) => {
+    const slot = el.getAttribute("data-slot") ?? "";
+    if (!SELECTION_SLOTS.has(slot)) return false;
+    // The already-picked SegmentedControl segment stays silent.
+    if (slot === "toggle-group-item" && el.getAttribute("aria-checked") === "true") return false;
+    return true;
+  };
+
+  for (const device of ["iphone", "android"] as const) {
+    it(`matches every pressable element in the gallery on ${device} across selection, all, and off`, () => {
+      undo = pretendHapticDevice(device).undo;
+      const exempt = HAPTIC_EXEMPT.map(([selector]) => selector).join(", ");
+
+      // Default (no provider, level="selection"): selection controls only.
+      const { rerender } = render(<Gallery />);
+      const defaultPressables = [...document.body.querySelectorAll(PRESSABLE)].filter((el) => !el.matches(exempt));
+      expect(defaultPressables.filter((el) => isSelection(el) && !hasHaptic(el)).map((el) => el.outerHTML.slice(0, 120))).toEqual([]);
+      expect(defaultPressables.filter((el) => !isSelection(el) && hasHaptic(el)).map((el) => el.outerHTML.slice(0, 120))).toEqual([]);
+      expect(defaultPressables.filter(isSelection).length).toBeGreaterThanOrEqual(8);
+
+      // level="all": every pressable element in the gallery (bar explicit exemptions) gets a haptic.
+      rerender(
+        <HapticsProvider level="all">
+          <Gallery />
+        </HapticsProvider>,
+      );
+      const allPressables = [...document.body.querySelectorAll(PRESSABLE)].filter((el) => !el.matches(exempt));
+      expect(allPressables.filter((el) => !hasHaptic(el)).map((el) => el.outerHTML.slice(0, 120))).toEqual([]);
+
+      // level="off": nothing gets a haptic.
+      rerender(
+        <HapticsProvider level="off">
+          <Gallery />
+        </HapticsProvider>,
+      );
+      expect(document.body.querySelectorAll("[data-haptic]")).toHaveLength(0);
+    });
+  }
+});
+
 // Every component file with something pressable in it (a button, link, summary, Radix item or trigger, a Button it
 // renders, or an asChild Comp), and where its press comes from.
 const sources = import.meta.glob<string>(
@@ -309,7 +377,8 @@ const PRESSABLE_SOURCE =
 
 const COVERED: Record<string, string> = {
   "ai/active-tools.tsx": "its chips are Buttons",
-  "ai/ai-composer.tsx": "its buttons are IconActions, and its menu and slash/mention rows are DropdownMenuItem and CommandItem",
+  "ai/ai-composer.tsx": "its buttons are IconActions, and its attachment rows use AttachmentAction",
+  "ai/ai-composer-plus.tsx": "its trigger is an IconAction and its items are DropdownMenuItems",
   "ai/attachment.tsx": "AttachmentTrigger lights the Attachment; AttachmentAction is an IconAction",
   "ai/bubble.tsx": "BubbleContent asChild lights as a row",
   "ai/confirmation.tsx": "ConfirmationAction is a Button",

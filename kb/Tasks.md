@@ -5,7 +5,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
-- [Press feedback and motion tokens for every pressable ui component](https://github.com/AngleOS/design/issues/139) `design#139`
+- [Publish a client's brand assets to cdn.anglehq.net/brands/<slug>/ from its own repo's CI](https://github.com/AngleOS/design/issues/216) `design#216` · Medium
 
 ## In Progress
 
@@ -20,24 +20,8 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 ## Backlog
 
-- [AI components in @angleos/ui: a generic Composer in core, AIComposer + messages and tool blocks in @angleos/ui/ai, and one shared Command](https://github.com/AngleOS/design/issues/130) `design#130` · Medium
-- [Native sheet physics for Sheet and BottomSheet: detents, body drag, rubber-band, velocity snapping](https://github.com/AngleOS/design/issues/140) `design#140` · Low
 - [Native feel layers: real-device check (iPhone Safari, Home Screen app, Android Chrome)](https://github.com/AngleOS/design/issues/160) `design#160` · Medium
-- [Haptics on by default for selection controls, with a HapticsProvider level](https://github.com/AngleOS/design/issues/180) `design#180` · Medium
 - [Client brand manifest: brand.json + schema + createBrand() loader, published to cdn.anglehq.net/brands/<slug>/, with no client data in @angleos packages](https://github.com/AngleOS/design/issues/208) `design#208` · Medium
-- [Physical brand kit: business cards, merch and print assets from @angleos/brand](https://github.com/AngleOS/design/issues/207) `design#207` · Low
-- [Print kit: business cards for Angle and Saltmarsh, with CLI and a Storybook Print & Merch section](https://github.com/AngleOS/design/issues/211) `design#211` · Low
-- [Print kit: apparel (tees, polos, hats) with embroidery variants and mockups](https://github.com/AngleOS/design/issues/212) `design#212` · Low
-- [Print kit: die-cut stickers with cut contours and a sticker-sheet mockup](https://github.com/AngleOS/design/issues/213) `design#213` · Low
-- [Print kit: written ordering recommendation (vendors, APIs, cost), no ordering](https://github.com/AngleOS/design/issues/214) `design#214` · Low
-- [Brand manifest v1: brand.json schema and createBrand() loader with ui, email, DESIGN.md, print and Angle adapters (optional subpath, no bloat)](https://github.com/AngleOS/design/issues/215) `design#215` · Medium
-- [Publish a client's brand assets to cdn.anglehq.net/brands/<slug>/ from its own repo's CI](https://github.com/AngleOS/design/issues/216) `design#216` · Medium
-- [brand init --from-url: draft a client's brand/ folder from its website](https://github.com/AngleOS/design/issues/217) `design#217` · Medium
-- [ui/ai ToolCallHeader: ", failed" doubles a title that already says it failed](https://github.com/AngleOS/design/issues/241) `design#241` · Medium
-- [useReducedMotion / prefersReducedMotion hooks in ui](https://github.com/AngleOS/design/issues/240) `design#240` · Medium
-- [Export highlight() from ui for code outside CodeBlock](https://github.com/AngleOS/design/issues/239) `design#239` · Medium
-- [SectionCard: a ref to its heading, so a page can focus a section](https://github.com/AngleOS/design/issues/238) `design#238` · Medium
-- [brand: Angle Games DESIGN.md and extra social sizes](https://github.com/AngleOS/design/issues/237) `design#237` · Medium
 - [Verify design#192 release-please flow on master and update projects' angleos.breaking()](https://github.com/AngleOS/design/issues/273) `design#273` · Low
 
 ## Done

@@ -12,8 +12,10 @@ import {
 } from "../src/marketing/index.js";
 import { createMdxComponents, DocsCard, StaticAwareLink } from "../src/docs/index.js";
 import {
+  grammarName,
   Grid,
   Heading,
+  highlight,
   HStack,
   Input,
   InputGroupInput,
@@ -21,8 +23,11 @@ import {
   Item,
   ItemTitle,
   type LinkComponent as CoreLinkComponent,
+  prefersReducedMotion,
   Stack,
   Text,
+  type Token,
+  useReducedMotion,
   VStack,
 } from "../src/index.js";
 
@@ -231,3 +236,9 @@ type _PresetNames = Assert<
     | "postal-code"
   >
 >;
+
+type _UseReducedMotion = Assert<Equal<typeof useReducedMotion, () => boolean>>;
+type _PrefersReducedMotion = Assert<Equal<typeof prefersReducedMotion, () => boolean>>;
+type _GrammarName = Assert<Equal<typeof grammarName, (language: string) => string | null>>;
+type _Highlight = Assert<Equal<typeof highlight, (code: string, language: string) => Promise<Token[][] | null>>>;
+type _Token = Assert<Equal<Token, { content: string; style: React.CSSProperties }>>;

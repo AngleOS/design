@@ -1,6 +1,7 @@
 "use client";
 
 import { type PointerEvent, useCallback, useLayoutEffect, useRef } from "react";
+import { pressHasHaptic } from "../lib/press.js";
 import {
   type DragSample,
   detentOffsets,
@@ -8,6 +9,7 @@ import {
   rubberBand,
   snapTarget,
 } from "../lib/sheet-physics.js";
+import { useHaptics } from "./use-haptics.js";
 
 // A height a bottom sheet rests at: its content's own height (`fit`, capped at `large`), half the visible height
 // (`medium`), or the tallest a sheet gets, 85% of it (`large`).
@@ -50,21 +52,25 @@ export function useSheetDrag({
   defaultDetent,
   onDetentChange,
   bodyDrag,
+  haptics,
   close,
 }: {
   detents: readonly SheetDetent[];
   defaultDetent?: SheetDetent;
   onDetentChange?: (detent: SheetDetent) => void;
   bodyDrag: boolean;
+  /** Selection haptic on detent changes and snaps (Android); on by default, off with `false` or `level="off"`. */
+  haptics?: boolean;
   close: () => void;
 }) {
   const sheet = useRef<HTMLElement | null>(null);
   const drag = useRef<Drag | null>(null);
   const settling = useRef<(() => void) | null>(null);
   const at = useRef(0);
-  const latest = useRef({ detents, defaultDetent, onDetentChange, close, bodyDrag });
+  const { level, play } = useHaptics();
+  const latest = useRef({ detents, defaultDetent, onDetentChange, close, bodyDrag, haptics, level, play });
   useLayoutEffect(() => {
-    latest.current = { detents, defaultDetent, onDetentChange, close, bodyDrag };
+    latest.current = { detents, defaultDetent, onDetentChange, close, bodyDrag, haptics, level, play };
   });
 
   const rest = useCallback((element: HTMLElement) => {
@@ -135,10 +141,15 @@ export function useSheetDrag({
     element.style.setProperty("--sheet-drag", `${current.offset}px`);
   }, []);
 
+  const snapHaptic = useCallback(() => {
+    const { haptics: own, level: currentLevel, play: playHaptic } = latest.current;
+    if (pressHasHaptic("selection", currentLevel, own)) playHaptic("selection");
+  }, []);
+
   // settle eases the sheet from its drag offset to a detent's, then gives it that detent's height at no offset, which
   // looks the same and lets the body scroll to its end.
   const settle = useCallback(
-    (index: number, offsets: readonly number[]) => {
+    (index: number, offsets: readonly number[], moved = false) => {
       const element = sheet.current;
       if (!element) return;
       const target = offsets[index] ?? 0;
@@ -168,12 +179,13 @@ export function useSheetDrag({
       element.style.transition = `translate ${duration}ms ${settleEasing}`;
       element.style.setProperty("--sheet-drag", `${target}px`);
       if (reduced) finish();
+      if (changed || moved) snapHaptic();
       if (changed) {
         const detent = latest.current.detents[index];
         if (detent) latest.current.onDetentChange?.(detent);
       }
     },
-    [rest],
+    [rest, snapHaptic],
   );
 
   const end = useCallback(() => {
@@ -181,15 +193,17 @@ export function useSheetDrag({
     drag.current = null;
     const element = sheet.current;
     if (!released || !element) return;
+    const moved = Math.abs(released.offset - released.startOffset) >= slopPx;
     const target = snapTarget({
       offsets: released.offsets,
       position: released.offset,
       velocity: releaseVelocity(released.samples),
     });
     if (target >= 0) {
-      settle(target, released.offsets);
+      settle(target, released.offsets, moved);
       return;
     }
+    if (moved) snapHaptic();
     // The exit animation slides on from where the finger let go. A sheet whose owner keeps it open springs back.
     element.style.willChange = "";
     latest.current.close();
@@ -198,7 +212,7 @@ export function useSheetDrag({
         settle(at.current, released.offsets);
       }
     }, 100);
-  }, [settle]);
+  }, [settle, snapHaptic]);
 
   // snapTo moves an open sheet to a detent as if released there with no speed.
   const snapTo = useCallback(

@@ -1,6 +1,6 @@
 {
   "name": "@angleos/brand",
-  "version": "1.17.3",
+  "version": "1.20.0",
   "publishConfig": {
     "access": "public"
   },
@@ -36,14 +36,11 @@
       "types": "./lib/manifest.d.ts",
       "default": "./lib/manifest.js"
     },
-    "./manifest/cli": {
-      "types": "./bin/brand.d.ts",
-      "default": "./bin/brand.js"
+    "./manifest/init": {
+      "types": "./lib/manifest-init.d.ts",
+      "default": "./lib/manifest-init.js"
     },
-    "./manifest/publish": {
-      "types": "./bin/brand.d.ts",
-      "default": "./bin/brand.js"
-    },
+    "./manifest/cli": "./lib/manifest-cli.js",
     "./schemas/brand-manifest-v1.json": "./dist/schemas/brand-manifest-v1.json",
     "./css": "./dist/tokens/angle.css",
     "./theme.css": "./dist/tokens/theme.css",
@@ -71,15 +68,15 @@
     "./angle-games/fonts.css": "./dist/angle-games/tokens/fonts.css",
     "./angle-games/css": "./dist/angle-games/tokens/angle-games.css",
     "./angle-games/tokens.json": "./dist/angle-games/tokens/angle-games.tokens.json",
+    "./angle-games/DESIGN.md": "./dist/angle-games/DESIGN.md",
     "./angle-games/assets/*": "./dist/angle-games/*",
     "./package.json": "./package.json"
   },
   "bin": {
     "angle-brand": "lib/cli.js",
-    "brand": "bin/brand.js"
+    "angle-brand-manifest": "lib/manifest-cli.js"
   },
   "files": [
-    "bin/",
     "lib/",
     "fonts/",
     "dist/logo/",
@@ -121,7 +118,7 @@
     }
   },
   "devDependencies": {
-    "@angleos/ui": "^0.33.0",
+    "@angleos/ui": "^0.37.0",
     "@resvg/resvg-js": "2.6.2",
     "fontkit": "3.0.0",
     "react": "19.3.1",

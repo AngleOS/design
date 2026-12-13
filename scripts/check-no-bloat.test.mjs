@@ -24,7 +24,7 @@ const baseline = JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
 test("npm pack inspection passes for every @angleos/* package and contains no client fixture files", () => {
   const packed = checkAllPackedTarballs(repoRoot);
   const names = packed.map((p) => p.name).sort();
-  assert.deepEqual(names, ["@angleos/brand", "@angleos/email", "@angleos/lighthouse-config", "@angleos/ui"]);
+  assert.deepEqual(names, ["@angleos/brand", "@angleos/email", "@angleos/lighthouse-config", "@angleos/print", "@angleos/ui"]);
 });
 
 test("npm pack inspection fails when a client fixture file is added to package files", () => {
@@ -81,9 +81,10 @@ test("subpath isolation passes on the workspace and fails when a main entry impo
     writeFileSync(join(tmp, "packages/brand/lib/index.js"), 'import "./manifest.js";\n');
     assert.throws(() => checkNoMainEntryImportsManifest(tmp), /imports the optional manifest subpath/);
 
-    // Importing the Node-only brand publish CLI from a main entry is caught too
-    writeFileSync(join(tmp, "packages/brand/lib/index.js"), 'import "../bin/brand.js";\n');
-    assert.throws(() => checkNoMainEntryImportsManifest(tmp), /imports the optional manifest subpath/);
+    // Runtime manifest loader importing the CLI / init module is caught too
+    writeFileSync(join(tmp, "packages/brand/lib/index.js"), 'export const x = 1;\n');
+    writeFileSync(join(tmp, "packages/brand/lib/manifest.js"), 'import "./manifest-cli.js";\n');
+    assert.throws(() => checkNoMainEntryImportsManifest(tmp), /imports the manifest init\/CLI module/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

@@ -557,7 +557,7 @@ test("publishCanaries publishes one canary per changed package, skips unchanged 
 
 test("repo release wiring: release-please config/manifest, acyclic workspace graph, gitattributes/generators, and workflows", () => {
   const packages = discoverPackages(repoRoot);
-  assert.deepEqual(packages.map((p) => p.name), ["@angleos/brand", "@angleos/email", "@angleos/lighthouse-config", "@angleos/ui"]);
+  assert.deepEqual(packages.map((p) => p.name), ["@angleos/brand", "@angleos/email", "@angleos/lighthouse-config", "@angleos/print", "@angleos/ui"]);
 
   const rpConfig = JSON.parse(readFileSync(join(repoRoot, "release-please-config.json"), "utf8"));
   const rpManifest = JSON.parse(readFileSync(join(repoRoot, ".release-please-manifest.json"), "utf8"));
@@ -568,7 +568,7 @@ test("repo release wiring: release-please config/manifest, acyclic workspace gra
   assert.equal(rpConfig["sequential-calls"], true, "release-please creates sibling tags sequentially in topological order");
   assert.deepEqual(
     Object.keys(rpConfig.packages),
-    ["packages/ui", "packages/brand", "packages/email", "packages/lighthouse-config"],
+    ["packages/ui", "packages/brand", "packages/email", "packages/print", "packages/lighthouse-config"],
     "release-please-config.json orders packages topologically so sibling tags exist before dependents trigger",
   );
 

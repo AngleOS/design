@@ -5,11 +5,16 @@ import { Checkbox as CheckboxPrimitive } from "radix-ui";
 import type * as React from "react";
 import { pressControl } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
+import { Haptic } from "./haptic.js";
 
 function Checkbox({
   className,
+  haptics,
   ...props
-}: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
+}: React.ComponentProps<typeof CheckboxPrimitive.Root> & {
+  // A selection haptic as it checks or unchecks (Haptic): on by default, off with `haptics={false}` or `level="off"`.
+  haptics?: boolean;
+}) {
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
@@ -26,6 +31,14 @@ function Checkbox({
       >
         <CheckIcon />
       </CheckboxPrimitive.Indicator>
+      {/* Over the checkbox's whole hit area, its ::after. */}
+      {haptics !== false && (
+        <Haptic
+          kind="selection"
+          enabled={haptics}
+          className="-inset-x-3 -inset-y-2 pointer-coarse:inset-[calc((100%-2.75rem)/2)]"
+        />
+      )}
     </CheckboxPrimitive.Root>
   );
 }

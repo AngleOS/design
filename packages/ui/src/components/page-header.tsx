@@ -20,16 +20,18 @@ export function BackLink({
   label,
   variant = "text",
   linkComponent,
+  haptics,
   className,
 }: Back & {
   variant?: "text" | "icon";
   linkComponent?: LinkComponent;
+  haptics?: boolean;
   className?: string;
 }) {
   const Link = useShellLink(linkComponent);
   if (variant === "icon") {
     return (
-      <Button asChild variant="ghost" size="icon" className={className}>
+      <Button asChild variant="ghost" size="icon" haptics={haptics} className={className}>
         <Link href={href} data-slot="back-link">
           <ArrowLeft aria-hidden />
           <span className="sr-only">Back to {label}</span>
@@ -42,6 +44,7 @@ export function BackLink({
       asChild
       variant="ghost"
       size="sm"
+      haptics={haptics}
       className={cn(
         "min-w-0 text-muted-foreground md:-ml-2.5 in-[[class~='md:sidebar-room']]:md:ml-0 in-[[class~='md:max-lg:sidebar-room']]:md:max-lg:ml-0",
         className,

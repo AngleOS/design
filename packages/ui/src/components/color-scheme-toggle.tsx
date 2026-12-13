@@ -12,8 +12,9 @@ type Props = Omit<ComponentProps<typeof IconAction>, "label" | "children"> & {
   defaultScheme?: ColorSchemeDefault;
 };
 
-// The glyphs cross-fade, with no motion where the user asked for less. Which one shows follows the `.dark` class, not
-// React, so a page the head script made dark shows the sun from the first paint, before hydration.
+// The glyphs cross-fade, with no motion where the user asked for less. Which one shows follows `:root.dark` (styles.css),
+// not any local `.dark` subtree (like an inverse SiteHeader over a dark hero on a light page), so the glyph always matches
+// the page scheme from first paint before hydration.
 const glyph = "transition-opacity duration-150 motion-reduce:transition-none";
 
 // Light or dark in one tap: the glyph of the scheme it switches to, a moon on a light page and a sun on a dark one, in
@@ -23,6 +24,7 @@ export function ColorSchemeToggle({ defaultScheme, className, onClick, ...props 
   const next = scheme === "dark" ? "light" : "dark";
   return (
     <IconAction
+      data-slot="color-scheme-toggle"
       label={`Switch to ${next} theme`}
       className={cn("text-muted-foreground", className)}
       onClick={(event) => {
@@ -31,8 +33,8 @@ export function ColorSchemeToggle({ defaultScheme, className, onClick, ...props 
       }}
       {...props}
     >
-      <Moon aria-hidden className={cn(glyph, "dark:opacity-0")} />
-      <Sun aria-hidden className={cn(glyph, "absolute opacity-0 dark:opacity-100")} />
+      <Moon aria-hidden data-scheme-glyph="moon" className={glyph} />
+      <Sun aria-hidden data-scheme-glyph="sun" className={cn(glyph, "absolute")} />
     </IconAction>
   );
 }

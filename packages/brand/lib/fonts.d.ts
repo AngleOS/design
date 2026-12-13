@@ -2,6 +2,18 @@
 
 export const CDN_FONTS_URL: "https://cdn.anglehq.net/brand/fonts/";
 
+export const ttfFonts: Readonly<{
+  display: URL;
+  sansRegular: URL;
+  sansMedium: URL;
+  sansSemiBold: URL;
+  sansBold: URL;
+  monoRegular: URL;
+  monoMedium: URL;
+  angleGamesDisplay: URL;
+  angleGamesDisplaySemiBold: URL;
+}>;
+
 export type FontName =
   | "Michroma-Regular"
   | "Geist-Regular"

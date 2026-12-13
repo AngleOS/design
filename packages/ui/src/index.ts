@@ -213,7 +213,7 @@ export { Progress } from "./components/progress.js";
 export { RadioGroup, RadioGroupItem } from "./components/radio-group.js";
 export { ResponsiveDialog } from "./components/responsive-dialog.js";
 export { SearchInput } from "./components/search-input.js";
-export { SectionCard } from "./components/section-card.js";
+export { SectionCard, type SectionCardProps } from "./components/section-card.js";
 export { GroupLabel, SectionHeader } from "./components/section-header.js";
 export {
   AreaHeader,
@@ -223,7 +223,7 @@ export {
   SectionNav,
 } from "./components/section-nav.js";
 export { type Segment, SegmentedControl } from "./components/segmented-control.js";
-export { Separator } from "./components/separator.js";
+export { Separator, type SeparatorProps, type SeparatorVariant } from "./components/separator.js";
 export {
   Sheet,
   SheetClose,
@@ -314,7 +314,7 @@ export { VisibleViewport } from "./components/visible-viewport.js";
 export { useActionTransition } from "./hooks/use-action-transition.js";
 export { useBackCloses } from "./hooks/use-back-closes.js";
 export { pointerIsCoarse, useCoarsePointer } from "./hooks/use-coarse-pointer.js";
-export { HapticsProvider, useHaptics } from "./hooks/use-haptics.js";
+export { HapticsProvider, type HapticsProviderProps, useHaptics } from "./hooks/use-haptics.js";
 export { useHydrated } from "./hooks/use-hydrated.js";
 export { useKeyboard, useKeyboardEngine } from "./hooks/use-keyboard.js";
 export { LONG_PRESS_MS, useLongPress } from "./hooks/use-long-press.js";
@@ -329,6 +329,7 @@ export {
 } from "./hooks/use-mobile.js";
 export { useColorScheme } from "./hooks/use-color-scheme.js";
 export { usePollWhileVisible } from "./hooks/use-poll-while-visible.js";
+export { prefersReducedMotion, useReducedMotion } from "./hooks/use-reduced-motion.js";
 export { useReturnFocus } from "./hooks/use-return-focus.js";
 export { type SaveState, type Saving, useSave } from "./hooks/use-save.js";
 export { useScrollEdges } from "./hooks/use-scroll-edges.js";
@@ -345,9 +346,21 @@ export {
   type ColorSchemeDefault,
   colorSchemeScript,
 } from "./lib/color-scheme.js";
-export { type HapticEffect, type HapticMode, hapticPatterns } from "./lib/haptics.js";
+export {
+  type HapticEffect,
+  type HapticMode,
+  type HapticsLevel,
+  hapticPatterns,
+} from "./lib/haptics.js";
+export { grammarName, highlight, type Token } from "./lib/highlight.js";
 export { MAIN_COLUMN_ID } from "./lib/main-column.js";
-export { pressControl, pressRow } from "./lib/press.js";
+export {
+  type PressKind,
+  pressControl,
+  pressHaptic,
+  pressHasHaptic,
+  pressRow,
+} from "./lib/press.js";
 export {
   type NavigationLike,
   type PageTransitionDirection,
@@ -380,7 +393,7 @@ export {
   type HeadingOwnProps,
   type PageOwnProps,
   pageMaxWidths,
-  type SectionCardProps,
+  type SectionCardOwnProps,
   type StackOwnProps,
   type TextOwnProps,
 } from "./layout-props.js";

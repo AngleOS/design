@@ -129,6 +129,12 @@
    "bytes": 3919
   },
   {
+   "path": "angle-games/DESIGN.md",
+   "group": "angle-games",
+   "note": "the design system for coding agents: read it before writing UI",
+   "bytes": 32481
+  },
+  {
    "path": "angle-games/godot/angle_games_cream.tres",
    "group": "angle-games",
    "note": "for a game's res://brand/",
@@ -1289,6 +1295,20 @@
    "h": 640
   },
   {
+   "path": "angle-games/social/linkedin-banner.png",
+   "group": "angle-games",
+   "note": "LinkedIn banner, 1584×396",
+   "bytes": 50284,
+   "w": 1584,
+   "h": 396
+  },
+  {
+   "path": "angle-games/social/linkedin-banner.svg",
+   "group": "angle-games",
+   "note": "LinkedIn banner, 1584×396",
+   "bytes": 33161
+  },
+  {
    "path": "angle-games/social/og-cream.png",
    "group": "angle-games",
    "note": "Open Graph, 1200×630",
@@ -1315,6 +1335,20 @@
    "group": "angle-games",
    "note": "Open Graph, 1200×630",
    "bytes": 32421
+  },
+  {
+   "path": "angle-games/social/x-header.png",
+   "group": "angle-games",
+   "note": "X / Twitter header, 1500×500",
+   "bytes": 56326,
+   "w": 1500,
+   "h": 500
+  },
+  {
+   "path": "angle-games/social/x-header.svg",
+   "group": "angle-games",
+   "note": "X / Twitter header, 1500×500",
+   "bytes": 32810
   },
   {
    "path": "angle-games/tokens/angle-games.css",
@@ -1764,7 +1798,7 @@
    "path": "DESIGN.md",
    "group": "tokens",
    "note": "the design system for coding agents: read it before writing UI",
-   "bytes": 31148
+   "bytes": 32124
   },
   {
    "path": "email/angle-email-logo-chip.png",
@@ -1926,7 +1960,7 @@
    "path": "index.html",
    "group": "book",
    "note": "the brand book: open in a browser",
-   "bytes": 133377
+   "bytes": 135962
   },
   {
    "path": "index.json",

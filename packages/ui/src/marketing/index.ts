@@ -50,8 +50,9 @@ export {
   type ScreenSourcesOptions,
   screenSources,
 } from "./screenshot.js";
-export { Section, type SectionProps, type SectionTone } from "./section.js";
+export { Section, type SectionPattern, type SectionProps, type SectionRule, type SectionTone } from "./section.js";
 export { type FooterColumn, SiteFooter, type SiteFooterProps } from "./site-footer.js";
+export { type ObserveHeaderOverHeroOptions, observeHeaderOverHero } from "./over-hero.js";
 export { SiteHeader, type SiteHeaderProps } from "./site-header.js";
 export { type StepItem, Steps, type StepsProps } from "./steps.js";
 export { type ScopeTheme, ThemeScope, type ThemeScopeProps } from "./theme-scope.js";

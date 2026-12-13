@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { motifSvg, palette, themes, type } from "@angleos/brand";
 import { fonts as brandFonts, preloadHtml } from "@angleos/brand/fonts";
 
-const SECTION_ORDER = ["Foundations", "Components", "Marketing", "Docs", "Email"];
+const SECTION_ORDER = ["Foundations", "Components", "Marketing", "Docs", "Email", "Print & Merch"];
 const EMAIL_SUB_ORDER = ["Components", "Templates"];
 const STATUS_TAGS = ["experimental", "deprecated"];
 

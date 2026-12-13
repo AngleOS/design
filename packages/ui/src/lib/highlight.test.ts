@@ -104,4 +104,47 @@ describe("highlight", () => {
   it("leaves a language it has no grammar for alone", async () => {
     expect(await highlight("+[-->-[>>+>-----<<]<--<---]>-.", "brainfuck")).toBeNull();
   });
+
+  it("handles ANSI case-insensitively", async () => {
+    expect(await highlight("\x1b[32mok\x1b[0m", "ANSI")).toEqual([
+      [{ content: "ok", style: { color: colour("ansi-green", "code-green") } }],
+    ]);
+  });
+
+  it.each([
+    ["python", 'def greet(name): return "hi"'],
+    ["typescript", "export const count: number = 42;"],
+    ["tsx", "export const App = () => <main>{1}</main>;"],
+    ["javascript", 'function add(a, b) { return a + "x"; }'],
+    ["jsx", "const el = <div className='a'>{true}</div>;"],
+    ["json", '{"ok": true, "count": 3}'],
+    ["shellscript", 'if [ -f "a" ]; then echo "ok"; fi'],
+    ["sql", "SELECT id, name FROM users WHERE active = 1;"],
+    ["go", 'func main() { fmt.Println("hi") }'],
+    ["rust", 'fn main() { let x: i32 = 1; println!("hi"); }'],
+    ["yaml", "name: angle\nenabled: true"],
+    ["toml", '[package]\nname = "angle"\nversion = 1'],
+    ["html", '<a href="/docs">Docs</a>'],
+    ["css", ".box { color: var(--foreground); margin: 4px; }"],
+  ])("loads and colours the %s grammar", async (language, sample) => {
+    expect(grammarName(language)).toBe(language);
+    const lines = await highlight(sample, language);
+    expect(lines).not.toBeNull();
+    expect(lines?.map((line) => line.map((t) => t.content).join("")).join("\n")).toBe(sample);
+    // Every supported grammar produces at least one syntax-coloured token using a theme --code-* variable.
+    const colours = lines?.flatMap((line) => line.map((t) => String(t.style.color ?? ""))) ?? [];
+    expect(colours.some((c) => c.includes("var(--code-"))).toBe(true);
+  });
+
+  it("tokenises a ~100k character multi-line input (large diff hunk) cleanly", async () => {
+    const unit = 'const item: string = "value";';
+    const count = Math.ceil(100_000 / (unit.length + 1));
+    const source = Array.from({ length: count }, () => unit).join("\n");
+    expect(source.length).toBeGreaterThanOrEqual(100_000);
+
+    const lines = await highlight(source, "typescript");
+    expect(lines).toHaveLength(count);
+    expect(lines?.[0]?.find((t) => t.content === "const")?.style.color).toContain("--code-keyword");
+    expect(lines?.at(-1)?.find((t) => t.content === '"value"')?.style.color).toContain("--code-string");
+  });
 });

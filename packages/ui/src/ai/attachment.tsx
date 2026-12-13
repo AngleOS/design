@@ -3,6 +3,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import * as React from "react";
+import { Haptic } from "../components/haptic.js";
 import { IconAction } from "../components/icon-action.js";
 import { pressRow } from "../lib/press.js";
 import { cn } from "../lib/utils.js";
@@ -149,16 +150,30 @@ function AttachmentTrigger({
   className,
   asChild = false,
   type,
+  haptics,
+  children,
   ...props
-}: React.ComponentProps<"button"> & { asChild?: boolean }) {
+}: React.ComponentProps<"button"> & { asChild?: boolean; haptics?: boolean }) {
   const Comp = asChild ? Slot.Root : "button";
+  const haptic = haptics !== false && <Haptic key="haptic" kind="row" enabled={haptics} />;
   return (
     <Comp
       data-slot="attachment-trigger"
       type={asChild ? undefined : (type ?? "button")}
       className={cn("absolute inset-0 z-10 rounded-[inherit] outline-none", className)}
       {...props}
-    />
+    >
+      {!haptic ? (
+        children
+      ) : asChild ? (
+        [<Slot.Slottable key="children">{children}</Slot.Slottable>, haptic]
+      ) : (
+        <>
+          {children}
+          {haptic}
+        </>
+      )}
+    </Comp>
   );
 }
 
