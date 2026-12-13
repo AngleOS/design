@@ -5,14 +5,13 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
+- [feat(ui): add RadioGroupFieldSet component from UI candidates (design#122)](https://github.com/AngleOS/design/issues/341) `design#341` · Medium
 
 ## In Progress
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 - [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
-- [Publish a client's brand assets to cdn.anglehq.net/brands/<slug>/ from its own repo's CI](https://github.com/AngleOS/design/issues/216) `design#216` · Medium
-- [Verify design#192 release-please flow on master and update projects' angleos.breaking()](https://github.com/AngleOS/design/issues/273) `design#273` · High
 
 ## Todo
 
@@ -22,7 +21,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## Backlog
 
 - [Native feel layers: real-device check (iPhone Safari, Home Screen app, Android Chrome)](https://github.com/AngleOS/design/issues/160) `design#160` · Medium
-- [Client brand manifest: brand.json + schema + createBrand() loader, published to cdn.anglehq.net/brands/<slug>/, with no client data in @angleos packages](https://github.com/AngleOS/design/issues/208) `design#208` · Medium
+- [Verify first live client-repo publish to `cdn.anglehq.net/brands/<slug>/` via `publish-client-brand.yml](https://github.com/AngleOS/design/issues/342) `design#342` · Low
 
 ## Done
 
