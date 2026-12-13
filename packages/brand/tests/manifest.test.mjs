@@ -278,9 +278,11 @@ test("angleBrand() returns the same Brand shape and matches today's Angle theme,
   for (const f of printFontFiles) assert.ok(existsSync(f), `font file exists: ${f}`);
 });
 
-test("main entries of @angleos/brand never import the optional manifest subpath or validator", () => {
+test("main entries of @angleos/brand never import the optional manifest subpath, CLI, or validator", () => {
   for (const rel of ["lib/index.js", "lib/brand.js", "lib/marks.js", "lib/svg.js", "lib/theme.js", "lib/react.js", "lib/og.js", "lib/signature.js", "lib/fonts.js"]) {
     const src = readFileSync(join(root, rel), "utf8");
-    assert.doesNotMatch(src, /manifest|angle-design/, `${rel} must not import manifest or angle-design`);
+    assert.doesNotMatch(src, /manifest|angle-design/, `${rel} must not import manifest, CLI, or angle-design`);
   }
+  const manifestRuntime = readFileSync(join(root, "lib/manifest.js"), "utf8");
+  assert.doesNotMatch(manifestRuntime, /manifest-(?:init|cli)/, "lib/manifest.js must not import the init/CLI modules");
 });

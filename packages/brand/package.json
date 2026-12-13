@@ -36,6 +36,11 @@
       "types": "./lib/manifest.d.ts",
       "default": "./lib/manifest.js"
     },
+    "./manifest/init": {
+      "types": "./lib/manifest-init.d.ts",
+      "default": "./lib/manifest-init.js"
+    },
+    "./manifest/cli": "./lib/manifest-cli.js",
     "./schemas/brand-manifest-v1.json": "./dist/schemas/brand-manifest-v1.json",
     "./css": "./dist/tokens/angle.css",
     "./theme.css": "./dist/tokens/theme.css",
@@ -68,7 +73,8 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "angle-brand": "lib/cli.js"
+    "angle-brand": "lib/cli.js",
+    "angle-brand-manifest": "lib/manifest-cli.js"
   },
   "files": [
     "lib/",
