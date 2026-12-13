@@ -31,6 +31,21 @@ Generates flat, digitizer-ready embroidery variants from the brand's vector mark
 - **Thread-colour mapping:** maps each embroidery colour (and the full brand palette reference) to **Madeira Polyneon 40** (`--thread-chart madeira`, default) or **Isacord 40 Polyester** (`--thread-chart isacord`) via CIE Lab Delta E. Madeira matches flag whether each thread belongs to Printful's 15-colour standard set (`--printful-only` restricts matches to those 15 threads).
 - **Outputs:** flat digitizer vector SVG (`-embroidery.svg`), 2-page digitizer PDF (`-embroidery.pdf`: Page 1 holds 1:1 physical-scale artwork, Page 2 holds the spec and thread swatch sheet), thread lists (`-threads.txt`, `-threads.json`), and garment mockup PNG (`-mockup.png`). DST/PES stitch files are digitized by the vendor and are out of scope.
 
+## Die-cut stickers
+
+Each run generates die-cut stickers in four shapes (`icon`, `horizontal`, `badge`, `motif`) plus a 1600×1100 studio die-cut sticker-sheet mockup:
+
+- **Shapes:**
+  - `icon`: contoured die-cut hugging the brand icon (up to 3 in wide)
+  - `horizontal`: contoured die-cut hugging the horizontal lockup (4 in wide)
+  - `badge`: 3 × 3 in (`216 × 216 pt`) circular die-cut badge with concentric framing and brand domain
+  - `motif`: 3.5 × 2.25 in (`252 × 162 pt`) die-cut featuring the brand's line/petals/contour motif and lockup
+- **Cut contour (`CutContour`):**
+  - **PDF 1.5:** separate `/OCG` layers (`Artwork` and `CutContour`), plus a named `/Separation /CutContour /DeviceCMYK` spot colour (100% magenta `C0 M100 Y0 K0`) stroked at `0.25 pt` with overprint (`/OP true`), `0.125 in` (`9 pt`) bleed outside the cut contour, and zero `/Font` objects.
+  - **SVG:** separate `Artwork` (`Bleed` + `Foreground`) and `CutContour` layers with `<path id="cut-contour" data-cut-contour="true" stroke="#EC008C" stroke-width="0.25"/>`.
+- **300 DPI PNG:** transparent PNG clipped to the exact `CutContour` boundary (no cut line baked into the print image) with a PNG `pHYs` chunk set to `300 DPI` (`11811 px/m`).
+- **Sticker-sheet mockup:** studio flat-lay SVG + PNG placing all four die-cut stickers onto a matte vinyl backing liner.
+
 ## CLI
 
 Install `@angleos/print` alongside `@angleos/brand` and run through `angle-brand print` (or directly as `angleos-print`):
@@ -46,6 +61,10 @@ angle-brand print tee --brand ./brand/brand.json --placement left-chest --colour
 # Polos and hats (flat embroidery SVG/PDF + Madeira or Isacord thread list + mockup PNG)
 angle-brand print polo --brand angle --colourway night --thread-chart madeira --out ./out/polos
 angle-brand print hat --brand ./brand/brand.json --colourway dark --thread-chart isacord --out ./out/hats
+
+# Die-cut stickers (all four shapes or one shape)
+angle-brand print sticker --brand angle --colourway night --out ./out/stickers
+angle-brand print sticker --brand ./brand/brand.json --colourway dark --shape all --out ./out/stickers
 ```
 
 Common flags:
@@ -63,15 +82,16 @@ Common flags:
 | `--thread-chart` | `polo`, `hat` | `madeira` | `madeira` (Madeira Polyneon 40) or `isacord` (Isacord 40 Polyester) |
 | `--printful-only` | `polo`, `hat` | `false` | Restrict Madeira matching to Printful's 15-colour standard thread palette |
 | `--width-in` | `polo`, `hat` | area default | Override physical embroidery width in inches (validated against minimums and hoop size) |
-| `--dpi` | `tee` | `300` | Raster resolution (`72`–`600`) for transparent tee PNGs |
-| `--color-mode` | `card`, `tee` | `cmyk` (`card`), `rgb` (`tee`) | `cmyk` (DeviceCMYK) or `rgb` (DeviceRGB) |
+| `--shape` | `sticker` | `all` | `all`, `icon`, `horizontal`, `badge`, or `motif` |
+| `--dpi` | `tee`, `sticker` | `300` | Raster PNG density (`72`–`600` for `tee`, `72`–`1200` for `sticker`, written to PNG `pHYs`) |
+| `--color-mode` | `card`, `tee`, `sticker` | `cmyk` (`card`, `sticker`), `rgb` (`tee`) | `cmyk` (DeviceCMYK) or `rgb` (DeviceRGB) |
 | `--mockup-width` | all | `1600` | Mockup PNG width in pixels (`200`–`6000`) |
 
 ## Brand-rule enforcement
 
-Every render throws `PrintBrandRuleError` on any violation:
+Every render validates its product rules (`assertCardBrandRules`, `assertStickerBrandRules`, `assertEmbroideryRules`) and throws `PrintBrandRuleError` on any violation:
 
-- **Cards and apparel:** `UNAPPROVED_COLOURWAY`, `UNDERSIZED_LOGO`, `CLEAR_SPACE_BREACH`, `LOGO_RULE_VIOLATION` (Pear `#E3EF26` text on light grounds, text under WCAG AA `4.5:1`, logo or thread under `3:1` against ground/garment), and `SAFE_AREA_BREACH`.
+- **Cards, apparel, and stickers:** `UNAPPROVED_COLOURWAY`, `UNDERSIZED_LOGO`, `CLEAR_SPACE_BREACH` (against trim edge, cut contour, or surrounding elements), `LOGO_RULE_VIOLATION` (Pear `#E3EF26` text on light grounds, text under WCAG AA `4.5:1`, logo or thread under `3:1` against ground/garment), `SAFE_AREA_BREACH`, and `CUT_CONTOUR_BREACH` (missing, unclosed, or insufficient cut-contour clearance on stickers).
 - **Embroidery (`assertEmbroideryRules`):** `EMBROIDERY_GRADIENT_FORBIDDEN` (gradients, filters, masks, or opacity fades), `EMBROIDERY_TOO_MANY_COLORS` / `EMBROIDERY_NO_COLORS` (must be 1–3 flat colours), `EMBROIDERY_STROKE_TOO_THIN` (`< 0.05 in` / `3.6 pt`), `EMBROIDERY_GAP_TOO_NARROW` (`< 0.04 in` / `2.88 pt`), and `EMBROIDERY_UNDERSIZED` / `EMBROIDERY_OVERSIZED` (outside polo left-chest or hat front-panel bounds).
 
 ## CMYK and colour management
@@ -136,4 +156,4 @@ const mockupSvg = renderCardDeskMockupSvg({
 const mockupPng = await renderSvgToPngAsync(mockupSvg, { width: 1600 });
 ```
 
-`@angleos/print` (the default export) has zero `node:*` imports and runs identically in browsers (Storybook's **Print & Merch** stories — **Business cards**, **T-shirts**, **Polos**, and **Hats** — call it directly to download the exact same PDF bytes the CLI writes). Nothing in `@angleos/print` is published to the CDN.
+`@angleos/print` (the default export) has zero `node:*` imports and runs identically in browsers (Storybook's **Print & Merch** stories — **Business cards**, **T-shirts**, **Polos**, **Hats**, and **Die-cut stickers** — call it directly to download the exact same PDF bytes the CLI writes). Nothing in `@angleos/print` is published to the CDN.

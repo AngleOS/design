@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.19.0](https://github.com/AngleOS/design/compare/brand-v1.18.0...brand-v1.19.0) (2026-12-13)
+
+
+### Features
+
+* **brand:** add brand init [--from-url] CLI in manifest subpath ([#316](https://github.com/AngleOS/design/issues/316)) ([4b677d0](https://github.com/AngleOS/design/commit/4b677d0f68d1f72c2b7b928150b646a9a83dcf8d))
+* **print:** add @angleos/print business cards, CLI, and Storybook Print & Merch section ([#319](https://github.com/AngleOS/design/issues/319)) ([ac2c179](https://github.com/AngleOS/design/commit/ac2c1799653ccad2b31f033e170f11f3faa1ad41))
+* **ui:** add hatch/grid patterns, SiteHeader overHero, and static marketing site fixes ([#315](https://github.com/AngleOS/design/issues/315)) ([2c70758](https://github.com/AngleOS/design/commit/2c7075895207c2fc74b00dc5eaf0a70754208c12))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.34.0 to ^0.35.0
+
 ## [1.18.0](https://github.com/AngleOS/design/compare/brand-v1.17.4...brand-v1.18.0) (2026-12-13)
 
 
