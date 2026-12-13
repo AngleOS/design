@@ -5,6 +5,8 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
+- [Print kit: business cards for Angle and Saltmarsh, with CLI and a Storybook Print & Merch section](https://github.com/AngleOS/design/issues/211) `design#211` · High
+- [Print kit: written ordering recommendation (vendors, APIs, cost), no ordering](https://github.com/AngleOS/design/issues/214) `design#214` · Medium
 - [Publish a client's brand assets to cdn.anglehq.net/brands/<slug>/ from its own repo's CI](https://github.com/AngleOS/design/issues/216) `design#216` · Medium
 - [brand init --from-url: draft a client's brand/ folder from its website](https://github.com/AngleOS/design/issues/217) `design#217` · Medium
 - [Export highlight() from ui for code outside CodeBlock](https://github.com/AngleOS/design/issues/239) `design#239` · Medium
@@ -19,10 +21,8 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [Native feel across @angleos/ui and AngleOS apps (tracking)](https://github.com/AngleOS/design/issues/135) `design#135` · High
 - [Real-device session: haptics, keyboard, sidebar swipe, press feedback, sheet physics (design#179/#131/#143/#139/#140), speculation rules and React Compiler (angle-ai#6389/#6387)](https://github.com/AngleOS/design/issues/195) `design#195` · Medium
-- [Print kit: business cards for Angle and Saltmarsh, with CLI and a Storybook Print & Merch section](https://github.com/AngleOS/design/issues/211) `design#211` · High
 - [Print kit: apparel (tees, polos, hats) with embroidery variants and mockups](https://github.com/AngleOS/design/issues/212) `design#212` · Medium
 - [Print kit: die-cut stickers with cut contours and a sticker-sheet mockup](https://github.com/AngleOS/design/issues/213) `design#213` · Medium
-- [Print kit: written ordering recommendation (vendors, APIs, cost), no ordering](https://github.com/AngleOS/design/issues/214) `design#214` · Medium
 
 ## Backlog
 
