@@ -2,6 +2,7 @@
 // CLI for @angleos/brand/manifest: drafts or scaffolds a client brand/ folder (brand.json, theme.css, logo/,
 // email/, fonts/) that validates against brand-manifest-v1.json and passes createBrand().
 // Invoked as `angle-brand-manifest init [...]`, `angle-brand-manifest brand init [...]`, or `angle-brand init [...]`.
+import { realpathSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -132,7 +133,16 @@ export async function runManifestCli(
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+function isMainEntrypoint() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+}
+
+if (isMainEntrypoint()) {
   const code = await runManifestCli(process.argv.slice(2));
   process.exit(code);
 }

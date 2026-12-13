@@ -10,8 +10,10 @@ import { BRAND_MANIFEST_SCHEMA_ID, createBrand, validateBrandManifest } from "./
 export const USER_AGENT = "angle-brand (+https://github.com/AngleOS/design)";
 const MAX_STYLESHEETS = 8;
 const MAX_ASSET_BYTES = 5 * 1024 * 1024;
+const MAX_LICENSE_BYTES = 128 * 1024;
 const DEFAULT_TIMEOUT_MS = 15_000;
 const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/;
+const MANIFEST_URL_RE = /^https:\/\/[^\s]+$/;
 
 // Well-known open-licensed web font families (OFL-1.1, Apache-2.0, UFL-1.0) that may be copied into brand/fonts/.
 const OPEN_FONT_LICENSES = new Map([
@@ -623,30 +625,61 @@ function findTags(html, name) {
   }));
 }
 
+function normalizeSingleLine(raw, maxLength = 120) {
+  const cleaned = String(raw ?? "")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[\u0000-\u001f\u007f]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLength)
+    .trim();
+  return cleaned || undefined;
+}
+
+function normalizeManifestUrl(raw) {
+  if (typeof raw !== "string") return undefined;
+  return raw.length <= 256 && MANIFEST_URL_RE.test(raw) ? raw : undefined;
+}
+
+function safeDecodeURIComponent(str) {
+  try {
+    return decodeURIComponent(str);
+  } catch {
+    return undefined;
+  }
+}
+
 function extractSiteName(html, pageUrl) {
   const metas = findTags(html, "meta").map((t) => t.attrs);
-  const ogSite = metas.find((m) => m.property?.toLowerCase() === "og:site_name" && m.content?.trim())?.content?.trim();
+  const ogSite = normalizeSingleLine(
+    metas.find((m) => m.property?.toLowerCase() === "og:site_name" && m.content?.trim())?.content,
+    120,
+  );
   if (ogSite) return ogSite;
-  const appName = metas.find((m) => m.name?.toLowerCase() === "application-name" && m.content?.trim())?.content?.trim();
+  const appName = normalizeSingleLine(
+    metas.find((m) => m.name?.toLowerCase() === "application-name" && m.content?.trim())?.content,
+    120,
+  );
   if (appName) return appName;
 
   const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
   if (titleMatch) {
-    const cleanTitle = decodeHtmlEntities(titleMatch[1]).replace(/\s+/g, " ").trim();
+    const cleanTitle = normalizeSingleLine(decodeHtmlEntities(titleMatch[1]), 400);
     if (cleanTitle) {
       const parts = cleanTitle.split(/\s+[|—–·-]\s+/).map((p) => p.trim()).filter(Boolean);
       if (parts.length > 1) {
         const picked = /^(home|welcome|index)$/i.test(parts[0]) ? parts[parts.length - 1] : parts[0];
-        if (picked) return picked.slice(0, 120);
+        const normalizedPicked = normalizeSingleLine(picked, 120);
+        if (normalizedPicked) return normalizedPicked;
       }
-      return cleanTitle.slice(0, 120);
+      return normalizeSingleLine(cleanTitle, 120);
     }
   }
 
   const host = pageUrl.hostname.replace(/^www\./i, "");
   if (host && !/^(localhost|\d+\.\d+\.\d+\.\d+)$/.test(host)) {
     const base = host.split(".")[0];
-    return base.replace(/(^|[-_])\w/g, (s) => s.toUpperCase()).replace(/[-_]/g, " ");
+    return normalizeSingleLine(base.replace(/(^|[-_])\w/g, (s) => s.toUpperCase()).replace(/[-_]/g, " "), 120);
   }
   return undefined;
 }
@@ -685,7 +718,14 @@ function decodeDataUri(uri) {
   if (!m) return undefined;
   const mime = (m[1] ?? "").toLowerCase();
   const isBase64 = Boolean(m[2]);
-  const data = isBase64 ? Buffer.from(m[3], "base64") : Buffer.from(decodeURIComponent(m[3]), "utf8");
+  let data;
+  if (isBase64) {
+    data = Buffer.from(m[3], "base64");
+  } else {
+    const decoded = safeDecodeURIComponent(m[3]);
+    if (decoded === undefined) return undefined;
+    data = Buffer.from(decoded, "utf8");
+  }
   return { mime, bytes: new Uint8Array(data) };
 }
 
@@ -857,13 +897,12 @@ function extractGround(html, css, props) {
 }
 
 function normalizeFontFamilyName(raw) {
-  const cleaned = String(raw ?? "")
+  const stripped = String(raw ?? "")
     .trim()
     .replace(/^["']|["']$/g, "")
     .replace(/^__(.+?)_[0-9a-f]{6}$/i, "$1")
-    .replace(/_/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/_/g, " ");
+  const cleaned = normalizeSingleLine(stripped, 120);
   if (!cleaned || GENERIC_FONT_FAMILIES.has(cleaned.toLowerCase())) return undefined;
   if (cleaned === cleaned.toLowerCase()) return cleaned.replace(/\b\w/g, (c) => c.toUpperCase());
   return cleaned;
@@ -876,6 +915,26 @@ function inferFontRole(family, hintRole) {
   return "sans";
 }
 
+function unicodeRangeCoversLatin(rangeStr) {
+  if (!rangeStr) return true;
+  for (const token of rangeStr.split(",")) {
+    const m = token.trim().match(/^U\+([0-9a-f?]+)(?:-([0-9a-f]+))?$/i);
+    if (!m) continue;
+    const start = parseInt(m[1].replace(/\?/g, "0"), 16);
+    const end = m[2] ? parseInt(m[2], 16) : parseInt(m[1].replace(/\?/g, "f"), 16);
+    if (Number.isFinite(start) && Number.isFinite(end) && start <= 0x0041 && end >= 0x007a) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function detectOpenLicenseText(text) {
+  if (/SIL Open Font License/i.test(text) || /\bOFL\b/.test(text)) return "OFL-1.1";
+  if (/Apache License/i.test(text)) return "Apache-2.0";
+  return undefined;
+}
+
 function parseFontFaces(css, baseUrl) {
   const faces = [];
   const regex = /(\/\*[\s\S]*?\*\/\s*)?@font-face\s*\{([^}]*)\}/gi;
@@ -885,8 +944,10 @@ function parseFontFaces(css, baseUrl) {
     const famRaw = body.match(/font-family\s*:\s*([^;]+)/i)?.[1];
     const family = normalizeFontFamilyName(famRaw);
     if (!family) continue;
-    const weight = Number(body.match(/font-weight\s*:\s*(\d+)/i)?.[1] ?? 400);
+    const rawWeight = Number(body.match(/font-weight\s*:\s*(\d+)/i)?.[1] ?? 400);
+    const weight = Number.isInteger(rawWeight) && rawWeight >= 1 && rawWeight <= 1000 ? rawWeight : 400;
     const style = (body.match(/font-style\s*:\s*(\w+)/i)?.[1] ?? "normal").toLowerCase();
+    const unicodeRange = body.match(/unicode-range\s*:\s*([^;]+)/i)?.[1]?.trim();
     const urls = [...body.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)]
       .map((u) => u[1].trim())
       .filter((u) => /\.(?:woff2|woff|ttf|otf)(?:[?#]|$)/i.test(u));
@@ -903,11 +964,9 @@ function parseFontFaces(css, baseUrl) {
         srcUrl = undefined;
       }
     }
-    let commentLicense;
-    if (/OFL|SIL Open Font/i.test(comment)) commentLicense = "OFL-1.1";
-    else if (/Apache[\s-]*2/i.test(comment)) commentLicense = "Apache-2.0";
-    else if (/MIT\b/i.test(comment)) commentLicense = "MIT";
-    faces.push({ family, weight, style, srcUrl, commentLicense });
+    let commentLicense = detectOpenLicenseText(comment);
+    if (!commentLicense && /\bMIT\b/.test(comment)) commentLicense = "MIT";
+    faces.push({ family, weight, style, unicodeRange, srcUrl, commentLicense });
   }
   return faces;
 }
@@ -933,7 +992,9 @@ async function extractFonts(html, links, sheetsWithBase, props, pageUrl, fetchFn
     if (/fonts\.googleapis\.com\/css2?/i.test(resolved.href) || /\/css2?\?.*family=/i.test(resolved.href)) {
       googleCssUrls.add(resolved.href);
       for (const m of resolved.search.matchAll(/family=([^&]+)/gi)) {
-        const famRaw = decodeURIComponent(m[1].replace(/\+/g, " ")).split(":")[0];
+        const decoded = safeDecodeURIComponent(m[1].replace(/\+/g, " "));
+        if (!decoded) continue;
+        const famRaw = decoded.split(":")[0];
         const fam = normalizeFontFamilyName(famRaw);
         if (fam) googleFamilySet.add(fam);
       }
@@ -996,34 +1057,38 @@ async function extractFonts(html, links, sheetsWithBase, props, pageUrl, fetchFn
   // 3. Classify open-licensed vs proprietary, and fetch open-licensed font files when hosted.
   const openFonts = [];
   const proprietaryFonts = [];
+  const usedBases = new Set();
 
   for (const family of detectedOrder) {
     const key = family.toLowerCase();
     const facesForFamily = allFaces.filter((f) => f.family.toLowerCase() === key && f.style === "normal");
     const isGoogle = [...googleFamilySet].some((g) => g.toLowerCase() === key);
-    let license = openFontLicense(family) ?? facesForFamily.find((f) => f.commentLicense)?.commentLicense ?? (isGoogle ? "OFL-1.1" : undefined);
+    const knownOpenLicense = openFontLicense(family);
+    const recognizedProprietary = !knownOpenLicense && Boolean(openFontMatch(family));
+    let license = knownOpenLicense ?? facesForFamily.find((f) => f.commentLicense)?.commentLicense ?? (isGoogle ? "OFL-1.1" : undefined);
 
-    // If not in the known list, check for a sibling OFL.txt / LICENSE.txt next to a hosted @font-face file.
+    // Check for a sibling OFL.txt / LICENSE.txt next to a hosted @font-face file — never infer an open license from a
+    // shared directory for families recognized as proprietary, and reject HTML / oversized responses.
     let licenseText;
     let licenseFileName;
-    if (facesForFamily.length && facesForFamily[0].srcUrl) {
-      const baseDirUrl = new URL(".", facesForFamily[0].srcUrl);
+    const httpFace = facesForFamily.find((f) => f.srcUrl && /^https?:/i.test(f.srcUrl));
+    if (httpFace && !recognizedProprietary) {
+      const baseDirUrl = new URL(".", httpFace.srcUrl);
       for (const candidateName of ["OFL.txt", "LICENSE.txt", "LICENSE"]) {
         const resp = await politeFetch(fetchFn, new URL(candidateName, baseDirUrl), timeoutMs).catch(() => undefined);
-        if (resp?.ok) {
-          const txt = await resp.text();
-          if (/SIL Open Font License|OFL/i.test(txt)) {
-            license ??= "OFL-1.1";
-            licenseText = txt;
-            licenseFileName = candidateName;
-            break;
-          }
-          if (/Apache License/i.test(txt)) {
-            license ??= "Apache-2.0";
-            licenseText = txt;
-            licenseFileName = candidateName;
-            break;
-          }
+        if (!resp?.ok) continue;
+        const contentType = (resp.headers?.get?.("content-type") ?? "").toLowerCase();
+        if (contentType.includes("text/html") || contentType.includes("application/xhtml")) continue;
+        const rawBytes = await readBoundedBytes(resp, MAX_LICENSE_BYTES);
+        if (!rawBytes || rawBytes.byteLength === 0) continue;
+        const txt = new TextDecoder().decode(rawBytes);
+        if (/^\s*</.test(txt)) continue;
+        const detected = detectOpenLicenseText(txt);
+        if (detected) {
+          license ??= detected;
+          licenseText = txt;
+          licenseFileName = candidateName;
+          break;
         }
       }
     }
@@ -1033,17 +1098,27 @@ async function extractFonts(html, links, sheetsWithBase, props, pageUrl, fetchFn
       continue;
     }
 
-    // Download up to 4 weights for this open-licensed family.
+    // Download up to 4 weights for this open-licensed family, preferring full or Latin-covering subsets.
     const downloaded = [];
     const seenWeights = new Set();
     const preferredWeights = [400, 500, 600, 700];
+    const subsetRank = (f) => (!f.unicodeRange ? 0 : unicodeRangeCoversLatin(f.unicodeRange) ? 1 : 2);
     const sortedFaces = [...facesForFamily].sort((a, b) => {
       const ia = preferredWeights.indexOf(a.weight);
       const ib = preferredWeights.indexOf(b.weight);
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      const weightDiff = (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      if (weightDiff !== 0) return weightDiff;
+      return subsetRank(a) - subsetRank(b);
     });
 
-    const safeBase = family.replace(/[^A-Za-z0-9]+/g, "");
+    const rawBase = family.replace(/[^A-Za-z0-9]+/g, "").slice(0, 64) || "font";
+    let safeBase = rawBase;
+    let suffix = 2;
+    while (usedBases.has(safeBase.toLowerCase())) {
+      safeBase = `${rawBase.slice(0, 60)}${suffix++}`;
+    }
+    usedBases.add(safeBase.toLowerCase());
+
     for (const face of sortedFaces) {
       if (!face.srcUrl || seenWeights.has(face.weight) || downloaded.length >= 4) continue;
       const resp = await politeFetch(fetchFn, face.srcUrl, timeoutMs).catch(() => undefined);
@@ -1495,12 +1570,12 @@ function buildFontsReadme() {
  * (`projects#1173`) without invoking the CLI.
  */
 export function buildBrandTemplate(options = {}) {
-  const name = (options.name ?? "Client Brand").trim() || "Client Brand";
+  const name = normalizeSingleLine(options.name ?? "Client Brand", 120) ?? "Client Brand";
   const slug = options.slug ? options.slug.trim() : slugifyBrand(name);
   if (!SLUG_RE.test(slug)) {
     throw new Error(`Invalid brand slug ${JSON.stringify(slug)}: must match ${SLUG_RE}`);
   }
-  const url = options.url && /^https:\/\/[^\s]+$/.test(options.url) ? options.url : undefined;
+  const url = normalizeManifestUrl(options.url);
 
   const fonts = [
     { role: "sans", family: "system-ui", use: "UI and body text (replace with client typeface)", files: [] },
@@ -1591,7 +1666,7 @@ export async function initBrand(options = {}) {
       fetch: options.fetch,
       timeoutMs: options.timeoutMs,
     });
-    name = (options.name ?? extracted.name ?? "Client Brand").trim() || "Client Brand";
+    name = normalizeSingleLine(options.name ?? extracted.name ?? "Client Brand", 120) ?? "Client Brand";
     slug = options.slug ? options.slug.trim() : slugifyBrand(name);
     if (!SLUG_RE.test(slug)) {
       throw new Error(`Invalid brand slug ${JSON.stringify(slug)}: must match ${SLUG_RE}`);
@@ -1673,7 +1748,8 @@ export async function initBrand(options = {}) {
       },
     };
 
-    const manifestUrl = /^https:\/\/[^\s]+$/.test(extracted.url) ? extracted.url : undefined;
+    const manifestUrl = normalizeManifestUrl(extracted.url);
+    const introUrl = extracted.url.length > 256 ? `${extracted.url.slice(0, 253)}...` : extracted.url;
 
     manifest = {
       $schema: BRAND_MANIFEST_SCHEMA_ID,
@@ -1693,7 +1769,7 @@ export async function initBrand(options = {}) {
         public: ["logo/", "email/", "fonts/"],
       },
       design: {
-        intro: `${name} draft brand tokens and assets extracted from ${extracted.url}.`,
+        intro: `${name} draft brand tokens and assets extracted from ${introUrl}.`,
         themeNames: { light: "Light", dark: "Dark" },
       },
     };

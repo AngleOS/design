@@ -2,7 +2,7 @@
 // All website-extraction tests run against an in-process local node:http fixture server — never the live web.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -58,6 +58,8 @@ function makeMinimalJpeg(width, height) {
 
 const SAMPLE_JPG = makeMinimalJpeg(600, 200);
 const FAKE_WOFF2 = Buffer.from("wOF2\x00\x01\x00\x00fixture-font-bytes");
+const CYRILLIC_WOFF2 = Buffer.from("wOF2\x00\x01\x00\x00cyrillic-subset-bytes");
+const LATIN_WOFF2 = Buffer.from("wOF2\x00\x01\x00\x00latin-subset-bytes");
 const FAKE_OFL = "SIL Open Font License (OFL) Version 1.1\nFixture license text.\n";
 
 const HEADER_LOGO_SVG = `<svg viewBox="0 0 180 40" width="180" height="40"><script>alert(1)</script><rect x="2" y="6" width="28" height="28" fill="#1B6B50" onclick="evil()"/><text x="40" y="27" fill="#111111">Harbor</text></svg>`;
@@ -231,6 +233,151 @@ before(async () => {
     if (url.pathname === "/blocked/") {
       return send(200, "text/html; charset=utf-8", "<html><head><title>Secret</title></head></html>");
     }
+
+    // Site F: SPA 200-OK HTML fallback containing "ofl" ("autoflow") + proprietary font and unknown font
+    if (url.pathname === "/spa/") {
+      return send(
+        200,
+        "text/html; charset=utf-8",
+        `<!doctype html>
+        <html>
+          <head>
+            <title>SpaApp</title>
+            <style>
+              /* autoflow layout */
+              @font-face {
+                font-family: "Proxima Nova";
+                font-weight: 400;
+                src: url("/spa/fonts/proxima.woff2") format("woff2");
+              }
+              @font-face {
+                font-family: "Custom Brand Sans";
+                font-weight: 400;
+                src: url("/spa/fonts/custom.woff2") format("woff2");
+              }
+              body { font-family: "Proxima Nova", "Custom Brand Sans", sans-serif; }
+            </style>
+          </head>
+          <body><main>SpaApp</main></body>
+        </html>`,
+      );
+    }
+    if (url.pathname === "/spa/fonts/proxima.woff2" || url.pathname === "/spa/fonts/custom.woff2") {
+      return send(200, "font/woff2", FAKE_WOFF2);
+    }
+    if (url.pathname.startsWith("/spa/")) {
+      return send(
+        200,
+        "text/html; charset=utf-8",
+        `<!doctype html><html><head><script src="/chunks/autoflow-ofl-123.js"></script></head><body>SIL Open Font License mention in SPA 404 shell</body></html>`,
+      );
+    }
+
+    // Site G: shared /shared-fonts/fonts/ directory with an open font's OFL.txt AND a known proprietary font
+    if (url.pathname === "/shared-fonts/") {
+      return send(
+        200,
+        "text/html; charset=utf-8",
+        `<!doctype html>
+        <html>
+          <head>
+            <title>Shared Dir Co</title>
+            <style>
+              @font-face {
+                font-family: "DM Sans";
+                font-weight: 400;
+                src: url("/shared-fonts/fonts/dm-sans-400.woff2") format("woff2");
+              }
+              @font-face {
+                font-family: "Proxima Nova";
+                font-weight: 400;
+                src: url("/shared-fonts/fonts/proxima-400.woff2") format("woff2");
+              }
+              body { font-family: "DM Sans", sans-serif; }
+            </style>
+          </head>
+          <body><main>Shared Dir</main></body>
+        </html>`,
+      );
+    }
+    if (url.pathname === "/shared-fonts/fonts/dm-sans-400.woff2" || url.pathname === "/shared-fonts/fonts/proxima-400.woff2") {
+      return send(200, "font/woff2", FAKE_WOFF2);
+    }
+    if (url.pathname === "/shared-fonts/fonts/OFL.txt") return send(200, "text/plain", FAKE_OFL);
+
+    // Site H: edge metadata — multiline/control-char/overlong og:site_name + non-ASCII & overlong open font families
+    if (url.pathname === "/edge-meta/") {
+      const longSuffix = "X".repeat(150);
+      const longFamily = `LongFontFamilyName${"A".repeat(130)}`;
+      return send(
+        200,
+        "text/html; charset=utf-8",
+        `<!doctype html>
+        <html>
+          <head>
+            <meta property="og:site_name" content="Edge\nBrand\t\u0007 ${longSuffix}">
+            <style>
+              @font-face {
+                font-family: "日本語フォント";
+                font-weight: 400;
+                src: url("/edge-meta/fonts/cjk-400.woff2") format("woff2");
+              }
+              @font-face {
+                font-family: "${longFamily}";
+                font-weight: 400;
+                src: url("/edge-meta/fonts/long-400.woff2") format("woff2");
+              }
+            </style>
+          </head>
+          <body><main>Edge</main></body>
+        </html>`,
+      );
+    }
+    if (url.pathname === "/edge-meta/fonts/cjk-400.woff2" || url.pathname === "/edge-meta/fonts/long-400.woff2") {
+      return send(200, "font/woff2", FAKE_WOFF2);
+    }
+    if (url.pathname === "/edge-meta/fonts/OFL.txt") return send(200, "text/plain", FAKE_OFL);
+
+    // Site I: malformed % sequences + subsetted @font-face rules where cyrillic-ext precedes latin
+    if (url.pathname === "/subsets/") {
+      return send(
+        200,
+        "text/html; charset=utf-8",
+        `<!doctype html>
+        <html>
+          <head>
+            <title>Subset Studio</title>
+            <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%E0%A4%A">
+            <link rel="stylesheet" href="/subsets-css2?family=%E0%A4%A&family=Inter:wght@400">
+          </head>
+          <body><header><img src="data:image/svg+xml,%E0%A4%A" alt="broken logo"></header></body>
+        </html>`,
+      );
+    }
+    if (url.pathname === "/subsets-css2") {
+      return send(
+        200,
+        "text/css",
+        `/* cyrillic-ext */
+        @font-face {
+          font-family: 'Inter';
+          font-style: normal;
+          font-weight: 400;
+          src: url(/subsets/inter-cyrillic-400.woff2) format('woff2');
+          unicode-range: U+0460-052F, U+1C80-1C88;
+        }
+        /* latin */
+        @font-face {
+          font-family: 'Inter';
+          font-style: normal;
+          font-weight: 400;
+          src: url(/subsets/inter-latin-400.woff2) format('woff2');
+          unicode-range: U+0000-00FF, U+0131, U+0152-0153;
+        }`,
+      );
+    }
+    if (url.pathname === "/subsets/inter-cyrillic-400.woff2") return send(200, "font/woff2", CYRILLIC_WOFF2);
+    if (url.pathname === "/subsets/inter-latin-400.woff2") return send(200, "font/woff2", LATIN_WOFF2);
 
     return send(404, "text/plain", "Not found");
   });
@@ -489,5 +636,94 @@ test("brand init --from-url respects robots.txt and refuses disallowed URLs with
     assert.ok(!existsSync(join(outDir, "brand.json")));
     const fetchedAfter = seenPaths.slice(beforeLen);
     assert.ok(!fetchedAfter.includes("/blocked/"), "must not fetch a path disallowed by robots.txt");
+  });
+});
+
+test("angle-brand-manifest CLI runs when invoked through a symlink (as installed in node_modules/.bin)", async () => {
+  await withTempDirAsync(async (tmp) => {
+    const binLink = join(tmp, "angle-brand-manifest");
+    symlinkSync(manifestCliPath, binLink);
+
+    const outDir = join(tmp, "symlink-brand");
+    const viaNode = await runCli(binLink, ["init", outDir, "--name", "Symlink Co"]);
+    assert.equal(viaNode.status, 0, viaNode.stderr);
+    assert.match(viaNode.stdout, /Created brand template for Symlink Co \(symlink-co\)/);
+    assert.ok(existsSync(join(outDir, "brand.json")), "must write brand.json when invoked via symlink");
+
+    const outDir2 = join(tmp, "symlink-exec");
+    const { stdout } = await execFileAsync(binLink, ["init", outDir2, "--name", "Exec Link"], { encoding: "utf8" });
+    assert.match(stdout, /Created brand template for Exec Link \(exec-link\)/);
+    assert.ok(existsSync(join(outDir2, "brand.json")), "must write brand.json when executed directly via symlink");
+  });
+});
+
+test("brand init --from-url rejects SPA 200-OK HTML fallbacks and shared-dir sibling licenses for proprietary fonts", async () => {
+  await withTempDirAsync(async (tmp) => {
+    const spaDir = join(tmp, "spa");
+    const spaRes = await initBrand({ outDir: spaDir, fromUrl: `${baseUrl}/spa/` });
+    assert.deepEqual(validateBrandManifest(spaRes.manifest), { valid: true, errors: [] });
+    assert.deepEqual(spaRes.found.fonts, []);
+    assert.ok(!existsSync(join(spaDir, "fonts/ProximaNova-400.woff2")), "must not copy proprietary font on SPA fallback");
+    assert.ok(!existsSync(join(spaDir, "fonts/ProximaNova-OFL.txt")), "must not write SPA HTML as OFL.txt");
+    assert.ok(!existsSync(join(spaDir, "fonts/CustomBrandSans-400.woff2")), "must not treat SPA HTML as open license");
+    assert.ok(!existsSync(join(spaDir, "fonts/CustomBrandSans-OFL.txt")), "must not write SPA HTML as license file");
+    assert.ok(spaRes.missing.some((m) => m.includes("Proxima Nova (open match: Montserrat)")));
+
+    const sharedDir = join(tmp, "shared");
+    const sharedRes = await initBrand({ outDir: sharedDir, fromUrl: `${baseUrl}/shared-fonts/` });
+    assert.deepEqual(validateBrandManifest(sharedRes.manifest), { valid: true, errors: [] });
+    assert.deepEqual(sharedRes.found.fonts, ["DM Sans (sans, OFL-1.1)"]);
+    assert.ok(existsSync(join(sharedDir, "fonts/DMSans-400.woff2")), "open font copied");
+    assert.ok(existsSync(join(sharedDir, "fonts/DMSans-OFL.txt")), "open font OFL copied");
+    assert.ok(!existsSync(join(sharedDir, "fonts/ProximaNova-400.woff2")), "must not infer open license for proprietary font from shared dir");
+    assert.ok(!existsSync(join(sharedDir, "fonts/ProximaNova-OFL.txt")));
+  });
+});
+
+test("brand init normalizes multiline/overlong site names, caps manifest.url at 256 chars, and sanitizes non-ASCII/long font families", async () => {
+  await withTempDirAsync(async (tmp) => {
+    const edgeDir = join(tmp, "edge-meta");
+    const edgeRes = await initBrand({ outDir: edgeDir, fromUrl: `${baseUrl}/edge-meta/` });
+    assert.deepEqual(validateBrandManifest(edgeRes.manifest), { valid: true, errors: [] });
+    assert.ok(edgeRes.manifest.name.length <= 120);
+    assert.doesNotMatch(edgeRes.manifest.name, /[\r\n\u0000-\u001f\u007f]/);
+    assert.ok(edgeRes.manifest.logos.email.alt.length <= 120);
+    assert.ok(edgeRes.manifest.fonts.every((f) => f.family.length <= 120));
+    const cjkFont = edgeRes.manifest.fonts.find((f) => f.family === "日本語フォント");
+    assert.ok(cjkFont, "expected non-ASCII open font family");
+    assert.deepEqual(cjkFont.files, ["fonts/font-400.woff2"]);
+    assert.ok(existsSync(join(edgeDir, "fonts/font-400.woff2")));
+    assert.doesNotThrow(() => createBrand(edgeRes.manifest, { baseDir: edgeDir }));
+
+    const longHttpsUrl = `https://example.com/${"a".repeat(260)}`;
+    const tpl = buildBrandTemplate({ name: `Line1\nLine2\u0007 ${"Z".repeat(150)}`, url: longHttpsUrl });
+    assert.deepEqual(validateBrandManifest(tpl.manifest), { valid: true, errors: [] });
+    assert.equal(tpl.manifest.url, undefined, "buildBrandTemplate must omit URLs longer than 256 chars");
+    assert.ok(tpl.manifest.name.length <= 120);
+    assert.doesNotMatch(tpl.manifest.name, /[\r\n\u0000-\u001f\u007f]/);
+
+    const longUrlDir = join(tmp, "long-url");
+    const mockFetch = async (url) => {
+      if (String(url).endsWith("/robots.txt")) return new Response("User-agent: *\nAllow: /\n", { status: 200 });
+      return new Response("<!doctype html><html><head><title>Long URL Co</title></head><body>Hi</body></html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      });
+    };
+    const longRes = await initBrand({ outDir: longUrlDir, fromUrl: longHttpsUrl, fetch: mockFetch });
+    assert.deepEqual(validateBrandManifest(longRes.manifest), { valid: true, errors: [] });
+    assert.equal(longRes.manifest.url, undefined, "initBrand must omit URLs longer than 256 chars");
+  });
+});
+
+test("brand init --from-url skips malformed percent-encodings and prefers Latin unicode-range font subsets", async () => {
+  await withTempDirAsync(async (tmp) => {
+    const outDir = join(tmp, "subsets");
+    const res = await initBrand({ outDir, fromUrl: `${baseUrl}/subsets/` });
+    assert.deepEqual(validateBrandManifest(res.manifest), { valid: true, errors: [] });
+    assert.equal(res.manifest.fonts[0].family, "Inter");
+    assert.deepEqual(res.manifest.fonts[0].files, ["fonts/Inter-400.woff2"]);
+    const downloaded = readFileSync(join(outDir, "fonts/Inter-400.woff2"));
+    assert.deepEqual(downloaded, LATIN_WOFF2, "must download latin unicode-range subset rather than cyrillic-ext");
   });
 });
