@@ -130,21 +130,37 @@ function FolderSheet({
   );
 }
 
-// Drags the sheet by its header with a mouse, from y to y + dy over ms.
+// Drags the sheet by its header with a mouse, from y to y + dy over ms. Event timestamps are pinned to the intended
+// duration so a slow CI runner's timer jitter doesn't turn a quick flick into a slow drag.
 async function dragHeader(sheet: HTMLElement, dy: number, ms: number) {
   const header = sheet.querySelector<HTMLElement>("[data-slot=sheet-header]")!;
   const y = header.getBoundingClientRect().top + 8;
   const init = { bubbles: true, pointerId: 1, pointerType: "mouse", button: 0, clientX: 100 };
-  header.dispatchEvent(new PointerEvent("pointerdown", { ...init, clientY: y }));
+  const start = Math.trunc(performance.now());
+  const pointer = (type: string, clientY: number, elapsed: number) => {
+    const event = new PointerEvent(type, { ...init, clientY });
+    Object.defineProperty(event, "timeStamp", { value: start + elapsed });
+    return event;
+  };
+  header.dispatchEvent(pointer("pointerdown", y, 0));
   const steps = 6;
   for (let step = 1; step <= steps; step++) {
     await new Promise((resolve) => setTimeout(resolve, ms / steps));
-    header.dispatchEvent(new PointerEvent("pointermove", { ...init, clientY: y + (dy * step) / steps }));
+    header.dispatchEvent(pointer("pointermove", y + (dy * step) / steps, (ms * step) / steps));
   }
-  header.dispatchEvent(new PointerEvent("pointerup", { ...init, clientY: y + dy }));
+  header.dispatchEvent(pointer("pointerup", y + dy, ms));
 }
 
-const settled = () => new Promise((resolve) => setTimeout(resolve, 600));
+// Waits until any open animation or settle transition has finished and useSheetDrag has restored the resting height.
+async function waitForSettled(sheet: HTMLElement) {
+  await waitFor(
+    () => {
+      expect(sheet.style.getPropertyValue("--sheet-drag")).toBe("");
+      expect(sheet.getAnimations().every((animation) => animation.playState !== "running")).toBe(true);
+    },
+    { timeout: 3000 },
+  );
+}
 
 // detents={["medium", "large"]} opens the sheet at half the screen. A drag or a flick up its header, or up its body,
 // takes it to 85% of the screen; a drag down its body once the list is at the top takes it back down, and on past
@@ -157,25 +173,25 @@ export const Detents: Story = {
     const body = within(document.body);
     const sheet = await body.findByRole("dialog", { name: "Move to folder" });
     const height = () => sheet.getBoundingClientRect().height;
-    await settled();
+    await waitForSettled(sheet);
     await expect(height()).toBeCloseTo(window.innerHeight * 0.5, 0);
 
     // A short, quick flick up the header projects past the midpoint: large.
     await dragHeader(sheet, -80, 60);
-    await settled();
+    await waitForSettled(sheet);
     await expect(height()).toBeCloseTo(window.innerHeight * 0.85, 0);
 
     // A slow drag down by a third of the way back settles back at large; a long one lands on medium.
     await dragHeader(sheet, 60, 600);
-    await settled();
+    await waitForSettled(sheet);
     await expect(height()).toBeCloseTo(window.innerHeight * 0.85, 0);
     await dragHeader(sheet, window.innerHeight * 0.3, 600);
-    await settled();
+    await waitForSettled(sheet);
     await expect(height()).toBeCloseTo(window.innerHeight * 0.5, 0);
 
     // A text field focused at medium raises the sheet.
     await userEvent.click(body.getByRole("textbox", { name: "Search folders" }));
-    await settled();
+    await waitForSettled(sheet);
     await expect(height()).toBeCloseTo(window.innerHeight * 0.85, 0);
     await userEvent.keyboard("{Escape}");
   },
@@ -188,7 +204,7 @@ export const HeaderDragOnly: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Move to folder" }));
     const sheet = await within(document.body).findByRole("dialog", { name: "Move to folder" });
-    await settled();
+    await waitForSettled(sheet);
     await expect(sheet.getBoundingClientRect().height).toBeCloseTo(window.innerHeight * 0.85, 0);
     await userEvent.keyboard("{Escape}");
   },
@@ -209,11 +225,11 @@ export const OnTheKeyboard: Story = {
       await userEvent.click(canvas.getByRole("button", { name: "Move to folder" }));
       const sheet = await within(document.body).findByRole("dialog", { name: "Move to folder" });
       const rect = () => sheet.getBoundingClientRect();
-      await settled();
+      await waitForSettled(sheet);
       await expect(rect().bottom).toBeCloseTo(visible, 0);
       await expect(rect().height).toBeCloseTo(visible * 0.5, 0);
       await dragHeader(sheet, -80, 60);
-      await settled();
+      await waitForSettled(sheet);
       await expect(rect().bottom).toBeCloseTo(visible, 0);
       await expect(rect().height).toBeCloseTo(visible * 0.85, 0);
       await userEvent.keyboard("{Escape}");
