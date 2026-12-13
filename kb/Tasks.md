@@ -23,7 +23,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [Native feel layers: real-device check (iPhone Safari, Home Screen app, Android Chrome)](https://github.com/AngleOS/design/issues/160) `design#160` · Medium
 - [Client brand manifest: brand.json + schema + createBrand() loader, published to cdn.anglehq.net/brands/<slug>/, with no client data in @angleos packages](https://github.com/AngleOS/design/issues/208) `design#208` · Medium
-- [Physical brand kit: business cards, merch and print assets from @angleos/brand](https://github.com/AngleOS/design/issues/207) `design#207` · Low
 - [Verify design#192 release-please flow on master and update projects' angleos.breaking()](https://github.com/AngleOS/design/issues/273) `design#273` · Low
 
 ## Done
