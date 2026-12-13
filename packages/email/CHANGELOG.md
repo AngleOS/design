@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0](https://github.com/AngleOS/design/compare/email-v0.4.5...email-v0.5.0) (2026-12-13)
+
+
+### Features
+
+* **brand:** add brand manifest v1 schema, createBrand() loader and no-bloat CI checks ([#296](https://github.com/AngleOS/design/issues/296)) ([4caf337](https://github.com/AngleOS/design/commit/4caf3374397e97ec8cf03170cd5b30efcf758b7c))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @angleos/brand bumped from ^1.17.4 to ^1.18.0
+    * @angleos/ui bumped from ^0.33.1 to ^0.34.0
+
 ## [0.4.5](https://github.com/AngleOS/design/compare/email-v0.4.4...email-v0.4.5) (2026-12-12)
 
 
