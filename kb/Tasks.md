@@ -6,7 +6,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
 - [Print kit: apparel (tees, polos, hats) with embroidery variants and mockups](https://github.com/AngleOS/design/issues/212) `design#212` · Medium
-- [Print kit: die-cut stickers with cut contours and a sticker-sheet mockup](https://github.com/AngleOS/design/issues/213) `design#213` · Medium
 - [Publish a client's brand assets to cdn.anglehq.net/brands/<slug>/ from its own repo's CI](https://github.com/AngleOS/design/issues/216) `design#216` · Medium
 - [Export highlight() from ui for code outside CodeBlock](https://github.com/AngleOS/design/issues/239) `design#239` · Medium
 
