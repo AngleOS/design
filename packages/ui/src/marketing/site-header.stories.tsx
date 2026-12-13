@@ -196,3 +196,25 @@ export const PhoneWithColorSchemeToggle: Story = {
     await expect(canvasElement.ownerDocument.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   },
 };
+
+export const OverInverseHero: Story = {
+  globals: { viewport: { value: "desktop" } },
+  render: (args) => (
+    <div>
+      <SiteHeader {...args} sticky overHero actions={<ColorSchemeToggle size="icon" />} />
+      <section data-hero="" className="dark bg-background bg-grid-subtle px-6 py-16 text-foreground">
+        <div className="mx-auto max-w-5xl space-y-3">
+          <h1 className="font-display text-3xl tracking-wide uppercase">Dark hero on a light page</h1>
+          <p className="max-w-xl text-muted-foreground">
+            The sticky header matches the dark hero at the top and switches to the light bar once scrolled past it.
+          </p>
+        </div>
+      </section>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const header = canvasElement.querySelector('[data-slot="site-header"]');
+    await expect(header).toHaveAttribute("data-over-hero", "top");
+    await expect(header).toHaveClass("dark");
+  },
+};

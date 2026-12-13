@@ -621,12 +621,30 @@
     mask-image: linear-gradient(to left, black calc(100% - var(--space-lg)), transparent);
   }
   [data-slot="attachment-group"][data-fade-edges][data-scrollable="start end"]:where([dir="rtl"], [dir="rtl"] *) {
-    mask-image: linear-gradient(
-      to left,
-      transparent,
-      black var(--space-lg),
-      black calc(100% - var(--space-lg)),
-      transparent
-    );
+    mask-image: linear-gradient(to left, transparent, black var(--space-lg), black calc(100% - var(--space-lg)), transparent);
+  }
+
+  /* ColorSchemeToggle (src/components/color-scheme-toggle.tsx): sync the Moon/Sun glyph strictly to `:root.dark` so a
+     toggle placed inside a local `.dark` subtree (such as an inverse SiteHeader over a dark hero on a light page) still
+     shows the Moon glyph matching the page's light scheme from first paint. */
+  [data-slot="color-scheme-toggle"] [data-scheme-glyph="moon"] {
+    opacity: 1;
+  }
+  [data-slot="color-scheme-toggle"] [data-scheme-glyph="sun"] {
+    opacity: 0;
+  }
+  :root.dark [data-slot="color-scheme-toggle"] [data-scheme-glyph="moon"] {
+    opacity: 0;
+  }
+  :root.dark [data-slot="color-scheme-toggle"] [data-scheme-glyph="sun"] {
+    opacity: 1;
+  }
+
+  /* SiteHeader `overHero` (src/marketing/site-header.tsx): at scroll y = 0 match the inverse hero ground seamlessly
+     with no border seam; once scrolling through the hero, SiteHeader's frosted bg-background/85 backdrop-blur-md takes
+     over, and past the hero observeHeaderOverHero drops `.dark` for light mode. */
+  [data-slot="site-header"][data-over-hero="top"] {
+    background-color: var(--background);
+    border-bottom-color: transparent;
   }
 }
