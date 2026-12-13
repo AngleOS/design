@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.0](https://github.com/AngleOS/design/compare/ui-v0.36.0...ui-v0.37.0) (2026-12-13)
+
+
+### Features
+
+* **print:** add apparel (tees, polos, hats), embroidery variants, thread lists, and mockups ([#324](https://github.com/AngleOS/design/issues/324)) ([ef7a18f](https://github.com/AngleOS/design/commit/ef7a18fafd50d758d073b1460d29b2559e24e266))
+
 ## [0.36.0](https://github.com/AngleOS/design/compare/ui-v0.35.0...ui-v0.36.0) (2026-12-13)
 
 
