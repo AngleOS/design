@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.34.0](https://github.com/AngleOS/design/compare/ui-v0.33.1...ui-v0.34.0) (2026-12-13)
+
+
+### Features
+
+* **brand:** add Angle Games DESIGN.md, social headers, and OG presets ([#302](https://github.com/AngleOS/design/issues/302)) ([8bdd355](https://github.com/AngleOS/design/commit/8bdd355c2efe8836dd4805b7189894925dfca189))
+* **ui:** add headingRef to SectionCard for programmatic heading focus ([#298](https://github.com/AngleOS/design/issues/298)) ([11bafb1](https://github.com/AngleOS/design/commit/11bafb1fffd376f43bc1850bce52da070858c298))
+* **ui:** export useReducedMotion and prefersReducedMotion ([#300](https://github.com/AngleOS/design/issues/300)) ([9316ea8](https://github.com/AngleOS/design/commit/9316ea8c16aa3750f55e12bb47557dec07e41814))
+* **ui:** haptics on by default for selection controls with HapticsProvider level ([#295](https://github.com/AngleOS/design/issues/295)) ([56a11c2](https://github.com/AngleOS/design/commit/56a11c26d7da7aabf1b6672433e73c2e4427a1ec))
+* **ui:** let ToolCallHeader omit or customize its state label ([#301](https://github.com/AngleOS/design/issues/301)) ([b39d7d9](https://github.com/AngleOS/design/commit/b39d7d98e2f101d81e4149677c4024c106d75725))
+* **ui:** track /ai exports in coverage and align CommandPopover and AIComposer ([#294](https://github.com/AngleOS/design/issues/294)) ([9b56ddd](https://github.com/AngleOS/design/commit/9b56dddc3e7a26678af8fd55b92dd59fb212cfa2))
+
 ## [0.33.1](https://github.com/AngleOS/design/compare/ui-v0.33.0...ui-v0.33.1) (2026-12-12)
 
 
