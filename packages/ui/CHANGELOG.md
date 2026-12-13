@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.0](https://github.com/AngleOS/design/compare/ui-v0.35.0...ui-v0.36.0) (2026-12-13)
+
+
+### Features
+
+* **print:** add die-cut stickers with CutContour, 300 DPI PNGs, sheet mockup, CLI and Storybook story ([#325](https://github.com/AngleOS/design/issues/325)) ([f626e5d](https://github.com/AngleOS/design/commit/f626e5d16863a6f29ec35c792394a7955ac6242f))
+
 ## [0.35.0](https://github.com/AngleOS/design/compare/ui-v0.34.0...ui-v0.35.0) (2026-12-13)
 
 
