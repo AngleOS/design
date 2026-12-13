@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createRef } from "react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -30,7 +30,7 @@ describe("AIComposer", () => {
     });
 
     await userEvent.type(box, "Draw a fox /");
-    expect(screen.getByRole("listbox", { name: "Commands" })).toBeInTheDocument();
+    expect(await screen.findByRole("listbox", { name: "Commands" })).toBeInTheDocument();
     expect(screen.getAllByRole("option")).toHaveLength(2);
 
     await userEvent.type(box, "ima");
@@ -51,7 +51,7 @@ describe("AIComposer", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 
     await userEvent.type(box, " /");
-    expect(screen.getByRole("listbox")).toBeInTheDocument();
+    expect(await screen.findByRole("listbox")).toBeInTheDocument();
     await userEvent.type(box, "{Escape}");
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     await userEvent.type(box, "{Enter}");
@@ -65,7 +65,7 @@ describe("AIComposer", () => {
     });
 
     await userEvent.type(box, "Ask @wr");
-    expect(screen.getByRole("listbox", { name: "Mentions" })).toBeInTheDocument();
+    expect(await screen.findByRole("listbox", { name: "Mentions" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("option", { name: /Writer/ }));
     expect(box).toHaveValue("Ask @Writer ");
 
@@ -139,7 +139,7 @@ describe("AIComposer", () => {
     });
 
     await userEvent.type(box, "/rep");
-    const list = screen.getByRole("listbox", { name: "Commands" });
+    const list = await screen.findByRole("listbox", { name: "Commands" });
     expect(list.closest("[data-slot=command]")).not.toBeNull();
     expect(box).toHaveAttribute("aria-controls", list.id);
     expect(screen.getByRole("option", { name: "Deep research" })).toHaveAttribute("data-slot", "command-item");
@@ -204,7 +204,7 @@ describe("AIComposer for an app's composer", () => {
 
     await userEvent.type(box, "@");
     expect(load).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(await screen.findByText("Loading…")).toBeInTheDocument();
     expect(screen.getByText("Agents")).toBeInTheDocument();
     // Enter while the list loads would send a half-typed mention.
     await userEvent.type(box, "pla{Enter}");
@@ -233,7 +233,7 @@ describe("AIComposer for an app's composer", () => {
       ],
     });
     await userEvent.type(box, "@");
-    expect(screen.getByText("Agents start a new chat.")).toBeInTheDocument();
+    expect(await screen.findByText("Agents start a new chat.")).toBeInTheDocument();
   });
 
   it("says a group's list couldn't load, and tries again", async () => {
@@ -496,7 +496,7 @@ describe("AIComposer for an app's composer", () => {
 
     fireEvent.paste(box, { clipboardData: { files: [], getData: () => long } });
     expect(box).toHaveValue("");
-    expect(screen.getByText("Pasted text")).toBeInTheDocument();
+    expect(await screen.findByText("Pasted text")).toBeInTheDocument();
     expect(screen.getByText("4 lines")).toBeInTheDocument();
 
     fireEvent.keyDown(box, { key: "Shift", shiftKey: true });
@@ -517,7 +517,7 @@ describe("AIComposer for an app's composer", () => {
 
     act(() => ref.current?.setPastes(["one\ntwo\nthree\nfour"]));
     expect(onPastesChange).toHaveBeenLastCalledWith(["one\ntwo\nthree\nfour"]);
-    await userEvent.click(screen.getByRole("button", { name: /Remove/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /Remove/ }));
     expect(onPastesChange).toHaveBeenLastCalledWith([]);
   });
 
@@ -526,10 +526,23 @@ describe("AIComposer for an app's composer", () => {
     await userEvent.type(box, "Then");
     fireEvent.paste(box, { clipboardData: { files: [], getData: () => "a long paste" } });
 
-    await userEvent.click(screen.getByRole("button", { name: "Open Pasted text" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Open Pasted text" }));
     await userEvent.click(screen.getByRole("button", { name: "Insert as text" }));
     expect(box).toHaveValue("a long paste\n\nThen");
     expect(screen.queryByText("Pasted text")).not.toBeInTheDocument();
+  });
+
+  it("opens the lazy + dropdown with files and tools when tools are passed without a custom plus slot", async () => {
+    render(<AIComposer onSend={vi.fn()} attachments={{}} tools={<div role="menuitem">Web search</div>} />);
+
+    const trigger = screen.getByRole("button", { name: "Add files and tools" });
+    expect(trigger).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Add files and tools" })).toBeEnabled(),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add files and tools" }));
+    expect(await screen.findByRole("menuitem", { name: "Add files" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Web search" })).toBeInTheDocument();
   });
 
   it("puts the app's own +, controls and trailing buttons in their places", async () => {
