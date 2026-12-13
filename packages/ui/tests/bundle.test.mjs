@@ -2,7 +2,7 @@
 // site builds it (vite-bundle.mjs). Runs against dist/, so after `npm run build`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bundle as chunks } from "./vite-bundle.mjs";
+import { bundle as chunks, eagerCode } from "./vite-bundle.mjs";
 
 const bundle = async (code) => (await chunks(code)).map((chunk) => chunk.code).join("\n");
 
@@ -37,4 +37,32 @@ test("the core's Composer and Command leave the chat's dependencies out; @angleo
   );
   assert.ok(ai.includes("parseIncompleteMarkdown"), "the check would see Streamdown if it were there");
   assert.ok(ai.includes("message-scroller"), "the check would see the scroll primitive if it were there");
+});
+
+// Importing highlight() or grammarName() from @angleos/ui keeps Shiki and every grammar out of the eager bundle:
+// Shiki's core, regex engine and each grammar split into lazy chunks loaded on the first highlight() call.
+test("importing highlight and grammarName keeps Shiki out of the eager bundle and splits grammars into lazy chunks", async () => {
+  const snippet = 'import { grammarName, highlight } from "@angleos/ui"; console.log(grammarName, highlight);';
+  const eager = await eagerCode(snippet);
+  assert.ok(eager.includes("shellscript"), "the eager bundle holds the language map");
+  assert.ok(!eager.includes("createShikiInternal"), "shiki/core must not load eagerly");
+  assert.ok(!eager.includes("function createJavaScriptRegexEngine"), "shiki's JS regex engine must not load eagerly");
+
+  const all = await chunks(snippet);
+  const entry = all.find((c) => c.isEntry);
+  assert.deepEqual(entry?.imports, [], "entry chunk has no static Shiki imports");
+  const lazy = all.filter((c) => !c.isEntry);
+  assert.ok(lazy.length >= 22, `expected Shiki core, JS engine and 20 grammar chunks, got ${lazy.length}`);
+  assert.ok(
+    lazy.some((c) => c.code.includes("createShikiInternal")),
+    "shiki/core is emitted as a lazy chunk",
+  );
+  assert.ok(
+    lazy.some((c) => c.code.includes("function createJavaScriptRegexEngine")),
+    "shiki's JS regex engine is emitted as a lazy chunk",
+  );
+
+  const codeLineOnly = await eagerCode('import { CodeLine } from "@angleos/ui"; console.log(CodeLine);');
+  assert.ok(!codeLineOnly.includes("createShikiInternal"), "CodeLine loads no Shiki");
+  assert.ok(!codeLineOnly.includes("shellscript"), "CodeLine tree-shakes the highlighter map out");
 });

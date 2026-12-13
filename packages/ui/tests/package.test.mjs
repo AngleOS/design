@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ICON_PATHS } from "@angleos/brand";
-import { Button, cn, prefersReducedMotion, themeColors, themeTokens, useReducedMotion } from "@angleos/ui";
+import { Button, cn, grammarName, highlight, prefersReducedMotion, themeColors, themeTokens, useReducedMotion } from "@angleos/ui";
 import {
   blogPostingJsonLd,
   ComparisonTable,
@@ -107,6 +107,23 @@ test("useReducedMotion and prefersReducedMotion return false on the server from 
   assert.equal(renderToStaticMarkup(createElement(Probe)), "<span>full</span>");
 });
 
+test("highlight and grammarName are exported from the built package and tokenise with semantic tokens", async () => {
+  assert.equal(grammarName("ts"), "typescript");
+  assert.equal(grammarName("py"), "python");
+  assert.equal(grammarName("brainfuck"), null);
+  assert.equal(await highlight("?", "brainfuck"), null);
+
+  const lines = await highlight('const x = "ok";', "ts");
+  assert.ok(lines && lines.length === 1);
+  assert.equal(lines[0].map((t) => t.content).join(""), 'const x = "ok";');
+  assert.ok(lines[0].some((t) => String(t.style.color ?? "").includes("--code-keyword")));
+  assert.ok(lines[0].some((t) => String(t.style.color ?? "").includes("--code-string")));
+
+  const ansi = await highlight("\x1b[32mok\x1b[0m", "ansi");
+  assert.ok(ansi && ansi[0]?.[0]?.content === "ok");
+  assert.ok(String(ansi[0]?.[0]?.style.color ?? "").includes("--code-green"));
+});
+
 // Hard-coded colours are forbidden in @angleos/ui sources: components read semantic tokens only (design#4).
 const tailwindPalette =
   /\b(?:bg|text|border|ring|outline|fill|stroke|from|via|to|divide|shadow|decoration|accent|caret|placeholder)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|black|white)\b/;
@@ -180,6 +197,8 @@ test("every export resolves, and the tarball ships the build and the CSS, not th
     "dist/components/button.js",
     "dist/components/visible-viewport.js",
     "dist/components/keyboard-frame.js",
+    "dist/lib/highlight.js",
+    "dist/lib/highlight.d.ts",
     "dist/lib/keyboard.js",
     "dist/lib/user-error.js",
     "dist/lib/visible-layout.js",
