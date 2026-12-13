@@ -127,7 +127,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.17",
-    "@babel/plugin-transform-react-jsx": "^7.29.17",
+    "@babel/plugin-transform-react-jsx": "^8.1.5",
     "@babel/preset-typescript": "^7.29.17",
     "@shadcn/react": "^0.3.1",
     "@storybook-community/storybook-dark-mode": "^8.0.0",
