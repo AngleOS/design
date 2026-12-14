@@ -4,10 +4,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
 import { ICON_PATHS } from "@angleos/brand";
 import { Button, cn, grammarName, highlight, prefersReducedMotion, themeColors, themeTokens, useReducedMotion } from "@angleos/ui";
 import {
@@ -407,4 +408,230 @@ test("OG image helpers sanitize titles, encode SVGs, and build Satori-compatible
   );
   assert.match(shotHtml, /Ready/);
   assert.match(shotHtml, /data:image\/png;base64,AA==/);
+});
+
+const COMPONENT_ENTRIES = ["src/index.ts", "src/marketing/index.ts", "src/docs/index.ts", "src/ai/index.ts"];
+
+/**
+ * Every exported PascalCase React component across the public UI entry points, its defining source file, and whether
+ * its props type accepts `linkComponent` (resolved with TypeScript's type checker so re-exports and inherited prop
+ * types are handled accurately).
+ */
+function exportedUiComponents(entries = COMPONENT_ENTRIES) {
+  const entryPaths = entries.map((e) => join(root, e));
+  const program = ts.createProgram(entryPaths, {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    jsx: ts.JsxEmit.ReactJSX,
+    strict: true,
+    skipLibCheck: true,
+    noEmit: true,
+    types: [],
+  });
+  const checker = program.getTypeChecker();
+  const out = [];
+  for (const entry of entries) {
+    const sf = program.getSourceFile(join(root, entry));
+    assert.ok(sf, `missing entry source file ${entry}`);
+    const sym = checker.getSymbolAtLocation(sf);
+    assert.ok(sym, `missing module symbol for ${entry}`);
+    for (const exp of checker.getExportsOfModule(sym)) {
+      const name = exp.getName();
+      if (!/^[A-Z][A-Za-z0-9]*[a-z]/.test(name)) continue;
+      const target = exp.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exp) : exp;
+      if (!(target.flags & (ts.SymbolFlags.Value | ts.SymbolFlags.Function | ts.SymbolFlags.Variable | ts.SymbolFlags.Class))) {
+        continue;
+      }
+      const type = checker.getTypeOfSymbolAtLocation(exp, sf);
+      const sigs = [...type.getCallSignatures(), ...type.getConstructSignatures()];
+      if (sigs.length === 0) continue;
+      const acceptsLinkComponent = sigs.some((sig) => {
+        const p0 = sig.getParameters()[0];
+        return p0 ? Boolean(checker.getTypeOfSymbolAtLocation(p0, sf).getProperty("linkComponent")) : false;
+      });
+      const decl = target.valueDeclaration ?? target.declarations?.[0];
+      const file = decl ? relative(root, decl.getSourceFile().fileName) : "";
+      out.push({ entry, name, file, acceptsLinkComponent });
+    }
+  }
+  return out;
+}
+
+/** Resolve an import specifier inside `tests/types.typecheck.tsx` to one of the repo's `src/.../index.ts` paths. */
+function resolveTypecheckEntry(specifier) {
+  const packageMap = {
+    "@angleos/ui": "src/index.ts",
+    "@angleos/ui/marketing": "src/marketing/index.ts",
+    "@angleos/ui/docs": "src/docs/index.ts",
+    "@angleos/ui/ai": "src/ai/index.ts",
+  };
+  if (specifier in packageMap) return packageMap[specifier];
+  if (!specifier.startsWith(".")) return null;
+  const resolved = relative(root, resolve(join(root, "tests"), specifier.replace(/\.js$/, ".ts")));
+  return resolved.replaceAll("\\", "/");
+}
+
+/**
+ * Check exported UI components against `tests/types.typecheck.tsx` (JSX usage and `linkComponent` prop exercise) and
+ * sibling `*.test.ts(x)` / `*.stories.tsx` coverage for each defining source file.
+ */
+function componentCoverageGaps(components, typecheckSource, hasFile = (rel) => existsSync(join(root, rel))) {
+  const sf = ts.createSourceFile("tests/types.typecheck.tsx", typecheckSource, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const namedImports = new Map();
+  const nsImports = new Map();
+
+  for (const st of sf.statements) {
+    if (!ts.isImportDeclaration(st) || st.importClause?.isTypeOnly || !ts.isStringLiteral(st.moduleSpecifier)) continue;
+    const entry = resolveTypecheckEntry(st.moduleSpecifier.text);
+    if (!entry) continue;
+    const bindings = st.importClause?.namedBindings;
+    if (!bindings) continue;
+    if (ts.isNamedImports(bindings)) {
+      for (const el of bindings.elements) {
+        if (el.isTypeOnly) continue;
+        namedImports.set(el.name.text, { entry, imported: (el.propertyName ?? el.name).text });
+      }
+    } else if (ts.isNamespaceImport(bindings)) {
+      nsImports.set(bindings.name.text, entry);
+    }
+  }
+
+  const rendered = new Set();
+  const renderedWithLinkComponent = new Set();
+
+  const visit = (node) => {
+    if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+      let target = null;
+      if (ts.isIdentifier(node.tagName)) {
+        target = namedImports.get(node.tagName.text) ?? null;
+      } else if (ts.isPropertyAccessExpression(node.tagName) && ts.isIdentifier(node.tagName.expression)) {
+        const entry = nsImports.get(node.tagName.expression.text);
+        if (entry) target = { entry, imported: node.tagName.name.text };
+      }
+      if (target) {
+        const leading = typecheckSource.slice(node.getFullStart(), node.getStart(sf));
+        if (!leading.includes("@ts-expect-error")) {
+          const key = `${target.entry}:${target.imported}`;
+          rendered.add(key);
+          const hasLinkProp = node.attributes.properties.some((prop) => {
+            if (!ts.isJsxAttribute(prop) || !ts.isIdentifier(prop.name) || prop.name.text !== "linkComponent") return false;
+            return !typecheckSource.slice(prop.getFullStart(), prop.getStart(sf)).includes("@ts-expect-error");
+          });
+          if (hasLinkProp) renderedWithLinkComponent.add(key);
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+
+  const missingFromTypecheck = [];
+  const missingLinkComponent = [];
+  const missingTestOrStory = [];
+
+  for (const c of components) {
+    const key = `${c.entry}:${c.name}`;
+    if (!rendered.has(key)) missingFromTypecheck.push(key);
+    if (c.acceptsLinkComponent && !renderedWithLinkComponent.has(key)) missingLinkComponent.push(key);
+    const stem = c.file.replace(/\.tsx?$/, "");
+    const hasSibling = Boolean(stem) && [".test.tsx", ".test.ts", ".stories.tsx"].some((ext) => hasFile(`${stem}${ext}`));
+    if (!hasSibling) missingTestOrStory.push(`${c.name} (${c.file})`);
+  }
+
+  return { missingFromTypecheck, missingLinkComponent, missingTestOrStory };
+}
+
+test("component coverage check fails when a component, linkComponent usage, or test/story file is omitted", () => {
+  const sample = [
+    { entry: "src/index.ts", name: "Item", file: "src/components/item.tsx", acceptsLinkComponent: true },
+    { entry: "src/index.ts", name: "VisibleViewport", file: "src/components/visible-viewport.tsx", acceptsLinkComponent: false },
+    { entry: "src/marketing/index.ts", name: "FactList", file: "src/marketing/fact-list.tsx", acceptsLinkComponent: false },
+    { entry: "src/marketing/index.ts", name: "Steps", file: "src/marketing/steps.tsx", acceptsLinkComponent: false },
+    { entry: "src/docs/index.ts", name: "Steps", file: "src/docs/steps.tsx", acceptsLinkComponent: false },
+  ];
+  const presentFiles = new Set([
+    "src/components/item.test.tsx",
+    "src/components/visible-viewport.test.tsx",
+    "src/marketing/fact-list.stories.tsx",
+    "src/marketing/steps.test.tsx",
+    "src/docs/steps.stories.tsx",
+  ]);
+  const fullTypecheck = `
+    import { Item, VisibleViewport } from "../src/index.js";
+    import { FactList, Steps as MarketingSteps } from "../src/marketing/index.js";
+    import { Steps as DocsSteps } from "../src/docs/index.js";
+    export const Check = () => (
+      <>
+        <Item href="/docs" linkComponent={NextLikeLink} />
+        <VisibleViewport />
+        <FactList items={[]} />
+        <MarketingSteps items={[]} />
+        <DocsSteps />
+      </>
+    );
+  `;
+
+  assert.deepEqual(
+    componentCoverageGaps(sample, fullTypecheck, (f) => presentFiles.has(f)),
+    { missingFromTypecheck: [], missingLinkComponent: [], missingTestOrStory: [] },
+  );
+
+  // Importing a component without rendering it in JSX still fails.
+  const withoutFactList = fullTypecheck.replace("<FactList items={[]} />", "");
+  assert.deepEqual(
+    componentCoverageGaps(sample, withoutFactList, (f) => presentFiles.has(f)).missingFromTypecheck,
+    ["src/marketing/index.ts:FactList"],
+  );
+
+  // Omitting one of two identically named exports from another entry still fails.
+  const withoutDocsSteps = fullTypecheck.replace("<DocsSteps />", "");
+  assert.deepEqual(
+    componentCoverageGaps(sample, withoutDocsSteps, (f) => presentFiles.has(f)).missingFromTypecheck,
+    ["src/docs/index.ts:Steps"],
+  );
+
+  // Rendering a linkComponent-accepting component without exercising linkComponent fails.
+  const withoutLinkProp = fullTypecheck.replace(" linkComponent={NextLikeLink}", "");
+  const linkGaps = componentCoverageGaps(sample, withoutLinkProp, (f) => presentFiles.has(f));
+  assert.deepEqual(linkGaps.missingFromTypecheck, []);
+  assert.deepEqual(linkGaps.missingLinkComponent, ["src/index.ts:Item"]);
+
+  // A @ts-expect-error negative check does not satisfy positive coverage.
+  const negativeOnlyLink = fullTypecheck.replace(
+    "<Item href=\"/docs\" linkComponent={NextLikeLink} />",
+    "<Item href=\"/docs\"\n// @ts-expect-error\nlinkComponent={BadLink} />",
+  );
+  assert.deepEqual(
+    componentCoverageGaps(sample, negativeOnlyLink, (f) => presentFiles.has(f)).missingLinkComponent,
+    ["src/index.ts:Item"],
+  );
+
+  // A component module lacking a matching *.test.ts(x) or *.stories.tsx file fails.
+  const withoutViewportTest = new Set([...presentFiles].filter((f) => f !== "src/components/visible-viewport.test.tsx"));
+  assert.deepEqual(
+    componentCoverageGaps(sample, fullTypecheck, (f) => withoutViewportTest.has(f)).missingTestOrStory,
+    ["VisibleViewport (src/components/visible-viewport.tsx)"],
+  );
+});
+
+test("every exported UI component and linkComponent prop is exercised in types.typecheck.tsx and has a matching test or story", () => {
+  const components = exportedUiComponents();
+  assert.ok(components.length >= 250, `expected exported UI components, found ${components.length}`);
+  const linkComponents = components.filter((c) => c.acceptsLinkComponent).map((c) => `${c.entry}:${c.name}`);
+  for (const expected of [
+    "src/index.ts:Item",
+    "src/index.ts:BackLink",
+    "src/index.ts:ShellProvider",
+    "src/marketing/index.ts:SiteHeader",
+    "src/docs/index.ts:StaticAwareLink",
+  ]) {
+    assert.ok(linkComponents.includes(expected), `expected ${expected} to accept linkComponent`);
+  }
+
+  const typecheckSource = readFileSync(join(root, "tests/types.typecheck.tsx"), "utf8");
+  const gaps = componentCoverageGaps(components, typecheckSource);
+  assert.deepEqual(gaps.missingFromTypecheck, [], "exported components missing from tests/types.typecheck.tsx");
+  assert.deepEqual(gaps.missingLinkComponent, [], "linkComponent-accepting components missing linkComponent usage in tests/types.typecheck.tsx");
+  assert.deepEqual(gaps.missingTestOrStory, [], "exported components missing a matching *.test.ts(x) or *.stories.tsx file");
 });
