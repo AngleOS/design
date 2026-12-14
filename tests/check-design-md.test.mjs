@@ -1,7 +1,8 @@
 // Tests for scripts/check-design-md.mjs and .preflight.toml (AngleOS/projects#1482): verifies the preflight
-// DESIGN.md freshness check triggers on packages/ui/src/design-md/ and packages/brand/src/ changes, skips unrelated
-// changes cleanly, rebuilds @angleos/ui when design-md changes, and fails when packages/brand/dist/DESIGN.md is stale.
-// Runs with Node builtins only so CI's `repo` job needs no `npm ci`.
+// DESIGN.md freshness check triggers on packages/ui/src/design-md/, packages/ui/src/theme.ts,
+// packages/ui/src/checks/{theme,types}.ts, and packages/brand/src/ changes, skips unrelated changes cleanly,
+// always rebuilds @angleos/ui (including after merging master with a stale gitignored dist/), and fails when
+// packages/brand/dist/DESIGN.md is stale. Runs with Node builtins only so CI's `repo` job needs no `npm ci`.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -9,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { needsDesignMdCheck, needsUiBuild } from "../scripts/check-design-md.mjs";
+import { needsDesignMdCheck, parseArgs } from "../scripts/check-design-md.mjs";
 
 const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const SCRIPT = join(REPO_ROOT, "scripts/check-design-md.mjs");
@@ -37,6 +38,8 @@ function makeTempWorkspace(t) {
   mkdirSync(join(dir, "packages/brand/dist/angle-games"), { recursive: true });
   mkdirSync(join(dir, "node_modules/@angleos"), { recursive: true });
 
+  // packages/ui/dist/ is gitignored, matching the real repo.
+  writeFileSync(join(dir, ".gitignore"), "node_modules/\npackages/ui/dist/\n");
   writeFileSync(
     join(dir, "package.json"),
     JSON.stringify({ name: "fixture", private: true, type: "module", workspaces: ["packages/ui", "packages/brand"] }),
@@ -75,14 +78,17 @@ function makeTempWorkspace(t) {
   symlinkSync(join(dir, "packages/ui"), join(dir, "node_modules/@angleos/ui"));
 
   git(dir, ["init", "-b", "master"]);
-  git(dir, ["add", "package.json", "packages", "README.md"]);
+  git(dir, ["add", ".gitignore", "package.json", "packages", "README.md"]);
   git(dir, ["commit", "-m", "init"]);
   git(dir, ["checkout", "-b", "feature"]);
   return dir;
 }
 
-test("needsDesignMdCheck matches design-md, brand sources, brand lib, and generated DESIGN.md only", () => {
+test("needsDesignMdCheck matches design-md, its theme/checks imports, brand sources, brand lib, and generated DESIGN.md only", () => {
   assert.equal(needsDesignMdCheck(["packages/ui/src/design-md/index.ts"]), true);
+  assert.equal(needsDesignMdCheck(["packages/ui/src/theme.ts"]), true);
+  assert.equal(needsDesignMdCheck(["packages/ui/src/checks/theme.ts"]), true);
+  assert.equal(needsDesignMdCheck(["packages/ui/src/checks/types.ts"]), true);
   assert.equal(needsDesignMdCheck(["packages/brand/src/design.mjs"]), true);
   assert.equal(needsDesignMdCheck(["packages/brand/src/angle-games/design.mjs"]), true);
   assert.equal(needsDesignMdCheck(["packages/brand/lib/brand.js"]), true);
@@ -95,15 +101,17 @@ test("needsDesignMdCheck matches design-md, brand sources, brand lib, and genera
   assert.equal(needsDesignMdCheck([]), false);
 });
 
-test("needsUiBuild requests a build when design-md changed or dist/design-md is absent", () => {
-  assert.equal(needsUiBuild(["packages/ui/src/design-md/index.ts"], REPO_ROOT), true);
-  assert.equal(needsUiBuild(["packages/brand/src/design.mjs"], "/nonexistent-dir"), true);
+test("parseArgs rejects missing values for --repo and --base", () => {
+  assert.throws(() => parseArgs(["--repo"]), /missing value for --repo/);
+  assert.throws(() => parseArgs(["--base"]), /missing value for --base/);
+  assert.throws(() => parseArgs(["--unknown"]), /unknown argument: --unknown/);
 });
 
-test(".preflight.toml wires check-design-md.mjs into lint", () => {
+test(".preflight.toml wires check-design-md.mjs into lint alongside workflow and README lints", () => {
   const toml = readFileSync(join(REPO_ROOT, ".preflight.toml"), "utf8");
   assert.match(toml, /node scripts\/check-design-md\.mjs/);
   assert.match(toml, /node scripts\/lint-workflows\.mjs/);
+  assert.match(toml, /node scripts\/lint-readmes\.mjs/);
 });
 
 test("CLI skips unrelated changes without needing @angleos/ui build or node_modules", (t) => {
@@ -155,4 +163,38 @@ test("CLI catches stale packages/brand/dist/DESIGN.md when brand/src or design-m
   writeFileSync(join(dir, "packages/brand/dist/angle-games/DESIGN.md"), "# DESIGN.md: Angle Games v2\n");
   res = spawnSync(process.execPath, [SCRIPT, "--repo", dir, "--base", "master"], { encoding: "utf8" });
   assert.equal(res.status, 0, res.stderr);
+});
+
+test("CLI rebuilds @angleos/ui after merging master even when pre-merge gitignored dist/design-md exists on disk", (t) => {
+  const dir = makeTempWorkspace(t);
+
+  // Master updates packages/ui/src/design-md/index.ts and regenerates dist/DESIGN.md to v2.
+  git(dir, ["checkout", "master"]);
+  writeFileSync(
+    join(dir, "packages/ui/src/design-md/index.ts"),
+    'export function designMd({ brand }) { return `# DESIGN.md: ${brand} v2\\n`; }\n',
+  );
+  writeFileSync(join(dir, "packages/brand/dist/DESIGN.md"), "# DESIGN.md: Angle v2\n");
+  writeFileSync(join(dir, "packages/brand/dist/angle-games/DESIGN.md"), "# DESIGN.md: Angle Games v2\n");
+  git(dir, ["commit", "-am", "master updates design-md to v2"]);
+
+  // Feature branch merges master while its gitignored packages/ui/dist/design-md/index.js is still at pre-merge v1,
+  // and keeps the stale pre-merge v1 packages/brand/dist/DESIGN.md (so git diff merge-base..HEAD does NOT include
+  // packages/ui/src/design-md/index.ts).
+  git(dir, ["checkout", "feature"]);
+  git(dir, ["merge", "--no-edit", "master"]);
+  writeFileSync(join(dir, "packages/brand/dist/DESIGN.md"), "# DESIGN.md: Angle\n");
+  git(dir, ["commit", "-am", "bad merge resolution kept v1 DESIGN.md"]);
+
+  // Confirm the branch diff against master only lists DESIGN.md, not design-md/index.ts.
+  const diff = git(dir, ["diff", "--name-only", "master...HEAD"]);
+  assert.equal(diff, "packages/brand/dist/DESIGN.md");
+
+  // Confirm gitignored dist/design-md/index.js is still at pre-merge v1 before running the check.
+  assert.doesNotMatch(readFileSync(join(dir, "packages/ui/dist/design-md/index.js"), "utf8"), /v2/);
+
+  // The check must rebuild @angleos/ui from master's v2 source and catch the stale v1 DESIGN.md.
+  const res = spawnSync(process.execPath, [SCRIPT, "--repo", dir, "--base", "master"], { encoding: "utf8" });
+  assert.equal(res.status, 1);
+  assert.match(res.stderr, /stale DESIGN\.md: packages\/brand\/dist\/DESIGN\.md/);
 });

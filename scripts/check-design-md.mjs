@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Preflight check (AngleOS/projects#1482): verifies that committed packages/brand/dist/DESIGN.md and
 // packages/brand/dist/angle-games/DESIGN.md match their generators whenever packages/ui/src/design-md/,
-// packages/brand/src/, packages/brand/lib/, or either generated DESIGN.md file changed relative to origin/master
-// (or in the working tree). Exits 0 immediately when none of those paths changed.
+// packages/ui/src/theme.ts, packages/ui/src/checks/{theme,types}.ts, packages/brand/src/, packages/brand/lib/, or
+// either generated DESIGN.md file changed relative to origin/master (or in the working tree). Exits 0 immediately
+// using Node built-ins only when none of those paths changed; when checking, rebuilds @angleos/ui unless --no-build
+// is passed so a pre-merge gitignored packages/ui/dist/ never hides a stale DESIGN.md.
 //
 //   node scripts/check-design-md.mjs [--force] [--no-build] [--repo <dir>] [--base <ref>]
 //
@@ -25,6 +27,9 @@ export const TRIGGER_PREFIXES = [
 ];
 
 export const TRIGGER_FILES = [
+  "packages/ui/src/theme.ts",
+  "packages/ui/src/checks/theme.ts",
+  "packages/ui/src/checks/types.ts",
   "packages/brand/dist/DESIGN.md",
   "packages/brand/dist/angle-games/DESIGN.md",
 ];
@@ -33,14 +38,6 @@ export const TRIGGER_FILES = [
 export function needsDesignMdCheck(paths) {
   return paths.some(
     (p) => TRIGGER_FILES.includes(p) || TRIGGER_PREFIXES.some((prefix) => p.startsWith(prefix)),
-  );
-}
-
-/** True when @angleos/ui's built dist/design-md/ needs to be compiled before running brand generators. */
-export function needsUiBuild(paths, repoRoot = REPO_ROOT) {
-  return (
-    !existsSync(join(repoRoot, "packages/ui/dist/design-md/index.js")) ||
-    paths.some((p) => p.startsWith("packages/ui/src/design-md/"))
   );
 }
 
@@ -128,22 +125,27 @@ export async function checkDesignMd({ repoRoot = REPO_ROOT, base, force = false,
   if (!force && !needsDesignMdCheck(files)) {
     return { checked: false, stale: [], files };
   }
-  if (!noBuild && (force || needsUiBuild(files, repoRoot))) {
+  if (!noBuild) {
     buildUi(repoRoot);
   }
   const stale = await findStaleDesignMd(repoRoot);
   return { checked: true, stale, files };
 }
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const opts = { repoRoot: REPO_ROOT, base: undefined, force: false, noBuild: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--force") opts.force = true;
     else if (arg === "--no-build") opts.noBuild = true;
-    else if (arg === "--repo") opts.repoRoot = resolve(argv[++i]);
-    else if (arg === "--base") opts.base = argv[++i];
-    else throw new Error(`unknown argument: ${arg}`);
+    else if (arg === "--repo" || arg === "--base") {
+      if (i + 1 >= argv.length) throw new Error(`missing value for ${arg}`);
+      const value = argv[++i];
+      if (arg === "--repo") opts.repoRoot = resolve(value);
+      else opts.base = value;
+    } else {
+      throw new Error(`unknown argument: ${arg}`);
+    }
   }
   return opts;
 }

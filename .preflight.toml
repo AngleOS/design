@@ -40,7 +40,7 @@ when = ["packages/brand/lib/*", "packages/brand/src/design.mjs"]
 check = ["packages/brand/README.md"]
 
 [[remind]]                     # DESIGN.md generator or brand source changes → regenerated DESIGN.md
-when = ["packages/ui/src/design-md/*", "packages/brand/src/*", "packages/brand/lib/*"]
+when = ["packages/ui/src/design-md/*", "packages/ui/src/theme.ts", "packages/ui/src/checks/theme.ts", "packages/ui/src/checks/types.ts", "packages/brand/src/*", "packages/brand/lib/*"]
 check = ["packages/brand/dist/DESIGN.md"]
 
 [[remind]]                     # UI press, compiler, or page-transition changes → ui README
