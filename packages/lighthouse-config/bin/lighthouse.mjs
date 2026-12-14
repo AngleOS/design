@@ -42,7 +42,7 @@ async function main() {
   const argv = process.argv.slice(2);
   if (argv[0] === "serve") {
     const dir = argv[1];
-    if (!dir) {
+    if (!dir || dir.startsWith("-")) {
       console.error("Usage: angleos-lighthouse serve <dir> [--port 4173]");
       process.exit(1);
     }
@@ -50,7 +50,12 @@ async function main() {
       args: argv.slice(2),
       options: { port: { type: "string", default: "4173" }, host: { type: "string", default: "127.0.0.1" } },
     });
-    const srv = await startStaticServer(dir, { port: Number(values.port), host: values.host });
+    const port = values.port.trim() ? Number(values.port) : Number.NaN;
+    if (!Number.isInteger(port) || port < 0 || port > 65535) {
+      console.error(`Invalid --port ${JSON.stringify(values.port)}: expected an integer between 0 and 65535.`);
+      process.exit(2);
+    }
+    const srv = await startStaticServer(dir, { port, host: values.host });
     console.log(`serving ${dir} at ${srv.baseUrl}`);
     const stop = () => srv.close().then(() => process.exit(0));
     process.on("SIGINT", stop);
@@ -106,6 +111,22 @@ async function main() {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
+  if (formFactors.length === 0 || formFactors.some((ff) => !FORM_FACTORS.includes(ff))) {
+    console.error(
+      `Invalid --form-factors ${JSON.stringify(values["form-factors"])}: expected one or more of ${FORM_FACTORS.join(", ")}.`,
+    );
+    process.exit(2);
+  }
+  const readyTimeoutSec = values["ready-timeout"].trim() ? Number(values["ready-timeout"]) : Number.NaN;
+  if (!Number.isFinite(readyTimeoutSec) || readyTimeoutSec <= 0) {
+    console.error(`Invalid --ready-timeout ${JSON.stringify(values["ready-timeout"])}: expected a positive number of seconds.`);
+    process.exit(2);
+  }
+  const runs = values.runs.trim() ? Number(values.runs) : Number.NaN;
+  if (!Number.isInteger(runs) || runs < 1) {
+    console.error(`Invalid --runs ${JSON.stringify(values.runs)}: expected a positive integer.`);
+    process.exit(2);
+  }
   const extraChromeFlags = (values["extra-chrome-flags"] ?? []).flatMap((v) => splitChromeFlags(v));
 
   const result = await runGate({
@@ -115,11 +136,11 @@ async function main() {
     serveDir: values["serve-dir"] ?? "",
     readyUrl: values["ready-url"] ?? "",
     readyPattern: values["ready-pattern"] ?? "",
-    readyTimeoutMs: Math.max(1, Number(values["ready-timeout"]) || 60) * 1000,
+    readyTimeoutMs: readyTimeoutSec * 1000,
     preset: values.preset,
     blocking,
     formFactors,
-    runs: Number(values.runs) || 3,
+    runs,
     outputDir: values["output-dir"],
     baselinePath: values.baseline ?? "",
     configPath: values.config ?? "",

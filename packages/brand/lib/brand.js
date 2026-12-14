@@ -62,7 +62,13 @@ export const colourways = {
   "mono-white": { ground: null, mark: "white", word: "white", note: "on dark photos" },
   "mono-silver": { ground: null, mark: "silver", word: "silver", note: "on dark photos, quieter" },
 };
-export const hex = (name) => (name === "currentColor" ? name : palette[name].hex);
+export function hex(name) {
+  if (name === "currentColor") return name;
+  if (!Object.hasOwn(palette, name)) {
+    throw new Error(`@angleos/brand: no palette colour "${name}" (${Object.keys(palette).join(", ")})`);
+  }
+  return palette[name].hex;
+}
 
 // ---------------------------------------------------------------- type (pp. 17–19; angle-ai kb/Brand.md)
 
@@ -141,11 +147,16 @@ export const logoRules = {
 
 /** Places a lockup with its centre at (cx, cy), `width` wide. */
 export function place(name, { cx, cy, width, mark, word = mark }) {
-  const l = lockups[name];
+  const l = Object.hasOwn(lockups, name) ? lockups[name] : undefined;
+  if (!l) throw new Error(`@angleos/brand: no lockup "${name}" (${Object.keys(lockups).join(", ")})`);
   const s = width / l.w;
   return `<g transform="translate(${n(cx - width / 2)} ${n(cy - (l.h * s) / 2)}) scale(${n(s)})">${l.draw(mark, word)}</g>`;
 }
-export const heightAt = (name, width) => (lockups[name].h * width) / lockups[name].w;
+export function heightAt(name, width) {
+  const l = Object.hasOwn(lockups, name) ? lockups[name] : undefined;
+  if (!l) throw new Error(`@angleos/brand: no lockup "${name}" (${Object.keys(lockups).join(", ")})`);
+  return (l.h * width) / l.w;
+}
 
 // ---------------------------------------------------------------- the line motif (pp. 1, 20–22)
 

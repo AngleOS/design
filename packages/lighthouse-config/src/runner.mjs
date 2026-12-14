@@ -706,6 +706,20 @@ export async function runGate({
   cwd = process.cwd(),
   log = (msg) => console.log(msg),
 } = {}) {
+  if (!Array.isArray(formFactors) || formFactors.length === 0) {
+    throw new Error(`Invalid formFactors: expected a non-empty subset of ${FORM_FACTORS.join(", ")}`);
+  }
+  for (const ff of formFactors) {
+    if (!FORM_FACTORS.includes(ff)) {
+      throw new Error(`Unknown form factor "${ff}". Expected one of: ${FORM_FACTORS.join(", ")}`);
+    }
+  }
+  if (!Number.isInteger(runs) || runs < 1) {
+    throw new Error(`Invalid runs ${JSON.stringify(runs)}: expected a positive integer`);
+  }
+  if (!Number.isFinite(readyTimeoutMs) || readyTimeoutMs <= 0) {
+    throw new Error(`Invalid readyTimeoutMs ${JSON.stringify(readyTimeoutMs)}: expected a positive number`);
+  }
   const overrides = await loadConfigOverrides(configPath, cwd);
   const preset = getPreset(presetName, overrides);
   const resolvedChrome = findChrome(chromePath);

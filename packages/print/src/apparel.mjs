@@ -197,13 +197,19 @@ export function renderTeePrint({
   dpi = TEE_PRINT_DPI,
   fonts,
 }) {
+  if (colorMode !== "cmyk" && colorMode !== "rgb") {
+    throw new Error(`Unsupported colorMode ${JSON.stringify(colorMode)} (use "rgb" or "cmyk")`);
+  }
+  if (!Number.isFinite(dpi) || dpi < 72 || dpi > 600) {
+    throw new Error(`Unsupported dpi ${JSON.stringify(dpi)} (expected 72..600)`);
+  }
   const placement = resolveTeePlacement(placementInput);
   const colourway = requestedColourway ?? defaultCardColourway(brand);
   const cw = assertApprovedColourway(brand, colourway, { requireGround: false });
   const garmentHex = resolveGarmentHex(brand, colourway, garmentHexOverride);
   const validLockups = availableApparelLockups(brand);
   let lockup = "horizontal";
-  if (requestedLockup !== undefined && requestedLockup !== "") {
+  if (requestedLockup !== undefined) {
     if (!validLockups.includes(requestedLockup)) {
       throw new Error(
         `${brand.name}: unsupported T-shirt lockup ${JSON.stringify(requestedLockup)} (available: ${validLockups.join(", ")})`,

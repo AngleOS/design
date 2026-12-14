@@ -74,7 +74,7 @@ export function parseThemeBlocks(css: string): Record<string, Record<string, str
     if (props.length === 0) continue;
     for (const selector of rawSelector.split(",").map((s) => s.trim())) {
       if (!selector) continue;
-      const target = (blocks[selector] ??= {});
+      const target = Object.hasOwn(blocks, selector) ? blocks[selector]! : (blocks[selector] = {});
       for (const [name, value] of props) target[name] = value;
     }
   }
@@ -212,7 +212,8 @@ const NAMED_COLORS: Record<string, RgbaColor> = {
  */
 export function parseCssColor(raw: string): RgbaColor | undefined {
   const value = raw.trim();
-  const named = NAMED_COLORS[value.toLowerCase()];
+  const lower = value.toLowerCase();
+  const named = Object.hasOwn(NAMED_COLORS, lower) ? NAMED_COLORS[lower] : undefined;
   if (named) return { ...named };
 
   const hex = value.match(/^#([0-9a-f]+)$/i);
@@ -339,9 +340,9 @@ export function checkThemeTokens(css: string, options: ThemeTokenCheckOptions = 
   const blocks = parseThemeBlocks(css);
   const violations: CheckViolation[] = [];
 
-  const root = blocks[":root"];
+  const root = Object.hasOwn(blocks, ":root") ? blocks[":root"] : undefined;
   for (const token of themeTokens) {
-    if (!root || !(token in root)) {
+    if (!root || !Object.hasOwn(root, token)) {
       violations.push({
         rule: "theme-tokens",
         file,
@@ -351,9 +352,9 @@ export function checkThemeTokens(css: string, options: ThemeTokenCheckOptions = 
   }
 
   for (const selector of [".dark", ...(options.extraSelectors ?? [])]) {
-    const block = blocks[selector];
+    const block = Object.hasOwn(blocks, selector) ? blocks[selector] : undefined;
     for (const token of DARK_REQUIRED_COLORS) {
-      if (!block || !(token in block)) {
+      if (!block || !Object.hasOwn(block, token)) {
         violations.push({
           rule: "theme-tokens",
           file,
@@ -393,7 +394,7 @@ function resolveTokenValue(
   depth = 0,
 ): string | undefined {
   if (depth > 8) return undefined;
-  const raw = block[token] ?? fallback[token];
+  const raw = Object.hasOwn(block, token) ? block[token] : Object.hasOwn(fallback, token) ? fallback[token] : undefined;
   if (!raw) return undefined;
   const varRef = raw.match(/^var\(\s*--([\w-]+)\s*\)$/);
   if (varRef?.[1]) return resolveTokenValue(varRef[1], block, fallback, depth + 1);
@@ -423,13 +424,13 @@ export type ThemeContrastMeasureOptions = {
  */
 export function measureThemeContrast(css: string, options: ThemeContrastMeasureOptions = {}): ContrastMeasurement[] {
   const blocks = parseThemeBlocks(css);
-  const root = blocks[":root"] ?? {};
+  const root = Object.hasOwn(blocks, ":root") ? blocks[":root"]! : {};
   const selectors = options.selectors ?? [":root", ".dark"];
   const pairs = options.pairs ?? DEFAULT_CONTRAST_PAIRS;
   const measurements: ContrastMeasurement[] = [];
 
   for (const selector of selectors) {
-    const block = blocks[selector];
+    const block = Object.hasOwn(blocks, selector) ? blocks[selector] : undefined;
     if (!block) continue;
 
     const reportedUnparseable = new Set<string>();
@@ -475,7 +476,7 @@ export function checkThemeContrast(css: string, options: ThemeContrastCheckOptio
   const violations: CheckViolation[] = [];
 
   for (const selector of selectors) {
-    if (!blocks[selector]) {
+    if (!Object.hasOwn(blocks, selector)) {
       violations.push({
         rule: "theme-contrast",
         file,

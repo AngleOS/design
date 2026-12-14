@@ -98,6 +98,9 @@ export const themes = {
 
 /** The text/ground pairs every theme must hold to WCAG AA (4.5:1 text, 3:1 for UI edges and rings). */
 export function themePairs(theme) {
+  if (!Object.hasOwn(themes, theme)) {
+    throw new Error(`@angleos/brand/angle-games: no theme "${theme}" (${Object.keys(themes).join(", ")})`);
+  }
   const c = themes[theme].colors;
   const text = [
     ["foreground", "background"], ["card-foreground", "card"], ["popover-foreground", "popover"],
@@ -128,6 +131,9 @@ export const colourways = {
 
 /** Contrast of every graphic part of a colourway against its ground (Angle's floor for logos: 3:1). */
 export function colourwayPairs(name) {
+  if (!Object.hasOwn(colourways, name)) {
+    throw new Error(`@angleos/brand/angle-games: no colourway "${name}" (${Object.keys(colourways).join(", ")})`);
+  }
   const cw = colourways[name];
   if (!cw.ground) return [];
   return ["mark", "word", "games", "spark"].map((part) => ({ part, ratio: contrast(color(cw[part]), color(cw.ground)), min: 3 }));
