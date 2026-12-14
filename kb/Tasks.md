@@ -6,6 +6,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
 - [Weekly review-findings mining (2026-W51)](https://github.com/AngleOS/design/issues/350) `design#350`
+- [Weekly dependency / CVE review (2026-W51)](https://github.com/AngleOS/design/issues/352) `design#352`
 
 ## In Progress
 
@@ -17,7 +18,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [Native feel across @angleos/ui and AngleOS apps (tracking)](https://github.com/AngleOS/design/issues/135) `design#135` · High
 - [Real-device session: haptics, keyboard, sidebar swipe, press feedback, sheet physics (design#179/#131/#143/#139/#140), speculation rules and React Compiler (angle-ai#6389/#6387)](https://github.com/AngleOS/design/issues/195) `design#195` · Medium
-- [Weekly dependency / CVE review (2026-W51)](https://github.com/AngleOS/design/issues/352) `design#352`
 
 ## Backlog
 
