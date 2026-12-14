@@ -291,6 +291,16 @@ export const RECIPES: readonly Recipe[] = [
     test: (t) => named(t, /^(?:fieldset|FieldSet)$/) && named(t, /^RadioGroup$/),
   },
   {
+    use: "TableHeaderRow",
+    why: "a single-row table header of column labels",
+    platform: "web",
+    test: (t) =>
+      !!t[0] &&
+      /^(?:thead|TableHeader)$/.test(t[0].el.name) &&
+      t.filter(({ el }) => /^(?:tr|TableRow)$/.test(el.name)).length === 1 &&
+      named(t, /^(?:th|TableHead)$/),
+  },
+  {
     use: "Field",
     why: "a label over a control",
     platform: "web",

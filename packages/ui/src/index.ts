@@ -292,6 +292,13 @@ export {
 export { StateTitle } from "./components/state-title.js";
 export { PlanBadge, type Status, StatusBadge } from "./components/status-badge.js";
 export { Switch } from "./components/switch.js";
+export {
+  type TableHeaderAlign,
+  type TableHeaderColumn,
+  type TableHeaderColumnInput,
+  TableHeaderRow,
+  type TableHeaderRowProps,
+} from "./components/table-header-row.js";
 export { Tabs, TabsContent, TabsList, TabsTrigger, tabsListVariants } from "./components/tabs.js";
 export {
   Text,

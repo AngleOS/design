@@ -49,18 +49,51 @@ export function Danger({ open, onConfirm }) {
 }
 `;
 
-const header = (param, heads) => `import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
+const tableHeader = (heads, srOnlyLabel) => `import { TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-export function Head({ columns }) {
+export function Head() {
   return (
     <TableHeader>
       <TableRow>
 ${heads.map((h) => `        <TableHead>${h}</TableHead>`).join("\n")}
-        {columns.map((${param}) => (
-          <TableHead key={${param}.id}>{${param}.label}</TableHead>
-        ))}
-      </TableRow>
+${srOnlyLabel ? `        <TableHead><span className="sr-only">${srOnlyLabel}</span></TableHead>\n` : ""}      </TableRow>
     </TableHeader>
+  );
+}
+`;
+
+const fullTable = (heads) => `import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
+export function DataTable() {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+${heads.map((h) => `          <TableHead>${h}</TableHead>`).join("\n")}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          <TableCell>1</TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  );
+}
+`;
+
+const header = (param, cells) => `import { MetricCell, MetricHeader, MetricRow } from "@/components/ui/metrics";
+
+export function Head({ columns }) {
+  return (
+    <MetricHeader>
+      <MetricRow>
+${cells.map((c) => `        <MetricCell>${c}</MetricCell>`).join("\n")}
+        {columns.map((${param}) => (
+          <MetricCell key={${param}.id}>{${param}.label}</MetricCell>
+        ))}
+      </MetricRow>
+    </MetricHeader>
   );
 }
 `;
@@ -147,6 +180,10 @@ const FILES = {
   "src/data.tsx": confirm("Delete your account?", "Delete"),
   "src/problem.tsx": radioFieldSet("What is it about?", "categories"),
   "src/report.tsx": radioFieldSet("Reason", "reasons"),
+  "src/audit.tsx": tableHeader(["Time", "Who", "What", "Of"], "Links"),
+  "src/operator.tsx": tableHeader(["Time", "Operator", "What", "To"], "Actions"),
+  "src/table-a.tsx": fullTable(["When", "Status"]),
+  "src/table-b.tsx": fullTable(["Batch", "Status"]),
   "src/runs.tsx": header("c", ["When", "Took"]),
   "src/batches.tsx": header("r", ["Batch", "Status"]),
   "src/runs-again.tsx": header("run", ["When", "Took"]),
@@ -188,7 +225,8 @@ const complexity = (name, cyc, cog, l) => ({
 const dialogs = ["src/members.tsx", "src/sharing.tsx", "src/data.tsx"].map((f) =>
   loc(f, "<AlertDialog open", "</AlertDialog>"),
 );
-const headers = ["src/runs.tsx", "src/batches.tsx"].map((f) => loc(f, "<TableHeader>", "</TableHeader>"));
+const tableHeaders = ["src/audit.tsx", "src/operator.tsx"].map((f) => loc(f, "<TableHeader>", "</TableHeader>"));
+const headers = ["src/runs.tsx", "src/batches.tsx"].map((f) => loc(f, "<MetricHeader>", "</MetricHeader>"));
 const tabs = ["app/(tabs)/settings.tsx", "app/(tabs)/voice.tsx", "app/(tabs)/code.tsx"];
 const cards = tabs.map((f) => loc(f, "<View style=", "    </View>"));
 const rows = tabs.map((f) => loc(f, "<Pressable", "</Pressable>"));
@@ -204,7 +242,7 @@ function report(diagnostics) {
 
 const FULL = [
   family(7, 12, "Danger > AlertDialog", dialogs),
-  family(6, 9, "Head > TableHeader", headers),
+  family(6, 9, "Head > MetricHeader", headers),
   complexity("Busy", 18, 20, loc("src/busy.tsx", "export function Busy", "</div>")),
   complexity("Calm", 16, 16, loc("src/busy.tsx", "export function Calm", "return <Busy")),
 ];
@@ -238,20 +276,20 @@ test("a family in a React Native file is `native`, and a native recipe names it:
 });
 
 test("a new native family: a Pressable root is an `Action`, listed under its own heading", () => {
-  const { report: r } = report([family(6, 7, "Row > Pressable", rows), family(6, 9, "Head > TableHeader", headers)]);
+  const { report: r } = report([family(6, 7, "Row > Pressable", rows), family(6, 9, "Head > MetricHeader", headers)]);
   const out = triageReactDoctor(r);
   const row = out.families.find((f) => f.platform === "native");
   assert.equal(row.kind, "new");
   assert.equal(row.name, "Action");
-  assert.equal(out.families.find((f) => f.name === "TableHeaderRow").platform, "web");
+  assert.equal(out.families.find((f) => f.name === "MetricHeaderRow").platform, "web");
   const md = formatCandidates(out);
-  assert.match(md, /### New components\n\n\| #[^\n]*\n[^\n]*\n\| 1 \| `TableHeaderRow` \|/);
+  assert.match(md, /### New components\n\n\| #[^\n]*\n[^\n]*\n\| 1 \| `MetricHeaderRow` \|/);
   assert.match(md, /### New native components\n\nRepeated React Native markup[^\n]*\n\n\| #[^\n]*\n[^\n]*\n\| 1 \| `Action` \| `texts` \| 5 raw \| 3 in 3 files \| 14 \|/);
   assert.deepEqual(
     candidatesJson(out).families.map((f) => [f.name, f.platform]),
     [
       ["Action", "native"],
-      ["TableHeaderRow", "web"],
+      ["MetricHeaderRow", "web"],
     ],
   );
 });
@@ -296,20 +334,35 @@ test("a FieldSet wrapping a RadioGroup is `provided` as RadioGroupFieldSet", () 
   assert.equal(f.why, "a radio group in a fieldset with a legend");
 });
 
+test("a TableHeader wrapping a single TableRow of TableHeads is `provided` as TableHeaderRow", () => {
+  const { report: r } = report([family(7, 10, "Head > TableHeader", tableHeaders)]);
+  const [f] = triageReactDoctor(r).families;
+  assert.equal(f.kind, "provided");
+  assert.equal(f.name, "TableHeaderRow");
+  assert.equal(f.platform, "web");
+  assert.equal(f.why, "a single-row table header of column labels");
+
+  // A whole Table wrapping TableHeader + TableBody is not a TableHeaderRow.
+  const wholeTables = ["src/table-a.tsx", "src/table-b.tsx"].map((file) => loc(file, "<Table>", "</Table>"));
+  const [whole] = triageReactDoctor(report([family(8, 12, "DataTable > Table", wholeTables)]).report).families;
+  assert.equal(whole.kind, "new");
+  assert.notEqual(whole.name, "TableHeaderRow");
+});
+
 test("a family no recipe matches is `new`: a proposed name, and a list prop for leaves that share one", () => {
-  const { report: r } = report([family(6, 9, "Head > TableHeader", headers)]);
+  const { report: r } = report([family(6, 9, "Head > MetricHeader", headers)]);
   const [f] = triageReactDoctor(r).families;
   assert.equal(f.kind, "new");
-  assert.equal(f.name, "TableHeaderRow");
+  assert.equal(f.name, "MetricHeaderRow");
   assert.deepEqual(
     f.props.map((p) => [p.name, p.values]),
-    [["heads", ["When · Took · c.label", "Batch · Status · r.label"]]],
+    [["cells", ["When · Took · c.label", "Batch · Status · r.label"]]],
   );
 });
 
 test("copies that differ only in their own callbacks' parameter names have no props", () => {
-  const copies = ["src/runs.tsx", "src/runs-again.tsx"].map((f) => loc(f, "<TableHeader>", "</TableHeader>"));
-  const { report: r } = report([family(6, 9, "Head > TableHeader", copies)]);
+  const copies = ["src/runs.tsx", "src/runs-again.tsx"].map((f) => loc(f, "<MetricHeader>", "</MetricHeader>"));
+  const { report: r } = report([family(6, 9, "Head > MetricHeader", copies)]);
   const [f] = triageReactDoctor(r).families;
   assert.ok(f.read);
   assert.deepEqual(f.props, []);
@@ -317,25 +370,25 @@ test("copies that differ only in their own callbacks' parameter names have no pr
 });
 
 test("a name @angleos/ui already exports, for a new family, gets `Preset`", () => {
-  const { report: r } = report([family(6, 9, "Head > TableHeader", headers)]);
-  const [f] = triageReactDoctor(r, { uiExports: new Set(["TableHeaderRow"]) }).families;
-  assert.equal(f.name, "TableHeaderRowPreset");
+  const { report: r } = report([family(6, 9, "Head > MetricHeader", headers)]);
+  const [f] = triageReactDoctor(r, { uiExports: new Set(["MetricHeaderRow"]) }).families;
+  assert.equal(f.name, "MetricHeaderRowPreset");
 });
 
 test("families are ranked by the lines one shared component saves", () => {
-  const { report: r } = report([family(6, 30, "Head > TableHeader", headers), family(7, 12, "Danger > AlertDialog", dialogs)]);
+  const { report: r } = report([family(6, 30, "Head > MetricHeader", headers), family(7, 12, "Danger > AlertDialog", dialogs)]);
   assert.deepEqual(
     triageReactDoctor(r).families.map((f) => [f.name, f.saved]),
     [
-      ["TableHeaderRow", 30],
+      ["MetricHeaderRow", 30],
       ["ConfirmDialog", 24],
     ],
   );
 });
 
 test("thresholds: too few nodes, or two copies in one file, are dropped; the same family reported twice counts once", () => {
-  const small = family(5, 9, "Head > TableHeader", headers);
-  const oneFile = family(6, 9, "Head > TableHeader", [headers[0], { ...headers[0], line: headers[0].line + 20 }]);
+  const small = family(5, 9, "Head > MetricHeader", headers);
+  const oneFile = family(6, 9, "Head > MetricHeader", [headers[0], { ...headers[0], line: headers[0].line + 20 }]);
   const { report: r } = report([small, oneFile, family(7, 12, "A", dialogs), family(7, 12, "A", [...dialogs].reverse())]);
   const out = triageReactDoctor(r);
   assert.equal(out.dropped, 2);
@@ -375,7 +428,7 @@ test("formatCandidates: a section for each kind, top N, and what's left in the J
   const md = formatCandidates(out);
   assert.match(md, /^## UI candidates\n\nFrom React Doctor 0\.9\.23: 2 repeated JSX families kept/);
   assert.match(md, /### Use what @angleos\/ui has\n[\s\S]*\| 1 \| `ConfirmDialog` \| an alert dialog/);
-  assert.match(md, /### New components\n[\s\S]*\| 1 \| `TableHeaderRow` \| `heads` \| app components \| 2 in 2 files \| 9 \|/);
+  assert.match(md, /### New components\n[\s\S]*\| 1 \| `MetricHeaderRow` \| `cells` \| app components \| 2 in 2 files \| 9 \|/);
   assert.match(md, /### Split[\s\S]*\| `Busy` \| 18, 20 \| 3 \| 0 \| `src\/busy\.tsx:1` \|/);
   assert.doesNotMatch(md, /more in/);
   assert.match(formatCandidates(out, { limit: 0 }), /And 3 more in `ui-candidates\.json`\./);
@@ -387,7 +440,7 @@ test("formatCandidates: a section for each kind, top N, and what's left in the J
     json.families.map((f) => [f.rank, f.kind, f.name]),
     [
       [1, "provided", "ConfirmDialog"],
-      [2, "new", "TableHeaderRow"],
+      [2, "new", "MetricHeaderRow"],
     ],
   );
 });
@@ -407,10 +460,10 @@ test("angleos-ui candidates: Markdown on stdout, the JSON with --json, exit 2 on
   const ok = run("--json", join(dir, "out.json"), "--limit", "1", file);
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /`ConfirmDialog`/);
-  assert.match(ok.stdout, /`TableHeaderRow`/);
+  assert.match(ok.stdout, /`MetricHeaderRow`/);
   assert.deepEqual(
     JSON.parse(readFileSync(join(dir, "out.json"), "utf8")).families.map((f) => f.name),
-    ["ConfirmDialog", "TableHeaderRow"],
+    ["ConfirmDialog", "MetricHeaderRow"],
   );
   assert.match(run("--min-nodes", "7", file).stdout, /1 repeated JSX family kept/);
 
