@@ -142,9 +142,12 @@ jobs:
 
   # The repo's own scripts (tests/*.test.mjs), and the workflow lint: every job sets `timeout-minutes` (size it to the
   # job's recent p90 runtime ×2) and every action is pinned to a commit SHA with a `# <version>` comment (design#40).
-  # On a pull request, the version guard (design#192): refuses hand edits to `version` in packages/*/package.json,
-  # `.release-please-manifest.json`, and new `.changes/` files; release-please PRs (`release-please--*`) and agentd
-  # landing candidates (`agentd/train/*`) pass when every edited package version matches `.release-please-manifest.json`.
+  # On a pull request, the release guard (design#192, AngleOS/projects#1484): refuses hand edits to `version` in
+  # packages/*/package.json, `.release-please-manifest.json`, and new `.changes/` files; compares each touched
+  # package's packed file list and `exports` against the PR base so removed shipped files/exports require `!` or
+  # `BREAKING CHANGE:`; and rejects `feat:`/`fix:` PR titles on non-shipped tooling-only diffs. release-please PRs
+  # (`release-please--*`) and agentd landing candidates (`agentd/train/*`) pass when every edited package version
+  # matches `.release-please-manifest.json`.
   repo:
     runs-on: [self-hosted, ci-light, Linux]
     timeout-minutes: 5
@@ -159,8 +162,11 @@ jobs:
           node-version: 22
       - run: node --test tests/*.test.mjs
       - run: node scripts/lint-workflows.mjs
-      - name: No hand edits to package versions or release manifest
+      - name: Check package versions, breaking changes, and release title
         if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: node scripts/release.mjs check
 
   # No-bloat guard (design#208, design#215): inspects packed tarballs for every @angleos/* package, verifies no new
