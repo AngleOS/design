@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.39.1](https://github.com/AngleOS/design/compare/ui-v0.39.0...ui-v0.39.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **workspace:** fail fast on unknown CLI options, asset lookups, and checker inputs ([#366](https://github.com/AngleOS/design/issues/366)) ([ed7e6a0](https://github.com/AngleOS/design/commit/ed7e6a0987f76dc3564bf7f02971e166969cb5e4))
+
 ## [0.39.0](https://github.com/AngleOS/design/compare/ui-v0.38.0...ui-v0.39.0) (2026-12-14)
 
 

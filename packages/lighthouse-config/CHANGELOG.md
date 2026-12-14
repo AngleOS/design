@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/AngleOS/design/compare/lighthouse-config-v0.1.1...lighthouse-config-v0.1.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **workspace:** fail fast on unknown CLI options, asset lookups, and checker inputs ([#366](https://github.com/AngleOS/design/issues/366)) ([ed7e6a0](https://github.com/AngleOS/design/commit/ed7e6a0987f76dc3564bf7f02971e166969cb5e4))
+
 ## [0.1.1](https://github.com/AngleOS/design/compare/lighthouse-config-v0.1.0...lighthouse-config-v0.1.1) (2026-12-14)
 
 

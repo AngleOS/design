@@ -1,6 +1,6 @@
 {
   "name": "@angleos/print",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "publishConfig": {
     "access": "public"
   },
@@ -45,7 +45,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@angleos/brand": "^1.23.0",
+    "@angleos/brand": "^1.23.1",
     "@resvg/resvg-js": "2.6.2",
     "opentype.js": "^2.0.1"
   },
