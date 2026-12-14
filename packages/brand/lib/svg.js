@@ -3,14 +3,14 @@
 import { CLEAR, colourways, lockups, motif, n, palette } from "./brand.js";
 
 const esc = (v) => String(v).replace(/[&"<>]/g, (c) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" })[c]);
-const colour = (v) => esc(palette[v]?.hex ?? v);
+const colour = (v) => esc(Object.hasOwn(palette, v) ? palette[v].hex : v);
 
 /**
  * The fills for the mark and the wordmark: a colourway's, or explicit colours (palette names or any CSS colour).
  * Neither: the CSS variables a colourway class from angle.css sets, so the page's theme decides.
  */
 export function fills({ colourway, mark, word } = {}) {
-  const c = colourway === undefined ? undefined : colourways[colourway];
+  const c = colourway === undefined ? undefined : Object.hasOwn(colourways, colourway) ? colourways[colourway] : undefined;
   if (colourway !== undefined && !c) throw new Error(`@angleos/brand: no colourway "${colourway}" (${Object.keys(colourways).join(", ")})`);
   return {
     mark: colour(mark ?? c?.mark ?? "var(--angle-mark, #E3EF26)"),
@@ -21,7 +21,7 @@ export function fills({ colourway, mark, word } = {}) {
 
 /** A lockup's SVG markup without the outer <svg>: its viewBox and inner content. For renderers that build the element. */
 export function logoParts({ lockup = "horizontal", colourway, mark, word, ground = false } = {}) {
-  const l = lockups[lockup];
+  const l = Object.hasOwn(lockups, lockup) ? lockups[lockup] : undefined;
   if (!l) throw new Error(`@angleos/brand: no lockup "${lockup}" (${Object.keys(lockups).join(", ")})`);
   const f = fills({ colourway, mark, word });
   if (!ground || !f.ground) return { viewBox: `0 0 ${n(l.w)} ${n(l.h)}`, width: l.w, height: l.h, body: l.draw(f.mark, f.word) };

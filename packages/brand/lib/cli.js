@@ -81,7 +81,7 @@ function signature(args) {
     return 2;
   }
   if (values.help) return console.log(SIGNATURE_USAGE), 0;
-  if (values.logo && !Object.hasOwn(SIGNATURE.logos, values.logo)) {
+  if (values.logo !== undefined && !Object.hasOwn(SIGNATURE.logos, values.logo)) {
     console.error(`no logo "${values.logo}": ${Object.keys(SIGNATURE.logos).join(", ")}`);
     return 2;
   }
@@ -100,7 +100,7 @@ function signature(args) {
   return 0;
 }
 
-const [set, dest] = process.argv.slice(2);
+const [set, dest, ...extra] = process.argv.slice(2);
 if (set === "init" || set === "publish") {
   const { runManifestCli } = await import("./manifest-cli.js");
   process.exit(await runManifestCli(process.argv.slice(2)));
@@ -120,7 +120,7 @@ if (set === "print") {
   }
   process.exit(await runPrintCli(process.argv.slice(3)));
 }
-if (!SETS[set] || !dest) {
+if (!Object.hasOwn(SETS, set) || !dest || extra.length > 0) {
   console.error(`usage: angle-brand <${Object.keys(SETS).join("|")}> <dir>\n       angle-brand init [dir] [--from-url <site>]\n       angle-brand publish [--manifest brand/brand.json] [--dry-run]\n       angle-brand signature --help\n       angle-brand angle-games-godot --help\n       angle-brand print --help\n\nCopies that set of brand files into <dir>.`);
   process.exit(2);
 }
