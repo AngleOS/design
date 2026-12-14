@@ -16,11 +16,17 @@ import {
   dependencyOrder,
   discoverPackages,
   encodePackageName,
+  fetchPullRequestMetadata,
+  hasBreakingChangeMarker,
+  isDevDependenciesOnlyPackageJsonEdit,
+  isNonShippedFile,
   normalizeRegistryUrl,
+  parseConventionalTitle,
   parseReleaseTag,
   publishCanaries,
   publishToVerdaccio,
   releaseToNpm,
+  removedExportEntries,
   taggedPackagesAtHead,
 } from "../scripts/release.mjs";
 
@@ -183,7 +189,7 @@ function createFixtureWorkspace({ brandVersion = "1.2.0", uiVersion = "0.1.0", b
       `${JSON.stringify({ "packages/brand": brandVersion, "packages/ui": uiVersion }, null, 2)}\n`,
     );
   }
-  writeFileSync(join(dir, ".gitignore"), "dist/\n");
+  writeFileSync(join(dir, ".gitignore"), "packages/ui/dist/\n");
   git(dir, "init", "-q", "-b", "master");
   git(dir, "add", "-A");
   git(dir, "commit", "-qm", "init");
@@ -338,6 +344,392 @@ test("checkVersions allows feature PRs without change files, refuses hand versio
     );
   } finally {
     ws.cleanup();
+  }
+});
+
+test("Conventional Commit title/breaking parser, export diffing, and non-shipped file classification", () => {
+  assert.deepEqual(parseConventionalTitle("feat(brand)!: drop social preview"), {
+    type: "feat",
+    scope: "brand",
+    breaking: true,
+    summary: "drop social preview",
+  });
+  assert.deepEqual(parseConventionalTitle("fix: tighten check"), {
+    type: "fix",
+    scope: null,
+    breaking: false,
+    summary: "tighten check",
+  });
+  assert.equal(parseConventionalTitle("Merge branch 'master'"), null);
+
+  assert.equal(hasBreakingChangeMarker({ title: "feat(brand)!: drop file" }), true);
+  assert.equal(hasBreakingChangeMarker({ title: "feat!: drop file" }), true);
+  assert.equal(hasBreakingChangeMarker({ title: "feat(brand): drop file", body: "Summary\n\nBREAKING CHANGE: removed preview" }), true);
+  assert.equal(hasBreakingChangeMarker({ title: "fix(ui): drop export", body: "BREAKING-CHANGE: removed ./legacy" }), true);
+  assert.equal(hasBreakingChangeMarker({ title: "feat(brand): drop file", body: "Not a BREAKING CHANGE in prose" }), false);
+  assert.equal(hasBreakingChangeMarker({ title: "feat(brand): drop file", body: "  BREAKING CHANGE: indented line is not a footer" }), false);
+  assert.equal(hasBreakingChangeMarker({ title: "feat(brand): drop file", body: "\tBREAKING-CHANGE: tab-indented line is not a footer" }), false);
+  assert.equal(hasBreakingChangeMarker({ title: "feat(brand): drop file", body: "" }), false);
+
+  // Export diffing: removing subpaths or conditions fails; widening string -> { default, types } or adding entries passes.
+  assert.deepEqual(
+    removedExportEntries(
+      { ".": { types: "./index.d.ts", default: "./index.js" }, "./ai": { types: "./ai.d.ts", default: "./ai.js" }, "./css": "./a.css" },
+      { ".": { types: "./index.d.ts", default: "./index.js" }, "./css": { types: "./a.d.ts", default: "./a.css" }, "./new": "./n.js" },
+    ),
+    ["./ai"],
+  );
+  assert.deepEqual(
+    removedExportEntries(
+      { ".": { "react-native": { types: "./n.d.ts", default: "./n.js" }, types: "./i.d.ts", default: "./i.js" } },
+      { ".": { types: "./i.d.ts", default: "./i.js" } },
+    ),
+    [". [react-native]"],
+  );
+  assert.deepEqual(
+    removedExportEntries({ ".": { types: "./i.d.ts", default: "./i.js" } }, { ".": "./i.js" }),
+    [". [types]"],
+  );
+  assert.deepEqual(removedExportEntries({ "./a": "./a.js" }, { "./a": null }), ["./a"]);
+  assert.deepEqual(removedExportEntries("./index.js", { ".": { default: "./index.js", types: "./index.d.ts" } }), []);
+
+  // devDependencies-only package.json edits and non-shipped paths.
+  const basePkg = { name: "@angleos/ui", version: "0.1.0", dependencies: { clsx: "^2.0.0" }, devDependencies: { vitest: "1.0.0" } };
+  assert.equal(isDevDependenciesOnlyPackageJsonEdit(basePkg, { ...basePkg, devDependencies: { vitest: "2.0.0" } }), true);
+  assert.equal(isDevDependenciesOnlyPackageJsonEdit(basePkg, { ...basePkg, dependencies: { clsx: "^2.1.0" } }), false);
+  assert.equal(isDevDependenciesOnlyPackageJsonEdit(null, basePkg), false);
+
+  for (const p of [
+    ".github/workflows/ci.yml",
+    "scripts/release.mjs",
+    "tests/release.test.mjs",
+    "kb/memory/note.md",
+    "AGENTS.md",
+    "packages/ui/README.md",
+    "packages/ui/tests/button.test.mjs",
+    "packages/ui/src/components/button.test.tsx",
+    "packages/ui/src/components/button.stories.tsx",
+    "packages/ui/.storybook/preview.tsx",
+  ]) {
+    assert.equal(isNonShippedFile(p), true, `${p} should be non-shipped`);
+  }
+  for (const p of [
+    "packages/ui/src/components/button.tsx",
+    "packages/ui/styles.css",
+    "packages/brand/lib/index.js",
+    "packages/brand/dist/DESIGN.md",
+    "packages/email/templates/welcome.json",
+  ]) {
+    assert.equal(isNonShippedFile(p), false, `${p} should be shipped`);
+  }
+  assert.equal(
+    isNonShippedFile("packages/ui/package.json", { basePkg, headPkg: { ...basePkg, devDependencies: { vitest: "2.0.0" } } }),
+    true,
+  );
+  assert.equal(
+    isNonShippedFile("packages/ui/package.json", { basePkg, headPkg: { ...basePkg, dependencies: { clsx: "^2.1.0" } } }),
+    false,
+  );
+});
+
+test("checkVersions fails when shipped packed files or exports are removed without ! or BREAKING CHANGE, and passes when marked breaking", async () => {
+  const ws = createFixtureWorkspace();
+  try {
+    // Seed brand with an extra shipped asset and two exports on master.
+    editManifest(ws.dir, "packages/brand", (m) => ({
+      ...m,
+      files: ["index.js", "dist/"],
+      exports: {
+        ".": { types: "./index.d.ts", default: "./index.js" },
+        "./preview": "./dist/social/github-social-preview.png",
+      },
+    }));
+    commitFiles(
+      ws.dir,
+      {
+        "packages/brand/index.d.ts": "export declare const brand: boolean;\n",
+        "packages/brand/dist/social/github-social-preview.png": "png-bytes",
+        "packages/brand/dist/logo/mark.svg": "<svg/>",
+      },
+      "chore: seed exports and assets",
+    );
+
+    // Case 1 (PR #302 pattern): exclude a previously shipped file via `!` in `files` without `!` in PR title.
+    git(ws.dir, "checkout", "-qb", "agent/drop-file");
+    editManifest(ws.dir, "packages/brand", (m) => ({
+      ...m,
+      files: ["index.js", "dist/", "!dist/social/github-social-preview.png"],
+    }));
+    git(ws.dir, "add", "-A");
+    git(ws.dir, "commit", "-qm", "feat(brand): exclude social preview");
+
+    await assert.rejects(
+      checkVersions({
+        rootDir: ws.dir,
+        base: "master",
+        branch: "agent/drop-file",
+        prTitle: "feat(brand): exclude social preview",
+        prBody: "Trims the tarball.",
+        log: () => {},
+      }),
+      /removed packed files: dist\/social\/github-social-preview\.png[\s\S]*mark the PR breaking with "!"/,
+    );
+
+    // Same diff passes with `!` in PR title, with `BREAKING CHANGE:` in PR body, or on a landing train branch.
+    await checkVersions({
+      rootDir: ws.dir,
+      base: "master",
+      branch: "agent/drop-file",
+      prTitle: "feat(brand)!: exclude social preview",
+      prBody: "",
+      log: () => {},
+    });
+    await checkVersions({
+      rootDir: ws.dir,
+      base: "master",
+      branch: "agent/drop-file",
+      prTitle: "feat(brand): exclude social preview",
+      prBody: "Trims the tarball.\n\nBREAKING CHANGE: removed dist/social/github-social-preview.png from @angleos/brand",
+      log: () => {},
+    });
+    await checkVersions({
+      rootDir: ws.dir,
+      base: "master",
+      branch: "agentd/train/design-99",
+      prTitle: "🚂 train",
+      prBody: "",
+      log: () => {},
+    });
+
+    // Case 2: removing an export entry fails without breaking marker, passes with `!` or `BREAKING CHANGE:`.
+    git(ws.dir, "checkout", "-q", "master");
+    git(ws.dir, "checkout", "-qb", "agent/drop-export");
+    editManifest(ws.dir, "packages/brand", (m) => ({
+      ...m,
+      exports: { ".": { types: "./index.d.ts", default: "./index.js" } },
+    }));
+    git(ws.dir, "add", "-A");
+    git(ws.dir, "commit", "-qm", "refactor(brand): drop preview export");
+
+    await assert.rejects(
+      checkVersions({
+        rootDir: ws.dir,
+        base: "master",
+        branch: "agent/drop-export",
+        prTitle: "refactor(brand): drop preview export",
+        prBody: "",
+        log: () => {},
+      }),
+      /removed exports: \.\/preview/,
+    );
+    await checkVersions({
+      rootDir: ws.dir,
+      base: "master",
+      branch: "agent/drop-export",
+      prTitle: "refactor(brand)!: drop preview export",
+      prBody: "",
+      log: () => {},
+    });
+
+    // Case 3: deleting a committed shipped file fails without breaking marker.
+    git(ws.dir, "checkout", "-q", "master");
+    git(ws.dir, "checkout", "-qb", "agent/delete-asset");
+    rmSync(join(ws.dir, "packages/brand/dist/logo/mark.svg"));
+    git(ws.dir, "add", "-A");
+    git(ws.dir, "commit", "-qm", "chore(brand): delete logo");
+    await assert.rejects(
+      checkVersions({
+        rootDir: ws.dir,
+        base: "master",
+        branch: "agent/delete-asset",
+        prTitle: "chore(brand): delete logo",
+        prBody: "",
+        log: () => {},
+      }),
+      /removed packed files: dist\/logo\/mark\.svg/,
+    );
+
+    // Case 4: adding new shipped files and exports passes without `!`.
+    git(ws.dir, "checkout", "-q", "master");
+    git(ws.dir, "checkout", "-qb", "agent/add-export");
+    editManifest(ws.dir, "packages/brand", (m) => ({
+      ...m,
+      exports: { ...m.exports, "./badge": "./dist/logo/badge.svg" },
+    }));
+    commitFiles(ws.dir, { "packages/brand/dist/logo/badge.svg": "<svg/>" }, "feat(brand): add badge");
+    await checkVersions({
+      rootDir: ws.dir,
+      base: "master",
+      branch: "agent/add-export",
+      prTitle: "feat(brand): add badge",
+      prBody: "",
+      log: () => {},
+    });
+
+    // Case 5: removing an entire published package fails without `!` and passes with `!`.
+    git(ws.dir, "checkout", "-q", "master");
+    git(ws.dir, "checkout", "-qb", "agent/remove-package");
+    rmSync(join(ws.dir, "packages/brand"), { recursive: true, force: true });
+    git(ws.dir, "add", "-A");
+    git(ws.dir, "commit", "-qm", "chore(brand): remove package");
+    await assert.rejects(
+      checkVersions({
+        rootDir: ws.dir,
+        base: "master",
+        branch: "agent/remove-package",
+        prTitle: "chore(brand): remove package",
+        prBody: "",
+        log: () => {},
+      }),
+      /@angleos\/brand \(packages\/brand\): published package removed/,
+    );
+    await checkVersions({
+      rootDir: ws.dir,
+      base: "master",
+      branch: "agent/remove-package",
+      prTitle: "chore(brand)!: remove package",
+      prBody: "",
+      log: () => {},
+    });
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("checkVersions rejects feat:/fix: titles on non-shipped tooling diffs and allows them on shipped diffs", async () => {
+  const ws = createFixtureWorkspace();
+  try {
+    // PR #268 pattern: touches .github/, scripts/, tests/, kb/, package README.md, and devDependencies-only package.json.
+    git(ws.dir, "checkout", "-qb", "agent/tooling-only");
+    editManifest(ws.dir, "packages/brand", (m) => ({ ...m, devDependencies: { vitest: "2.0.0" } }));
+    commitFiles(
+      ws.dir,
+      {
+        ".github/workflows/ci.yml": "name: ci\n",
+        "scripts/release.mjs": "// tooling\n",
+        "tests/release.test.mjs": "// test\n",
+        "kb/memory/release.md": "note\n",
+        "packages/brand/README.md": "# brand\n",
+        "packages/ui/tests/button.test.mjs": "// pkg test\n",
+      },
+      "feat(release): tooling only",
+    );
+
+    for (const badTitle of ["feat(release): tooling only", "fix(ci): tweak check", "feat: add script", "fix!: drop check"]) {
+      await assert.rejects(
+        checkVersions({ rootDir: ws.dir, base: "master", branch: "agent/tooling-only", prTitle: badTitle, log: () => {} }),
+        /triggers a release-please version bump, but this PR touches only non-shipped files/,
+        `expected ${badTitle} to fail`,
+      );
+    }
+
+    for (const okTitle of [
+      "chore(release): tooling only",
+      "ci(repo): wire release check",
+      "docs(brand): update readme",
+      "test(ui): add coverage",
+      "build(deps): bump vitest",
+    ]) {
+      await checkVersions({ rootDir: ws.dir, base: "master", branch: "agent/tooling-only", prTitle: okTitle, log: () => {} });
+    }
+
+    // Adding a real shipped source file allows feat:/fix:.
+    commitFiles(ws.dir, { "packages/brand/index.js": "export const brand = 'v2';\n" }, "feat(brand): update brand");
+    await checkVersions({ rootDir: ws.dir, base: "master", branch: "agent/tooling-only", prTitle: "feat(brand): update brand", log: () => {} });
+    await checkVersions({ rootDir: ws.dir, base: "master", branch: "agent/tooling-only", prTitle: "fix(brand): fix brand", log: () => {} });
+
+    // Runtime `dependencies` edit in package.json counts as shipped and allows fix:/feat:.
+    git(ws.dir, "checkout", "-q", "master");
+    git(ws.dir, "checkout", "-qb", "agent/runtime-dep");
+    editManifest(ws.dir, "packages/brand", (m) => ({ ...m, dependencies: { clsx: "^2.1.0" } }));
+    git(ws.dir, "add", "-A");
+    git(ws.dir, "commit", "-qm", "fix(brand): add runtime dep");
+    await checkVersions({ rootDir: ws.dir, base: "master", branch: "agent/runtime-dep", prTitle: "fix(brand): add runtime dep", log: () => {} });
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("checkVersions fetches live PR title/body from GitHub API so reruns see edited metadata, falling back to PR_TITLE/PR_BODY", async () => {
+  const ws = createFixtureWorkspace();
+  let apiResponse = { status: 200, body: { title: "chore(release): tooling only", body: "" } };
+  const requests = [];
+  const apiSrv = await startServer((req, res) => {
+    requests.push({ url: req.url, auth: req.headers.authorization || null });
+    res.writeHead(apiResponse.status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(apiResponse.body));
+  });
+  try {
+    git(ws.dir, "checkout", "-qb", "agent/edit-title");
+    commitFiles(ws.dir, { "scripts/release.mjs": "// tooling\n" }, "feat(release): initial mistitled PR");
+
+    // Stale webhook title (`feat(release):`) is overridden by live API title (`chore(release):`) on rerun.
+    await checkVersions({
+      rootDir: ws.dir,
+      base: "master",
+      branch: "agent/edit-title",
+      prTitle: "feat(release): initial mistitled PR",
+      prBody: "",
+      prNumber: "368",
+      repo: "AngleOS/design",
+      githubToken: "ghs_test_token",
+      githubApiUrl: apiSrv.url,
+      log: () => {},
+    });
+    assert.deepEqual(requests, [{ url: "/repos/AngleOS/design/pulls/368", auth: "Bearer ghs_test_token" }]);
+
+    // If the PR title was edited to a mistitled `feat:`, live API catches it even if webhook had `chore:`.
+    apiResponse = { status: 200, body: { title: "feat(release): edited to feat", body: "" } };
+    await assert.rejects(
+      checkVersions({
+        rootDir: ws.dir,
+        base: "master",
+        branch: "agent/edit-title",
+        prTitle: "chore(release): original webhook title",
+        prBody: "",
+        prNumber: "368",
+        repo: "AngleOS/design",
+        githubToken: "ghs_test_token",
+        githubApiUrl: apiSrv.url,
+        log: () => {},
+      }),
+      /PR title "feat\(release\): edited to feat" uses "feat"/,
+    );
+
+    // When GitHub API returns an error, falls back to PR_TITLE/PR_BODY cleanly.
+    apiResponse = { status: 503, body: { message: "unavailable" } };
+    assert.equal(
+      await fetchPullRequestMetadata({ repo: "AngleOS/design", prNumber: "368", apiBase: apiSrv.url }),
+      null,
+    );
+    await checkVersions({
+      rootDir: ws.dir,
+      base: "master",
+      branch: "agent/edit-title",
+      prTitle: "chore(release): fallback webhook title",
+      prBody: "",
+      prNumber: "368",
+      repo: "AngleOS/design",
+      githubApiUrl: apiSrv.url,
+      log: () => {},
+    });
+    await assert.rejects(
+      checkVersions({
+        rootDir: ws.dir,
+        base: "master",
+        branch: "agent/edit-title",
+        prTitle: "feat(release): fallback bad title",
+        prBody: "",
+        prNumber: "368",
+        repo: "AngleOS/design",
+        githubApiUrl: apiSrv.url,
+        log: () => {},
+      }),
+      /PR title "feat\(release\): fallback bad title" uses "feat"/,
+    );
+  } finally {
+    ws.cleanup();
+    await apiSrv.close();
   }
 });
 
@@ -617,9 +1009,14 @@ test("repo release wiring: release-please config/manifest, acyclic workspace gra
   assert.match(generators, /\[generators\.npm-lock\]/);
   assert.match(generators, /\[generators\.brand-dist\]/);
 
-  // Workflows: ci.yml (PR check + master canaries), release-please.yml (App token in master-only env), release.yml (tag publish)
+  // Workflows: ci.yml (PR check with live PR metadata + master canaries), release-please.yml (App token in master-only env), release.yml (tag publish)
   const ciYml = readFileSync(join(repoRoot, ".github/workflows/ci.yml"), "utf8");
-  assert.match(ciYml, /if: github\.event_name == 'pull_request'\n\s+run: node scripts\/release\.mjs check/);
+  const repoJob = /^  repo:\n((?:(?:    .*)?\n)+)/m.exec(ciYml)?.[1] ?? "";
+  assert.match(repoJob, /permissions:\n\s+contents: read\n\s+pull-requests: read/);
+  assert.match(
+    repoJob,
+    /if: github\.event_name == 'pull_request'\n\s+env:\n\s+PR_NUMBER: \$\{\{ github\.event\.pull_request\.number \}\}\n\s+PR_TITLE: \$\{\{ github\.event\.pull_request\.title \}\}\n\s+PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}\n\s+GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}\n\s+run: node scripts\/release\.mjs check/,
+  );
   assert.match(ciYml, /runs-on:\s*\[self-hosted,\s*ca-server,\s*deploy-design\]/);
   assert.match(ciYml, /run: node scripts\/release\.mjs canary/);
   assert.doesNotMatch(ciYml, /node scripts\/release\.mjs npm/, "npm publishing moved to release.yml");

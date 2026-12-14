@@ -27,8 +27,10 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
   `lib/` is the package and must run anywhere (no Node APIs outside `cli.js`); `src/` is the build. Releases come from
   Conventional Commit PR titles via `release-please` (`D-20261212-release-please`, design#192): use `fix(pkg): …`,
   `feat(pkg): …`, or `feat(pkg)!: …` in the PR title, and never edit `version` in `package.json`,
-  `.release-please-manifest.json`, or add `.changes/` files. CI's `repo` job fails a PR that edits `version` or
-  `.release-please-manifest.json` by hand. On master, `release-please.yml` opens and updates one release PR that bumps
+  `.release-please-manifest.json`, or add `.changes/` files. Tooling/CI PRs that touch `packages/*/package.json` (such
+  as `devDependencies`) or `README.md` must use `chore:`/`ci:` (not `feat:`/`fix:`), and removing any shipped file or
+  `exports` entry requires `!` (or a `BREAKING CHANGE:` footer). CI's `repo` job (`scripts/release.mjs check`) enforces
+  all three on pull requests. On master, `release-please.yml` opens and updates one release PR that bumps
   `version`, workspace sibling ranges, `package-lock.json`, and `CHANGELOG.md`; when it lands, `release-please` cuts
   `<package>-v<version>` tags and GitHub Releases, which trigger `release.yml` to publish to npm by trusted publishing
   and mirror to `https://packages.anglehq.net/`. `package-lock.json` and `packages/brand/dist/**` are marked
