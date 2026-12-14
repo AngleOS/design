@@ -1,0 +1,38 @@
+# What `preflight` (AngleOS/projects bin/preflight, lib/angleops/preflight.py) runs before an agent pushes here.
+# Lint always runs: workflow hygiene and a DESIGN.md freshness check (which exits immediately unless design-md, brand
+# sources, or a generated DESIGN.md changed). Package tests run per touched package; CI runs the full Playwright
+# Storybook suite and no-bloat checks.
+lint = [
+  "node scripts/lint-workflows.mjs",
+  "node scripts/check-design-md.mjs",
+]
+skip = ["kb/*", "*.md"]
+docs = ["*.md"]
+
+[[tests]]
+match = '(?:tests|scripts)/.*'
+run = "node --test tests/*.test.mjs"
+
+[[tests]]
+match = 'packages/brand/.*'
+run = "npm test -w @angleos/brand"
+
+[[tests]]
+match = 'packages/ui/.*'
+run = "npm run typecheck -w @angleos/ui && npm run build -w @angleos/ui && (cd packages/ui && node --experimental-strip-types --test $(ls tests/*.test.mjs | grep -v '^tests/csp\\.test\\.mjs$'))"
+
+[[tests]]
+match = 'packages/email/.*'
+run = "npm test -w @angleos/email"
+
+[[tests]]
+match = 'packages/print/.*'
+run = "npm test -w @angleos/print"
+
+[[tests]]
+match = 'packages/lighthouse-config/.*'
+run = "npm run typecheck -w @angleos/lighthouse-config && node --test packages/lighthouse-config/tests/config.test.mjs"
+
+[[remind]]
+when = ["packages/ui/src/design-md/*", "packages/brand/src/*", "packages/brand/lib/*"]
+check = ["packages/brand/dist/DESIGN.md"]
