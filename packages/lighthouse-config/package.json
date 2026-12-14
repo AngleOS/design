@@ -55,7 +55,7 @@
     "lighthouse": "^13.8.0"
   },
   "devDependencies": {
-    "@types/node": "22.20.7",
+    "@types/node": "22.20.8",
     "@typescript/native": "npm:typescript@7.0.2"
   }
 }
