@@ -5,10 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
+  buildChromeLaunchArgs,
   buildLighthouseConfig,
   buildSummary,
   CATEGORIES,
   cpuSlowdown,
+  DEFAULT_CHROME_FLAGS,
   evaluateAgentReadiness,
   evaluateLhr,
   extractWebMcpTools,
@@ -150,6 +152,48 @@ test("splitChromeFlags preserves spaces inside flag values and quotes", () => {
     splitChromeFlags("--host-resolver-rules='MAP static.cloudflareinsights.com ~NOTFOUND'"),
     ["--host-resolver-rules=MAP static.cloudflareinsights.com ~NOTFOUND"],
   );
+});
+
+test("buildChromeLaunchArgs includes background-networking/telemetry suppression flags and preserves extraChromeFlags", () => {
+  const defaultArgs = buildChromeLaunchArgs({ port: 9222, userDataDir: "/tmp/lh-profile" });
+
+  // Required headless/WebMCP/DevTools flags
+  for (const flag of [
+    "--headless=new",
+    "--no-sandbox",
+    "--disable-gpu",
+    "--disable-dev-shm-usage",
+    "--disable-extensions",
+    "--no-first-run",
+    "--enable-features=WebMCP",
+    "--remote-debugging-port=9222",
+    "--user-data-dir=/tmp/lh-profile",
+  ]) {
+    assert.ok(defaultArgs.includes(flag), `expected default Chrome args to include ${flag}`);
+  }
+
+  // chrome-launcher background-networking and telemetry suppression flags (AngleOS/projects#1479)
+  for (const flag of [
+    "--disable-background-networking",
+    "--disable-component-extensions-with-background-pages",
+    "--disable-component-update",
+    "--disable-default-apps",
+    "--disable-sync",
+    "--metrics-recording-only",
+    "--disable-domain-reliability",
+    "--disable-client-side-phishing-detection",
+    "--no-default-browser-check",
+  ]) {
+    assert.ok(defaultArgs.includes(flag), `expected default Chrome args to include ${flag}`);
+    assert.ok(DEFAULT_CHROME_FLAGS.includes(flag), `expected DEFAULT_CHROME_FLAGS to include ${flag}`);
+  }
+
+  const extra = ["--host-resolver-rules=MAP *.ca-server 127.0.0.1", "--ignore-certificate-errors"];
+  const withExtra = buildChromeLaunchArgs({ port: 9333, userDataDir: "/tmp/lh-extra", extraChromeFlags: extra });
+  assert.deepEqual(withExtra.slice(-2), extra);
+  assert.ok(withExtra.includes("--remote-debugging-port=9333"));
+  assert.ok(withExtra.includes("--user-data-dir=/tmp/lh-extra"));
+  assert.equal(Object.isFrozen(DEFAULT_CHROME_FLAGS), true);
 });
 
 test("parseHeadersFile reads Cloudflare _headers rules", () => {
