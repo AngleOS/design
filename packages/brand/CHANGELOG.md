@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.23.0](https://github.com/AngleOS/design/compare/brand-v1.22.0...brand-v1.23.0) (2026-12-14)
+
+
+### Features
+
+* **ui:** add TableHeaderRow component ([#348](https://github.com/AngleOS/design/issues/348)) ([5e5a709](https://github.com/AngleOS/design/commit/5e5a709fe0df58687ce7a817f6f89a34c5350460))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.38.0 to ^0.39.0
+
 ## [1.22.0](https://github.com/AngleOS/design/compare/brand-v1.21.0...brand-v1.22.0) (2026-12-14)
 
 

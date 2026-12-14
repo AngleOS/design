@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.39.0](https://github.com/AngleOS/design/compare/ui-v0.38.0...ui-v0.39.0) (2026-12-14)
+
+
+### Features
+
+* **ui:** add TableHeaderRow component ([#348](https://github.com/AngleOS/design/issues/348)) ([5e5a709](https://github.com/AngleOS/design/commit/5e5a709fe0df58687ce7a817f6f89a34c5350460))
+
 ## [0.38.0](https://github.com/AngleOS/design/compare/ui-v0.37.0...ui-v0.38.0) (2026-12-14)
 
 
