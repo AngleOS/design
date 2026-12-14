@@ -195,13 +195,15 @@ jobs:
             fi
           done
           if [ -z "$chrome" ] && [ -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ] && [ "$PLAYWRIGHT_BROWSERS_PATH" != "0" ]; then
-            # Partition PLAYWRIGHT_BROWSERS_PATH by /etc/os-release ID and VERSION_ID so distro builds do not collide.
-            distro_dir="${PLAYWRIGHT_BROWSERS_PATH%/}/$(. /etc/os-release && echo "${ID:-linux}${VERSION_ID:-}")"
-            echo "PLAYWRIGHT_BROWSERS_PATH=$distro_dir" >> "$GITHUB_ENV"
-            chrome=$(find "$distro_dir" -maxdepth 4 -type f -name chrome -perm -111 2>/dev/null | sort -r | head -1 || true)
+            # Isolate PLAYWRIGHT_BROWSERS_PATH per repo/distro and skip Playwright browser GC (design#370).
+            design_root="${ANGLEOS_LH_BIN%/packages/lighthouse-config/bin/lighthouse.mjs}"
+            cache_dir=$("$design_root/.github/scripts/playwright-install.sh" --print-path)
+            chrome=$(find "$cache_dir" -maxdepth 4 -type f -name chrome -perm -111 2>/dev/null | sort -r | head -1 || true)
             if [ -z "$chrome" ]; then
-              PLAYWRIGHT_BROWSERS_PATH="$distro_dir" npx --yes playwright install chromium
-              chrome=$(find "$distro_dir" -maxdepth 4 -type f -name chrome -perm -111 2>/dev/null | sort -r | head -1 || true)
+              "$design_root/.github/scripts/playwright-install.sh" --yes chromium
+              chrome=$(find "$cache_dir" -maxdepth 4 -type f -name chrome -perm -111 2>/dev/null | sort -r | head -1 || true)
+            else
+              echo "PLAYWRIGHT_BROWSERS_PATH=$cache_dir" >> "$GITHUB_ENV"
             fi
           fi
           if [ -z "$chrome" ]; then
