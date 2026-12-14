@@ -21,7 +21,9 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
 - This repo is the single source of the brand (D-001, D-20261209-public-registry): other projects install
   `@angleos/brand` and `@angleos/ui` from npm (a semver range in `package.json`; D-20261209-npmjs-releases) and build
   from them; no repo copies, vendors or syncs them. `https://packages.anglehq.net/` serves master canaries
-  (`@angleos/ui@canary`) and a copy of every release. Brand's
+  (`@angleos/ui@canary`) and a copy of every release (until public npmjs.org bootstrap in `design#92` lands,
+  `registry.npmjs.org` returns 404 and consumers resolve `@angleos/*` from `https://packages.anglehq.net/`, e.g.
+  `--@angleos:registry=https://packages.anglehq.net/`). Brand's
   `lib/` is the package and must run anywhere (no Node APIs outside `cli.js`); `src/` is the build. Releases come from
   Conventional Commit PR titles via `release-please` (`D-20261212-release-please`, design#192): use `fix(pkg): …`,
   `feat(pkg): …`, or `feat(pkg)!: …` in the PR title, and never edit `version` in `package.json`,
