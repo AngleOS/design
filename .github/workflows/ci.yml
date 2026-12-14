@@ -145,12 +145,16 @@ jobs:
   # On a pull request, the release guard (design#192, AngleOS/projects#1484): refuses hand edits to `version` in
   # packages/*/package.json, `.release-please-manifest.json`, and new `.changes/` files; compares each touched
   # package's packed file list and `exports` against the PR base so removed shipped files/exports require `!` or
-  # `BREAKING CHANGE:`; and rejects `feat:`/`fix:` PR titles on non-shipped tooling-only diffs. release-please PRs
-  # (`release-please--*`) and agentd landing candidates (`agentd/train/*`) pass when every edited package version
-  # matches `.release-please-manifest.json`.
+  # `BREAKING CHANGE:`; and rejects `feat:`/`fix:` PR titles on non-shipped tooling-only diffs. It reads live PR
+  # title/body via the GitHub API (`pull-requests: read`, falling back to `PR_TITLE`/`PR_BODY`) so re-running the
+  # failed job after `gh pr edit` sees the updated metadata. release-please PRs (`release-please--*`) and agentd
+  # landing candidates (`agentd/train/*`) pass when every edited package version matches `.release-please-manifest.json`.
   repo:
     runs-on: [self-hosted, ci-light, Linux]
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -165,8 +169,10 @@ jobs:
       - name: Check package versions, breaking changes, and release title
         if: github.event_name == 'pull_request'
         env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/release.mjs check
 
   # No-bloat guard (design#208, design#215): inspects packed tarballs for every @angleos/* package, verifies no new

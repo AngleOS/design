@@ -9,10 +9,14 @@
 //                                       - compares each touched workspace package's packed file list
 //                                         (`npm pack --dry-run --json --ignore-scripts`) and `package.json` `exports`
 //                                         against `origin/<base>` and fails when a previously shipped file or export
-//                                         entry is removed without `!` in PR_TITLE or `BREAKING CHANGE:` in PR_BODY;
+//                                         entry is removed without `!` in the PR title or a column-0
+//                                         `BREAKING CHANGE:` footer in the PR body;
 //                                       - refuses `feat` / `fix` PR titles when the diff touches only non-shipped
 //                                         files (.github/, scripts/, tests/, kb/, package tests/README/stories, or
 //                                         devDependencies-only package.json edits), preventing spurious releases.
+//                                       Reads live PR title/body from GitHub (`PR_NUMBER`, `GITHUB_REPOSITORY`,
+//                                       `GITHUB_TOKEN`, `GITHUB_API_URL`) so re-running a failed `repo` job after
+//                                       `gh pr edit` sees the updated metadata, falling back to `PR_TITLE`/`PR_BODY`.
 //                                       Allows release-please PRs (`release-please--*`) and agentd landing-chain
 //                                       candidates (`agentd/train/*`) when every edited package version matches
 //                                       `.release-please-manifest.json` (skipping PR-title/breaking checks on those
@@ -55,7 +59,7 @@ const PLAIN_VERSION = /^\d+\.\d+\.\d+$/;
 // The fields where a package names a workspace sibling it needs at runtime. devDependencies stay as they are.
 const SIBLING_FIELDS = ["dependencies", "optionalDependencies", "peerDependencies"];
 const CONVENTIONAL_TITLE = /^([a-z]+)(?:\(([^)]*)\))?(!)?:\s*(.*)$/i;
-const BREAKING_FOOTER = /^[ \t]*BREAKING[ -]CHANGE:\s*\S/m;
+const BREAKING_FOOTER = /^BREAKING[ -]CHANGE:\s*\S/m;
 const PACKAGE_FILE = /^packages\/([^/]+)\/(.+)$/;
 // Paths inside `packages/<pkg>/` that are dev/test/docs only and do not ship functional code or assets.
 const NON_SHIPPED_PKG_PATH =
@@ -365,14 +369,55 @@ export async function taggedPackagesAtHead({ rootDir, tag, packages }) {
   return dependencyOrder([...needed].map((name) => taggedByName.get(name)));
 }
 
+/** Fetches live PR title and body from GitHub's REST API (`GET /repos/<repo>/pulls/<prNumber>`) so re-running a
+ * failed `repo` job after editing the PR title/body sees the updated values instead of the frozen webhook payload.
+ * Returns null when `repo`/`prNumber` are absent or the request fails, so callers fall back to `PR_TITLE`/`PR_BODY`. */
+export async function fetchPullRequestMetadata({
+  repo,
+  prNumber,
+  token = "",
+  apiBase = process.env.GITHUB_API_URL || "https://api.github.com",
+  log = () => {},
+} = {}) {
+  if (!repo || !prNumber) return null;
+  const num = String(prNumber).trim();
+  if (!/^\d+$/.test(num)) return null;
+  const base = apiBase.replace(/\/+$/, "");
+  const url = `${base}/repos/${repo}/pulls/${num}`;
+  const headers = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "angleos-design-release-check",
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  try {
+    const res = await fetch(url, { headers });
+    if (!res.ok) {
+      log(`release check: could not fetch live PR #${num} metadata from ${base} (HTTP ${res.status}); falling back to PR_TITLE/PR_BODY`);
+      await res.body?.cancel();
+      return null;
+    }
+    const data = await res.json();
+    if (typeof data?.title !== "string") return null;
+    return { title: data.title, body: typeof data.body === "string" ? data.body : "" };
+  } catch (err) {
+    log(
+      `release check: could not fetch live PR #${num} metadata (${err instanceof Error ? err.message : String(err)}); ` +
+        `falling back to PR_TITLE/PR_BODY`,
+    );
+    return null;
+  }
+}
+
 /** The `check` step, on a pull request's merged result (ci.yml's `repo` job):
  * - Normal PRs may never edit `version` in packages/<pkg>/package.json or existing entries in
  *   `.release-please-manifest.json`, and may not add files under `.changes/`.
  * - Normal PRs may not remove any previously shipped packed file (`npm pack --dry-run --json --ignore-scripts`) or
- *   `package.json` `exports` entry compared against `base` without a breaking-change marker (`!` in `prTitle` or
- *   `BREAKING CHANGE:` in `prBody`).
+ *   `package.json` `exports` entry compared against `base` without a breaking-change marker (`!` in PR title or a
+ *   column-0 `BREAKING CHANGE:` footer in PR body).
  * - Normal PRs may not use a `feat` or `fix` PR title when the diff touches only non-shipped files (`.github/`,
  *   `scripts/`, `tests/`, `kb/`, package tests/README/stories, or `devDependencies`-only `package.json` edits).
+ * - When `prNumber` and `repo` are provided (as in CI), fetches the live PR title and body from the GitHub API
+ *   (falling back to `prTitle`/`prBody`) so re-running a failed `repo` job after editing the PR sees the new metadata.
  * - release-please PRs (`release-please--*`) and agentd landing-chain candidates (`agentd/train/*`) may update
  *   versions, provided every changed package's `package.json` `version` matches `.release-please-manifest.json`, and
  *   skip PR-title/breaking checks (train members were already checked individually).
@@ -385,6 +430,10 @@ export async function checkVersions({
   branch = process.env.GITHUB_HEAD_REF || "",
   prTitle = process.env.PR_TITLE || "",
   prBody = process.env.PR_BODY || "",
+  prNumber = process.env.PR_NUMBER || "",
+  repo = process.env.GITHUB_REPOSITORY || "",
+  githubToken = process.env.GITHUB_TOKEN || "",
+  githubApiUrl = process.env.GITHUB_API_URL || "https://api.github.com",
   log = (msg) => console.log(msg),
 } = {}) {
   const mergeBase = (await git(rootDir, "merge-base", base, "HEAD")).trim();
@@ -465,13 +514,17 @@ export async function checkVersions({
   }
 
   if (!allowVersionBump) {
+    const livePr = await fetchPullRequestMetadata({ repo, prNumber, token: githubToken, apiBase: githubApiUrl, log });
+    const resolvedTitle = livePr ? livePr.title : prTitle;
+    const resolvedBody = livePr ? livePr.body : prBody;
+
     const changedFiles = (await git(rootDir, "diff", "--no-renames", "--name-only", "-z", mergeBase, "HEAD"))
       .split("\0")
       .filter(Boolean);
 
     // 1. Breaking-change guard: removing any previously shipped packed file or `exports` entry requires `!` or
     //    `BREAKING CHANGE:`.
-    if (!hasBreakingChangeMarker({ title: prTitle, body: prBody })) {
+    if (!hasBreakingChangeMarker({ title: resolvedTitle, body: resolvedBody })) {
       let basePkgNames = [];
       try {
         basePkgNames = (await git(rootDir, "ls-tree", "-d", "--name-only", `${mergeBase}:packages`))
@@ -541,7 +594,7 @@ export async function checkVersions({
 
     // 2. Non-shipped title guard: prevent `feat:` / `fix:` PRs from cutting spurious release-please bumps when the
     //    diff touches only tooling, CI, tests, kb, READMEs, or devDependencies-only package.json edits.
-    const parsedTitle = parseConventionalTitle(prTitle);
+    const parsedTitle = parseConventionalTitle(resolvedTitle);
     if (parsedTitle && (parsedTitle.type === "feat" || parsedTitle.type === "fix") && changedFiles.length > 0) {
       const pkgJsonCache = new Map();
       const loadPkgPair = async (pkg) => {
@@ -566,7 +619,7 @@ export async function checkVersions({
 
       if (!hasShippedChange) {
         problems.push(
-          `PR title "${prTitle}" uses "${parsedTitle.type}", which triggers a release-please version bump, ` +
+          `PR title "${resolvedTitle}" uses "${parsedTitle.type}", which triggers a release-please version bump, ` +
             `but this PR touches only non-shipped files (${formatItemList(changedFiles, 8)}). ` +
             `Use a non-releasing Conventional Commit type such as "chore:", "ci:", "docs:", "test:", or "build:" instead.`,
         );

@@ -16,6 +16,7 @@ import {
   dependencyOrder,
   discoverPackages,
   encodePackageName,
+  fetchPullRequestMetadata,
   hasBreakingChangeMarker,
   isDevDependenciesOnlyPackageJsonEdit,
   isNonShippedFile,
@@ -366,6 +367,8 @@ test("Conventional Commit title/breaking parser, export diffing, and non-shipped
   assert.equal(hasBreakingChangeMarker({ title: "feat(brand): drop file", body: "Summary\n\nBREAKING CHANGE: removed preview" }), true);
   assert.equal(hasBreakingChangeMarker({ title: "fix(ui): drop export", body: "BREAKING-CHANGE: removed ./legacy" }), true);
   assert.equal(hasBreakingChangeMarker({ title: "feat(brand): drop file", body: "Not a BREAKING CHANGE in prose" }), false);
+  assert.equal(hasBreakingChangeMarker({ title: "feat(brand): drop file", body: "  BREAKING CHANGE: indented line is not a footer" }), false);
+  assert.equal(hasBreakingChangeMarker({ title: "feat(brand): drop file", body: "\tBREAKING-CHANGE: tab-indented line is not a footer" }), false);
   assert.equal(hasBreakingChangeMarker({ title: "feat(brand): drop file", body: "" }), false);
 
   // Export diffing: removing subpaths or conditions fails; widening string -> { default, types } or adding entries passes.
@@ -647,6 +650,89 @@ test("checkVersions rejects feat:/fix: titles on non-shipped tooling diffs and a
   }
 });
 
+test("checkVersions fetches live PR title/body from GitHub API so reruns see edited metadata, falling back to PR_TITLE/PR_BODY", async () => {
+  const ws = createFixtureWorkspace();
+  let apiResponse = { status: 200, body: { title: "chore(release): tooling only", body: "" } };
+  const requests = [];
+  const apiSrv = await startServer((req, res) => {
+    requests.push({ url: req.url, auth: req.headers.authorization || null });
+    res.writeHead(apiResponse.status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(apiResponse.body));
+  });
+  try {
+    git(ws.dir, "checkout", "-qb", "agent/edit-title");
+    commitFiles(ws.dir, { "scripts/release.mjs": "// tooling\n" }, "feat(release): initial mistitled PR");
+
+    // Stale webhook title (`feat(release):`) is overridden by live API title (`chore(release):`) on rerun.
+    await checkVersions({
+      rootDir: ws.dir,
+      base: "master",
+      branch: "agent/edit-title",
+      prTitle: "feat(release): initial mistitled PR",
+      prBody: "",
+      prNumber: "368",
+      repo: "AngleOS/design",
+      githubToken: "ghs_test_token",
+      githubApiUrl: apiSrv.url,
+      log: () => {},
+    });
+    assert.deepEqual(requests, [{ url: "/repos/AngleOS/design/pulls/368", auth: "Bearer ghs_test_token" }]);
+
+    // If the PR title was edited to a mistitled `feat:`, live API catches it even if webhook had `chore:`.
+    apiResponse = { status: 200, body: { title: "feat(release): edited to feat", body: "" } };
+    await assert.rejects(
+      checkVersions({
+        rootDir: ws.dir,
+        base: "master",
+        branch: "agent/edit-title",
+        prTitle: "chore(release): original webhook title",
+        prBody: "",
+        prNumber: "368",
+        repo: "AngleOS/design",
+        githubToken: "ghs_test_token",
+        githubApiUrl: apiSrv.url,
+        log: () => {},
+      }),
+      /PR title "feat\(release\): edited to feat" uses "feat"/,
+    );
+
+    // When GitHub API returns an error, falls back to PR_TITLE/PR_BODY cleanly.
+    apiResponse = { status: 503, body: { message: "unavailable" } };
+    assert.equal(
+      await fetchPullRequestMetadata({ repo: "AngleOS/design", prNumber: "368", apiBase: apiSrv.url }),
+      null,
+    );
+    await checkVersions({
+      rootDir: ws.dir,
+      base: "master",
+      branch: "agent/edit-title",
+      prTitle: "chore(release): fallback webhook title",
+      prBody: "",
+      prNumber: "368",
+      repo: "AngleOS/design",
+      githubApiUrl: apiSrv.url,
+      log: () => {},
+    });
+    await assert.rejects(
+      checkVersions({
+        rootDir: ws.dir,
+        base: "master",
+        branch: "agent/edit-title",
+        prTitle: "feat(release): fallback bad title",
+        prBody: "",
+        prNumber: "368",
+        repo: "AngleOS/design",
+        githubApiUrl: apiSrv.url,
+        log: () => {},
+      }),
+      /PR title "feat\(release\): fallback bad title" uses "feat"/,
+    );
+  } finally {
+    ws.cleanup();
+    await apiSrv.close();
+  }
+});
+
 test("checkVersions allows the bootstrap PR when manifest matches package.json and existing git tags", async () => {
   const ws = createFixtureWorkspace({ brandVersion: "1.0.0", uiVersion: "0.1.0", withManifest: false });
   try {
@@ -923,11 +1009,13 @@ test("repo release wiring: release-please config/manifest, acyclic workspace gra
   assert.match(generators, /\[generators\.npm-lock\]/);
   assert.match(generators, /\[generators\.brand-dist\]/);
 
-  // Workflows: ci.yml (PR check with PR title/body + master canaries), release-please.yml (App token in master-only env), release.yml (tag publish)
+  // Workflows: ci.yml (PR check with live PR metadata + master canaries), release-please.yml (App token in master-only env), release.yml (tag publish)
   const ciYml = readFileSync(join(repoRoot, ".github/workflows/ci.yml"), "utf8");
+  const repoJob = /^  repo:\n((?:(?:    .*)?\n)+)/m.exec(ciYml)?.[1] ?? "";
+  assert.match(repoJob, /permissions:\n\s+contents: read\n\s+pull-requests: read/);
   assert.match(
-    ciYml,
-    /if: github\.event_name == 'pull_request'\n\s+env:\n\s+PR_TITLE: \$\{\{ github\.event\.pull_request\.title \}\}\n\s+PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}\n\s+run: node scripts\/release\.mjs check/,
+    repoJob,
+    /if: github\.event_name == 'pull_request'\n\s+env:\n\s+PR_NUMBER: \$\{\{ github\.event\.pull_request\.number \}\}\n\s+PR_TITLE: \$\{\{ github\.event\.pull_request\.title \}\}\n\s+PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}\n\s+GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}\n\s+run: node scripts\/release\.mjs check/,
   );
   assert.match(ciYml, /runs-on:\s*\[self-hosted,\s*ca-server,\s*deploy-design\]/);
   assert.match(ciYml, /run: node scripts\/release\.mjs canary/);
