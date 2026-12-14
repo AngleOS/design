@@ -28,6 +28,10 @@ import {
   type RadioGroupFieldSetLayout,
   type RadioGroupOption,
   Stack,
+  type TableHeaderAlign,
+  type TableHeaderColumn,
+  type TableHeaderColumnInput,
+  TableHeaderRow,
   Text,
   type Token,
   useReducedMotion,
@@ -283,5 +287,35 @@ export function RadioGroupFieldSetChecks() {
         layout="grid"
       />
     </>
+  );
+}
+
+// --- TableHeaderRow: alignment union, mixed shorthand/object columns, no children ---
+
+type _TableHeaderAlign = Assert<Equal<TableHeaderAlign, "left" | "center" | "right">>;
+
+export function TableHeaderRowChecks() {
+  const columns: readonly TableHeaderColumnInput[] = [
+    "When",
+    { label: "Took", align: "right" },
+    { label: "Status", align: "center" },
+    { label: "Actions", srOnly: true },
+  ];
+  const col: TableHeaderColumn = { label: "Detail", align: "left" };
+
+  return (
+    <table>
+      <TableHeaderRow columns={[...columns, col]} />
+      <TableHeaderRow
+        columns={[
+          // @ts-expect-error "justify" is not a valid TableHeaderAlign
+          { label: "Bad", align: "justify" },
+        ]}
+      />
+      {/* @ts-expect-error TableHeaderRow takes columns, not children */}
+      <TableHeaderRow columns={["When"]}>
+        <tr />
+      </TableHeaderRow>
+    </table>
   );
 }
