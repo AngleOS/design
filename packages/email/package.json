@@ -58,7 +58,7 @@
     "onetime": "^8.0.0",
     "react-email": "^6.11.20",
     "split-lines": "^3.0.0",
-    "style-to-object": "^1.0.4"
+    "style-to-object": "^2.0.2"
   },
   "devDependencies": {
     "@react-email/ui": "6.11.20",
