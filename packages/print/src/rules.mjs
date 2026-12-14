@@ -58,8 +58,9 @@ export function assertApprovedColourway(brand, colourway, { requireGround = true
  * `MIN_WIDTH` for Angle).
  */
 export function minLogoWidthPt(brand, lockup = "horizontal") {
-  const rulePx = brand?.rules?.minWidth?.[lockup];
-  const fallbackPx = brand?.slug === "angle" ? MIN_WIDTH[lockup] : undefined;
+  const minWidthMap = brand?.rules?.minWidth;
+  const rulePx = minWidthMap && Object.hasOwn(minWidthMap, lockup) ? minWidthMap[lockup] : undefined;
+  const fallbackPx = brand?.slug === "angle" && Object.hasOwn(MIN_WIDTH, lockup) ? MIN_WIDTH[lockup] : undefined;
   const minPx = rulePx ?? fallbackPx;
   if (typeof minPx !== "number" || minPx <= 0) return 0;
   return minPx * CSS_PX_TO_PT;
@@ -429,7 +430,7 @@ export function assertEmbroideryRules(
     gapBoxes,
   },
 ) {
-  const area = EMBROIDERY_AREAS[product];
+  const area = Object.hasOwn(EMBROIDERY_AREAS, product) ? EMBROIDERY_AREAS[product] : undefined;
   if (!area) {
     throw new Error(`Unknown embroidery product ${JSON.stringify(product)} (use "polo" or "hat")`);
   }
@@ -437,7 +438,12 @@ export function assertEmbroideryRules(
   const label = `${brand?.name ?? "Brand"} ${product} embroidery`;
 
   // 1. Physical size bounds for polo left chest / hat front panel
-  const minWidthIn = area.minWidthIn[lockup] ?? area.minWidthIn.horizontal;
+  if (!Object.hasOwn(area.minWidthIn, lockup)) {
+    throw new Error(
+      `${label}: unsupported lockup ${JSON.stringify(lockup)} (available: ${Object.keys(area.minWidthIn).join(", ")})`,
+    );
+  }
+  const minWidthIn = area.minWidthIn[lockup];
   const minWidthPt = minWidthIn * PT_PER_IN;
   const minHeightPt = area.minHeightIn * PT_PER_IN;
 

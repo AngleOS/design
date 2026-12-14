@@ -190,7 +190,14 @@ export function defaultCardColourway(brand) {
  * Guarantees WCAG AA (>= 4.5:1) for primary text, muted text, and accent text on the card ground.
  */
 export function resolveCardColors(brand, colourwayName) {
-  const cw = brand.colourways[colourwayName];
+  const cw = brand?.colourways && Object.hasOwn(brand.colourways, colourwayName) ? brand.colourways[colourwayName] : undefined;
+  if (!cw) {
+    const approved = Object.keys(brand?.colourways ?? {}).join(", ");
+    throw new Error(`${brand?.name ?? "Brand"}: unapproved colourway ${JSON.stringify(colourwayName)} (approved: ${approved})`);
+  }
+  if (!cw.groundHex) {
+    throw new Error(`${brand?.name ?? "Brand"}: colourway ${JSON.stringify(colourwayName)} has no solid card ground`);
+  }
   const ground = normalizeHex(cw.groundHex);
   const dark = isDarkHex(ground);
 
