@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.1](https://github.com/AngleOS/design/compare/email-v0.6.0...email-v0.6.1) (2026-12-14)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @angleos/brand bumped from ^1.21.0 to ^1.22.0
+    * @angleos/ui bumped from ^0.37.0 to ^0.38.0
+
 ## [0.6.0](https://github.com/AngleOS/design/compare/email-v0.5.3...email-v0.6.0) (2026-12-13)
 
 
