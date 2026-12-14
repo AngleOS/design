@@ -1,6 +1,7 @@
 # What `preflight` (AngleOS/projects bin/preflight, lib/angleops/preflight.py) runs before an agent pushes here.
-# Repo-level lint and tests use Node built-ins only (no `npm ci` required) and finish in a few seconds; full package
-# builds, type-checks, and browser story tests run in CI (.github/workflows/ci.yml).
+# Repo-level lint and tests use Node built-ins only (no `npm ci` required) and finish in a few seconds; edits under
+# `packages/ui/src/**` (and its styles, themes, typecheck, or invariant tests) also run `@angleos/ui` typecheck, build,
+# and package invariant tests (`package.test.mjs`, `press.test.mjs`). Browser story tests run in CI (.github/workflows/ci.yml).
 lint = ["node scripts/lint-workflows.mjs", "node scripts/lint-readmes.mjs"]
 fast = "node --test tests/*.test.mjs"
 skip = ["kb/*"]
@@ -21,6 +22,10 @@ run = "node --test tests/lint-readmes.test.mjs"
 [[tests]]
 match = '(?:scripts/release\.mjs|release-please-config\.json|\.release-please-manifest\.json|\.github/workflows/release.*\.yml)'
 run = "node --test tests/release.test.mjs"
+
+[[tests]]                      # @angleos/ui source, styles, or invariant/typecheck edits → typecheck, build, invariant tests
+match = 'packages/ui/(?:src/.*|styles\.css|themes/.*|tests/(?:package|press)\.test\.mjs|tests/types\.typecheck\.tsx)'
+run = "npm run typecheck -w @angleos/ui && npm run build -w @angleos/ui && node --experimental-strip-types --test packages/ui/tests/package.test.mjs packages/ui/tests/press.test.mjs"
 
 [[remind]]                     # release wiring changes → contributor and package docs
 when = ["scripts/release.mjs", ".github/workflows/release*.yml", "release-please-config.json"]
