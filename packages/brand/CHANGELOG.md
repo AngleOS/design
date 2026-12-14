@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.22.0](https://github.com/AngleOS/design/compare/brand-v1.21.0...brand-v1.22.0) (2026-12-14)
+
+
+### Features
+
+* **ui:** add RadioGroupFieldSet component ([#344](https://github.com/AngleOS/design/issues/344)) ([a15f7e3](https://github.com/AngleOS/design/commit/a15f7e385e2a2c525b05013cda0106434c27c6ee))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.37.0 to ^0.38.0
+
 ## [1.21.0](https://github.com/AngleOS/design/compare/brand-v1.20.0...brand-v1.21.0) (2026-12-13)
 
 

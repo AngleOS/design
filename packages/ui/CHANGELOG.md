@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.38.0](https://github.com/AngleOS/design/compare/ui-v0.37.0...ui-v0.38.0) (2026-12-14)
+
+
+### Features
+
+* **ui:** add RadioGroupFieldSet component ([#344](https://github.com/AngleOS/design/issues/344)) ([a15f7e3](https://github.com/AngleOS/design/commit/a15f7e385e2a2c525b05013cda0106434c27c6ee))
+
 ## [0.37.0](https://github.com/AngleOS/design/compare/ui-v0.36.0...ui-v0.37.0) (2026-12-13)
 
 
