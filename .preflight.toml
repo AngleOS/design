@@ -1,38 +1,52 @@
 # What `preflight` (AngleOS/projects bin/preflight, lib/angleops/preflight.py) runs before an agent pushes here.
-# Lint always runs: workflow hygiene and a DESIGN.md freshness check (which exits immediately unless design-md, brand
-# sources, or a generated DESIGN.md changed). Package tests run per touched package; CI runs the full Playwright
-# Storybook suite and no-bloat checks.
+# Repo-level lint and tests use Node built-ins only (no `npm ci` required) and finish in a few seconds
+# (`check-design-md.mjs` exits immediately unless design-md, brand sources, or a generated DESIGN.md changed); full
+# package builds, type-checks, and browser story tests run in CI (.github/workflows/ci.yml).
 lint = [
   "node scripts/lint-workflows.mjs",
+  "node scripts/lint-readmes.mjs",
   "node scripts/check-design-md.mjs",
 ]
-skip = ["kb/*", "*.md"]
+fast = "node --test tests/*.test.mjs"
+skip = ["kb/*"]
 docs = ["*.md"]
 
-[[tests]]
-match = '(?:tests|scripts)/.*'
-run = "node --test tests/*.test.mjs"
+[[tests]]                      # a changed root test module runs on its own
+match = 'tests/([^/]+)\.test\.mjs'
+run = "node --test tests/{1}.test.mjs"
 
 [[tests]]
-match = 'packages/brand/.*'
-run = "npm test -w @angleos/brand"
+match = 'scripts/lint-workflows\.mjs'
+run = "node --test tests/lint-workflows.test.mjs"
 
 [[tests]]
-match = 'packages/ui/.*'
-run = "npm run typecheck -w @angleos/ui && npm run build -w @angleos/ui && (cd packages/ui && node --experimental-strip-types --test $(ls tests/*.test.mjs | grep -v '^tests/csp\\.test\\.mjs$'))"
+match = '(?:scripts/lint-readmes\.mjs|README\.md|packages/[^/]+/README\.md)'
+run = "node --test tests/lint-readmes.test.mjs"
 
 [[tests]]
-match = 'packages/email/.*'
-run = "npm test -w @angleos/email"
+match = 'scripts/check-design-md\.mjs'
+run = "node --test tests/check-design-md.test.mjs"
 
 [[tests]]
-match = 'packages/print/.*'
-run = "npm test -w @angleos/print"
+match = '(?:scripts/release\.mjs|release-please-config\.json|\.release-please-manifest\.json|\.github/workflows/release.*\.yml)'
+run = "node --test tests/release.test.mjs"
 
-[[tests]]
-match = 'packages/lighthouse-config/.*'
-run = "npm run typecheck -w @angleos/lighthouse-config && node --test packages/lighthouse-config/tests/config.test.mjs"
+[[remind]]                     # release wiring changes → contributor and package docs
+when = ["scripts/release.mjs", ".github/workflows/release*.yml", "release-please-config.json"]
+check = ["AGENTS.md", "README.md", "packages/brand/README.md", "packages/ui/README.md"]
 
-[[remind]]
+[[remind]]                     # brand tokens, marks, or DESIGN.md generator changes → brand README
+when = ["packages/brand/lib/*", "packages/brand/src/design.mjs"]
+check = ["packages/brand/README.md"]
+
+[[remind]]                     # DESIGN.md generator or brand source changes → regenerated DESIGN.md
 when = ["packages/ui/src/design-md/*", "packages/brand/src/*", "packages/brand/lib/*"]
 check = ["packages/brand/dist/DESIGN.md"]
+
+[[remind]]                     # UI press, compiler, or page-transition changes → ui README
+when = ["packages/ui/src/lib/press.ts", "packages/ui/scripts/react-compiler.mjs", "packages/ui/transitions/*"]
+check = ["packages/ui/README.md"]
+
+[[remind]]                     # CI job, runner, or workflow changes → top-level docs
+when = [".github/workflows/ci.yml"]
+check = ["AGENTS.md", "README.md"]
