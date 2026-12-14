@@ -1,6 +1,8 @@
 ---
 name: review_master_merge_semantics
-description: After merging origin/master, audit semantic interactions with newly landed commits rather than stopping at conflict markers
+description: "After merging origin/master: audit semantic interactions with newly landed commits rather than stopping at conflict markers."
+verified: 2026-12-14
+source: "AngleOS/design#351 (#148, #154, #155, #218, #324); AngleOS/projects#1482"
 ---
 
 After merging `origin/master` into a branch, inspect what landed on `master` in the areas your PR touches and audit the merged result for semantic conflicts — not just git conflict markers:

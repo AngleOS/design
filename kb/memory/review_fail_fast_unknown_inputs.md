@@ -1,6 +1,8 @@
 ---
 name: review_fail_fast_unknown_inputs
-description: Fail fast with a clear error or warning on unknown CLI/API options, missing asset slots, and unparseable checker inputs instead of silently falling back
+description: "When parsing CLI/API options, asset slots, or checker inputs: fail fast on unknown or unparseable values instead of silently falling back."
+verified: 2026-12-14
+source: "AngleOS/design#351 (#28, #85, #121, #296, #324); AngleOS/projects#1481"
 ---
 
 Validate explicit CLI flags, API option enums, requested brand/print asset slots, and checker inputs so unknown or unparseable values fail loudly (throw, exit non-zero, or emit a violation/warning) instead of silently falling back to a default or skipping the check.

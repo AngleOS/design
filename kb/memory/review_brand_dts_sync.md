@@ -1,6 +1,8 @@
 ---
 name: review_brand_dts_sync
-description: Update matching packages/brand/lib/*.d.ts declarations in the same commit whenever packages/brand/lib/*.js exports, keys, or accepted values change
+description: "When editing packages/brand/lib/*.js: update matching .d.ts declarations in the same commit."
+verified: 2026-12-14
+source: "AngleOS/design#351 (#25, #59, #296, #302); packages/brand/lib/"
 ---
 
 Whenever you add, remove, or narrow an export, token key, colourway, lockup, or option in `packages/brand/lib/*.js`, update the corresponding hand-written `.d.ts` file (`lib/index.d.ts`, `lib/manifest.d.ts`, `lib/og.d.ts`, `lib/signature.d.ts`, etc.) in the same commit so TypeScript types exactly match runtime behaviour.

@@ -1,6 +1,8 @@
 ---
 name: review_stale_docs_and_comments
-description: Grep sibling READMEs, workflow comments, JSDoc, and kb notes for old terms or counts after changing a rule, behaviour, or location
+description: "After changing a rule, behaviour, or path: grep sibling READMEs, workflow comments, JSDoc, and kb notes for stale terms or counts."
+verified: 2026-12-14
+source: "AngleOS/design#351 (#59, #82, #163, #176, #178, #202, #236, #268, #295); AngleOS/projects#1480"
 ---
 
 Whenever you change a rule, workflow, runner placement, API behaviour, threshold, or file location, grep the repo — including `packages/*/README.md`, `.github/workflows/*.yml`, JSDoc comments, `packages/brand/src/design.mjs`, and `kb/` — for the old term, value, or file path and update or delete every contradictory statement before pushing.

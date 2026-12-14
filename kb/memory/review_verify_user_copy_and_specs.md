@@ -1,6 +1,8 @@
 ---
 name: review_verify_user_copy_and_specs
-description: Verify catalog codes, platform claims, and event semantics against authoritative sources; never leak raw backend identifiers or state unverified checks as fact
+description: "When writing user copy, vendor specs, or device-check tables: verify external codes and platform/event claims and never leak raw backend IDs."
+verified: 2026-12-14
+source: "AngleOS/design#351 (#151, #165, #243, #324); packages/email/src/keycloak.tsx"
 ---
 
 Verify every external catalog code, platform behaviour claim, and event trigger against an authoritative source before putting it into user-facing copy, spec sheets, or Storybook docs:

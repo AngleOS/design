@@ -1,6 +1,8 @@
 ---
 name: review_release_please_semver_titles
-description: Match Conventional Commit PR titles (! for breaking, chore/ci for tooling) and consumer migration notes to real shipped impact under release-please
+description: "When titling a PR or changing shipped files/defaults under release-please: match commit type and ! marker to real shipped impact and note migrations."
+verified: 2026-12-14
+source: "AngleOS/design#351 (#90, #118, #248, #268, #302); kb/decisions/D-20261212-release-please.md; AngleOS/projects#1484"
 ---
 
 Choose the PR title's Conventional Commit type (`feat`, `fix`, `chore`, `ci`) and breaking marker (`!`) strictly from what changes for published package consumers under `release-please`, and document any behavioural or type change in the README and PR description:
