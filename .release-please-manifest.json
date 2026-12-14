@@ -1,7 +1,7 @@
 {
-  "packages/brand": "1.23.0",
-  "packages/ui": "0.39.0",
-  "packages/email": "0.6.2",
-  "packages/print": "0.4.3",
-  "packages/lighthouse-config": "0.1.1"
+  "packages/brand": "1.23.1",
+  "packages/ui": "0.39.1",
+  "packages/email": "0.6.3",
+  "packages/print": "0.4.4",
+  "packages/lighthouse-config": "0.1.2"
 }
