@@ -153,6 +153,9 @@ out("tokens/angle.ase", ase(swatches), "tokens", "Adobe Swatch Exchange: Illustr
 out("tokens/angle.gpl", gpl("Angle", swatches), "tokens", "GIMP, Inkscape, Krita");
 out("DESIGN.md", designMd(), "tokens", "the design system for coding agents: read it before writing UI");
 
+// The Angle Games brand (a separate brand of Angle's subsidiary), rendered into dist/brands/angle-games/.
+await import("./brands/angle-games/build.mjs");
+
 // The board, the brand book, and the manifest (last, so it lists everything else).
 await art("angle-brand-board", C.board(), "board", [2400], "one-glance overview");
 out("index.html", book(manifest), "book", "the brand book: open in a browser");

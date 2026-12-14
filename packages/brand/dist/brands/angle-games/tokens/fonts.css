@@ -1,0 +1,4 @@
+/* Angle Games' display face: Nunito (SIL OFL 1.1), for the "games" in the logo, titles and story headings.
+   Body and UI text stay Geist, from @angleos/brand/fonts.css; import that too. Generated: don't edit. */
+@font-face { font-family: "Nunito"; font-weight: 600; font-style: normal; font-display: swap; src: url("../fonts/nunito/Nunito-SemiBold.ttf") format("truetype"); }
+@font-face { font-family: "Nunito"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/nunito/Nunito-Bold.ttf") format("truetype"); }
