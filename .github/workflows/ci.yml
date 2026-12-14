@@ -73,14 +73,8 @@ jobs:
       - working-directory: .
         run: npm ci --no-audit --no-fund
       - name: Chromium for the story tests
-        run: |
-          # The runner image's shared browser cache (PLAYWRIGHT_BROWSERS_PATH) keeps a directory per distro: Playwright
-          # names a browser's directory by revision alone, so two distros' builds would collide (angle-ai#5981).
-          if [ -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ] && [ "$PLAYWRIGHT_BROWSERS_PATH" != 0 ]; then
-            export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH%/}/$(. /etc/os-release && echo "${ID:-linux}${VERSION_ID:-}")"
-            echo "PLAYWRIGHT_BROWSERS_PATH=$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
-          fi
-          npx playwright install --only-shell chromium
+        # Isolate the shared runner browser cache per repo/distro and skip Playwright browser GC (design#370).
+        run: ../../.github/scripts/playwright-install.sh --only-shell chromium
       - run: npm test
       # @angleos/ui/agent's files, headers and WebMCP tools on a fixture site, through Lighthouse's Agentic Browsing
       # audits on the same Chromium with WebMCP switched on (design#230). About 25 s.
