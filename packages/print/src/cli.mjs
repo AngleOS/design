@@ -73,7 +73,9 @@ function loadPerson(values) {
 }
 
 function parseMockupWidth(raw, error) {
-  const mockupWidth = raw ? Number(raw) : 1600;
+  if (raw === undefined) return 1600;
+  const trimmed = String(raw).trim();
+  const mockupWidth = trimmed ? Number(trimmed) : Number.NaN;
   if (!Number.isInteger(mockupWidth) || mockupWidth < 200 || mockupWidth > 6000) {
     error(`--mockup-width must be an integer between 200 and 6000, got ${JSON.stringify(raw)}`);
     return null;
@@ -184,7 +186,7 @@ async function runTeeCli(rest, { log, error }) {
   const mockupWidth = parseMockupWidth(values["mockup-width"], error);
   if (mockupWidth === null) return 2;
 
-  const dpi = values.dpi ? Number(values.dpi) : TEE_PRINT_DPI;
+  const dpi = values.dpi !== undefined ? (values.dpi.trim() ? Number(values.dpi) : Number.NaN) : TEE_PRINT_DPI;
   if (!Number.isInteger(dpi) || dpi < 72 || dpi > 600) {
     error(`--dpi must be an integer between 72 and 600, got ${JSON.stringify(values.dpi)}`);
     return 2;
@@ -263,7 +265,8 @@ async function runEmbroideryCli(product, rest, { log, error }) {
   const mockupWidth = parseMockupWidth(values["mockup-width"], error);
   if (mockupWidth === null) return 2;
 
-  const widthIn = values["width-in"] ? Number(values["width-in"]) : undefined;
+  const widthIn =
+    values["width-in"] !== undefined ? (values["width-in"].trim() ? Number(values["width-in"]) : Number.NaN) : undefined;
   if (widthIn !== undefined && (!Number.isFinite(widthIn) || widthIn <= 0)) {
     error(`--width-in must be a positive number, got ${JSON.stringify(values["width-in"])}`);
     return 2;
@@ -332,7 +335,7 @@ async function runStickerCli(rest, { log, error }) {
     return 2;
   }
 
-  const dpi = values.dpi ? Number(values.dpi) : STICKER_DPI;
+  const dpi = values.dpi !== undefined ? (values.dpi.trim() ? Number(values.dpi) : Number.NaN) : STICKER_DPI;
   if (!Number.isInteger(dpi) || dpi < 72 || dpi > 1200) {
     error(`--dpi must be an integer between 72 and 1200, got ${JSON.stringify(values.dpi)}`);
     return 2;

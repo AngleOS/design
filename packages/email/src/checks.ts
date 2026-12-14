@@ -68,7 +68,7 @@ export function checkEmail(html: string): CheckReport {
   const { issues } = caniemail({ clients, html });
   for (const [client, list] of issues.errors) {
     for (const issue of list) {
-      if (issue.title in allowed) {
+      if (Object.hasOwn(allowed, issue.title)) {
         if (!degraded.has(issue.title)) degraded.set(issue.title, new Set());
         degraded.get(issue.title)!.add(client);
       } else {
