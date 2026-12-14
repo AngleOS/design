@@ -31,7 +31,15 @@ export interface RunGateResult {
   markdown: string;
 }
 
+export interface BuildChromeLaunchArgsOptions {
+  port: number;
+  userDataDir: string;
+  extraChromeFlags?: string[];
+}
+
 export declare const SLOW_CPU: number;
+export declare const DEFAULT_CHROME_FLAGS: readonly string[];
+export declare function buildChromeLaunchArgs(options: BuildChromeLaunchArgsOptions): string[];
 export declare function splitChromeFlags(raw: string): string[];
 export declare function cpuSlowdown(benchmarkIndex: number): number;
 export declare function resolveUrls(args: { urls?: string | string[]; baseUrl?: string; cwd?: string }): string[];
