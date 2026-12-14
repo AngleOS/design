@@ -36,8 +36,29 @@ const alignClasses: Record<TableHeaderAlign, string> = {
   right: "text-right",
 };
 
-function normalizeColumn(column: TableHeaderColumnInput): TableHeaderColumn {
-  return typeof column === "string" ? { label: column } : column;
+type ResolvedColumn = TableHeaderColumn & { resolvedKey: string };
+
+function resolveColumns(columns: readonly TableHeaderColumnInput[]): ResolvedColumn[] {
+  const normalized = columns.map((column) =>
+    typeof column === "string" ? { label: column } : column,
+  );
+  const labelCounts = new Map<string, number>();
+  for (const col of normalized) {
+    if (typeof col.label === "string") {
+      labelCounts.set(col.label, (labelCounts.get(col.label) ?? 0) + 1);
+    }
+  }
+  const seen = new Map<string, number>();
+  return normalized.map((col) => {
+    if (col.key !== undefined) return { ...col, resolvedKey: col.key };
+    if (typeof col.label === "string" && labelCounts.get(col.label) === 1) {
+      return { ...col, resolvedKey: col.label };
+    }
+    const base = typeof col.label === "string" ? col.label : "col";
+    const occurrence = (seen.get(base) ?? 0) + 1;
+    seen.set(base, occurrence);
+    return { ...col, resolvedKey: `${base}-${occurrence}` };
+  });
 }
 
 /**
@@ -52,31 +73,20 @@ function TableHeaderRow({
   headClassName,
   ...props
 }: TableHeaderRowProps) {
-  const normalized = columns.map(normalizeColumn);
-  const labelCounts = new Map<string, number>();
-  for (const col of normalized) {
-    if (typeof col.label === "string") {
-      labelCounts.set(col.label, (labelCounts.get(col.label) ?? 0) + 1);
-    }
-  }
+  const resolved = resolveColumns(columns);
 
   return (
     <thead
       data-slot="table-header-row"
-      className={cn("text-sm [&_tr]:border-b [&_tr]:border-border", className)}
+      className={cn("text-sm", className)}
       {...props}
     >
       <tr data-slot="table-row" className={cn("border-b border-border", rowClassName)}>
-        {normalized.map((col, index) => {
+        {resolved.map((col) => {
           const align = col.align ?? "left";
-          const key =
-            col.key ??
-            (typeof col.label === "string" && labelCounts.get(col.label) === 1
-              ? col.label
-              : `col-${index}`);
           return (
             <th
-              key={key}
+              key={col.resolvedKey}
               scope="col"
               data-slot="table-head"
               data-align={align}

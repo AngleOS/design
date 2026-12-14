@@ -231,7 +231,7 @@ One component per job: reach for the one below before building another, and keep
 | Component | Use it for |
 | --- | --- |
 | `Item`, `ItemGroup` | Every list of things: rows with a title, a description and actions. `href` makes the whole row a link. |
-| `TableHeaderRow` | A table's header row (`<thead>` + `<tr>` + `<th scope="col">`): column labels, optional `left` | `center` | `right` alignment, and screen-reader-only headers (`srOnly`) for action or row-label columns. |
+| `TableHeaderRow` | A table's header row (`<thead>` + `<tr>` + `<th scope="col">`): column labels, optional `left`, `center` or `right` alignment, and screen-reader-only headers (`srOnly`) for action or row-label columns. |
 | `Card` | A bounded group of related content and actions. Not for every row of a list. |
 | `Tabs` | Views of one thing, one at a time. |
 | `Collapsible` | A secondary section shown or hidden in place. |

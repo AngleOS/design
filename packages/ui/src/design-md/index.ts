@@ -133,7 +133,7 @@ export const componentCatalogue: { group: string; components: Component[] }[] = 
     group: "Lists and content",
     components: [
       { module: "item", names: ["Item", "ItemGroup"], use: "Every list of things: rows with a title, a description and actions. `href` makes the whole row a link." },
-      { module: "table-header-row", names: ["TableHeaderRow"], use: "A table's header row (`<thead>` + `<tr>` + `<th scope=\"col\">`): column labels, optional `left` | `center` | `right` alignment, and screen-reader-only headers (`srOnly`) for action or row-label columns." },
+      { module: "table-header-row", names: ["TableHeaderRow"], use: "A table's header row (`<thead>` + `<tr>` + `<th scope=\"col\">`): column labels, optional `left`, `center` or `right` alignment, and screen-reader-only headers (`srOnly`) for action or row-label columns." },
       { module: "card", names: ["Card"], use: "A bounded group of related content and actions. Not for every row of a list." },
       { module: "tabs", names: ["Tabs"], use: "Views of one thing, one at a time." },
       { module: "collapsible", names: ["Collapsible"], use: "A secondary section shown or hidden in place." },

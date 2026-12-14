@@ -140,7 +140,10 @@ describe("TableHeaderRow", () => {
     expect(thead).toHaveAttribute("id", "runs-head");
     expect(thead).toHaveAttribute("aria-label", "Run columns");
     expect(thead).toHaveClass("bg-muted/40");
+    expect(thead).not.toHaveClass("[&_tr]:border-b");
+    expect(thead).not.toHaveClass("[&_tr]:border-border");
     expect(row).toHaveClass("border-b-2");
+    expect(row).not.toHaveClass("border-b");
 
     expect(when).toHaveClass("px-3", "text-muted-foreground");
     expect(when).not.toHaveClass("px-2");
