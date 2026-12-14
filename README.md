@@ -127,9 +127,14 @@ publish under design#92). Each package's trusted publisher on npmjs.com names `A
 Master pushes also run `ci.yml`'s `verdaccio` job (`scripts/release.mjs canary` on ca-server's deploy runner) to
 publish canary builds under the `canary` dist-tag.
 
-CI's `repo` job runs `scripts/release.mjs check` on every PR. It refuses hand edits to `version`,
-`.release-please-manifest.json`, and new `.changes/` files on feature PRs, and verifies that `release-please` PRs keep
-every edited `package.json` version in sync with `.release-please-manifest.json`. `package-lock.json` and
+CI's `repo` job runs `scripts/release.mjs check` on every PR (fetching the live PR title and body via `PR_NUMBER` /
+`GITHUB_TOKEN` / `GITHUB_API_URL`, falling back to `PR_TITLE` / `PR_BODY`, so re-running the failed job after editing
+the PR picks up the updated metadata). On normal PRs, it refuses hand edits to `version`,
+`.release-please-manifest.json`, and new `.changes/` files, fails if any previously shipped packed file or
+`package.json` `exports` entry is removed without `!` (or a column-0 `BREAKING CHANGE:` footer), and rejects
+`feat:`/`fix:` PR titles whose diff touches only non-shipped files (`.github/`, `scripts/`, `tests/`, `kb/`,
+`README.md`, or `devDependencies`-only `package.json` edits). On `release-please` PRs, it verifies that every edited
+`package.json` version matches `.release-please-manifest.json`. `package-lock.json` and
 `packages/brand/dist/**` are marked `merge=angle-generated` in `.gitattributes` with generators in
 `.angle/generators.toml` so merges regenerate them instead of conflicting.
 
