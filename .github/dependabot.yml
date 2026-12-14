@@ -11,8 +11,9 @@ updates:
       actions:
         patterns: ['*']
 
-  # The root npm workspace (packages/brand and packages/ui share one package-lock.json). Dependabot updates workspace
-  # members from `/`; pointing it at a workspace subdirectory fails.
+  # The root npm workspace (packages/brand, packages/ui, packages/email, packages/print, and packages/lighthouse-config
+  # share one package-lock.json). Dependabot updates workspace members from `/`; pointing it at a workspace
+  # subdirectory fails.
   # caniemail 2.0.2 (latest) asks for css-what ^6.1.0, which every css-what advisory up to 8.1.0 covers, so
   # @angleos/email vendors it (packages/email/vendor/caniemail) and lists its dependencies, css-what ^8.1.0 among them
   # (design#191, design#250). Dependabot updates those like any other; the copy itself it can't see.
@@ -30,8 +31,14 @@ updates:
       # Hold `typescript` off TS 7 majors until Storybook supports TS 7's compiler API.
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']
-      # Internal workspace packages (`@angleos/brand`, `@angleos/ui`): resolved locally in this workspace and never
-      # published to public npmjs.org.
+      # babel-plugin-react-compiler 1.0.0 targets Babel 7 (@babel/types ^7.26.0); under Babel 8 it skips 74 client
+      # components/hooks (`Expected object property value to be an LVal, got: AssignmentPattern`), and splitting
+      # @babel/* majors across PRs breaks peer resolution (kb/memory/babel-8-react-compiler.md, design#352).
+      # Hold @babel/* off v8 until babel-plugin-react-compiler supports Babel 8, then upgrade all three together.
+      - dependency-name: '@babel/*'
+        update-types: ['version-update:semver-major']
+      # Internal workspace packages (`@angleos/*`): resolved locally in this workspace and never published to public
+      # npmjs.org.
       - dependency-name: '@angleos/*'
     groups:
       npm:
