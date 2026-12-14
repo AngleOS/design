@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.23.1](https://github.com/AngleOS/design/compare/brand-v1.23.0...brand-v1.23.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **workspace:** fail fast on unknown CLI options, asset lookups, and checker inputs ([#366](https://github.com/AngleOS/design/issues/366)) ([ed7e6a0](https://github.com/AngleOS/design/commit/ed7e6a0987f76dc3564bf7f02971e166969cb5e4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.39.0 to ^0.39.1
+
 ## [1.23.0](https://github.com/AngleOS/design/compare/brand-v1.22.0...brand-v1.23.0) (2026-12-14)
 
 

@@ -1,6 +1,6 @@
 {
   "name": "@angleos/brand",
-  "version": "1.23.0",
+  "version": "1.23.1",
   "publishConfig": {
     "access": "public"
   },
@@ -126,7 +126,7 @@
     }
   },
   "devDependencies": {
-    "@angleos/ui": "^0.39.0",
+    "@angleos/ui": "^0.39.1",
     "@resvg/resvg-js": "2.6.2",
     "fontkit": "3.0.0",
     "react": "19.3.1",
