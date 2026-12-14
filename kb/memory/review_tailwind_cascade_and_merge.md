@@ -1,6 +1,8 @@
 ---
 name: review_tailwind_cascade_and_merge
-description: Keep overrideable Tailwind/CSS defaults at utility specificity without twMerge collisions and verify computed styles in Chromium
+description: "When writing Tailwind recipes or CSS vars in packages/ui: keep defaults at utility specificity without twMerge collisions and verify computed styles in Chromium."
+verified: 2026-12-14
+source: "AngleOS/design#351 (#271, #291, #315, #348); packages/ui/styles.css"
 ---
 
 Keep overrideable component defaults at single-class utility specificity with no `tailwind-merge` conflicts, put `:hover` outside arbitrary variants, use internal `--_*` fallback custom properties when callers set public variables on an ancestor, and assert computed styles in Chromium rather than class strings in jsdom.

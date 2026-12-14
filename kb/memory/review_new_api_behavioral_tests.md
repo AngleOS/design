@@ -1,6 +1,8 @@
 ---
 name: review_new_api_behavioral_tests
-description: Ship every new public export, prop, or option with a behavioral test that fails if removed and a types.typecheck.tsx usage for new @angleos/ui APIs
+description: "When adding a public export, prop, or option: add a behavioral test that fails if reverted, plus types.typecheck.tsx for @angleos/ui."
+verified: 2026-12-14
+source: "AngleOS/design#351 (#28, #35, #63, #235, #329); packages/ui/tests/types.typecheck.tsx; AngleOS/projects#1483"
 ---
 
 Ship every new public export, component prop, and function option with a behavioral test that fails if the feature is reverted or replaced by a no-op — and for every new `@angleos/ui` component or consumer-facing prop (especially `linkComponent` or marketing blocks), add a usage line to `packages/ui/tests/types.typecheck.tsx`.
