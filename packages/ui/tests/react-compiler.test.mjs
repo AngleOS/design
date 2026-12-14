@@ -3,10 +3,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileClientModules, isClientModule, reactCompiler } from "../scripts/react-compiler.mjs";
+
+const require = createRequire(import.meta.url);
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = join(root, "dist");
@@ -107,4 +110,13 @@ test("the pass compiles only the client modules tsc wrote to dist/", async () =>
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+// All @babel/* devDependencies used by scripts/react-compiler.mjs share a peer-dependency major: bumping a single
+// plugin across a major alone passes `npm ci` while breaking `npm ls` and lockfile regeneration (design#352).
+test("Babel core, JSX plugin, and TypeScript preset resolve to the same major version", () => {
+  const pkgs = ["@babel/core", "@babel/plugin-transform-react-jsx", "@babel/preset-typescript"];
+  const installed = Object.fromEntries(pkgs.map((name) => [name, require(`${name}/package.json`).version]));
+  const majors = new Set(Object.values(installed).map((v) => v.split(".")[0]));
+  assert.equal(majors.size, 1, `mismatched Babel majors: ${JSON.stringify(installed)}`);
 });
