@@ -191,7 +191,7 @@ jobs:
   # publishing and Verdaccio `latest` mirroring) run in release.yml when release-please tags a merged release PR
   # (design#192). Master only: PR branches never reach the publisher token. On ca-server's design deploy runner, like
   # deploy.yml: the deploy runner group admits this workflow from master only (its Selected workflows), so the token
-  # never reaches a runner that also runs PR code, and it shares deploy.yml's warm node_modules (.github/actions/warm-install).
+  # never reaches a runner that also runs PR code, and warm-install keeps its node_modules across runs (.github/actions/warm-install).
   verdaccio:
     needs: [brand, ui, email, print, lighthouse-config, repo, no-bloat]
     if: github.event_name == 'push'
@@ -203,7 +203,7 @@ jobs:
           # A canary is keyed by the last commit that changed its package: history, without the blobs.
           fetch-depth: 0
           filter: blob:none
-          # deploy.yml's node_modules, kept in this runner's shared workspace (.github/actions/warm-install).
+          # Kept in this runner's workspace across runs (.github/actions/warm-install).
           clean: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
