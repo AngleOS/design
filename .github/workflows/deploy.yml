@@ -92,13 +92,18 @@ jobs:
           if got_manifest != digest:
               raise SystemExit(f"manifest digest mismatch: expected {digest}, got {got_manifest}")
 
-          layers = json.loads(raw_manifest.decode("utf-8")).get("layers") or []
-          if len(layers) != 1:
-              raise SystemExit(f"expected 1 layer, got {len(layers)}")
-          layer_digest = layers[0].get("digest", "")
+          manifest = json.loads(raw_manifest.decode("utf-8"))
+          if not isinstance(manifest, dict):
+              raise SystemExit(f"expected manifest object, got {type(manifest).__name__}")
+          layers = manifest.get("layers")
+          if not isinstance(layers, list) or len(layers) != 1 or not isinstance(layers[0], dict):
+              raise SystemExit(f"expected 1 layer object, got {layers!r}")
+          layer_digest = layers[0].get("digest")
           layer_size = layers[0].get("size")
-          if not re.fullmatch(r"sha256:[0-9a-f]{64}", layer_digest):
+          if not isinstance(layer_digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", layer_digest):
               raise SystemExit(f"invalid layer digest: {layer_digest!r}")
+          if type(layer_size) is not int or layer_size < 0:
+              raise SystemExit(f"invalid layer size: {layer_size!r}")
 
           if dest.exists():
               shutil.rmtree(dest)
@@ -115,7 +120,7 @@ jobs:
               got_layer = "sha256:" + h.hexdigest()
               if got_layer != layer_digest:
                   raise SystemExit(f"layer digest mismatch: expected {layer_digest}, got {got_layer}")
-              if isinstance(layer_size, int) and got_size != layer_size:
+              if got_size != layer_size:
                   raise SystemExit(f"layer size mismatch: expected {layer_size}, got {got_size}")
               with tarfile.open(blob, "r:gz") as tf:
                   tf.extractall(dest, filter="data")

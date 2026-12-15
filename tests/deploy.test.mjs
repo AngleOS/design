@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { execFile as execFileCb } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -37,7 +37,13 @@ function extractDeployPullPython() {
 }
 
 /** Minimal in-memory OCI Distribution v1.1 registry stub (like zot's create-only policy). */
-async function startRegistryStub({ refuseFirstTag = false, tamperManifest = false, tamperBlob = false } = {}) {
+async function startRegistryStub({
+  refuseFirstTag = false,
+  refuseAllTags = false,
+  manifestPutStatus = null,
+  tamperManifest = false,
+  tamperBlob = false,
+} = {}) {
   const blobs = new Map();
   const uploads = new Map();
   const manifests = new Map();
@@ -96,7 +102,11 @@ async function startRegistryStub({ refuseFirstTag = false, tamperManifest = fals
         const repo = manifestMatch[1];
         const ref = manifestMatch[2];
         if (req.method === "PUT") {
-          if ((refuseFirstTag && !ref.endsWith("-r2")) || tags.has(`${repo}:${ref}`)) {
+          if (manifestPutStatus !== null) {
+            res.writeHead(manifestPutStatus);
+            return res.end("registry error");
+          }
+          if (refuseAllTags || (refuseFirstTag && !ref.endsWith("-r2")) || tags.has(`${repo}:${ref}`)) {
             res.writeHead(403);
             return res.end("tag overwrite forbidden");
           }
@@ -293,5 +303,62 @@ test("deploy.yml pull script rejects non-digest refs, tampered manifests, and ta
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("oci-bundle.py push fails closed on bad inputs, escaping paths, empty dirs, invalid URLs, and registry errors", async () => {
+  const reg = await startRegistryStub();
+  const dir = mkdtempSync(join(tmpdir(), "design-neg-"));
+  const work = join(dir, "work");
+  const outside = join(dir, "outside.txt");
+  try {
+    mkdirSync(join(work, "dist"), { recursive: true });
+    mkdirSync(join(work, "empty-dir/nested-empty"), { recursive: true });
+    writeFileSync(join(work, "dist/index.html"), "ok");
+    writeFileSync(outside, "secret");
+    symlinkSync(outside, join(work, "escape-link"));
+
+    const push = (extraArgs, registry = reg.url) =>
+      execFile(
+        "python3",
+        [ociBundlePath, "push", "--registry", registry, "--repo", "design/site", "--tag", "neg-1", ...extraArgs],
+        { cwd: work, encoding: "utf8" },
+      );
+
+    // Missing input path.
+    await assert.rejects(() => push(["does-not-exist"]), /bundle input missing/);
+    // Empty string and workspace root '.'.
+    await assert.rejects(() => push([""]), /must not be empty/);
+    await assert.rejects(() => push(["."]), /must not be workspace root/);
+    // Empty input directory (even with nested empty subdirectories).
+    await assert.rejects(() => push(["empty-dir"]), /contains no regular files/);
+    // One populated input paired with one empty directory still fails closed.
+    await assert.rejects(() => push(["dist", "empty-dir"]), /contains no regular files/);
+    // Absolute path, '..' traversal, and symlink escaping workspace root.
+    await assert.rejects(() => push([outside]), /must be relative inside workspace/);
+    await assert.rejects(() => push(["../outside.txt"]), /must be relative inside workspace/);
+    await assert.rejects(() => push(["escape-link"]), /is not in the subpath/);
+    // Invalid registry URLs (missing hostname, unsupported scheme).
+    await assert.rejects(() => push(["dist"], "http:///v2"), /missing hostname/);
+    await assert.rejects(() => push(["dist"], "ftp://127.0.0.1:5004"), /unsupported registry scheme/);
+
+    // Exhausted tag retry (both initial tag and -r2 refused with 403).
+    const regRefuseAll = await startRegistryStub({ refuseAllTags: true });
+    try {
+      await assert.rejects(() => push(["dist"], regRefuseAll.url), /manifest PUT failed \(403\)/);
+    } finally {
+      await regRefuseAll.close();
+    }
+
+    // Registry 500 on manifest PUT fails immediately.
+    const reg500 = await startRegistryStub({ manifestPutStatus: 500 });
+    try {
+      await assert.rejects(() => push(["dist"], reg500.url), /manifest PUT failed \(500\)/);
+    } finally {
+      await reg500.close();
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    await reg.close();
   }
 });
