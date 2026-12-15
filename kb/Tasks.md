@@ -20,6 +20,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## Backlog
 
 - [Native feel layers: real-device check (iPhone Safari, Home Screen app, Android Chrome)](https://github.com/AngleOS/design/issues/160) `design#160` · Medium
+- [Verify first live client-repo publish to `cdn.anglehq.net/brands/<slug>/` via `publish-client-brand.yml](https://github.com/AngleOS/design/issues/342) `design#342` · Low
 
 ## Done
 
