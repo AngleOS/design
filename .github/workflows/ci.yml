@@ -134,6 +134,22 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
 
+  # @angleos/seo: type-checks and runs the JSON-LD (against Google's examples), head-tag, React and sitemap tests.
+  seo:
+    runs-on: [self-hosted, ci-light, Linux]
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: packages/seo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - working-directory: .
+        run: npm ci --no-audit --no-fund
+      - run: npm test
+
   # The repo's own scripts (tests/*.test.mjs), and the workflow lint: every job sets `timeout-minutes` (size it to the
   # job's recent p90 runtime ×2) and every action is pinned to a commit SHA with a `# <version>` comment (design#40).
   # On a pull request, the release guard (design#192, AngleOS/projects#1484): refuses hand edits to `version` in
@@ -193,7 +209,7 @@ jobs:
   # deploy.yml: the deploy runner group admits this workflow from master only (its Selected workflows), so the token
   # never reaches a runner that also runs PR code, and warm-install keeps its node_modules across runs (.github/actions/warm-install).
   verdaccio:
-    needs: [brand, ui, email, print, lighthouse-config, repo, no-bloat]
+    needs: [brand, ui, email, print, lighthouse-config, seo, repo, no-bloat]
     if: github.event_name == 'push'
     runs-on: [self-hosted, ca-server, deploy-design]
     timeout-minutes: 10
@@ -219,7 +235,7 @@ jobs:
   # red when any failed, was cancelled, or was skipped. Public repo: runs on GitHub-hosted ubuntu-latest.
   ci-ok:
     if: ${{ !cancelled() }}
-    needs: [brand, ui, email, print, lighthouse-config, repo, no-bloat]
+    needs: [brand, ui, email, print, lighthouse-config, seo, repo, no-bloat]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

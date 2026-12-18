@@ -1,0 +1,9 @@
+{
+  "source": "https://developers.google.com/search/docs/appearance/site-names",
+  "data": {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Example",
+    "url": "https://example.com/"
+  }
+}

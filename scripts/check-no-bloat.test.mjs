@@ -24,7 +24,7 @@ const baseline = JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
 test("npm pack inspection passes for every @angleos/* package and contains no client fixture files", () => {
   const packed = checkAllPackedTarballs(repoRoot);
   const names = packed.map((p) => p.name).sort();
-  assert.deepEqual(names, ["@angleos/brand", "@angleos/email", "@angleos/lighthouse-config", "@angleos/print", "@angleos/ui"]);
+  assert.deepEqual(names, ["@angleos/brand", "@angleos/email", "@angleos/lighthouse-config", "@angleos/print", "@angleos/seo", "@angleos/ui"]);
 });
 
 test("npm pack inspection fails when a client fixture file is added to package files", () => {
