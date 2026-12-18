@@ -26,6 +26,10 @@ function inspectConfig(envPatch = {}) {
         groupOrder: p.test.sequence?.groupOrder ?? 0,
         optimizeDepsInclude: p.optimizeDeps?.include ?? [],
         clampedFrom4: capPlugin ? simProject.config.maxWorkers : null,
+        pool: p.test.pool ?? null,
+        environment: p.test.environment ?? null,
+        instances: p.test.browser?.instances?.length ?? null,
+        launchArgs: p.test.browser?.provider?.options?.launchOptions?.args ?? [],
       };
     });
     process.stdout.write(JSON.stringify({
@@ -85,4 +89,17 @@ test("vitest.config.ts bounds browser projects and pre-bundles heavy Storybook d
   for (const dep of ["@storybook/react-vite", "@testing-library/react"]) {
     assert.ok(themes.optimizeDepsInclude.includes(dep), `themes pre-bundles ${dep}`);
   }
+});
+
+// design#384: the jsdom projects run in a vm pool (one worker, a fresh context a file, not a fresh jsdom process), and
+// the theme pass runs all eleven themes in one Chromium instance with its frames unthrottled.
+test("vitest.config.ts runs jsdom in a vm pool and every theme in one Chromium", () => {
+  const { projects } = inspectConfig();
+  const jsdom = projects.filter((p) => p.environment === "jsdom");
+  assert.deepEqual(jsdom.map((p) => p.name).sort(), ["native", "unit", "unit (uncompiled)"]);
+  for (const p of jsdom) assert.equal(p.pool, "vmForks", `${p.name} runs in vmForks`);
+  const themes = projects.find((p) => p.name === "themes");
+  assert.equal(themes.instances, 1, "themes runs in one browser instance");
+  assert.ok(themes.launchArgs.includes("--disable-frame-rate-limit"), "themes unthrottles Chromium's frames");
+  assert.equal(projects.find((p) => p.name === "storybook").instances, 1, "storybook runs in neutral light alone");
 });

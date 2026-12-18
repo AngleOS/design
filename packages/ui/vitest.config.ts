@@ -1,10 +1,13 @@
 // Unit tests (jsdom) and the React Native build on react-native-web (`native`), then every story in headless Chromium:
 // in the neutral light theme with its play function and every axe rule (`storybook`), and in each other theme, scheme
-// and Angle colourway with only axe's colour rules and no play function (`themes`, .storybook/colour-contrast.test.tsx):
-// behaviour doesn't change with the theme, its colours do. Top-level maxWorkers defaults to 1 to keep memory bounded
-// in CI and honours VITEST_MAX_WORKERS (exported by agentd on shared VMs) for the jsdom projects; the browser projects
-// run in their own sequence groups capped at 1 Chromium worker/page at a time, with 60 s test/hook timeouts, 120 s
-// browser connect/iframe timeouts, and explicit optimizeDeps.include so cold Vite starts do not race module fetches.
+// and Angle colourway with only axe's colour rules and no play function (`themes`, .storybook/colour-contrast.test.tsx,
+// all eleven in one page): behaviour doesn't change with the theme, its colours do. CI runs `themes` as its own job
+// (ci.yml, `ui-themes`). On a CI runner (1.5-2.5 CPUs) the jsdom projects took ~5.5 min in the default forks pool, which
+// starts jsdom afresh for each of their 200 files; a vm pool keeps the worker and gives each file a fresh context, about
+// a third of the time. Top-level maxWorkers defaults to 1 to keep memory bounded in CI and honours VITEST_MAX_WORKERS
+// (exported by agentd on shared VMs) for the jsdom projects; the browser projects run in their own sequence groups
+// capped at 1 Chromium worker/page at a time, with 60 s test/hook timeouts, 120 s browser connect/iframe timeouts, and
+// explicit optimizeDeps.include so cold Vite starts do not race module fetches.
 // @storybook/addon-vitest sizes the page to 1200×900 for each story (a story's `viewport` global can change it), so a
 // play plays the desktop layout. Nothing compares screenshots: a story whose layout can break (the sidebar's collapsed
 // rail) measures it in its play. A failed play fails `vitest run`.
@@ -101,6 +104,11 @@ const browser = {
   provider: playwright(),
   connectTimeout: BROWSER_CONNECT_TIMEOUT_MS,
 };
+// The colour pass waits two frames a story and theme (colour-contrast.test.tsx); at Chromium's 60 Hz that was half its
+// time. Unthrottled, a frame comes as soon as the last is drawn: the same two frames, sooner.
+const unthrottledPlaywright = playwright({
+  launchOptions: { args: ["--disable-frame-rate-limit", "--disable-gpu-vsync"] },
+});
 const browserTestDefaults = {
   maxWorkers: browserMaxWorkers,
   fileParallelism: false,
@@ -108,15 +116,11 @@ const browserTestDefaults = {
   hookTimeout: BROWSER_HOOK_TIMEOUT_MS,
   env: { VITEST_BROWSER_IFRAME_TIMEOUT: String(BROWSER_CONNECT_TIMEOUT_MS) },
 };
-const instance = (theme: string, scheme: string, colourway = "default") => ({
-  browser: "chromium" as const,
-  name: colourway === "default" ? `${theme} ${scheme}` : `${theme} ${colourway}`,
-  provide: { "storybook/test-initial-globals": { theme, scheme, colourway } },
-});
 
 const unit = (name: string) => ({
   name,
   environment: "jsdom" as const,
+  pool: "vmForks" as const,
   include: ["src/**/*.test.{ts,tsx}"],
   exclude: ["src/native/**"],
   setupFiles: ["./src/test-setup.ts"],
@@ -149,6 +153,7 @@ export default defineConfig({
         test: {
           name: "native",
           environment: "jsdom",
+          pool: "vmForks",
           include: ["src/native/**/*.test.tsx"],
           setupFiles: ["./src/test-setup.ts"],
           server: { deps: { inline: [/react-native-safe-area-context/] } },
@@ -162,7 +167,16 @@ export default defineConfig({
           ...browserTestDefaults,
           name: "storybook",
           sequence: { groupOrder: 1 },
-          browser: { ...browser, instances: [instance("neutral", "light")] },
+          browser: {
+            ...browser,
+            instances: [
+              {
+                browser: "chromium",
+                name: "neutral light",
+                provide: { "storybook/test-initial-globals": { theme: "neutral", scheme: "light", colourway: "default" } },
+              },
+            ],
+          },
         },
       },
       {
@@ -173,22 +187,7 @@ export default defineConfig({
           name: "themes",
           include: [".storybook/colour-contrast.test.tsx"],
           sequence: { groupOrder: 2 },
-          browser: {
-            ...browser,
-            instances: [
-              instance("neutral", "dark"),
-              instance("angle", "light"),
-              instance("angle", "dark"),
-              instance("demo", "light"),
-              instance("demo", "dark"),
-              instance("angle-games", "light"),
-              instance("angle-games", "dark"),
-              instance("angle", "dark", "jet"),
-              instance("angle", "dark", "castleton"),
-              instance("angle", "light", "pear"),
-              instance("angle", "light", "silver"),
-            ],
-          },
+          browser: { ...browser, provider: unthrottledPlaywright, instances: [{ browser: "chromium" }] },
         },
       },
     ],

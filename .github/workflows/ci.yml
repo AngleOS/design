@@ -46,7 +46,8 @@ jobs:
           [ -z "$stale" ] || { echo "::error::packages/brand/dist/ is stale: run npm run build there and commit"; echo "$stale"; exit 1; }
 
   # Type-checks, builds and tests the package, runs every story as a test in headless Chromium (play and every axe rule
-  # in neutral light, colour contrast under each other theme: vitest.config.ts), and builds Storybook to prove it builds.
+  # in neutral light: vitest.config.ts), and builds Storybook to prove it builds. Colour contrast under each other theme
+  # is `ui-themes`, beside it.
   # Runs on the full `ci` pool (not `ci-light`'s 1 GiB limit, where Chromium + Vite + Storybook OOM-killed with exit 137
   # on master), and only its fast runners (`e2e-fast`: ca-server-2's and the Mac's, not ca-server's i7-6700T, which
   # took 20-30 min here vs 2-3 min on the Mac pool on 2026-12-09, and timed browser tests out). The build isn't
@@ -57,8 +58,8 @@ jobs:
   # Never ask for `ci` and `ci-priority` both: no runner carries the two.
   ui:
     runs-on: ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'agentd/train/')) && fromJSON('["self-hosted","ci-priority","Linux","e2e-fast"]') || fromJSON('["self-hosted","ci","Linux","e2e-fast"]') }}
-    # `npm test` took 10-14 min on a loaded `ci` runner before design#38 (~80 s since), and 15 cancelled master CI
-    # (design#37). 30 still ends a hung Chromium.
+    # `npm test` took 13-16 min with the theme pass in it (design#384); without it, and with the jsdom projects in a vm
+    # pool, about 5. 30 still ends a hung Chromium.
     timeout-minutes: 30
     defaults:
       run:
@@ -75,13 +76,33 @@ jobs:
       - name: Chromium for the story tests
         # Isolate the shared runner browser cache per repo/distro and skip Playwright browser GC (design#370).
         run: ../../.github/scripts/playwright-install.sh --only-shell chromium
-      - run: npm test
+      - run: npm test -- --project '!themes'
       # @angleos/ui/agent's files, headers and WebMCP tools on a fixture site, through Lighthouse's Agentic Browsing
       # audits on the same Chromium with WebMCP switched on (design#230). About 25 s.
       - run: npm run test:agent
       - run: npm run build-storybook -- --quiet
       # The keyboard engine on an emulated iPhone and Pixel, against the Storybook just built (design#131).
       - run: npm run test:mobile
+
+  # Every story again under each theme, scheme and Angle colourway but neutral light, checked by axe's colour rules
+  # (vitest.config.ts, project `themes`): 3,630 tests in one Chromium page. Its own job, on the same runners as `ui`, so
+  # the two run side by side (design#384). Vite renders the stories from src/: no build.
+  ui-themes:
+    runs-on: ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'agentd/train/')) && fromJSON('["self-hosted","ci-priority","Linux","e2e-fast"]') || fromJSON('["self-hosted","ci","Linux","e2e-fast"]') }}
+    # About 4 min on the Mac pool; 20 still ends a hung Chromium.
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: packages/ui
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - working-directory: .
+        run: npm ci --no-audit --no-fund
+      - run: ../../.github/scripts/playwright-install.sh --only-shell chromium
+      - run: npx vitest run --project themes
 
   # @angleos/email: builds @angleos/ui and the package, type-checks the templates and their preview files (emails/), and
   # runs tests/*.test.mjs. Each template's HTML and plain text must match its snapshot. The checks in src/checks.ts:
@@ -193,7 +214,7 @@ jobs:
   # deploy.yml: the deploy runner group admits this workflow from master only (its Selected workflows), so the token
   # never reaches a runner that also runs PR code, and warm-install keeps its node_modules across runs (.github/actions/warm-install).
   verdaccio:
-    needs: [brand, ui, email, print, lighthouse-config, repo, no-bloat]
+    needs: [brand, ui, ui-themes, email, print, lighthouse-config, repo, no-bloat]
     if: github.event_name == 'push'
     runs-on: [self-hosted, ca-server, deploy-design]
     timeout-minutes: 10
@@ -219,7 +240,7 @@ jobs:
   # red when any failed, was cancelled, or was skipped. Public repo: runs on GitHub-hosted ubuntu-latest.
   ci-ok:
     if: ${{ !cancelled() }}
-    needs: [brand, ui, email, print, lighthouse-config, repo, no-bloat]
+    needs: [brand, ui, ui-themes, email, print, lighthouse-config, repo, no-bloat]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
