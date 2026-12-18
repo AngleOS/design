@@ -11,12 +11,12 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
+- [Cut the ui job's npm test from 13-16 min with no loss of theme or unit coverage](https://github.com/AngleOS/design/issues/384) `design#384` · Medium
 
 ## Todo
 
 - [Native feel across @angleos/ui and AngleOS apps (tracking)](https://github.com/AngleOS/design/issues/135) `design#135` · High
 - [Real-device session: haptics, keyboard, sidebar swipe, press feedback, sheet physics (design#179/#131/#143/#139/#140), speculation rules and React Compiler (angle-ai#6389/#6387)](https://github.com/AngleOS/design/issues/195) `design#195` · Medium
-- [Cut the ui job's npm test from 13-16 min with no loss of theme or unit coverage](https://github.com/AngleOS/design/issues/384) `design#384` · Medium
 
 ## Backlog
 
