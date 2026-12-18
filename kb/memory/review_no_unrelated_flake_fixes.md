@@ -1,6 +1,8 @@
 ---
 name: review_no_unrelated_flake_fixes
-description: Never edit unrelated test or story files to fix a CI flake inside a feature PR; rerun only the failed job or open a separate PR
+description: "When an unrelated test or story flakes in CI on a feature PR: rerun only the failed job or open a separate PR; don't edit it in the feature PR."
+verified: 2026-12-14
+source: "AngleOS/design#351 (#55, #87, #159)"
 ---
 
 Keep `git diff --stat origin/master...HEAD` strictly within your issue's scope. When an unrelated test or Storybook story flakes in CI, rerun only the failed job (`gh run rerun <id> --failed` or `--job <id>`) or fix it in its own dedicated PR — never edit unrelated test files inside your feature PR.

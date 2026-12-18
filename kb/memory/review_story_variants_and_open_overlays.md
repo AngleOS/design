@@ -1,6 +1,8 @@
 ---
 name: review_story_variants_and_open_overlays
-description: Cover requested variants and viewports in Storybook stories and keep play functions that leave overlay components open when axe-core runs
+description: "When writing Storybook stories: cover requested variants/viewports and leave overlays open when play finishes so axe-core checks them."
+verified: 2026-12-14
+source: "AngleOS/design#351 (#33, #41, #90); packages/ui/.storybook/main.ts"
 ---
 
 Give every UI component stories covering each variant and viewport requested by the issue (including phone/tablet/laptop layouts where responsive), and keep `play` functions that open overlay components (`Dialog`, `BottomSheet`, `ConfirmDialog`, `ResponsiveDialog`, `Tooltip`) and leave them open at the end of `play` so `addon-a11y` checks the open overlay rather than only its closed trigger button.

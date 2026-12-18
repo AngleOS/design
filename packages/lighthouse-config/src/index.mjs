@@ -10,4 +10,16 @@ export {
 } from "./presets.mjs";
 export { evaluateAgentReadiness, evaluateLhr, extractWebMcpTools, probeOriginAgentFiles } from "./assert.mjs";
 export { buildSummary, formatSummaryMarkdown, urlKey } from "./summary.mjs";
-export { cpuSlowdown, findChrome, parseHeadersFile, resolveUrls, runGate, SLOW_CPU, splitChromeFlags, startServeCommand, startStaticServer } from "./runner.mjs";
+export {
+  buildChromeLaunchArgs,
+  cpuSlowdown,
+  DEFAULT_CHROME_FLAGS,
+  findChrome,
+  parseHeadersFile,
+  resolveUrls,
+  runGate,
+  SLOW_CPU,
+  splitChromeFlags,
+  startServeCommand,
+  startStaticServer,
+} from "./runner.mjs";

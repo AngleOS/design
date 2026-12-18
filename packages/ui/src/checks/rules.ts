@@ -474,8 +474,13 @@ const SOURCE_RULES: Record<Exclude<SourceRuleId, AdvisoryRuleId>, (source: strin
   "keyboard-viewport": findKeyboardViewport,
 };
 
+export const SOURCE_RULE_IDS: readonly SourceRuleId[] = [
+  ...(Object.keys(SOURCE_RULES) as Exclude<SourceRuleId, AdvisoryRuleId>[]),
+  ...ADVISORY_RULES,
+];
+
 function mergeAllow(options: RunUiChecksOptions, ruleId: SourceRuleId): SourceCheckOptions["allow"] {
-  const extraAllow = options.ruleAllow?.[ruleId];
+  const extraAllow = options.ruleAllow && Object.hasOwn(options.ruleAllow, ruleId) ? options.ruleAllow[ruleId] : undefined;
   return options.allow || extraAllow ? [...(options.allow ?? []), ...(extraAllow ?? [])] : undefined;
 }
 
@@ -484,6 +489,22 @@ function mergeAllow(options: RunUiChecksOptions, ruleId: SourceRuleId): SourceCh
  * guideline rules, and warnings from the advisory ones (`ADVISORY_RULES`) unless `failOn` names them.
  */
 export function runUiChecks(rootDir: string, options: RunUiChecksOptions = {}): CheckViolation[] {
+  const unknownDisable = (options.disable ?? []).filter((r) => !(SOURCE_RULE_IDS as readonly string[]).includes(r));
+  if (unknownDisable.length > 0) {
+    throw new Error(`Unknown check rule in disable: ${unknownDisable.join(", ")} (valid: ${SOURCE_RULE_IDS.join(", ")}).`);
+  }
+  const unknownFailOn = (options.failOn ?? []).filter((r) => !(ADVISORY_RULES as readonly string[]).includes(r));
+  if (unknownFailOn.length > 0) {
+    throw new Error(`Not an advisory rule in failOn: ${unknownFailOn.join(", ")} (valid: ${ADVISORY_RULES.join(", ")}).`);
+  }
+  const unknownRuleAllow = Object.keys(options.ruleAllow ?? {}).filter(
+    (r) => !(SOURCE_RULE_IDS as readonly string[]).includes(r),
+  );
+  if (unknownRuleAllow.length > 0) {
+    throw new Error(
+      `Unknown check rule in ruleAllow: ${unknownRuleAllow.join(", ")} (valid: ${SOURCE_RULE_IDS.join(", ")}).`,
+    );
+  }
   const disabled = new Set(options.disable ?? []);
   const { disable: _d, ruleAllow: _r, failOn, ...baseOptions } = options;
   const violations: CheckViolation[] = [];
@@ -505,7 +526,8 @@ export function runUiChecks(rootDir: string, options: RunUiChecksOptions = {}): 
     const source = readFileSync(join(rootDir, file), "utf8");
     for (const v of findAdvisoryIssues(source, file, advisory)) {
       const rule = v.rule as AdvisoryRuleId;
-      if (isAllowed(file, options.ruleAllow?.[rule])) continue;
+      const allowList = options.ruleAllow && Object.hasOwn(options.ruleAllow, rule) ? options.ruleAllow[rule] : undefined;
+      if (isAllowed(file, allowList)) continue;
       violations.push(errors.has(rule) ? { ...v, severity: "error" } : v);
     }
   }

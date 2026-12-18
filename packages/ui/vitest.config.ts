@@ -1,7 +1,10 @@
 // Unit tests (jsdom) and the React Native build on react-native-web (`native`), then every story in headless Chromium:
 // in the neutral light theme with its play function and every axe rule (`storybook`), and in each other theme, scheme
 // and Angle colourway with only axe's colour rules and no play function (`themes`, .storybook/colour-contrast.test.tsx):
-// behaviour doesn't change with the theme, its colours do. maxWorkers: 1 keeps memory bounded in CI.
+// behaviour doesn't change with the theme, its colours do. Top-level maxWorkers defaults to 1 to keep memory bounded
+// in CI and honours VITEST_MAX_WORKERS (exported by agentd on shared VMs) for the jsdom projects; the browser projects
+// run in their own sequence groups capped at 1 Chromium worker/page at a time, with 60 s test/hook timeouts, 120 s
+// browser connect/iframe timeouts, and explicit optimizeDeps.include so cold Vite starts do not race module fetches.
 // @storybook/addon-vitest sizes the page to 1200×900 for each story (a story's `viewport` global can change it), so a
 // play plays the desktop layout. Nothing compares screenshots: a story whose layout can break (the sidebar's collapsed
 // rail) measures it in its play. A failed play fails `vitest run`.
@@ -17,7 +20,94 @@ import { defineConfig } from "vitest/config";
 import { reactCompiler } from "./scripts/react-compiler.mjs";
 
 const configDir = path.join(import.meta.dirname, ".storybook");
-const browser = { enabled: true, headless: true, provider: playwright() };
+
+const BROWSER_TEST_TIMEOUT_MS = 60_000;
+const BROWSER_HOOK_TIMEOUT_MS = 60_000;
+const BROWSER_CONNECT_TIMEOUT_MS = 120_000;
+const BROWSER_MAX_WORKERS = 1;
+
+function parsePositiveInt(raw: string | undefined): number | undefined {
+  const trimmed = raw?.trim();
+  if (!trimmed || !/^\d+$/.test(trimmed)) return undefined;
+  const n = Number.parseInt(trimmed, 10);
+  return Number.isSafeInteger(n) && n > 0 ? n : undefined;
+}
+
+const envMaxWorkers = parsePositiveInt(process.env.VITEST_MAX_WORKERS);
+const jsdomMaxWorkers = envMaxWorkers ?? 1;
+const browserMaxWorkers = Math.min(BROWSER_MAX_WORKERS, envMaxWorkers ?? BROWSER_MAX_WORKERS);
+
+// Vitest 5 applies VITEST_MAX_WORKERS as an unconditional override after fileParallelism and per-project
+// maxWorkers, so a host cap like VITEST_MAX_WORKERS=2 would otherwise inflate browser projects to 2 concurrent
+// Chromium instances/pages. Clamp browser projects in configureVitest so at most `limit` browser worker runs at once.
+function capBrowserWorkers(limit: number) {
+  return {
+    name: "ui-cap-browser-workers",
+    configureVitest({ project }: { project: { config: { maxWorkers: number } } }) {
+      if (project.config.maxWorkers > limit) {
+        project.config.maxWorkers = limit;
+      }
+    },
+  };
+}
+
+// Heavy Storybook and UI dependencies pre-bundled upfront so a cold Vite optimizer on a loaded agent VM does not
+// trigger mid-run re-optimizations (504 Outdated Optimize Dep / "Failed to fetch dynamically imported module").
+const sharedOptimizeDeps = [
+  "react",
+  "react-dom",
+  "react-dom/client",
+  "react/jsx-dev-runtime",
+  "axe-core",
+  "class-variance-authority",
+  "clsx",
+  "cmdk",
+  "lucide-react",
+  "opentype.js",
+  "radix-ui",
+  "shiki/core",
+  "shiki/engine/javascript",
+  "streamdown",
+  "tailwind-merge",
+  "@shadcn/react/message-scroller",
+  "@storybook-community/storybook-dark-mode",
+  "storybook/test",
+  "storybook/theming",
+  "storybook/viewport",
+];
+
+const storybookOptimizeDeps = [
+  ...sharedOptimizeDeps,
+  "@storybook/addon-docs/blocks",
+  "react-email",
+  "storybook/internal/channels",
+  "storybook/internal/client-logger",
+  "storybook/internal/docs-tools",
+  "storybook/internal/docs-tools/snippets",
+  "storybook/internal/preview-api",
+  "storybook/internal/preview-errors",
+  "storybook/preview-api",
+];
+
+const themesOptimizeDeps = [
+  ...sharedOptimizeDeps,
+  "@storybook/react-vite",
+  "@testing-library/react",
+];
+
+const browser = {
+  enabled: true,
+  headless: true,
+  provider: playwright(),
+  connectTimeout: BROWSER_CONNECT_TIMEOUT_MS,
+};
+const browserTestDefaults = {
+  maxWorkers: browserMaxWorkers,
+  fileParallelism: false,
+  testTimeout: BROWSER_TEST_TIMEOUT_MS,
+  hookTimeout: BROWSER_HOOK_TIMEOUT_MS,
+  env: { VITEST_BROWSER_IFRAME_TIMEOUT: String(BROWSER_CONNECT_TIMEOUT_MS) },
+};
 const instance = (theme: string, scheme: string, colourway = "default") => ({
   browser: "chromium" as const,
   name: colourway === "default" ? `${theme} ${scheme}` : `${theme} ${colourway}`,
@@ -36,8 +126,8 @@ const unit = (name: string) => ({
 
 export default defineConfig({
   test: {
-    maxWorkers: 1,
-    fileParallelism: false,
+    maxWorkers: jsdomMaxWorkers,
+    fileParallelism: jsdomMaxWorkers > 1,
     projects: [
       {
         plugins: [reactCompiler(), react()],
@@ -66,14 +156,23 @@ export default defineConfig({
         },
       },
       {
-        plugins: [storybookTest({ configDir })],
-        test: { name: "storybook", browser: { ...browser, instances: [instance("neutral", "light")] } },
+        plugins: [storybookTest({ configDir }), capBrowserWorkers(browserMaxWorkers)],
+        optimizeDeps: { include: storybookOptimizeDeps },
+        test: {
+          ...browserTestDefaults,
+          name: "storybook",
+          sequence: { groupOrder: 1 },
+          browser: { ...browser, instances: [instance("neutral", "light")] },
+        },
       },
       {
-        plugins: [reactCompiler(), react(), tailwindcss()],
+        plugins: [reactCompiler(), react(), tailwindcss(), capBrowserWorkers(browserMaxWorkers)],
+        optimizeDeps: { include: themesOptimizeDeps },
         test: {
+          ...browserTestDefaults,
           name: "themes",
           include: [".storybook/colour-contrast.test.tsx"],
+          sequence: { groupOrder: 2 },
           browser: {
             ...browser,
             instances: [

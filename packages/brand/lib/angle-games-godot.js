@@ -24,6 +24,9 @@ export const FONT_FILES = {
  * (default res://brand/), so fonts resolve as `<resPath>fonts/<file>`.
  */
 export function themeTres(name, resPath = "res://brand/") {
+  if (!Object.hasOwn(themes, name)) {
+    throw new Error(`@angleos/brand/angle-games/godot: no theme "${name}" (${Object.keys(themes).join(", ")})`);
+  }
   const c = themes[name].colors;
   const dark = themes[name].scheme === "dark";
   const subs = [];

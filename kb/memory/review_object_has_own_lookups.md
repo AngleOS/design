@@ -1,6 +1,8 @@
 ---
 name: review_object_has_own_lookups
-description: Use Object.hasOwn when validating dynamic string keys against plain lookup objects instead of in or plain bracket indexing
+description: "When validating dynamic keys against plain JS lookup objects: use Object.hasOwn instead of 'in' or plain bracket indexing."
+verified: 2026-12-14
+source: "AngleOS/design#351 (#296, #302); packages/brand/lib/manifest.js, packages/brand/lib/og.js"
 ---
 
 When validating or resolving caller-supplied string keys (colourways, lockups, palette or scale names) against plain JavaScript objects, check `Object.hasOwn(map, key)` instead of `key in map` or unguarded `map[key]` lookups (and use optional chaining on nested lookups like `scales[name]?.[step]`).

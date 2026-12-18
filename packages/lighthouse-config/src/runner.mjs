@@ -342,21 +342,46 @@ async function getFreePort() {
   return port;
 }
 
-async function launchChrome({ chromePath, extraChromeFlags = [] }) {
-  const port = await getFreePort();
-  const userDataDir = mkdtempSync(join(tmpdir(), "angleos-lh-chrome-"));
-  const args = [
-    "--headless=new",
-    "--no-sandbox",
-    "--disable-gpu",
-    "--disable-dev-shm-usage",
-    "--disable-extensions",
-    "--no-first-run",
-    "--enable-features=WebMCP",
+/**
+ * Default Chrome flags for headless Lighthouse and CDP probe sessions. Includes chrome-launcher's
+ * background-networking and telemetry suppression flags so Chrome does not emit internal requests
+ * (such as Clearcut `play.google.com/log`) that pollute `network-dependency-tree-insight` during audits.
+ */
+export const DEFAULT_CHROME_FLAGS = Object.freeze([
+  "--headless=new",
+  "--no-sandbox",
+  "--disable-gpu",
+  "--disable-dev-shm-usage",
+  "--disable-extensions",
+  "--disable-component-extensions-with-background-pages",
+  "--disable-background-networking",
+  "--disable-component-update",
+  "--disable-client-side-phishing-detection",
+  "--disable-sync",
+  "--metrics-recording-only",
+  "--disable-default-apps",
+  "--disable-domain-reliability",
+  "--no-default-browser-check",
+  "--no-first-run",
+  "--enable-features=WebMCP",
+]);
+
+/**
+ * Builds the argv list passed to Chrome for a headless Lighthouse or CDP probe session.
+ */
+export function buildChromeLaunchArgs({ port, userDataDir, extraChromeFlags = [] }) {
+  return [
+    ...DEFAULT_CHROME_FLAGS,
     `--remote-debugging-port=${port}`,
     `--user-data-dir=${userDataDir}`,
     ...extraChromeFlags,
   ];
+}
+
+async function launchChrome({ chromePath, extraChromeFlags = [] }) {
+  const port = await getFreePort();
+  const userDataDir = mkdtempSync(join(tmpdir(), "angleos-lh-chrome-"));
+  const args = buildChromeLaunchArgs({ port, userDataDir, extraChromeFlags });
   const proc = spawn(chromePath, args, { detached: true, stdio: ["ignore", "ignore", "pipe"] });
   let stderr = "";
   proc.stderr?.on("data", (d) => {
@@ -681,6 +706,20 @@ export async function runGate({
   cwd = process.cwd(),
   log = (msg) => console.log(msg),
 } = {}) {
+  if (!Array.isArray(formFactors) || formFactors.length === 0) {
+    throw new Error(`Invalid formFactors: expected a non-empty subset of ${FORM_FACTORS.join(", ")}`);
+  }
+  for (const ff of formFactors) {
+    if (!FORM_FACTORS.includes(ff)) {
+      throw new Error(`Unknown form factor "${ff}". Expected one of: ${FORM_FACTORS.join(", ")}`);
+    }
+  }
+  if (!Number.isInteger(runs) || runs < 1) {
+    throw new Error(`Invalid runs ${JSON.stringify(runs)}: expected a positive integer`);
+  }
+  if (!Number.isFinite(readyTimeoutMs) || readyTimeoutMs <= 0) {
+    throw new Error(`Invalid readyTimeoutMs ${JSON.stringify(readyTimeoutMs)}: expected a positive number`);
+  }
   const overrides = await loadConfigOverrides(configPath, cwd);
   const preset = getPreset(presetName, overrides);
   const resolvedChrome = findChrome(chromePath);
