@@ -315,9 +315,13 @@ jobs:
             echo "OK (immutable) $url"
           done <<<"$urls"
 
+      # A copy for whoever reads the run; the caller has the manifest as the `resolved-manifest-path` output. A spent
+      # artifact quota must not fail the publish, and the copy is kept 7 days (AngleOS/projects#1647).
       - name: Upload resolved manifest artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        continue-on-error: true
         with:
           name: brand-resolved-manifest-${{ steps.stage.outputs.slug }}
           path: ${{ steps.stage.outputs.resolved-manifest-path }}
           if-no-files-found: error
+          retention-days: 7
