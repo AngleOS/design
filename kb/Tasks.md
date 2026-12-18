@@ -5,6 +5,8 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
+- [build(deps-dev): bump jsdom from 29.1.1 to 31.2.0](https://github.com/AngleOS/design/pull/357) `design#357`
+- [build(deps): bump style-to-object from 1.0.14 to 2.0.2](https://github.com/AngleOS/design/pull/356) `design#356`
 
 ## In Progress
 
