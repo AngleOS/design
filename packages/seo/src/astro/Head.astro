@@ -1,0 +1,12 @@
+---
+// Astro adapter: every head tag for the page, from the same headTags() as the React adapter. Put it inside <head>.
+//   <Head title="Pricing" titleTemplate="%s · Angle" canonical={new URL(Astro.url.pathname, Astro.site)} … />
+import { renderHead } from "../head.mjs";
+import type { HeadInput } from "../head.d.ts";
+
+type Props = HeadInput;
+
+const html = renderHead(Astro.props);
+---
+
+<Fragment set:html={html} />

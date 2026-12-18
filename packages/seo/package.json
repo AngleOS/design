@@ -1,0 +1,56 @@
+{
+  "name": "@angleos/seo",
+  "version": "0.1.0",
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "Typed schema.org JSON-LD builders checked against Google's rich-result rules, head tags (title, canonical, robots, Open Graph, X cards, hreflang) with Astro and React adapters, and sitemap.xml and robots.txt helpers for Angle sites.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AngleOS/design.git",
+    "directory": "packages/seo"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./react": {
+      "types": "./src/react.d.ts",
+      "default": "./src/react.mjs"
+    },
+    "./astro": "./src/astro/Head.astro",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run typecheck && node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.3",
+    "@typescript/native": "npm:typescript@7.0.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

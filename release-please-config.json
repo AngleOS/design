@@ -26,6 +26,10 @@
     "packages/lighthouse-config": {
       "component": "lighthouse-config",
       "package-name": "@angleos/lighthouse-config"
+    },
+    "packages/seo": {
+      "component": "seo",
+      "package-name": "@angleos/seo"
     }
   },
   "plugins": [
