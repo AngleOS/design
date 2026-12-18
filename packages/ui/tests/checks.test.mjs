@@ -1,12 +1,14 @@
 // Tests for @angleos/ui/checks: static UX guideline checks and WCAG theme verification.
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   assertNoViolations,
+  candidatesJson,
   checkArbitraryScaleValues,
   checkControlSizeOverrides,
   checkHardCodedColours,
@@ -19,9 +21,11 @@ import {
   findHardCodedColours,
   findKeyboardViewport,
   findRawErrorToasts,
+  formatCandidates,
   formatViolations,
   parseCssColor,
   runUiChecks,
+  triageReactDoctor,
 } from "@angleos/ui/checks";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -352,4 +356,134 @@ test("@angleos/ui's own source passes all static UX guideline checks", () => {
     [],
   );
   assert.deepEqual(checkControlSizeOverrides(join(root, "src"), { allow: bottomSheetRowAllow }), []);
+});
+
+test("fail-fast contract: every exported @angleos/ui CLI binary exits non-zero on unknown options and invalid values", () => {
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  const bins = Object.entries(pkg.bin);
+  assert.ok(bins.length > 0, "package.json declares bin entries");
+
+  for (const [name, relPath] of bins) {
+    const abs = join(root, relPath);
+    assert.ok(existsSync(abs), `${name} -> ${relPath} exists`);
+    for (const args of [["--__invalid__"], ["__invalid__"], ["toString"], ["constructor"]]) {
+      const res = spawnSync(process.execPath, [abs, ...args], { encoding: "utf8" });
+      assert.notEqual(res.status, 0, `${name} ${args.join(" ")} must exit non-zero`);
+    }
+  }
+
+  const uiCli = join(root, pkg.bin["angleos-ui"]);
+  const dir = mkdtempSync(join(tmpdir(), "ui-cli-fail-fast-"));
+  try {
+    writeFileSync(join(dir, "ok.tsx"), "export const Ok = () => <main />;\n");
+    const badCheckCases = [
+      ["check", "--__invalid__", dir],
+      ["check", "--fail-on", "__invalid__", dir],
+      ["check", "--fail-on", "toString", dir],
+      ["check", "--disable", "__invalid__", dir],
+      ["check", "--disable", "invalid", dir],
+      ["check", "--disable", "toString", dir],
+      ["check", "--disable", "spacing-classes", dir],
+      ["coverage", "--__invalid__", dir],
+      ["coverage", "--depth", "0", dir],
+      ["coverage", "--depth", "bogus", dir],
+      ["coverage", "--comment", join(dir, "comment.md"), dir],
+      ["candidates", "--__invalid__"],
+      ["candidates", "--limit", "0", join(dir, "missing.json")],
+      ["candidates", "--min-nodes", "bogus", join(dir, "missing.json")],
+      ["codemod", "__invalid__"],
+      ["codemod", "toString"],
+      ["codemod", "layout", "--__invalid__", dir],
+    ];
+    for (const args of badCheckCases) {
+      const res = spawnSync(process.execPath, [uiCli, ...args], { encoding: "utf8" });
+      assert.equal(res.status, 2, `angleos-ui ${args.join(" ")} must exit 2 (got ${res.status})`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("fail-fast contract: static checkers reject unknown/prototype rule IDs, prototype colours/selectors, and unparseable React Doctor messages", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ui-checker-fail-fast-"));
+  try {
+    writeFileSync(join(dir, "ok.tsx"), "export const Ok = () => <main />;\n");
+    for (const bad of ["__invalid__", "invalid", "toString", "constructor", ""]) {
+      assert.throws(() => runUiChecks(dir, { disable: [bad] }), /Unknown check rule in disable/i);
+      assert.throws(() => runUiChecks(dir, { failOn: [bad] }), /Not an advisory rule in failOn/i);
+      assert.throws(() => runUiChecks(dir, { ruleAllow: { [bad]: ["ok.tsx"] } }), /Unknown check rule in ruleAllow/i);
+    }
+
+    // Prototype keys as CSS colour names must return undefined and produce a theme-contrast violation.
+    for (const badColor of ["constructor", "toString", "__proto__", "valueOf", "__invalid__"]) {
+      assert.equal(parseCssColor(badColor), undefined, `parseCssColor(${JSON.stringify(badColor)})`);
+    }
+    const protoTheme = `
+      :root {
+        --background: #ffffff;
+        --foreground: constructor;
+      }
+      .dark {
+        --background: #111111;
+        --foreground: toString;
+      }
+    `;
+    const contrastIssues = checkThemeContrast(protoTheme, {
+      file: "proto.css",
+      pairs: [{ foreground: "foreground", background: "background" }],
+    });
+    assert.ok(contrastIssues.some((v) => v.message.includes('unable to parse --foreground colour value "constructor"')));
+    assert.ok(contrastIssues.some((v) => v.message.includes('unable to parse --foreground colour value "toString"')));
+
+    // Prototype keys as requested selectors must report missing selector / missing tokens instead of hitting Object.prototype.
+    const selectorIssues = checkThemeContrast(protoTheme, {
+      file: "proto.css",
+      selectors: ["toString", "constructor"],
+      pairs: [{ foreground: "foreground", background: "background" }],
+    });
+    assert.ok(selectorIssues.some((v) => v.message.includes('Selector "toString" not found')));
+    assert.ok(selectorIssues.some((v) => v.message.includes('Selector "constructor" not found')));
+
+    const tokenIssues = checkThemeTokens(":root { --background: #fff; } .dark { --background: #000; }", {
+      extraSelectors: ["toString"],
+    });
+    assert.ok(tokenIssues.some((v) => v.message.includes("in toString.")));
+
+    // Unparseable React Doctor message formats are reported explicitly instead of silently falling into dropped (nodes = 0).
+    const unparseableReport = {
+      version: "1.0.0",
+      directory: dir,
+      diagnostics: [
+        {
+          rule: "duplicate-jsx-subtree",
+          filePath: "ok.tsx",
+          line: 1,
+          endLine: 1,
+          message: "Reworded upstream format with no node count",
+          relatedLocations: [{ filePath: "other.tsx", line: 1, endLine: 1 }],
+        },
+        {
+          rule: "no-high-complexity-react-function",
+          filePath: "ok.tsx",
+          line: 1,
+          endLine: 1,
+          message: "Reworded complexity format",
+        },
+      ],
+    };
+    const triaged = triageReactDoctor(unparseableReport);
+    assert.equal(triaged.unparseable, 2);
+    assert.equal(triaged.dropped, 0);
+    assert.equal(candidatesJson(triaged).unparseable, 2);
+    assert.match(formatCandidates(triaged), /Warning: 2 React Doctor diagnostics had an unparseable message format/);
+
+    const reportPath = join(dir, "rd.json");
+    writeFileSync(reportPath, JSON.stringify(unparseableReport));
+    const cliPath = join(root, "dist/cli.js");
+    const cliRes = spawnSync(process.execPath, [cliPath, "candidates", reportPath], { encoding: "utf8" });
+    assert.equal(cliRes.status, 0);
+    assert.match(cliRes.stderr, /Warning: 2 React Doctor diagnostics had an unparseable message format/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

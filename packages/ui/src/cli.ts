@@ -15,6 +15,7 @@ import {
   type AppCoverage,
   type CheckViolation,
   COVERAGE_BASELINE_FILE,
+  SOURCE_RULE_IDS,
   candidatesJson,
   coverageJson,
   formatCandidates,
@@ -105,6 +106,9 @@ if (command === "check") {
   const failOn = values["fail-on"] ?? [];
   const unknown = failOn.filter((r) => !(ADVISORY_RULES as readonly string[]).includes(r));
   if (unknown.length) fail(`Not an advisory rule: ${unknown.join(", ")}.`);
+  const disable = values.disable ?? [];
+  const unknownDisable = disable.filter((r) => !(SOURCE_RULE_IDS as readonly string[]).includes(r));
+  if (unknownDisable.length) fail(`Unknown check rule: ${unknownDisable.join(", ")} (valid: ${SOURCE_RULE_IDS.join(", ")}).`);
   const dirs = positionals.length ? positionals : ["src"];
   const violations: CheckViolation[] = [];
   try {
@@ -112,7 +116,7 @@ if (command === "check") {
       const found = runUiChecks(dir, {
         failOn: failOn as AdvisoryRuleId[],
         allow: values.allow ?? [],
-        disable: (values.disable ?? []) as SourceRuleId[],
+        disable: disable as SourceRuleId[],
       });
       violations.push(...(dirs.length > 1 ? found.map((v) => ({ ...v, file: `${dir}/${v.file}` })) : found));
     }
@@ -221,6 +225,11 @@ if (command === "check") {
     });
     if (values.json) writeFileSync(values.json, `${JSON.stringify(candidatesJson(report), null, 2)}\n`);
     process.stdout.write(formatCandidates(report, limit ? { limit } : {}));
+    if (report.unparseable > 0) {
+      console.error(
+        `Warning: ${report.unparseable} React Doctor diagnostic${report.unparseable === 1 ? "" : "s"} had an unparseable message format and could not be triaged.`,
+      );
+    }
   } catch (err) {
     console.error((err as Error).message);
     process.exit(2);

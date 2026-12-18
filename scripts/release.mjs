@@ -3,11 +3,24 @@
 // Versions, CHANGELOG.md and GitHub Releases come from Conventional Commit squash titles via release-please
 // (.github/workflows/release-please.yml). This script holds the PR guard and the registry publishing steps:
 //
-//   node scripts/release.mjs check      On a pull request's merged result, in ci.yml's `repo` job: refuses hand
-//                                       edits to `version` in packages/*/package.json, `.release-please-manifest.json`,
-//                                       and new `.changes/` files. Allows release-please PRs (`release-please--*`)
-//                                       and agentd landing-chain candidates (`agentd/train/*`) when every edited
-//                                       package version matches `.release-please-manifest.json`.
+//   node scripts/release.mjs check      On a pull request's merged result, in ci.yml's `repo` job:
+//                                       - refuses hand edits to `version` in packages/*/package.json,
+//                                         `.release-please-manifest.json`, and new `.changes/` files;
+//                                       - compares each touched workspace package's packed file list
+//                                         (`npm pack --dry-run --json --ignore-scripts`) and `package.json` `exports`
+//                                         against `origin/<base>` and fails when a previously shipped file or export
+//                                         entry is removed without `!` in the PR title or a column-0
+//                                         `BREAKING CHANGE:` footer in the PR body;
+//                                       - refuses `feat` / `fix` PR titles when the diff touches only non-shipped
+//                                         files (.github/, scripts/, tests/, kb/, package tests/README/stories, or
+//                                         devDependencies-only package.json edits), preventing spurious releases.
+//                                       Reads live PR title/body from GitHub (`PR_NUMBER`, `GITHUB_REPOSITORY`,
+//                                       `GITHUB_TOKEN`, `GITHUB_API_URL`) so re-running a failed `repo` job after
+//                                       `gh pr edit` sees the updated metadata, falling back to `PR_TITLE`/`PR_BODY`.
+//                                       Allows release-please PRs (`release-please--*`) and agentd landing-chain
+//                                       candidates (`agentd/train/*`) when every edited package version matches
+//                                       `.release-please-manifest.json` (skipping PR-title/breaking checks on those
+//                                       automated branches, whose member PRs were checked individually).
 //   node scripts/release.mjs npm        On a release-please tag push (<pkg>-v<version>), in release.yml's `npm` job:
 //                                       verifies the tag matches packages/<pkg>/package.json's `version` and publishes
 //                                       to npmjs.com by trusted publishing (OIDC + provenance, npm >= 11.5.1 on a
@@ -45,6 +58,147 @@ export const MANIFEST_FILE = ".release-please-manifest.json";
 const PLAIN_VERSION = /^\d+\.\d+\.\d+$/;
 // The fields where a package names a workspace sibling it needs at runtime. devDependencies stay as they are.
 const SIBLING_FIELDS = ["dependencies", "optionalDependencies", "peerDependencies"];
+const CONVENTIONAL_TITLE = /^([a-z]+)(?:\(([^)]*)\))?(!)?:\s*(.*)$/i;
+const BREAKING_FOOTER = /^BREAKING[ -]CHANGE:\s*\S/m;
+const PACKAGE_FILE = /^packages\/([^/]+)\/(.+)$/;
+// Paths inside `packages/<pkg>/` that are dev/test/docs only and do not ship functional code or assets.
+const NON_SHIPPED_PKG_PATH =
+  /^(?:tests\/|\.storybook\/|examples\/|emails\/|guidelines\/|README\.md$|CHANGELOG\.md$|vitest\.config\.[^/]+$|size-budgets\.json$|tsconfig\.json$|src\/test-setup\.[^/]+$)|\.(?:test|spec|stories)\.[cm]?[jt]sx?$/;
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  if (isPlainObject(value)) {
+    const keys = Object.keys(value).sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/** Parses a Conventional Commit PR title (`type(scope)!: summary`), or returns null when it doesn't match. */
+export function parseConventionalTitle(title) {
+  if (typeof title !== "string") return null;
+  const m = CONVENTIONAL_TITLE.exec(title.trim());
+  if (!m) return null;
+  return {
+    type: m[1].toLowerCase(),
+    scope: m[2] || null,
+    breaking: m[3] === "!",
+    summary: m[4].trim(),
+  };
+}
+
+/** Whether a PR carries a Conventional Commit breaking-change marker (`!` before `:` in title, or a
+ * `BREAKING CHANGE:` / `BREAKING-CHANGE:` footer in body). */
+export function hasBreakingChangeMarker({ title = "", body = "" } = {}) {
+  if (parseConventionalTitle(title)?.breaking) return true;
+  return typeof body === "string" && BREAKING_FOOTER.test(body);
+}
+
+/** Collects exported subpath and condition entries from a `package.json` `exports` field into a Map of
+ * `entryKey -> parentKey | null`, so callers can report the shallowest removed entry cleanly. */
+export function collectExportEntries(exportsField) {
+  const entries = new Map();
+  if (exportsField == null) return entries;
+
+  let subpaths;
+  if (typeof exportsField === "string" || Array.isArray(exportsField)) {
+    subpaths = { ".": exportsField };
+  } else if (isPlainObject(exportsField)) {
+    const keys = Object.keys(exportsField);
+    if (keys.length === 0) return entries;
+    // Condition sugar: top-level keys not starting with "." apply to ".".
+    subpaths = keys.every((k) => !k.startsWith(".")) ? { ".": exportsField } : exportsField;
+  } else {
+    return entries;
+  }
+
+  const walkConditions = (subpath, target, parentKey, condTrail) => {
+    if (typeof target === "string") {
+      // A plain string target is equivalent to `{ default: target }` so widening a string to `{ default, types }`
+      // is non-breaking, while dropping `types` from `{ types, default }` is detected.
+      if (condTrail.length === 0) entries.set(`${subpath} [default]`, subpath);
+      return;
+    }
+    if (!isPlainObject(target)) return;
+    for (const [cond, val] of Object.entries(target)) {
+      if (val == null) continue;
+      const nextTrail = [...condTrail, cond];
+      const key = `${subpath} [${nextTrail.join(" > ")}]`;
+      entries.set(key, parentKey);
+      walkConditions(subpath, val, key, nextTrail);
+    }
+  };
+
+  for (const [subpath, target] of Object.entries(subpaths)) {
+    if (target == null) continue;
+    entries.set(subpath, null);
+    walkConditions(subpath, target, subpath, []);
+  }
+  return entries;
+}
+
+/** Export subpath or condition keys present in `baseExports` and removed (or nulled) in `headExports`. */
+export function removedExportEntries(baseExports, headExports) {
+  const baseEntries = collectExportEntries(baseExports);
+  const headEntries = collectExportEntries(headExports);
+  const missing = new Set();
+  for (const key of baseEntries.keys()) {
+    if (!headEntries.has(key)) missing.add(key);
+  }
+  return [...missing].filter((key) => {
+    let parent = baseEntries.get(key);
+    while (parent != null) {
+      if (missing.has(parent)) return false;
+      parent = baseEntries.get(parent);
+    }
+    return true;
+  });
+}
+
+/** Whether `headPkg` differs from `basePkg` only in `devDependencies` (or key order/formatting). */
+export function isDevDependenciesOnlyPackageJsonEdit(basePkg, headPkg) {
+  if (!basePkg || !headPkg) return false;
+  const { devDependencies: _b, ...baseRest } = basePkg;
+  const { devDependencies: _h, ...headRest } = headPkg;
+  return canonicalJson(baseRest) === canonicalJson(headRest);
+}
+
+/** Whether a repo-relative changed path touches only non-shipped files (repo tooling/CI/tests/kb, package
+ * tests/stories/README, or a `devDependencies`-only `package.json` edit). */
+export function isNonShippedFile(filePath, { basePkg = null, headPkg = null } = {}) {
+  const m = PACKAGE_FILE.exec(filePath);
+  if (!m) return true;
+  const rel = m[2];
+  if (rel === "package.json") return isDevDependenciesOnlyPackageJsonEdit(basePkg, headPkg);
+  return NON_SHIPPED_PKG_PATH.test(rel);
+}
+
+/** Runs `npm pack --dry-run --json --ignore-scripts` in `pkgDir` and returns sorted packed file paths. */
+export async function packedFilesForDir(pkgDir) {
+  const { stdout } = await execFile("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], {
+    cwd: pkgDir,
+    maxBuffer: 10 * 1024 * 1024,
+  });
+  const parsed = JSON.parse(stdout);
+  const pack = Array.isArray(parsed) ? parsed[0] : parsed;
+  return (pack?.files ?? []).map((f) => f.path).sort();
+}
+
+async function extractBasePackage(rootDir, mergeBase, pkg, destDir, indexPath) {
+  mkdirSync(destDir, { recursive: true });
+  const env = { ...process.env, GIT_INDEX_FILE: indexPath };
+  await execFile("git", ["read-tree", `${mergeBase}:packages/${pkg}`], { cwd: rootDir, env, maxBuffer: 10 * 1024 * 1024 });
+  await execFile("git", ["checkout-index", "-a", `--prefix=${destDir}/`], { cwd: rootDir, env, maxBuffer: 10 * 1024 * 1024 });
+}
+
+function formatItemList(items, max = 15) {
+  const shown = items.slice(0, max).join(", ");
+  return items.length > max ? `${shown} (+${items.length - max} more)` : shown;
+}
 
 export function normalizeRegistryUrl(raw) {
   const url = new URL(raw);
@@ -215,11 +369,58 @@ export async function taggedPackagesAtHead({ rootDir, tag, packages }) {
   return dependencyOrder([...needed].map((name) => taggedByName.get(name)));
 }
 
+/** Fetches live PR title and body from GitHub's REST API (`GET /repos/<repo>/pulls/<prNumber>`) so re-running a
+ * failed `repo` job after editing the PR title/body sees the updated values instead of the frozen webhook payload.
+ * Returns null when `repo`/`prNumber` are absent or the request fails, so callers fall back to `PR_TITLE`/`PR_BODY`. */
+export async function fetchPullRequestMetadata({
+  repo,
+  prNumber,
+  token = "",
+  apiBase = process.env.GITHUB_API_URL || "https://api.github.com",
+  log = () => {},
+} = {}) {
+  if (!repo || !prNumber) return null;
+  const num = String(prNumber).trim();
+  if (!/^\d+$/.test(num)) return null;
+  const base = apiBase.replace(/\/+$/, "");
+  const url = `${base}/repos/${repo}/pulls/${num}`;
+  const headers = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "angleos-design-release-check",
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  try {
+    const res = await fetch(url, { headers });
+    if (!res.ok) {
+      log(`release check: could not fetch live PR #${num} metadata from ${base} (HTTP ${res.status}); falling back to PR_TITLE/PR_BODY`);
+      await res.body?.cancel();
+      return null;
+    }
+    const data = await res.json();
+    if (typeof data?.title !== "string") return null;
+    return { title: data.title, body: typeof data.body === "string" ? data.body : "" };
+  } catch (err) {
+    log(
+      `release check: could not fetch live PR #${num} metadata (${err instanceof Error ? err.message : String(err)}); ` +
+        `falling back to PR_TITLE/PR_BODY`,
+    );
+    return null;
+  }
+}
+
 /** The `check` step, on a pull request's merged result (ci.yml's `repo` job):
  * - Normal PRs may never edit `version` in packages/<pkg>/package.json or existing entries in
  *   `.release-please-manifest.json`, and may not add files under `.changes/`.
+ * - Normal PRs may not remove any previously shipped packed file (`npm pack --dry-run --json --ignore-scripts`) or
+ *   `package.json` `exports` entry compared against `base` without a breaking-change marker (`!` in PR title or a
+ *   column-0 `BREAKING CHANGE:` footer in PR body).
+ * - Normal PRs may not use a `feat` or `fix` PR title when the diff touches only non-shipped files (`.github/`,
+ *   `scripts/`, `tests/`, `kb/`, package tests/README/stories, or `devDependencies`-only `package.json` edits).
+ * - When `prNumber` and `repo` are provided (as in CI), fetches the live PR title and body from the GitHub API
+ *   (falling back to `prTitle`/`prBody`) so re-running a failed `repo` job after editing the PR sees the new metadata.
  * - release-please PRs (`release-please--*`) and agentd landing-chain candidates (`agentd/train/*`) may update
- *   versions, provided every changed package's `package.json` `version` matches `.release-please-manifest.json`.
+ *   versions, provided every changed package's `package.json` `version` matches `.release-please-manifest.json`, and
+ *   skip PR-title/breaking checks (train members were already checked individually).
  * - When `.release-please-manifest.json` does not exist on `base` yet (the initial bootstrap PR introducing
  *   release-please), every package's `package.json` `version` must match `.release-please-manifest.json` and an
  *   existing `<pkg>-v<version>` tag. */
@@ -227,6 +428,12 @@ export async function checkVersions({
   rootDir = process.cwd(),
   base = `origin/${process.env.GITHUB_BASE_REF || "master"}`,
   branch = process.env.GITHUB_HEAD_REF || "",
+  prTitle = process.env.PR_TITLE || "",
+  prBody = process.env.PR_BODY || "",
+  prNumber = process.env.PR_NUMBER || "",
+  repo = process.env.GITHUB_REPOSITORY || "",
+  githubToken = process.env.GITHUB_TOKEN || "",
+  githubApiUrl = process.env.GITHUB_API_URL || "https://api.github.com",
   log = (msg) => console.log(msg),
 } = {}) {
   const mergeBase = (await git(rootDir, "merge-base", base, "HEAD")).trim();
@@ -301,6 +508,120 @@ export async function checkVersions({
         problems.push(
           `${MANIFEST_FILE}: ${path} is ${headManifest[path] ?? "(removed)"} here and ${baseVer} on ${base}. ` +
             `Don't edit ${MANIFEST_FILE} by hand: release-please owns it (design#192).`,
+        );
+      }
+    }
+  }
+
+  if (!allowVersionBump) {
+    const livePr = await fetchPullRequestMetadata({ repo, prNumber, token: githubToken, apiBase: githubApiUrl, log });
+    const resolvedTitle = livePr ? livePr.title : prTitle;
+    const resolvedBody = livePr ? livePr.body : prBody;
+
+    const changedFiles = (await git(rootDir, "diff", "--no-renames", "--name-only", "-z", mergeBase, "HEAD"))
+      .split("\0")
+      .filter(Boolean);
+
+    // 1. Breaking-change guard: removing any previously shipped packed file or `exports` entry requires `!` or
+    //    `BREAKING CHANGE:`.
+    if (!hasBreakingChangeMarker({ title: resolvedTitle, body: resolvedBody })) {
+      let basePkgNames = [];
+      try {
+        basePkgNames = (await git(rootDir, "ls-tree", "-d", "--name-only", `${mergeBase}:packages`))
+          .split("\n")
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .sort();
+      } catch {
+        basePkgNames = [];
+      }
+
+      const rootIgnoreChanged = changedFiles.some((f) => f === ".gitignore" || f === ".npmignore");
+      const breakingFindings = [];
+      let tmpDir = null;
+      try {
+        for (const pkg of basePkgNames) {
+          const pkgChanged = rootIgnoreChanged || changedFiles.some((f) => f.startsWith(`packages/${pkg}/`));
+          if (!pkgChanged) continue;
+
+          const basePkg = await gitShowJson(rootDir, `${mergeBase}:packages/${pkg}/package.json`);
+          if (!basePkg || basePkg.private === true) continue;
+
+          const headPkgPath = join(rootDir, "packages", pkg, "package.json");
+          if (!existsSync(headPkgPath)) {
+            breakingFindings.push({ pkg, name: basePkg.name, removedPackage: true, removedExports: [], removedFiles: [] });
+            continue;
+          }
+
+          const headPkg = JSON.parse(readFileSync(headPkgPath, "utf8"));
+          const removedExports = removedExportEntries(basePkg.exports, headPkg.exports);
+
+          tmpDir ??= mkdtempSync(join(tmpdir(), "angleos-check-base-"));
+          const basePkgDir = join(tmpDir, pkg);
+          await extractBasePackage(rootDir, mergeBase, pkg, basePkgDir, join(tmpDir, `${pkg}.index`));
+          const [basePacked, headPacked] = await Promise.all([
+            packedFilesForDir(basePkgDir),
+            packedFilesForDir(join(rootDir, "packages", pkg)),
+          ]);
+          const headPackedSet = new Set(headPacked);
+          const removedFiles = basePacked.filter((f) => !headPackedSet.has(f));
+
+          if (removedExports.length || removedFiles.length) {
+            breakingFindings.push({ pkg, name: basePkg.name, removedPackage: false, removedExports, removedFiles });
+          }
+        }
+      } finally {
+        if (tmpDir) rmSync(tmpDir, { recursive: true, force: true });
+      }
+
+      if (breakingFindings.length) {
+        const details = breakingFindings.map((f) => {
+          if (f.removedPackage) return `  - ${f.name} (packages/${f.pkg}): published package removed`;
+          const parts = [];
+          if (f.removedExports.length) parts.push(`removed exports: ${formatItemList(f.removedExports)}`);
+          if (f.removedFiles.length) parts.push(`removed packed files: ${formatItemList(f.removedFiles)}`);
+          return `  - ${f.name} (packages/${f.pkg}): ${parts.join("; ")}`;
+        });
+        const examplePkg = breakingFindings[0].pkg;
+        problems.push(
+          `Shipped package files or exports were removed compared to ${base}, without a breaking-change marker:\n` +
+            `${details.join("\n")}\n` +
+            `Either restore the removed file(s)/export(s), or mark the PR breaking with "!" in the PR title ` +
+            `(e.g. "feat(${examplePkg})!: ...") or a "BREAKING CHANGE: ..." footer in the PR body.`,
+        );
+      }
+    }
+
+    // 2. Non-shipped title guard: prevent `feat:` / `fix:` PRs from cutting spurious release-please bumps when the
+    //    diff touches only tooling, CI, tests, kb, READMEs, or devDependencies-only package.json edits.
+    const parsedTitle = parseConventionalTitle(resolvedTitle);
+    if (parsedTitle && (parsedTitle.type === "feat" || parsedTitle.type === "fix") && changedFiles.length > 0) {
+      const pkgJsonCache = new Map();
+      const loadPkgPair = async (pkg) => {
+        if (!pkgJsonCache.has(pkg)) {
+          const basePkg = await gitShowJson(rootDir, `${mergeBase}:packages/${pkg}/package.json`);
+          const headPath = join(rootDir, "packages", pkg, "package.json");
+          const headPkg = existsSync(headPath) ? JSON.parse(readFileSync(headPath, "utf8")) : null;
+          pkgJsonCache.set(pkg, { basePkg, headPkg });
+        }
+        return pkgJsonCache.get(pkg);
+      };
+
+      let hasShippedChange = false;
+      for (const file of changedFiles) {
+        const m = PACKAGE_FILE.exec(file);
+        const pair = m && m[2] === "package.json" ? await loadPkgPair(m[1]) : undefined;
+        if (!isNonShippedFile(file, pair)) {
+          hasShippedChange = true;
+          break;
+        }
+      }
+
+      if (!hasShippedChange) {
+        problems.push(
+          `PR title "${resolvedTitle}" uses "${parsedTitle.type}", which triggers a release-please version bump, ` +
+            `but this PR touches only non-shipped files (${formatItemList(changedFiles, 8)}). ` +
+            `Use a non-releasing Conventional Commit type such as "chore:", "ci:", "docs:", "test:", or "build:" instead.`,
         );
       }
     }

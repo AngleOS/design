@@ -1,14 +1,18 @@
 // Unit tests for @angleos/lighthouse-config: presets, URL resolution, HTTP agent probes, assertions and summary deltas.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
+  buildChromeLaunchArgs,
   buildLighthouseConfig,
   buildSummary,
   CATEGORIES,
   cpuSlowdown,
+  DEFAULT_CHROME_FLAGS,
   evaluateAgentReadiness,
   evaluateLhr,
   extractWebMcpTools,
@@ -17,6 +21,7 @@ import {
   parseHeadersFile,
   probeOriginAgentFiles,
   resolveUrls,
+  runGate,
   splitChromeFlags,
   startServeCommand,
   urlKey,
@@ -150,6 +155,48 @@ test("splitChromeFlags preserves spaces inside flag values and quotes", () => {
     splitChromeFlags("--host-resolver-rules='MAP static.cloudflareinsights.com ~NOTFOUND'"),
     ["--host-resolver-rules=MAP static.cloudflareinsights.com ~NOTFOUND"],
   );
+});
+
+test("buildChromeLaunchArgs includes background-networking/telemetry suppression flags and preserves extraChromeFlags", () => {
+  const defaultArgs = buildChromeLaunchArgs({ port: 9222, userDataDir: "/tmp/lh-profile" });
+
+  // Required headless/WebMCP/DevTools flags
+  for (const flag of [
+    "--headless=new",
+    "--no-sandbox",
+    "--disable-gpu",
+    "--disable-dev-shm-usage",
+    "--disable-extensions",
+    "--no-first-run",
+    "--enable-features=WebMCP",
+    "--remote-debugging-port=9222",
+    "--user-data-dir=/tmp/lh-profile",
+  ]) {
+    assert.ok(defaultArgs.includes(flag), `expected default Chrome args to include ${flag}`);
+  }
+
+  // chrome-launcher background-networking and telemetry suppression flags (AngleOS/projects#1479)
+  for (const flag of [
+    "--disable-background-networking",
+    "--disable-component-extensions-with-background-pages",
+    "--disable-component-update",
+    "--disable-default-apps",
+    "--disable-sync",
+    "--metrics-recording-only",
+    "--disable-domain-reliability",
+    "--disable-client-side-phishing-detection",
+    "--no-default-browser-check",
+  ]) {
+    assert.ok(defaultArgs.includes(flag), `expected default Chrome args to include ${flag}`);
+    assert.ok(DEFAULT_CHROME_FLAGS.includes(flag), `expected DEFAULT_CHROME_FLAGS to include ${flag}`);
+  }
+
+  const extra = ["--host-resolver-rules=MAP *.ca-server 127.0.0.1", "--ignore-certificate-errors"];
+  const withExtra = buildChromeLaunchArgs({ port: 9333, userDataDir: "/tmp/lh-extra", extraChromeFlags: extra });
+  assert.deepEqual(withExtra.slice(-2), extra);
+  assert.ok(withExtra.includes("--remote-debugging-port=9333"));
+  assert.ok(withExtra.includes("--user-data-dir=/tmp/lh-extra"));
+  assert.equal(Object.isFrozen(DEFAULT_CHROME_FLAGS), true);
 });
 
 test("parseHeadersFile reads Cloudflare _headers rules", () => {
@@ -436,4 +483,51 @@ test("summary table renders Mobile / Desktop side by side with deltas across eph
   assert.match(md, /98 \(\+3\) \/ 100 \(0\)/);
   assert.match(md, /1\.30s \(-0\.30s\) \/ 0\.70s \(-0\.10s\)/);
   assert.match(md, /### Agent readiness/);
+});
+
+test("fail-fast contract: angleos-lighthouse CLI and APIs reject unknown/prototype options and invalid numeric flags", async () => {
+  const pkgRoot = fileURLToPath(new URL("..", import.meta.url));
+  const pkg = JSON.parse(readFileSync(join(pkgRoot, "package.json"), "utf8"));
+  const bins = Object.entries(pkg.bin);
+  assert.ok(bins.length > 0, "package.json declares bin entries");
+
+  for (const [name, relPath] of bins) {
+    const abs = join(pkgRoot, relPath);
+    assert.ok(existsSync(abs), `${name} -> ${relPath} exists`);
+    const badCases = [
+      ["--__invalid__"],
+      ["__invalid__"],
+      ["toString"],
+      ["--preset", "__invalid__"],
+      ["--preset", "toString"],
+      ["--form-factors", ""],
+      ["--form-factors", "mobile,__invalid__"],
+      ["--form-factors", "toString"],
+      ["--runs", "0"],
+      ["--runs", "bogus"],
+      ["--runs", ""],
+      ["--ready-timeout", "0"],
+      ["--ready-timeout", "bogus"],
+      ["--ready-timeout", ""],
+      ["serve", "--__invalid__"],
+      ["serve", pkgRoot, "--__invalid__"],
+      ["serve", pkgRoot, "--port", "bogus"],
+      ["serve", pkgRoot, "--port", "-1"],
+      ["serve", pkgRoot, "--port", ""],
+    ];
+    for (const args of badCases) {
+      const res = spawnSync(process.execPath, [abs, ...args], { encoding: "utf8" });
+      assert.notEqual(res.status, 0, `${name} ${args.join(" ")} must exit non-zero`);
+    }
+  }
+
+  for (const bad of ["__invalid__", "invalid", "toString", "constructor", ""]) {
+    assert.throws(() => getPreset(bad), /Unknown preset/);
+    assert.throws(() => buildLighthouseConfig(getPreset("site"), bad), /Unknown form factor/);
+    await assert.rejects(() => runGate({ preset: bad }), /Unknown preset/);
+    await assert.rejects(() => runGate({ formFactors: [bad] }), /Unknown form factor/);
+  }
+  await assert.rejects(() => runGate({ formFactors: [] }), /Invalid formFactors/);
+  await assert.rejects(() => runGate({ runs: 0 }), /Invalid runs/);
+  await assert.rejects(() => runGate({ readyTimeoutMs: 0 }), /Invalid readyTimeoutMs/);
 });

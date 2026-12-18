@@ -75,7 +75,7 @@ export function approvedApparelColourways(brand) {
 /** Resolves the garment fabric hex for `colourway`, supporting both solid-ground and mono colourways. */
 export function resolveGarmentHex(brand, colourwayName, garmentHexOverride) {
   const cw = assertApprovedColourway(brand, colourwayName, { requireGround: false });
-  if (garmentHexOverride) {
+  if (garmentHexOverride !== undefined) {
     const lower = String(garmentHexOverride).trim().toLowerCase();
     if (Object.hasOwn(GARMENT_BLANKS, lower)) return GARMENT_BLANKS[lower];
     return normalizeHex(garmentHexOverride);
@@ -299,7 +299,7 @@ export function renderEmbroideryVariant({
   fonts,
   overrides = {},
 }) {
-  const area = EMBROIDERY_AREAS[product];
+  const area = Object.hasOwn(EMBROIDERY_AREAS, product) ? EMBROIDERY_AREAS[product] : undefined;
   if (!area) {
     throw new Error(`Unsupported embroidery product ${JSON.stringify(product)} (use "polo" or "hat")`);
   }
@@ -315,7 +315,9 @@ export function renderEmbroideryVariant({
   }
 
   const aspect = parsed.viewBox.w / parsed.viewBox.h;
-  const defaultWIn = area.defaultWidthIn[lockup] ?? area.defaultWidthIn.horizontal;
+  const defaultWIn = Object.hasOwn(area.defaultWidthIn, lockup)
+    ? area.defaultWidthIn[lockup]
+    : area.defaultWidthIn.horizontal;
   let targetWIn = typeof widthIn === "number" ? widthIn : defaultWIn;
   let targetHIn = targetWIn / aspect;
 

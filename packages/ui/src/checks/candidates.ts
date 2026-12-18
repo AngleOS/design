@@ -82,6 +82,8 @@ export type CandidatesReport = {
   families: CandidateFamily[];
   /** Families React Doctor reported that fell under the thresholds. */
   dropped: number;
+  /** React Doctor duplicate/complexity diagnostics whose message format could not be parsed. */
+  unparseable: number;
   split: SplitCandidate[];
   thresholds: Required<Pick<CandidateOptions, "minNodes" | "minCopies" | "minFiles" | "complexity">>;
 };
@@ -184,21 +186,26 @@ export function triageReactDoctor(report: ReactDoctorReport, options: CandidateO
   const families: CandidateFamily[] = [];
   const seen = new Set<string>();
   let dropped = 0;
+  let unparseable = 0;
   for (const d of report.diagnostics) {
     if (!isRule(d, DUPLICATE_RULE)) continue;
-    const m = d.message?.match(FAMILY_MESSAGE);
     const locations = [d, ...(d.relatedLocations ?? [])];
     const copies = locations.map((l) => ({ file: l.filePath, line: l.line, endLine: l.endLine ?? l.line }));
     const key = copies.map((c) => `${c.file}:${c.line}`).sort().join("|");
     if (seen.has(key)) continue;
     seen.add(key);
-    const nodes = Number(m?.[1] ?? 0);
+    const m = d.message?.match(FAMILY_MESSAGE);
+    if (!m) {
+      unparseable += 1;
+      continue;
+    }
+    const nodes = Number(m[1]);
     const files = new Set(copies.map((c) => c.file)).size;
     if (nodes < thresholds.minNodes || (copies.length < thresholds.minCopies && files < thresholds.minFiles)) {
       dropped += 1;
       continue;
     }
-    const lines = Number(m?.[2] ?? copies[0]!.endLine - copies[0]!.line + 1);
+    const lines = Number(m[2] ?? copies[0]!.endLine - copies[0]!.line + 1);
     const first = load(copies[0]!.file);
     const family: CandidateFamily = {
       kind: "new",
@@ -242,7 +249,10 @@ export function triageReactDoctor(report: ReactDoctorReport, options: CandidateO
   for (const d of report.diagnostics) {
     if (!isRule(d, COMPLEXITY_RULE)) continue;
     const m = d.message?.match(COMPLEXITY_MESSAGE);
-    if (!m) continue;
+    if (!m) {
+      unparseable += 1;
+      continue;
+    }
     const [cyclomatic, cognitive] = [Number(m[2]), Number(m[3])];
     if (Math.max(cyclomatic, cognitive) <= thresholds.complexity) continue;
     const endLine = d.endLine ?? d.line;
@@ -254,7 +264,7 @@ export function triageReactDoctor(report: ReactDoctorReport, options: CandidateO
   }
   split.sort((a, b) => b.raw + b.repeated - (a.raw + a.repeated) || b.cognitive - a.cognitive);
 
-  return { ...(report.version ? { reactDoctor: report.version } : {}), families, dropped, split, thresholds };
+  return { ...(report.version ? { reactDoctor: report.version } : {}), families, dropped, unparseable, split, thresholds };
 }
 
 // ---- Recipes: trees an @angleos/ui component already draws -------------------------------------------------------
@@ -395,8 +405,12 @@ function proposeName(tree: Classified[], uiExports: ReadonlySet<string>, path: s
   const base = !raw
     ? words(rootName).join("")
     : root.el.intrinsic
-      ? (RAW_NAMES[rootName] ?? "Panel")
-      : (NATIVE_RAW_NAMES[rootName] ?? "Panel");
+      ? Object.hasOwn(RAW_NAMES, rootName)
+        ? RAW_NAMES[rootName]!
+        : "Panel"
+      : Object.hasOwn(NATIVE_RAW_NAMES, rootName)
+        ? NATIVE_RAW_NAMES[rootName]!
+        : "Panel";
   const family = words(rootName)[0];
   const inner = rest.find(
     ({ el, bucket }) => bucket && bucket !== "raw" && el.children.length > 0 && words(el.name)[0] !== family,
@@ -460,7 +474,7 @@ const LEAF_NAMES: Record<string, string> = {
 
 /** A text leaf's prop name: what its element is within the root (`AlertDialogTitle` in `AlertDialogContent`: `title`). */
 function leafName(tag: string, root: string): string {
-  if (/^[a-z]/.test(tag)) return LEAF_NAMES[tag] ?? "text";
+  if (/^[a-z]/.test(tag)) return Object.hasOwn(LEAF_NAMES, tag) ? LEAF_NAMES[tag]! : "text";
   if (tag === root) return "children";
   const own = words(tag);
   const shared = words(root);
@@ -569,6 +583,7 @@ export function candidatesJson(report: CandidatesReport) {
     ...(report.reactDoctor ? { reactDoctor: report.reactDoctor } : {}),
     thresholds: report.thresholds,
     dropped: report.dropped,
+    unparseable: report.unparseable,
     families: report.families.map((f, i) => ({ rank: i + 1, ...f })),
     split: report.split,
   };
@@ -603,6 +618,12 @@ export function formatCandidates(report: CandidatesReport, options: { limit?: nu
       `${t.minFiles}+ files), ${report.dropped} under that, and ${report.split.length} complex ` +
       `${report.split.length === 1 ? "component" : "components"} to split. Ranked by the lines one shared component saves.`,
   ];
+  if (report.unparseable > 0) {
+    out.push(
+      "",
+      `> Warning: ${report.unparseable} React Doctor diagnostic${report.unparseable === 1 ? "" : "s"} had an unparseable message format and could not be triaged.`,
+    );
+  }
   if (provided.length) {
     out.push(
       "",
