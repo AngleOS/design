@@ -5,12 +5,12 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
+- [Cut the ui job's npm test from 13-16 min with no loss of theme or unit coverage](https://github.com/AngleOS/design/issues/384) `design#384` · Medium
 
 ## In Progress
 
 - [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
-- [Cut the ui job's npm test from 13-16 min with no loss of theme or unit coverage](https://github.com/AngleOS/design/issues/384) `design#384` · Medium
 
 ## Todo
 
