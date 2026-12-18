@@ -1,10 +1,20 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Toaster, toast } from "./toast.js";
 
-// jsdom hides a [popover] and has no showPopover, so the region stays closed: queries reach into it with hidden.
+// jsdom has no showPopover, so the region stays closed: queries reach into it with hidden. Since jsdom 31 its UA
+// stylesheet hides a closed [popover] and focus can't enter it, so show it as a browser without the Popover API would.
+const popoverShown = document.createElement("style");
+popoverShown.textContent = "[popover] { display: block; }";
+beforeAll(() => {
+  document.head.append(popoverShown);
+});
+afterAll(() => {
+  popoverShown.remove();
+});
+
 afterEach(() => {
   act(() => {
     toast.dismiss();

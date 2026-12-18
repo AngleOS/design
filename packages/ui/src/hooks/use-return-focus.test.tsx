@@ -72,7 +72,7 @@ function SheetMenu({ confirm = false }: { confirm?: boolean }) {
         <DialogTrigger>More actions</DialogTrigger>
         <DialogContent
           aria-describedby={undefined}
-          data-animation-name={open ? "sheet-in" : "sheet-out"}
+          style={{ animationName: open ? "sheet-in" : "sheet-out" }}
         >
           <DialogTitle>Session</DialogTitle>
           <button
@@ -142,20 +142,6 @@ describe("useReturnFocus", () => {
     ["an alert dialog", false],
     ["a confirm dialog", true],
   ])("gives focus back to the sheet's button when %s its row opened closes after the sheet has gone", async (_, confirm) => {
-    // jsdom 29's cssstyle drops animationName from inline styles, so expose the test's animationName via getComputedStyle
-    // to exercise Radix Presence keeping the exiting sheet mounted until animationend.
-    const realGetComputedStyle = window.getComputedStyle.bind(window);
-    vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
-      const style = realGetComputedStyle(el, pseudo);
-      if (!(el instanceof Element)) return style;
-      return new Proxy(style, {
-        get: (t, p) =>
-          p === "animationName"
-            ? (el.getAttribute("data-animation-name") ?? "none")
-            : Reflect.get(t, p),
-      });
-    });
-
     render(<SheetMenu confirm={confirm} />);
     const trigger = screen.getByRole("button", { name: "More actions" });
     await userEvent.click(trigger);

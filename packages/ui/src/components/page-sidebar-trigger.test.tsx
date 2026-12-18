@@ -21,10 +21,12 @@ function inTheApp(page: ReactNode, defaultOpen?: SidebarDefault) {
 }
 
 function wideViewport() {
-  const narrow = window.matchMedia;
-  vi.spyOn(window, "matchMedia").mockImplementation((query) =>
-    query === "(min-width: 1024px)" ? ({ ...narrow(query), matches: true } as MediaQueryList) : narrow(query),
-  );
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+    const list = matchMedia(query);
+    if (query === "(min-width: 1024px)") Object.defineProperty(list, "matches", { value: true });
+    return list;
+  });
 }
 
 const trigger = () => screen.queryByRole("button", { name: /^(open|close) sidebar$/i });
