@@ -128,7 +128,7 @@
   "devDependencies": {
     "@angleos/ui": "^0.39.1",
     "@resvg/resvg-js": "2.6.2",
-    "fontkit": "3.0.0",
+    "fontkit": "3.1.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   }

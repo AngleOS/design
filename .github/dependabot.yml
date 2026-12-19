@@ -37,6 +37,11 @@ updates:
       # Hold @babel/* off v8 until babel-plugin-react-compiler supports Babel 8, then upgrade all three together.
       - dependency-name: '@babel/*'
         update-types: ['version-update:semver-major']
+      # jsdom 31.3 moved its generated bindings again, and Vitest 5.1.2 (latest stable) reads Blob bytes through them
+      # (`Vitest cannot read the bytes of a jsdom Blob`, design#390). Hold jsdom at 31.2 until a Vitest release finds
+      # the new path, then drop this entry and the exact pin in packages/ui/package.json.
+      - dependency-name: 'jsdom'
+        versions: ['>=31.3.0']
       # Internal workspace packages (`@angleos/*`): resolved locally in this workspace and never published to public
       # npmjs.org.
       - dependency-name: '@angleos/*'
