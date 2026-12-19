@@ -165,6 +165,7 @@ permissions:
 jobs:
   lighthouse:
     uses: AngleOS/design/.github/workflows/lighthouse.yml@<40-hex-commit-sha> # master
+    secrets: inherit
     with:
       build-command: npm run build
       serve-dir: dist
@@ -176,5 +177,9 @@ jobs:
 ```
 
 The workflow defaults to `["self-hosted","ci","Linux","X64"]` (5 GiB RAM cap, pre-baked `google-chrome-stable`, never
-Mac, never GitHub-hosted), uploads HTML/JSON reports and `summary.json` as an artifact kept for 7 days, and writes a
-Mobile / Desktop summary table with deltas against the latest default-branch artifact to `$GITHUB_STEP_SUMMARY`.
+Mac, never GitHub-hosted), uploads HTML/JSON reports and `summary.json` for 7 days, and writes a Mobile / Desktop
+summary table with deltas against the latest default-branch run to `$GITHUB_STEP_SUMMARY`. When the caller passes
+`secrets: inherit` (providing `ARTIFACTS_R2_ACCESS_KEY_ID`, `ARTIFACTS_R2_SECRET_ACCESS_KEY`, and optional
+`ARTIFACTS_SIGNING_KEY`), reports and the default-branch baseline go to R2 (`angle-ci-artifacts`, linked in the job
+summary) instead of GitHub Actions' metered artifact storage; without those secrets (public repos and fork PRs), it
+falls back to `actions/upload-artifact`.
