@@ -3,24 +3,66 @@ name: ci
 # Each package's tests. @angleos/brand then rebuilds dist/, which must come out as committed: an asset changed in
 # src/ without `npm run build`, or a file hand-edited in dist/, fails here. Rendered images may differ in bytes across
 # platforms, so for PNG, ICO and ICNS only the set of files is compared; SVG, CSS, JSON and HTML must match exactly.
+# A PR runs only the jobs its diff needs (the `changes` job, AngleOS/projects#1689). A master push runs none of them:
+# the PR's run passed them, and the push only publishes canaries (`verdaccio`). The daily run and a manual dispatch run
+# all of them on master, which catches a merge that broke master between two green PRs (`ci-ok` isn't a strict check).
 on:
+  # No path filter on PRs: `ci-ok` is master's required check, and a workflow a path filter skips never reports it.
   pull_request:
   push:
     branches: [master]
     paths-ignore: ['kb/**']
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
 
-# A PR's newer push cancels its older run. A master run is never cancelled in progress, and master runs go one at a
-# time so canaries publish in order. Releases themselves run from release-please tags in release.yml (design#192).
+# A PR's newer push cancels its older run. A master run is never cancelled in progress, and master pushes go one at a
+# time so canaries publish in order; the daily run queues apart from them. Releases themselves run from release-please
+# tags in release.yml (design#192).
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'push' }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
+  # Which jobs below this run needs: scripts/ci-changes.mjs reads the event and, on a PR, the diff against its base (the
+  # merge commit's first parent). A package's jobs run when it, a package its tests read, or a root file they read
+  # changed; package.json, package-lock.json, this file, the script and any path it doesn't place run all of them;
+  # `repo` runs on every PR, so a kb/-only PR runs it alone. tests/ci-changes.test.mjs fails when a package reads
+  # something outside itself that the script's maps miss.
+  changes:
+    runs-on: [self-hosted, ci-light, Linux]
+    timeout-minutes: 5
+    outputs:
+      brand: ${{ steps.jobs.outputs.brand }}
+      ui: ${{ steps.jobs.outputs.ui }}
+      ui-themes: ${{ steps.jobs.outputs.ui-themes }}
+      email: ${{ steps.jobs.outputs.email }}
+      print: ${{ steps.jobs.outputs.print }}
+      lighthouse-config: ${{ steps.jobs.outputs.lighthouse-config }}
+      seo: ${{ steps.jobs.outputs.seo }}
+      repo: ${{ steps.jobs.outputs.repo }}
+      no-bloat: ${{ steps.jobs.outputs.no-bloat }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge commit and its parents: HEAD^1 is the PR's base.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - id: jobs
+        env:
+          EVENT: ${{ github.event_name }}
+        run: node scripts/ci-changes.mjs "$EVENT"
+
   # On the `ci` pool: ci-light's slots are for the minute-long jobs every repo's runs start and end with (infra#625).
   brand:
+    needs: [changes]
+    if: needs.changes.outputs.brand == 'true'
     runs-on: [self-hosted, ci, Linux]
     timeout-minutes: 10
     defaults:
@@ -57,6 +99,8 @@ jobs:
   # repos' PR CI or a nightly holding the only `ci` + `e2e-fast` runner, as angle-ai's did on 2026-12-09.
   # Never ask for `ci` and `ci-priority` both: no runner carries the two.
   ui:
+    needs: [changes]
+    if: needs.changes.outputs.ui == 'true'
     runs-on: ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'agentd/train/')) && fromJSON('["self-hosted","ci-priority","Linux","e2e-fast"]') || fromJSON('["self-hosted","ci","Linux","e2e-fast"]') }}
     # `npm test` took 13-16 min with the theme pass in it (design#384); without it, and with the jsdom projects in a vm
     # pool, about 5. 30 still ends a hung Chromium.
@@ -88,6 +132,8 @@ jobs:
   # (vitest.config.ts, project `themes`): 3,630 tests in one Chromium page. Its own job, on the same runners as `ui`, so
   # the two run side by side (design#384). Vite renders the stories from src/: no build.
   ui-themes:
+    needs: [changes]
+    if: needs.changes.outputs.ui-themes == 'true'
     runs-on: ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'agentd/train/')) && fromJSON('["self-hosted","ci-priority","Linux","e2e-fast"]') || fromJSON('["self-hosted","ci","Linux","e2e-fast"]') }}
     # About 4 min on the Mac pool; 20 still ends a hung Chromium.
     timeout-minutes: 20
@@ -110,6 +156,8 @@ jobs:
   # error outside the fallbacks the file allows. No browser, about 500 MB at its peak (ui's tsc): ci-light.
   # @angleos/ui's own guardrail for email, every recipe variant through the email path, runs in `ui`.
   email:
+    needs: [changes]
+    if: needs.changes.outputs.email == 'true'
     runs-on: [self-hosted, ci-light, Linux]
     timeout-minutes: 10
     defaults:
@@ -125,6 +173,8 @@ jobs:
 
   # @angleos/print: type-checks and runs brand-rule, vector PDF, mockup PNG, CLI and pack tests.
   print:
+    needs: [changes]
+    if: needs.changes.outputs.print == 'true'
     runs-on: [self-hosted, ci-light, Linux]
     timeout-minutes: 10
     defaults:
@@ -142,6 +192,8 @@ jobs:
   # @angleos/lighthouse-config: shared Lighthouse presets, insight rules, explicit agent-readiness checks and CLI.
   # Runs on [self-hosted, ci, Linux, X64] where google-chrome-stable is pre-baked (never ci-light's 1 GiB limit).
   lighthouse-config:
+    needs: [changes]
+    if: needs.changes.outputs.lighthouse-config == 'true'
     runs-on: ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'agentd/train/')) && fromJSON('["self-hosted","ci-priority","Linux","X64"]') || fromJSON('["self-hosted","ci","Linux","X64"]') }}
     timeout-minutes: 10
     defaults:
@@ -157,6 +209,8 @@ jobs:
 
   # @angleos/seo: type-checks and runs the JSON-LD (against Google's examples), head-tag, React and sitemap tests.
   seo:
+    needs: [changes]
+    if: needs.changes.outputs.seo == 'true'
     runs-on: [self-hosted, ci-light, Linux]
     timeout-minutes: 10
     defaults:
@@ -181,6 +235,8 @@ jobs:
   # failed job after `gh pr edit` sees the updated metadata. release-please PRs (`release-please--*`) and agentd
   # landing candidates (`agentd/train/*`) pass when every edited package version matches `.release-please-manifest.json`.
   repo:
+    needs: [changes]
+    if: needs.changes.outputs.repo == 'true'
     runs-on: [self-hosted, ci-light, Linux]
     timeout-minutes: 5
     permissions:
@@ -210,6 +266,8 @@ jobs:
   # runtime dependencies in brand/ui/email, checks subpath isolation, and bundles a ui+email fixture app against the
   # recorded size baseline.
   no-bloat:
+    needs: [changes]
+    if: needs.changes.outputs.no-bloat == 'true'
     runs-on: [self-hosted, ci-light, Linux]
     timeout-minutes: 10
     steps:
@@ -229,8 +287,8 @@ jobs:
   # (design#192). Master only: PR branches never reach the publisher token. On ca-server's design deploy runner, like
   # deploy.yml: the deploy runner group admits this workflow from master only (its Selected workflows), so the token
   # never reaches a runner that also runs PR code, and warm-install keeps its node_modules across runs (.github/actions/warm-install).
+  # It waits on no check job: they don't run on a push, the PR's run passed them (AngleOS/projects#1689).
   verdaccio:
-    needs: [brand, ui, ui-themes, email, print, lighthouse-config, seo, repo, no-bloat]
     if: github.event_name == 'push'
     runs-on: [self-hosted, ca-server, deploy-design]
     timeout-minutes: 10
@@ -252,17 +310,20 @@ jobs:
           VERDACCIO_PUBLISH_TOKEN: ${{ secrets.VERDACCIO_PUBLISH_TOKEN }}
         run: node scripts/release.mjs canary
 
-  # The single required status check on `master` (AngleOS/projects#1173): green when every check job above passed,
-  # red when any failed, was cancelled, or was skipped. Public repo: runs on GitHub-hosted ubuntu-latest.
+  # The single required status check on `master` (AngleOS/projects#1173): green when `changes` succeeded and every
+  # check job it asked for passed (one it skipped counts as passed), red when `changes` didn't succeed or any job
+  # failed or was cancelled. Public repo: runs on GitHub-hosted ubuntu-latest.
   ci-ok:
     if: ${{ !cancelled() }}
-    needs: [brand, ui, ui-themes, email, print, lighthouse-config, seo, repo, no-bloat]
+    needs: [changes, brand, ui, ui-themes, email, print, lighthouse-config, seo, repo, no-bloat]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
-          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
         run: |
           echo "needed jobs: $RESULTS"
-          [ "$FAILED" = false ] || { echo "::error::a required job did not succeed"; exit 1; }
+          [ "$CHANGES_RESULT" = success ] || { echo "::error::the changes job did not succeed ($CHANGES_RESULT)"; exit 1; }
+          [ "$FAILED" = false ] || { echo "::error::a required job failed or was cancelled"; exit 1; }

@@ -18,6 +18,10 @@ match = 'tests/([^/]+)\.test\.mjs'
 run = "node --test tests/{1}.test.mjs"
 
 [[tests]]
+match = '(?:scripts/ci-changes\.mjs|\.github/workflows/ci\.yml)'
+run = "node --test tests/ci-changes.test.mjs"
+
+[[tests]]
 match = 'scripts/lint-workflows\.mjs'
 run = "node --test tests/lint-workflows.test.mjs"
 
