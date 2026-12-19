@@ -1135,7 +1135,12 @@ Each runs on the server as its first render in the browser does, so hydration ma
   was. That holds when the router replaces the entry's state while the overlay is open (Next's `router.refresh()`,
   `router.replace()`, a server action): the entry keeps its marks, and the state and URL the router left there move
   down with the step, so a query a filter set stays. A link followed from inside one steps off first, so the next
-  page's entry takes its place. Over a `useUnsavedChanges` form, back closes the overlay, and only the next back asks.
+  page's entry takes its place. An app can navigate straight from an overlay's action (a `router.push()` from the ⌘K
+  palette, a `ConfirmDialog` that redirects after a delete): while closed overlays' entries are being stepped off, a
+  `history.pushState`, or a `replaceState` to another URL, waits and then goes on in order, so the next page's entry
+  takes the overlays' place and the old URL never comes back over it. Until it goes on, `location` still shows the old
+  URL, which Next's router doesn't read back. A `replaceState` of the state alone isn't held, unless it follows one
+  that is. Over a `useUnsavedChanges` form, back closes the overlay, and only the next back asks.
   `kind` labels the entry. An app that gave one of these its own entry (angle-ai's copy of this hook on its image
   viewer) drops that from 0.18.0.
 - `useUnsavedChanges(dirty)` asks before a form with changes is left: the tab closing, an in-app link or the back

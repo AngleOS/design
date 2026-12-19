@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
-import { guardKey, guardStep, isGuard, isOverlayEntry, keepMarks, leavingLink } from "../lib/page-history.js";
+import {
+  guardKey,
+  guardStep,
+  isGuard,
+  isOverlayEntry,
+  keepMarks,
+  leavingLink,
+  pushEntry,
+} from "../lib/page-history.js";
 
 const leaveQuestion = "Leave this page? Your changes aren't saved.";
 
@@ -117,7 +125,7 @@ function watchBack() {
 // It copies the router's state, which the router then reads on the guard entry as on the page's own.
 function raiseGuard() {
   if (isGuard(window.history.state)) return;
-  window.history.pushState({ ...window.history.state, [guardKey]: true }, "");
+  pushEntry({ ...window.history.state, [guardKey]: true });
   guarded = window.location.href;
 }
 
