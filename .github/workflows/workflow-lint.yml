@@ -1,0 +1,48 @@
+name: workflow-lint
+# The fleet's workflow rules (projects#1649, projects#1762), on a PR that touches a workflow, dependabot.yml, or a file
+# Dependabot updates: a `workflow_run` deploy runs only on a green run that wasn't a PR's, every `needs.*.outputs` and
+# `steps.*` a job reads resolves, a job that checks its repo out can read it, every job's token has `permissions:` and
+# no `write` it doesn't use, React Doctor never fails CI, a job a pull request runs reads no secret but the token and
+# the artifact store's, and dependabot.yml declares no registry for packages.anglehq.net and covers every directory
+# with a lockfile, Dockerfile or compose file. A rule that holds in every repo is checked here, not by a test in each
+# repo that restates its YAML.
+#
+# The canonical copy is the hub's templates/workflows/workflow-lint.yml with its check, the hub's
+# lib/angleops/workflowlint.py and the YAML reader it uses, lib/angleops/runnerlint.py (copied to
+# .github/scripts/workflow-lint/): `pj forms` puts all three in every repo. The hub's `pj audit` runs the same check
+# over every repo's default branch, and agents/guard.py refuses an agent's commit or push that breaks it.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/**
+      - .github/dependabot.y*ml
+      - .github/scripts/workflow-lint/**
+      # what Dependabot updates (workflowlint.MANIFESTS): a new one needs a dependabot.yml entry
+      - '**/package-lock.json'
+      - '**/npm-shrinkwrap.json'
+      - '**/pnpm-lock.yaml'
+      - '**/*.lock'
+      - '**/bun.lockb'
+      - '**/go.sum'
+      - '**/.terraform.lock.hcl'
+      - '**/*Dockerfile*'
+      - '**/*Containerfile*'
+      - '**/*compose*.y*ml'
+
+concurrency:
+  group: workflow-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  workflow-lint:
+    runs-on: ubuntu-latest   # public repo: never our runners
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: the fleet's workflow rules
+        run: python3 .github/scripts/workflow-lint/workflowlint.py .
