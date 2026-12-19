@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.39.2](https://github.com/AngleOS/design/compare/ui-v0.39.1...ui-v0.39.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **ui:** hold a navigation made while useBackCloses steps off closed overlays and replay it once the step lands ([#396](https://github.com/AngleOS/design/issues/396)) ([2a8b6ea](https://github.com/AngleOS/design/commit/2a8b6ea29002657a4afe1368eb1cb0ecf05b6add))
+
 ## [0.39.1](https://github.com/AngleOS/design/compare/ui-v0.39.0...ui-v0.39.1) (2026-12-14)
 
 

@@ -1,8 +1,8 @@
 {
-  "packages/brand": "1.23.1",
-  "packages/ui": "0.39.1",
-  "packages/email": "0.6.3",
-  "packages/print": "0.4.4",
+  "packages/brand": "1.23.2",
+  "packages/ui": "0.39.2",
+  "packages/email": "0.6.4",
+  "packages/print": "0.4.5",
   "packages/lighthouse-config": "0.1.2",
   "packages/seo": "0.2.0"
 }
