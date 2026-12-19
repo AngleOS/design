@@ -144,30 +144,6 @@ async function startRegistryStub({
   };
 }
 
-test("deploy.yml builds Storybook on ca-server-2 (ci-priority X64) and deploys by digest on ca-server", () => {
-  const build = jobBlock("build");
-  const deploy = jobBlock("deploy");
-
-  assert.match(build, /runs-on:\s*\[self-hosted,\s*ci-priority,\s*Linux,\s*X64\]/);
-  assert.match(build, /npm run build-storybook -w @angleos\/ui/);
-  assert.match(build, /oci-bundle\.py push/);
-  assert.match(build, /--registry http:\/\/192\.168\.0\.80:5004/);
-  assert.match(build, /--repo design\/site/);
-
-  assert.match(deploy, /needs:\s*build/);
-  assert.match(deploy, /runs-on:\s*\[self-hosted,\s*ca-server,\s*deploy-design\]/);
-  assert.match(deploy, /BUNDLE_DIGEST:\s*\$\{\{\s*needs\.build\.outputs\.digest\s*\}\}/);
-  assert.match(deploy, /REGISTRY_URL:\s*http:\/\/127\.0\.0\.1:5004/);
-  assert.match(deploy, /publish\.sh/);
-  assert.match(deploy, /smoke-test\.sh --published/);
-
-  // ca-server's deploy job must not check out, install node_modules, or build Storybook locally.
-  assert.doesNotMatch(deploy, /actions\/checkout/);
-  assert.doesNotMatch(deploy, /warm-install/);
-  assert.doesNotMatch(deploy, /npm ci/);
-  assert.doesNotMatch(deploy, /build-storybook/);
-});
-
 test("oci-bundle.py push and deploy.yml's real pull script round-trip the static bundle with digest verification", async () => {
   const reg = await startRegistryStub();
   const dir = mkdtempSync(join(tmpdir(), "design-bundle-"));

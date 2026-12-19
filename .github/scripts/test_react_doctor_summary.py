@@ -106,6 +106,7 @@ class Main(unittest.TestCase):
             rds.MAX_BYTES = old
 
 
+# FLEET (react-doctor non-blocking): goes once the fleet workflow lint has that rule (AngleOS/projects#1762).
 class Wiring(unittest.TestCase):
     def workflow(self):
         with open(os.path.join(HERE, "..", "workflows", "react-doctor.yml"), encoding="utf-8") as f:

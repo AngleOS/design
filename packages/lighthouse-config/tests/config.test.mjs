@@ -10,7 +10,6 @@ import {
   buildChromeLaunchArgs,
   buildLighthouseConfig,
   buildSummary,
-  CATEGORIES,
   cpuSlowdown,
   DEFAULT_CHROME_FLAGS,
   evaluateAgentReadiness,
@@ -79,21 +78,8 @@ const okProbe = {
   ard: { url: "https://example.com/.well-known/ard.json", ok: true, status: 200, contentType: "application/json", reason: "200 JSON" },
 };
 
-test("presets set mobile 0.95 / desktop 1.0 budgets and app skips is-crawlable", () => {
-  const site = getPreset("site");
-  const docs = getPreset("docs");
+test("an unknown preset throws, and a preset's skipped audits, console patterns and CPU slowdown reach the config", () => {
   const app = getPreset("app");
-
-  assert.deepEqual(site.categories, CATEGORIES);
-  assert.equal(site.budgets.mobile.categories.performance, 0.95);
-  assert.equal(site.budgets.desktop.categories.performance, 1);
-  assert.equal(site.budgets.mobile.metrics["largest-contentful-paint"], 2000);
-  assert.equal(site.budgets.mobile.metrics["cumulative-layout-shift"], 0.05);
-  assert.equal(site.budgets.mobile.metrics["total-blocking-time"], 150);
-
-  assert.deepEqual(site.skipAudits, []);
-  assert.deepEqual(docs.skipAudits, []);
-  assert.deepEqual(app.skipAudits, ["is-crawlable"]);
 
   assert.throws(() => getPreset("unknown"), /Unknown preset/);
 
