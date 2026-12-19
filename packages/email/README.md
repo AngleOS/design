@@ -331,7 +331,7 @@ npm test         # builds @angleos/ui and this package, type-checks, runs tests/
 - Copy says what happened and what to do, in the reader's terms: the address, how long the link works, where the
   request came from.
 
-The `email` job in `.github/workflows/ci.yml` runs `npm test` on every PR and master push.
+The `email` job in `.github/workflows/ci.yml` runs `npm test` on PRs that touch `@angleos/email`, `@angleos/brand`, `@angleos/ui`, or the workspace config, and on the daily scheduled run on `master`.
 
 ## Releases
 

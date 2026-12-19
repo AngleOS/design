@@ -47,4 +47,8 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
   new or changed artwork and component before committing.
 - CI workflows (`.github/workflows/`): every job sets `timeout-minutes` (its recent p90 runtime ×2) and every action is
   pinned to a full commit SHA with its tag in a trailing comment (`actions/checkout@<sha> # v7.0.1`); CI's `repo` job
-  runs `node scripts/lint-workflows.mjs`, which fails on either.
+  runs `node scripts/lint-workflows.mjs`, which fails on either. A PR runs only the `ci.yml` jobs its diff needs:
+  `scripts/ci-changes.mjs` maps each package to the packages and root files its tests read. A test that reads
+  something new outside its package (an `@angleos/*` import, a `../` path) needs an entry there, or
+  `tests/ci-changes.test.mjs` fails. A master push runs only the `verdaccio` canaries, and a daily scheduled run
+  tests everything on master.
