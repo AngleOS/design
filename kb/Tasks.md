@@ -10,6 +10,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
+- [Prune config pinning tests (Test audit)](https://github.com/AngleOS/design/issues/398) `design#398` · Medium
 
 ## Todo
 
