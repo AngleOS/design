@@ -4,5 +4,5 @@
   "packages/email": "0.6.3",
   "packages/print": "0.4.4",
   "packages/lighthouse-config": "0.1.2",
-  "packages/seo": "0.1.0"
+  "packages/seo": "0.2.0"
 }
