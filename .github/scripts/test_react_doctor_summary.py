@@ -1,7 +1,6 @@
-"""Offline tests for react-doctor-summary.py: recorded shapes of React Doctor 0.9.23's JSON report, and its wiring in
-react-doctor.yml. The same file in every repo that runs the scan (AngleOS/angle-ai#6342); run by that workflow.
-Copied from AngleOS/angle-ai's .github/scripts/test_react_doctor_summary.py at
-AngleOS/angle-ai@4f883f946 (angle-ai#6360's head).
+"""Offline tests for react-doctor-summary.py: recorded shapes of React Doctor 0.9.23's JSON report.
+Run by react-doctor.yml; that workflow's non-blocking wiring is enforced fleet-wide by
+`.github/scripts/workflow-lint/workflowlint.py` (`react_doctor`).
 
     python3 .github/scripts/test_react_doctor_summary.py
 """
@@ -104,32 +103,6 @@ class Main(unittest.TestCase):
             self.assertIn("no readable report", run(report(("apps/web", [diagnostic()])))[1])
         finally:
             rds.MAX_BYTES = old
-
-
-# FLEET (react-doctor non-blocking): goes once the fleet workflow lint has that rule (AngleOS/projects#1762).
-class Wiring(unittest.TestCase):
-    def workflow(self):
-        with open(os.path.join(HERE, "..", "workflows", "react-doctor.yml"), encoding="utf-8") as f:
-            return f.read()
-
-    def test_the_scan_pins_the_cli_and_never_blocks(self):
-        scan = self.workflow().partition("\n      - name: react doctor\n")[2].partition("\n      - name:")[0]
-        self.assertIn("continue-on-error: true", scan)
-        self.assertIn("npx --yes react-doctor@0.9.23 .", scan)
-        for flag in ("--blocking none", "--no-score", "--no-telemetry", "--json-out"):
-            self.assertIn(flag, scan)
-
-    def test_the_summary_and_artifact_follow_the_scan(self):
-        wf = self.workflow()
-        self.assertIn('react-doctor-summary.py "$RUNNER_TEMP/react-doctor.json"', wf)
-        self.assertIn('>> "$GITHUB_STEP_SUMMARY"', wf)
-        self.assertIn("name: react-doctor\n          path: ${{ runner.temp }}/react-doctor.json", wf)
-
-    def test_a_change_to_its_own_files_scans_whole(self):
-        wf = self.workflow()
-        for f in ("doctor.config.json", ".github/workflows/react-doctor.yml", ".github/scripts/react-doctor-summary.py"):
-            with self.subTest(f=f):
-                self.assertIn(f, wf.partition("git diff --quiet")[2].partition("then")[0])
 
 
 if __name__ == "__main__":
