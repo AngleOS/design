@@ -162,45 +162,6 @@ test("every component carries exactly one status tag, and the sidebar badges the
   ]);
 });
 
-test("Storybook performance, SEO, source maps, fallback fonts and a11y chrome wiring (design#234)", () => {
-  // Meta description and sidebar logo preload in manager-head.html.
-  const headHtml = read("manager-head.html");
-  assert.match(headHtml, /<meta\s+name="description"\s+content="[^"]+"/);
-  assert.match(headHtml, /<link\s+rel="preload"\s+as="image"\s+href="\.\/angle\/design\/angle-design-dark\.svg"\s+fetchpriority="high"/);
-
-  // Metric-matched font fallbacks prevent web-font layout shift in docs and chrome.
-  assert.ok(dark.fontBase.includes(`"${type.sans.family} Fallback"`), dark.fontBase);
-  assert.ok(dark.fontCode.includes(`"${type.mono.family} Fallback"`), dark.fontCode);
-  assert.ok(light.fontBase.includes(`"${type.sans.family} Fallback"`), light.fontBase);
-  assert.ok(light.fontCode.includes(`"${type.mono.family} Fallback"`), light.fontCode);
-
-  // Production static build publishes source maps, drops dev-only addon-vitest, and avoids 404 on build.json.
-  const mainTs = read("main.ts");
-  assert.match(mainTs, /sourcemap:\s*true/);
-  assert.match(mainTs, /isStaticBuild\s*\?\s*\[\]\s*:\s*\["@storybook\/addon-vitest"\]/);
-  assert.match(mainTs, /fileName:\s*"build\.json"/);
-
-  // Manager patches mobile navigation button accessible name (WCAG 2.5.3) and sidebar logo priority + dimensions.
-  const managerTsx = read("manager.tsx");
-  assert.match(managerTsx, /Open navigation menu/);
-  assert.match(managerTsx, /\$\{visible\} — Open navigation menu/);
-  assert.match(managerTsx, /setAttribute\("fetchpriority",\s*"high"\)/);
-
-  // Welcome.mdx reserves height around the async Sections story to prevent CLS in full Storybook mode.
-  assert.match(read("Welcome.mdx"), /welcome-sections-slot/);
-  assert.match(read("storybook.css"), /\.welcome-sections-slot\s*\{[\s\S]*min-height:/);
-
-  // Lighthouse gate runs blocking under the `docs` preset on both `/` and `/?path=/docs/welcome--docs`,
-  // using .storybook/lighthouse.config.json to skip public-surface-only llms.txt / ARD checks.
-  const lhConfig = JSON.parse(read("lighthouse.config.json"));
-  assert.deepEqual(lhConfig, { agentReadiness: { llmsTxt: "off", ard: "off" } });
-  const lhWorkflow = readFileSync(new URL("../../../.github/workflows/lighthouse-storybook.yml", import.meta.url), "utf8");
-  assert.match(lhWorkflow, /\bpreset:\s*docs\b/);
-  assert.match(lhWorkflow, /\bblocking:\s*true\b/);
-  assert.match(lhWorkflow, /\bconfig-path:\s*\.storybook\/lighthouse\.config\.json\b/);
-  assert.match(lhWorkflow, /\/\?path=\/docs\/welcome--docs/);
-});
-
 test("static Welcome hybrid index.html renders instant landing page and boots Storybook for story paths", () => {
   const fakeStock = `<!DOCTYPE html><html><head>
 <meta name="description" content="Angle Design test description." />

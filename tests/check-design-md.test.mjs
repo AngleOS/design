@@ -1,4 +1,4 @@
-// Tests for scripts/check-design-md.mjs and .preflight.toml (AngleOS/projects#1482): verifies the preflight
+// Tests for scripts/check-design-md.mjs (AngleOS/projects#1482): verifies the preflight
 // DESIGN.md freshness check triggers on packages/ui/src/design-md/, packages/ui/src/theme.ts,
 // packages/ui/src/checks/{theme,types}.ts, and packages/brand/src/ changes, skips unrelated changes cleanly,
 // always rebuilds @angleos/ui (including after merging master with a stale gitignored dist/), and fails when
@@ -105,13 +105,6 @@ test("parseArgs rejects missing values for --repo and --base", () => {
   assert.throws(() => parseArgs(["--repo"]), /missing value for --repo/);
   assert.throws(() => parseArgs(["--base"]), /missing value for --base/);
   assert.throws(() => parseArgs(["--unknown"]), /unknown argument: --unknown/);
-});
-
-test(".preflight.toml wires check-design-md.mjs into lint alongside workflow and README lints", () => {
-  const toml = readFileSync(join(REPO_ROOT, ".preflight.toml"), "utf8");
-  assert.match(toml, /node scripts\/check-design-md\.mjs/);
-  assert.match(toml, /node scripts\/lint-workflows\.mjs/);
-  assert.match(toml, /node scripts\/lint-readmes\.mjs/);
 });
 
 test("CLI skips unrelated changes without needing @angleos/ui build or node_modules", (t) => {

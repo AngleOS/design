@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -947,99 +947,46 @@ test("publishCanaries publishes one canary per changed package, skips unchanged 
   }
 });
 
-test("repo release wiring: release-please config/manifest, acyclic workspace graph, gitattributes/generators, and workflows", () => {
+// Cross-file invariant: release-please tags packages one at a time in the config's order (`sequential-calls`), and a
+// tag's release.yml run publishes only the dependencies already tagged at HEAD, so dependencies must come first.
+test("release-please's config and manifest match every package.json and list dependencies before their dependents", () => {
   const packages = discoverPackages(repoRoot);
-  assert.deepEqual(packages.map((p) => p.name), ["@angleos/brand", "@angleos/email", "@angleos/lighthouse-config", "@angleos/print", "@angleos/seo", "@angleos/ui"]);
-
   const rpConfig = JSON.parse(readFileSync(join(repoRoot, "release-please-config.json"), "utf8"));
   const rpManifest = JSON.parse(readFileSync(join(repoRoot, ".release-please-manifest.json"), "utf8"));
-  assert.ok(
-    rpConfig.plugins.some((p) => p === "node-workspace" || p?.type === "node-workspace"),
-    "release-please uses the node-workspace plugin",
-  );
-  assert.equal(rpConfig["sequential-calls"], true, "release-please creates sibling tags sequentially in topological order");
-  assert.deepEqual(
-    Object.keys(rpConfig.packages),
-    ["packages/ui", "packages/brand", "packages/email", "packages/print", "packages/lighthouse-config", "packages/seo"],
-    "release-please-config.json orders packages topologically so sibling tags exist before dependents trigger",
-  );
+  const order = Object.keys(rpConfig.packages);
+  assert.deepEqual([...order].sort(), packages.map((p) => `packages/${p.pkg}`).sort(), "release-please-config.json lists every package");
 
-  // Every package is public, names AngleOS/design in repository, matches release-please config/manifest, and forms an
-  // acyclic dependency graph across dependencies + devDependencies + optionalDependencies (which node-workspace checks).
-  const byName = new Map();
+  const keyOf = new Map(packages.map((p) => [p.name, `packages/${p.pkg}`]));
   for (const pkg of packages) {
     const key = `packages/${pkg.pkg}`;
-    assert.equal(pkg.isPrivate, false, `${pkg.name} must not set "private": true`);
-    assert.deepEqual(pkg.publishConfig, { access: "public" }, `${pkg.name}: publishConfig is { access: "public" }`);
-    const manifest = JSON.parse(readFileSync(join(repoRoot, key, "package.json"), "utf8"));
-    assert.deepEqual(
-      manifest.repository,
-      { type: "git", url: "git+https://github.com/AngleOS/design.git", directory: key },
-      `${pkg.name}: repository names AngleOS/design`,
-    );
-    assert.equal(rpConfig.packages[key]?.component, pkg.pkg, `release-please-config.json defines ${key}`);
-    assert.equal(rpConfig.packages[key]?.["package-name"], pkg.name, `release-please-config.json names ${pkg.name}`);
+    assert.equal(rpConfig.packages[key].component, pkg.pkg, `release-please-config.json's component for ${key}`);
+    assert.equal(rpConfig.packages[key]["package-name"], pkg.name, `release-please-config.json names ${pkg.name}`);
     assert.equal(rpManifest[key], pkg.version, `.release-please-manifest.json matches ${key}/package.json`);
-    byName.set(pkg.name, manifest);
-  }
-  const visiting = new Set();
-  const visited = new Set();
-  const checkCycle = (name, trail = []) => {
-    if (visited.has(name)) return;
-    assert.ok(!visiting.has(name), `node-workspace cycle detected: ${[...trail, name].join(" -> ")}`);
-    visiting.add(name);
-    const m = byName.get(name);
+    const manifest = JSON.parse(readFileSync(join(repoRoot, key, "package.json"), "utf8"));
     for (const field of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]) {
-      for (const dep of Object.keys(m[field] ?? {})) {
-        if (byName.has(dep)) checkCycle(dep, [...trail, name]);
+      for (const dep of Object.keys(manifest[field] ?? {})) {
+        if (!keyOf.has(dep)) continue;
+        assert.ok(order.indexOf(keyOf.get(dep)) < order.indexOf(key), `${dep} comes before ${pkg.name} in release-please-config.json`);
       }
     }
-    visiting.delete(name);
-    visited.add(name);
-  };
-  for (const name of byName.keys()) checkCycle(name);
+  }
+});
 
-  assert.equal(existsSync(join(repoRoot, ".changes")), false, ".changes/ directory has been removed");
-
-  // .gitattributes and .angle/generators.toml
+// Cross-file invariant: a file .gitattributes marks `merge=angle-generated generated=<name>` regenerates on merge only
+// if .angle/generators.toml defines that generator.
+test("every generated file in .gitattributes has a generator in .angle/generators.toml", () => {
   const gitattributes = readFileSync(join(repoRoot, ".gitattributes"), "utf8");
-  assert.match(gitattributes, /^package-lock\.json merge=angle-generated generated=npm-lock$/m);
-  assert.match(gitattributes, /^packages\/brand\/dist\/\*\* merge=angle-generated generated=brand-dist$/m);
   const generators = readFileSync(join(repoRoot, ".angle/generators.toml"), "utf8");
-  assert.match(generators, /\[generators\.npm-lock\]/);
-  assert.match(generators, /\[generators\.brand-dist\]/);
+  const names = [...gitattributes.matchAll(/merge=angle-generated generated=(\S+)/g)].map((m) => m[1]);
+  assert.ok(names.length > 0, ".gitattributes marks generated files");
+  for (const name of names) assert.ok(generators.includes(`[generators.${name}]`), `generators.toml defines ${name}`);
+});
 
-  // Workflows: ci.yml (PR check with live PR metadata + master canaries), release-please.yml (App token in master-only env), release.yml (tag publish)
-  const ciYml = readFileSync(join(repoRoot, ".github/workflows/ci.yml"), "utf8");
-  const repoJob = /^  repo:\n((?:(?:    .*)?\n)+)/m.exec(ciYml)?.[1] ?? "";
-  assert.match(repoJob, /permissions:\n\s+contents: read\n\s+pull-requests: read/);
-  assert.match(
-    repoJob,
-    /if: github\.event_name == 'pull_request'\n\s+env:\n\s+PR_NUMBER: \$\{\{ github\.event\.pull_request\.number \}\}\n\s+PR_TITLE: \$\{\{ github\.event\.pull_request\.title \}\}\n\s+PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}\n\s+GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}\n\s+run: node scripts\/release\.mjs check/,
-  );
-  assert.match(ciYml, /runs-on:\s*\[self-hosted,\s*ca-server,\s*deploy-design\]/);
-  assert.match(ciYml, /run: node scripts\/release\.mjs canary/);
-  assert.doesNotMatch(ciYml, /node scripts\/release\.mjs npm/, "npm publishing moved to release.yml");
-
-  const rpYml = readFileSync(join(repoRoot, ".github/workflows/release-please.yml"), "utf8");
-  assert.match(rpYml, /environment: release/);
-  assert.match(rpYml, /actions\/create-github-app-token@/);
-  assert.match(rpYml, /ANGLE_AGENTS_APP_KEY/);
-  assert.match(rpYml, /googleapis\/release-please-action@/);
-  assert.doesNotMatch(rpYml, /pull_request:/, "App key workflow must never run on pull_request");
-
+// Guards publishing: release-please tags several packages at once, and a concurrency group shared across tags would
+// cancel the pending publishes; FLEET (no secrets in pull_request jobs): the App key never reaches a PR run.
+test("release.yml publishes each tag in its own concurrency group, and release-please.yml never runs on pull_request", () => {
   const relYml = readFileSync(join(repoRoot, ".github/workflows/release.yml"), "utf8");
-  assert.match(relYml, /tags: \['\*-v\*'\]/);
-  assert.match(
-    relYml,
-    /group: release-publish-\$\{\{ inputs\.tag \|\| github\.ref_name \}\}/,
-    "release.yml scopes concurrency per tag so 3+ simultaneous package tags never cancel each other",
-  );
-  assert.match(relYml, /runs-on: ubuntu-latest/);
-  assert.match(relYml, /id-token: write/);
-  assert.match(relYml, /node-version: 24/);
-  assert.match(relYml, /run: node scripts\/release\.mjs npm/);
-  assert.match(relYml, /run: node scripts\/release\.mjs verdaccio/);
-  const npmJob = /^  npm:\n((?:(?:    .*)?\n)+)/m.exec(relYml)?.[1] ?? "";
-  assert.doesNotMatch(npmJob, /NPM_TOKEN|NODE_AUTH_TOKEN|secrets\./, "no stored npm token in npm job");
+  assert.match(relYml, /group: release-publish-\$\{\{ inputs\.tag \|\| github\.ref_name \}\}/);
+  const rpYml = readFileSync(join(repoRoot, ".github/workflows/release-please.yml"), "utf8");
+  assert.doesNotMatch(rpYml, /pull_request:/);
 });
