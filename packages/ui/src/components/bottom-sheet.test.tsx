@@ -25,9 +25,10 @@ describe("BottomSheet", () => {
 
     const header = screen.getByRole("heading", { name: "Actions" }).parentElement as HTMLElement;
 
-    // Short, slow drag springs back without closing. jsdom stamps events with Date.now(): pinned, or on a slow runner
-    // the pointerUp lands 16-60ms after pointerDown and the 30px read as a flick (>= 0.5 px/ms).
-    const now = vi.spyOn(Date, "now").mockReturnValue(1_000);
+    // Short, slow drag springs back without closing. The events' timeStamp is pinned, or on a slow runner the pointerUp
+    // lands 16-60ms after pointerDown and the 30px read as a flick (>= 0.5 px/ms). The getter, not Date.now: under
+    // vitest.config.ts's vm pool, jsdom's clock is outside the test's realm.
+    const now = vi.spyOn(Event.prototype, "timeStamp", "get").mockReturnValue(1_000);
     try {
       fireEvent.pointerDown(header, { clientY: 100, pointerId: 1 });
       fireEvent.pointerMove(header, { clientY: 130, pointerId: 1 });
@@ -116,7 +117,7 @@ describe("BottomSheet physics", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     now = 1_000;
-    vi.spyOn(Date, "now").mockImplementation(() => now);
+    vi.spyOn(Event.prototype, "timeStamp", "get").mockImplementation(() => now);
     fakeLayout();
   });
   afterEach(() => {

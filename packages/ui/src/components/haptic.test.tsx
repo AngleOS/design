@@ -83,11 +83,7 @@ describe("hapticMode", () => {
     }
   });
 
-  it("is nothing, and vibrate does nothing, on the server", () => {
-    vi.stubGlobal("window", undefined);
-    expect(hapticMode()).toBeNull();
-    expect(vibrate("success")).toBe(false);
-  });
+  // On the server: src/lib/haptics.test.ts, in Node.
 });
 
 describe("vibrate", () => {
