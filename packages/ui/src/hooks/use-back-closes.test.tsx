@@ -184,6 +184,205 @@ describe("useBackCloses", () => {
     expect(router).toHaveBeenLastCalledWith(expect.objectContaining({ state: null }));
   });
 
+  it("holds a navigation made as an overlay closes until its entry is off, so the next page's entry takes its place", async () => {
+    render(<Overlay name="palette" />);
+    openOne("palette");
+    await settled(1);
+    // The next page's entry takes the overlay's place: history ends as long as this.
+    const length = window.history.length;
+
+    // A command in it closes it and pushes the next page in the same task, as router.push() from the palette can.
+    closeOne("palette");
+    window.history.pushState({ next: true }, "", "/next");
+
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/next"));
+    await tasks();
+    expect(window.history.state).toEqual({ next: true });
+    expect(window.history.length).toBe(length);
+    expect(router).not.toHaveBeenCalled();
+
+    // One back reaches the page, which the router sees once.
+    window.history.back();
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/page"));
+    await tasks();
+    expect(entries()).toEqual([]);
+    expect(router).toHaveBeenCalledTimes(1);
+  });
+
+  it("holds a navigation that lands while the step off is under way, and never puts the old URL back over it", async () => {
+    render(<Overlay name="confirm" />);
+    openOne("confirm");
+    await settled(1);
+    const length = window.history.length;
+    // Where the push left the page: held, until the step has landed.
+    const pushedTo: string[] = [];
+    const go = window.history.go.bind(window.history);
+    const step = vi.spyOn(window.history, "go").mockImplementationOnce((delta) => {
+      go(delta);
+      // A delete's redirect, which the router commits after the step is taken but before it lands.
+      window.history.pushState({ next: true }, "", "/next");
+      pushedTo.push(window.location.pathname);
+    });
+
+    closeOne("confirm");
+
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/next"));
+    await tasks();
+    expect(pushedTo).toEqual(["/page"]);
+    expect(window.history.state).toEqual({ next: true });
+    expect(window.history.length).toBe(length);
+    expect(router).not.toHaveBeenCalled();
+    window.history.back();
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/page"));
+    await tasks();
+    expect(router).toHaveBeenCalledTimes(1);
+    expect(entries()).toEqual([]);
+    step.mockRestore();
+  });
+
+  it("holds a replaceState to another URL made during the step, which then replaces the page's entry", async () => {
+    window.history.replaceState({ before: true }, "", "/before");
+    window.history.pushState(null, "", "/page");
+    render(<Overlay name="upgrade" />);
+    openOne("upgrade");
+    await settled(1);
+    const go = window.history.go.bind(window.history);
+    const step = vi.spyOn(window.history, "go").mockImplementationOnce((delta) => {
+      go(delta);
+      window.history.replaceState({ next: true }, "", "/next");
+    });
+
+    closeOne("upgrade");
+
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/next"));
+    await tasks();
+    expect(window.history.state).toEqual({ next: true });
+    expect(router).not.toHaveBeenCalled();
+    window.history.back();
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/before"));
+    expect(router).toHaveBeenCalledTimes(1);
+    step.mockRestore();
+  });
+
+  it("replays held navigations in order, a replaceState of state alone after one held landing on its entry", async () => {
+    render(<Overlay name="picker" />);
+    openOne("picker");
+    await settled(1);
+    const go = window.history.go.bind(window.history);
+    const step = vi.spyOn(window.history, "go").mockImplementationOnce((delta) => {
+      go(delta);
+      window.history.pushState({ next: 1 }, "", "/next");
+      window.history.replaceState({ next: 2 }, "", "/next?agent=a");
+      window.history.replaceState({ next: 3 }, "");
+    });
+
+    closeOne("picker");
+
+    await vi.waitFor(() => expect(window.location.search).toBe("?agent=a"));
+    await tasks();
+    expect(window.location.pathname).toBe("/next");
+    expect(window.history.state).toEqual({ next: 3 });
+    expect(router).not.toHaveBeenCalled();
+    window.history.back();
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/page"));
+    await tasks();
+    expect(entries()).toEqual([]);
+    expect(router).toHaveBeenCalledTimes(1);
+    step.mockRestore();
+  });
+
+  it("replays a held navigation under a router's own history wrapper, which sees it once", async () => {
+    render(<Overlay name="palette" />);
+    openOne("palette");
+    await settled(1);
+    // Next's app router wraps pushState too, and tells the router of the URL each call it wraps pushes.
+    const wrapper = vi.spyOn(window.history, "pushState");
+
+    closeOne("palette");
+    window.history.pushState({ next: true }, "", "/next");
+
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/next"));
+    expect(wrapper).toHaveBeenCalledTimes(1);
+    wrapper.mockRestore();
+  });
+
+  it("leaves a replaceState of state alone unheld when nothing is held", async () => {
+    render(<Overlay name="filters" />);
+    openOne("filters");
+    await settled(1);
+
+    closeOne("filters");
+    window.history.replaceState({ __NA: true, tree: "refreshed" }, "");
+
+    // At once, on the overlay's entry, whose marks it keeps; then carried down with the step.
+    expect(window.history.state).toMatchObject({ __NA: true, tree: "refreshed" });
+    expect(entries()).toHaveLength(1);
+    await settled(0);
+    await tasks();
+    expect(window.history.state).toEqual({ __NA: true, tree: "refreshed" });
+  });
+
+  it("steps off two stacked overlays closed together before a navigation then made goes on", async () => {
+    render(
+      <>
+        <Overlay name="sheet" />
+        <Overlay name="dialog" />
+      </>,
+    );
+    openOne("sheet");
+    await settled(1);
+    const length = window.history.length;
+    openOne("dialog");
+    await settled(2);
+
+    closeOne("dialog");
+    closeOne("sheet");
+    window.history.pushState({ next: true }, "", "/next");
+
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/next"));
+    await tasks();
+    expect(window.history.length).toBe(length);
+    window.history.back();
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/page"));
+    await tasks();
+    expect(entries()).toEqual([]);
+    expect(router).toHaveBeenCalledTimes(1);
+  });
+
+  it("steps off the overlay beneath too when it closes while the step off the top one is under way", async () => {
+    render(
+      <>
+        <Overlay name="sidebar" />
+        <Overlay name="agents" />
+      </>,
+    );
+    openOne("sidebar");
+    await settled(1);
+    const length = window.history.length;
+    openOne("agents");
+    await settled(2);
+    const go = window.history.go.bind(window.history);
+    const step = vi.spyOn(window.history, "go").mockImplementationOnce((delta) => {
+      go(delta);
+      // The phone sidebar's New chat: it closes and pushes the new chat.
+      closeOne("sidebar");
+      window.history.pushState({ next: true }, "", "/next");
+    });
+
+    closeOne("agents");
+
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/next"));
+    await tasks();
+    expect(window.history.state).toEqual({ next: true });
+    expect(window.history.length).toBe(length);
+    window.history.back();
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/page"));
+    await tasks();
+    expect(entries()).toEqual([]);
+    expect(router).toHaveBeenCalledTimes(1);
+    step.mockRestore();
+  });
+
   it("steps off the overlays' entries before a link in one is followed, so the next page's entry takes their place", async () => {
     // How many overlay entries there were when the router took the click.
     const followed: number[] = [];

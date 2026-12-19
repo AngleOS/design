@@ -5,13 +5,17 @@ import {
   carryOver,
   guardKey,
   guardStep,
+  holdNavigations,
   isOverlayEntry,
   keepMarks,
   leavingLink,
+  navigationsHeld,
   overlayDepth,
   overlayDepthKey,
   overlayIds,
   overlaysKey,
+  pushEntry,
+  releaseNavigations,
   stateObject,
 } from "../lib/page-history.js";
 
@@ -41,8 +45,13 @@ let leftIndex: number | undefined;
  * open. Closing one any other way (its close button, Escape, a swipe, a tap outside) steps back off its entry, out of
  * the router's sight, so opening and closing it leaves history as it was; one that opens as another closes takes over
  * the closed one's entry instead. A link followed from inside one first steps off the overlays' entries, so the next
- * page's entry takes their place. An entry a navigation still left behind, as a router.push() from a dialog's button
- * can, is stepped over when back reaches it.
+ * page's entry takes their place. A navigation made as overlays close, such as a router.push() or router.replace() from
+ * a dialog's button, waits until their entries are off and then goes on, so an app can navigate straight from an
+ * overlay's action: the next page's entry takes the overlays' place (router.replace(): the page's own), and the step
+ * never puts the page's URL back over it. While a step is due or under way the package holds every pushState, and every
+ * replaceState to another URL, and replays them in order once it has landed; a replaceState of the state alone goes on
+ * at once, unless one is already held. An entry a navigation still left behind, as one that came once the overlay had
+ * gone without a step, is stepped over when back reaches it.
  */
 export function useBackCloses(kind: string, isOpen: boolean, close: () => void) {
   const [id] = useState(() => nextId(kind));
@@ -104,8 +113,9 @@ function listen() {
 }
 
 // Waits a task, so that React's development-mode effect rerun, or an overlay opening as another closes, finds the
-// entry still there instead of stacking a second one.
+// entry still there instead of stacking a second one. A navigation made meanwhile waits too, for any step it takes.
 function settle() {
+  holdNavigations();
   window.clearTimeout(settling);
   settling = window.setTimeout(reconcile);
 }
@@ -119,12 +129,15 @@ function reconcile() {
   for (const overlay of open) if (ids.includes(overlay.id)) overlay.entered = true;
   const entering = open.filter((overlay) => !overlay.entered);
   const closed = closedOnTop(state);
-  const reuse = entering.length > 0 && closed > 0 ? 1 : 0;
+  // With a navigation held, every closed entry comes off, so that it lands on the page's own.
+  const reuse = entering.length > 0 && closed > 0 && !navigationsHeld() ? 1 : 0;
   if (closed > reuse) {
     const href = window.location.href;
     stepOff(closed - reuse, () => carryOver(state, href));
     return;
   }
+  // Before entering, so that an overlay opened with a navigation, as one whose URL marks it open, enters on its URL.
+  releaseNavigations();
   entering.forEach((overlay, index) => enter(overlay, index < reuse));
 }
 
@@ -138,7 +151,7 @@ function enter(overlay: Overlay, replace: boolean) {
     window.history.replaceState(entry, "");
   } else {
     const entry = { ...state, [overlaysKey]: [...ids, overlay.id], [overlayDepthKey]: depth + 1 };
-    window.history.pushState(entry, "");
+    pushEntry(entry);
   }
   overlay.entered = true;
 }
@@ -153,7 +166,9 @@ function closedOnTop(state: unknown): number {
   return closed;
 }
 
+// Navigations wait until it has landed and the next reconcile finds nothing more to step off.
 function stepOff(steps: number, then?: () => void) {
+  holdNavigations();
   stepping = then ?? null;
   window.history.go(-steps);
 }

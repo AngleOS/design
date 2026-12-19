@@ -50,22 +50,76 @@ export function withoutMarks(state: unknown): Record<string, unknown> {
 }
 
 let keeping = false;
+// While useBackCloses has a step off closed overlays' entries due or under way, the app's navigations wait for it, in
+// order, so that a step landing late can't put the page back over the next one.
+let holding = false;
+const held: (() => void)[] = [];
+// A history call of this package's own, which is never held.
+let ours = false;
 
 /**
  * A router replaces the state of the entry it is on, ours included: Next's does it with a state of its own on every
  * router.refresh(), router.replace() and server action that revalidates. Our marks go on to the new state, so an entry
  * of ours is still known as ours once it has been replaced, and closing its overlay still steps off it. A state that
  * carries marks of its own, as one of ours does, is left as it is.
+ *
+ * It also holds a navigation made while useBackCloses has a step due or under way (holdNavigations): a pushState, a
+ * replaceState to another URL, and any replaceState after one held, which is meant for the entry that one makes.
  */
 export function keepMarks() {
   if (keeping) return;
   keeping = true;
-  const replaceState = window.history.replaceState;
-  window.history.replaceState = function (this: History, data: unknown, unused: string, url?: string | URL | null) {
+  const { pushState, replaceState } = window.history;
+  // A held call is replayed here, not through window.history, whose wrappers of a router's own (Next's) saw it once.
+  function replace(this: History, data: unknown, unused: string, url?: string | URL | null) {
+    if (holds(false, url)) {
+      held.push(() => replace.call(this, data, unused, url));
+      return;
+    }
     const kept = marks(this.state);
     const keep = Object.keys(kept).length > 0 && Object.keys(marks(data)).length === 0;
     return replaceState.call(this, keep ? { ...stateObject(data), ...kept } : data, unused, url);
-  };
+  }
+  function push(this: History, data: unknown, unused: string, url?: string | URL | null) {
+    if (holds(true, url)) {
+      held.push(() => push.call(this, data, unused, url));
+      return;
+    }
+    return pushState.call(this, data, unused, url);
+  }
+  window.history.replaceState = replace;
+  window.history.pushState = push;
+}
+
+function holds(push: boolean, url: string | URL | null | undefined): boolean {
+  if (!holding || ours) return false;
+  if (push || held.length > 0) return true;
+  return url != null && new URL(url, window.location.href).href !== window.location.href;
+}
+
+export function holdNavigations() {
+  holding = true;
+}
+
+// Whether a navigation is waiting for the step.
+export function navigationsHeld(): boolean {
+  return held.length > 0;
+}
+
+// Makes the navigations held, in order. One that holds them again keeps the rest waiting behind it.
+export function releaseNavigations() {
+  holding = false;
+  while (!holding && held.length > 0) held.shift()?.();
+}
+
+// An entry of ours, pushed with the page's URL whatever is held.
+export function pushEntry(state: unknown) {
+  ours = true;
+  try {
+    window.history.pushState(state, "");
+  } finally {
+    ours = false;
+  }
 }
 
 /**
@@ -75,7 +129,12 @@ export function keepMarks() {
  */
 export function carryOver(from: unknown, href: string) {
   const state = { ...withoutMarks(from), ...marks(window.history.state) };
-  window.history.replaceState(state, "", href);
+  ours = true;
+  try {
+    window.history.replaceState(state, "", href);
+  } finally {
+    ours = false;
+  }
 }
 
 // A plain click on a link to another page of this site, which the app's router (or the browser) is about to follow.
