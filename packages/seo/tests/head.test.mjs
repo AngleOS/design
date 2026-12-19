@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+// CI path-filter demo for AngleOS/design#393: never merge.
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
