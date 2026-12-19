@@ -15,10 +15,19 @@ function Code({ name, storageKey = "test.wrap" }: { name: string; storageKey?: s
 
 const toggle = (name: string) => screen.getByRole("button", { name });
 
+// jsdom's own matchMedia doesn't follow innerWidth, so a phone answers the query itself.
+function phone() {
+  const matchMedia = window.matchMedia.bind(window);
+  vi.spyOn(window, "matchMedia").mockImplementation((query) => {
+    const list = matchMedia(query);
+    if (query === "(max-width: 639px)") Object.defineProperty(list, "matches", { value: true });
+    return list;
+  });
+}
+
 afterEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
-  window.innerWidth = 1024;
 });
 
 describe("useWrapLines", () => {
@@ -26,7 +35,7 @@ describe("useWrapLines", () => {
     render(<Code name="Editor" />);
     expect(toggle("Editor")).toHaveAttribute("aria-pressed", "false");
 
-    window.innerWidth = 375;
+    phone();
     render(<Code name="Diff" storageKey="test.phone" />);
     expect(toggle("Diff")).toHaveAttribute("aria-pressed", "true");
   });
@@ -62,7 +71,7 @@ describe("useWrapLines", () => {
   });
 
   it("renders lines unwrapped on the server", () => {
-    window.innerWidth = 375;
+    phone();
     expect(renderToString(<Code name="Editor" />)).toContain('aria-pressed="false"');
   });
 });

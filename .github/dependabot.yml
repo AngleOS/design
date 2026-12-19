@@ -11,8 +11,8 @@ updates:
       actions:
         patterns: ['*']
 
-  # The root npm workspace (packages/brand, packages/ui, packages/email, packages/print, and packages/lighthouse-config
-  # share one package-lock.json). Dependabot updates workspace members from `/`; pointing it at a workspace
+  # The root npm workspace (packages/brand, packages/ui, packages/email, packages/print, packages/lighthouse-config and
+  # packages/seo share one package-lock.json). Dependabot updates workspace members from `/`; pointing it at a workspace
   # subdirectory fails.
   # caniemail 2.0.2 (latest) asks for css-what ^6.1.0, which every css-what advisory up to 8.1.0 covers, so
   # @angleos/email vendors it (packages/email/vendor/caniemail) and lists its dependencies, css-what ^8.1.0 among them

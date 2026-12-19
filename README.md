@@ -5,7 +5,7 @@
 [![@angleos/ui on packages.anglehq.net](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackages.anglehq.net%2F%40angleos%252Fui&query=%24%5B%27dist-tags%27%5D.latest&label=%40angleos%2Fui&prefix=v&color=E3EF26&labelColor=07120F)](packages/ui/README.md)
 [![@angleos/email on packages.anglehq.net](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fpackages.anglehq.net%2F%40angleos%252Femail&query=%24%5B%27dist-tags%27%5D.latest&label=%40angleos%2Femail&prefix=v&color=E3EF26&labelColor=07120F)](packages/email/README.md)
 
-Angle's design system, one npm workspace of five packages. Every project takes them from here, never from its own
+Angle's design system, one npm workspace of six packages. Every project takes them from here, never from its own
 copies.
 
 | Package | What |
@@ -15,6 +15,7 @@ copies.
 | [`@angleos/email`](packages/email/README.md) | Angle's transactional emails (sign-in, invite), built from `@angleos/ui`'s components and rendered to HTML and plain text, in Angle's theme or a client's |
 | [`@angleos/print`](packages/print/README.md) | physical brand kit: business card vector PDFs, 300 DPI T-shirt print files, polo/hat embroidery SVG/PDF with Madeira/Isacord thread lists, die-cut stickers with `CutContour` spot/layer, studio mockup PNGs, and `angle-brand print <card\|tee\|polo\|hat\|sticker>` CLI for Angle, Angle Games and any `@angleos/brand/manifest` client brand |
 | [`@angleos/lighthouse-config`](packages/lighthouse-config/README.md) | shared Lighthouse 13.8 performance budgets, insight thresholds, explicit agent-readiness assertions (`llms.txt`, ARD, WebMCP) and CLI runner behind the reusable CI gate |
+| [`@angleos/seo`](packages/seo/README.md) | typed schema.org JSON-LD builders checked against Google's rich-result rules, head tags (title, canonical, robots, Open Graph, X cards, hreflang) for Astro and React, and `sitemap.xml` and `robots.txt` builders |
 
 ![Angle brand board](packages/brand/dist/angle-brand-board.png)
 
