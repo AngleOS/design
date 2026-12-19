@@ -105,6 +105,31 @@ on:
         type: string
         required: false
         default: "master"
+      r2-endpoint:
+        description: "Optional S3-compatible R2 endpoint used when ARTIFACTS_R2_* secrets are provided"
+        type: string
+        required: false
+        default: "https://25abcc6ebc83d8a1cf6bf4cf808ca55f.r2.cloudflarestorage.com"
+      r2-bucket:
+        description: "Optional R2 bucket name used when ARTIFACTS_R2_* secrets are provided"
+        type: string
+        required: false
+        default: "angle-ci-artifacts"
+      r2-base-url:
+        description: "Optional HTTPS base URL serving the R2 artifact bucket"
+        type: string
+        required: false
+        default: "https://artifacts.anglehq.net"
+    secrets:
+      ARTIFACTS_R2_ACCESS_KEY_ID:
+        description: "Optional R2 access key ID for uploading reports to R2 instead of GitHub Actions artifacts (pass secrets: inherit in private AngleOS repos)"
+        required: false
+      ARTIFACTS_R2_SECRET_ACCESS_KEY:
+        description: "Optional R2 secret access key paired with ARTIFACTS_R2_ACCESS_KEY_ID"
+        required: false
+      ARTIFACTS_SIGNING_KEY:
+        description: "Optional HMAC signing key for signed URLs on r2-base-url"
+        required: false
 
 permissions:
   contents: read
@@ -181,6 +206,7 @@ jobs:
           if [ ! -d "$design_root/node_modules/lighthouse" ]; then
             (cd "$design_root" && npm ci --workspace=@angleos/lighthouse-config --include-workspace-root=false --omit=dev --no-audit --no-fund ${npm_config_registry:+--replace-registry-host=always})
           fi
+          echo "DESIGN_ROOT=$design_root" >> "$GITHUB_ENV"
           echo "ANGLEOS_LH_BIN=$design_root/packages/lighthouse-config/bin/lighthouse.mjs" >> "$GITHUB_ENV"
 
       - name: Locate Chrome or cached Chromium
@@ -221,6 +247,20 @@ jobs:
           BUILD_CMD: ${{ inputs.build-command }}
         run: bash -lc "$BUILD_CMD"
 
+      - name: Check R2 artifact config
+        id: r2
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          HAS_KEY: ${{ secrets.ARTIFACTS_R2_ACCESS_KEY_ID != '' }}
+          HAS_SECRET: ${{ secrets.ARTIFACTS_R2_SECRET_ACCESS_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" = "true" ] && [ "$HAS_SECRET" = "true" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Fetch previous default-branch baseline summary
         shell: bash
         env:
@@ -228,10 +268,20 @@ jobs:
           ARTIFACT_NAME: ${{ inputs.artifact-name }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           CURRENT_RUN_ID: ${{ github.run_id }}
+          ARTIFACTS_R2_ACCESS_KEY_ID: ${{ secrets.ARTIFACTS_R2_ACCESS_KEY_ID }}
+          ARTIFACTS_R2_SECRET_ACCESS_KEY: ${{ secrets.ARTIFACTS_R2_SECRET_ACCESS_KEY }}
+          ARTIFACTS_ENDPOINT: ${{ inputs.r2-endpoint }}
+          ARTIFACTS_BUCKET: ${{ inputs.r2-bucket }}
         run: |
           set -euo pipefail
           baseline_out="$RUNNER_TEMP/lighthouse-baseline.json"
           rm -f "$baseline_out"
+          if [ -n "${ARTIFACTS_R2_ACCESS_KEY_ID:-}" ] && [ -n "${ARTIFACTS_R2_SECRET_ACCESS_KEY:-}" ]; then
+            node "$DESIGN_ROOT/.github/scripts/r2-upload.mjs" baseline-get "$baseline_out" || true
+            if [ -s "$baseline_out" ]; then
+              exit 0
+            fi
+          fi
           url="${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/artifacts?name=$(node -p 'encodeURIComponent(process.env.ARTIFACT_NAME)')&per_page=30"
           json=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$url" 2>/dev/null || true)
           [ -n "$json" ] || { echo "No baseline artifact metadata available"; exit 0; }
@@ -292,10 +342,26 @@ jobs:
           [ -s "$RUNNER_TEMP/lighthouse-baseline.json" ] && args+=(--baseline "$RUNNER_TEMP/lighthouse-baseline.json")
           node "$ANGLEOS_LH_BIN" "${args[@]}"
 
+      - name: Upload Lighthouse reports to R2
+        if: ${{ !cancelled() && steps.r2.outputs.enabled == 'true' }}
+        continue-on-error: true
+        shell: bash
+        env:
+          ARTIFACT_NAME: ${{ inputs.artifact-name }}
+          ARTIFACT_PATH: ${{ runner.temp }}/lighthouse-reports
+          ARTIFACTS_R2_ACCESS_KEY_ID: ${{ secrets.ARTIFACTS_R2_ACCESS_KEY_ID }}
+          ARTIFACTS_R2_SECRET_ACCESS_KEY: ${{ secrets.ARTIFACTS_R2_SECRET_ACCESS_KEY }}
+          ARTIFACTS_SIGNING_KEY: ${{ secrets.ARTIFACTS_SIGNING_KEY }}
+          ARTIFACTS_ENDPOINT: ${{ inputs.r2-endpoint }}
+          ARTIFACTS_BUCKET: ${{ inputs.r2-bucket }}
+          ARTIFACTS_BASE_URL: ${{ inputs.r2-base-url }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: node "$DESIGN_ROOT/.github/scripts/r2-upload.mjs" upload
+
       - name: Upload Lighthouse reports
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.r2.outputs.enabled != 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        # A full artifact quota (AngleOS/infra#395) must not fail the check.
+        # Fallback for public repos (design itself) and fork runs without R2 secrets; never fails the check.
         continue-on-error: true
         with:
           name: ${{ inputs.artifact-name }}
