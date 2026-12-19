@@ -63,7 +63,7 @@ test("a master push runs no check job, the daily and manual runs all, and an unk
 });
 
 /** A git repo whose HEAD is a PR's merge commit, as actions/checkout leaves a pull_request run: parent 1 is the base. */
-function mergeCheckout(changed) {
+function mergeCheckout(changed, mutatePr) {
   const dir = mkdtempSync(join(tmpdir(), "ci-changes-"));
   const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" });
   git("init", "-q", "-b", "master");
@@ -79,6 +79,7 @@ function mergeCheckout(changed) {
   git("commit", "-qm", "base");
   git("checkout", "-qb", "pr");
   for (const f of changed) write(f, "changed\n");
+  if (mutatePr) mutatePr({ dir, git, write });
   git("add", "-A");
   git("commit", "-qm", "pr");
   git("checkout", "-q", "master");
@@ -111,6 +112,34 @@ test("the CLI writes every job's output from the PR's diff against its base, not
     const expected = JOBS.map((j) => `${j}=${["seo", "no-bloat", "repo"].includes(j)}`).join("\n") + "\n";
     assert.equal(r.written, expected);
     assert.equal(r.stdout, expected);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the CLI emits both old and new paths on a cross-directory git mv so source package jobs still run", () => {
+  const dir = mergeCheckout([], ({ git }) => {
+    git("mv", "packages/seo/src/a.ts", "kb/moved.ts");
+  });
+  try {
+    const r = run(dir, "pull_request");
+    assert.equal(r.status, 0, r.stderr);
+    const expected = JOBS.map((j) => `${j}=${["seo", "no-bloat", "repo"].includes(j)}`).join("\n") + "\n";
+    assert.equal(r.written, expected);
+    assert.equal(r.stdout, expected);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the CLI fails closed on pull_request when HEAD is not a merge commit", () => {
+  const dir = mergeCheckout(["packages/seo/src/a.ts"]);
+  try {
+    execFileSync("git", ["checkout", "-q", "pr"], { cwd: dir });
+    const r = run(dir, "pull_request");
+    assert.equal(r.status, 1);
+    assert.equal(r.written, "");
+    assert.match(r.stderr, /HEAD is not a pull_request merge commit/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

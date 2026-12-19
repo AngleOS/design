@@ -91,7 +91,14 @@ export function jobsForEvent(event, diff) {
 }
 
 function prFiles() {
-  return execFileSync("git", ["diff", "--name-only", "HEAD^1", "HEAD"], { encoding: "utf8" }).split("\n").filter(Boolean);
+  try {
+    execFileSync("git", ["rev-parse", "--verify", "--quiet", "HEAD^2"], { stdio: "ignore" });
+  } catch {
+    throw new Error("ci-changes: HEAD is not a pull_request merge commit (HEAD^2 missing)");
+  }
+  return execFileSync("git", ["diff", "--no-renames", "--name-only", "-z", "HEAD^1", "HEAD"], { encoding: "utf8" })
+    .split("\0")
+    .filter(Boolean);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

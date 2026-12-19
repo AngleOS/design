@@ -94,14 +94,14 @@ jobs:
   # on master), and only its fast runners (`e2e-fast`: ca-server-2's and the Mac's, not ca-server's i7-6700T, which
   # took 20-30 min here vs 2-3 min on the Mac pool on 2026-12-09, and timed browser tests out). The build isn't
   # uploaded: the free plan's artifact quota (kb/memory/ui-workspace-shipping-hosting.md, AngleOS/infra#395).
-  # What ships (master pushes and `agentd/train/*` landing candidates) asks for `ci-priority` instead of `ci`: a share
-  # of each fast pool held for it while one is queued, as website's ci.yml does, so a release doesn't wait behind other
-  # repos' PR CI or a nightly holding the only `ci` + `e2e-fast` runner, as angle-ai's did on 2026-12-09.
+  # Landing candidates (`agentd/train/*`) ask for `ci-priority` instead of `ci`: a share of each fast pool held for them
+  # while one is queued, as website's ci.yml does, so a merge doesn't wait behind other repos' PR CI or a nightly
+  # holding the only `ci` + `e2e-fast` runner, as angle-ai's did on 2026-12-09.
   # Never ask for `ci` and `ci-priority` both: no runner carries the two.
   ui:
     needs: [changes]
     if: needs.changes.outputs.ui == 'true'
-    runs-on: ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'agentd/train/')) && fromJSON('["self-hosted","ci-priority","Linux","e2e-fast"]') || fromJSON('["self-hosted","ci","Linux","e2e-fast"]') }}
+    runs-on: ${{ startsWith(github.head_ref, 'agentd/train/') && fromJSON('["self-hosted","ci-priority","Linux","e2e-fast"]') || fromJSON('["self-hosted","ci","Linux","e2e-fast"]') }}
     # `npm test` took 13-16 min with the theme pass in it (design#384); without it, and with the jsdom projects in a vm
     # pool, about 5. 30 still ends a hung Chromium.
     timeout-minutes: 30
@@ -134,7 +134,7 @@ jobs:
   ui-themes:
     needs: [changes]
     if: needs.changes.outputs.ui-themes == 'true'
-    runs-on: ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'agentd/train/')) && fromJSON('["self-hosted","ci-priority","Linux","e2e-fast"]') || fromJSON('["self-hosted","ci","Linux","e2e-fast"]') }}
+    runs-on: ${{ startsWith(github.head_ref, 'agentd/train/') && fromJSON('["self-hosted","ci-priority","Linux","e2e-fast"]') || fromJSON('["self-hosted","ci","Linux","e2e-fast"]') }}
     # About 4 min on the Mac pool; 20 still ends a hung Chromium.
     timeout-minutes: 20
     defaults:
@@ -194,7 +194,7 @@ jobs:
   lighthouse-config:
     needs: [changes]
     if: needs.changes.outputs.lighthouse-config == 'true'
-    runs-on: ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'agentd/train/')) && fromJSON('["self-hosted","ci-priority","Linux","X64"]') || fromJSON('["self-hosted","ci","Linux","X64"]') }}
+    runs-on: ${{ startsWith(github.head_ref, 'agentd/train/') && fromJSON('["self-hosted","ci-priority","Linux","X64"]') || fromJSON('["self-hosted","ci","Linux","X64"]') }}
     timeout-minutes: 10
     defaults:
       run:
