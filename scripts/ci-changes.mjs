@@ -49,8 +49,8 @@ export const ROOT_PATHS = [
   [/^(package\.json|package-lock\.json|\.github\/workflows\/ci\.yml|scripts\/ci-changes\.mjs)$/, ALL],
   // packages/brand/tests/publish.test.mjs lints publish-client-brand.yml with lint-workflows.mjs.
   [/^(scripts\/lint-workflows\.mjs|\.github\/workflows\/publish-client-brand\.yml)$/, ["brand"]],
-  // packages/ui/tests/storybook-chrome.test.mjs reads lighthouse-storybook.yml; story-copy.test.tsx runs slop-lint.py.
-  [/^(\.github\/workflows\/lighthouse-storybook\.yml|\.github\/scripts\/slop-lint\.py)$/, ["ui"]],
+  // packages/ui/src/marketing/story-copy.test.tsx runs slop-lint.py.
+  [/^\.github\/scripts\/slop-lint\.py$/, ["ui"]],
   [/^\.github\/scripts\/playwright-install\.sh$/, ["ui", "ui-themes"]],
   [/^scripts\/(check-no-bloat(\.test)?\.mjs|no-bloat-baseline\.json)$/, ["no-bloat"]],
   // The repo's own tooling, docs and release config: `repo` alone.

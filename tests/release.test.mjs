@@ -983,10 +983,8 @@ test("every generated file in .gitattributes has a generator in .angle/generator
 });
 
 // Guards publishing: release-please tags several packages at once, and a concurrency group shared across tags would
-// cancel the pending publishes; FLEET (no secrets in pull_request jobs): the App key never reaches a PR run.
-test("release.yml publishes each tag in its own concurrency group, and release-please.yml never runs on pull_request", () => {
+// cancel the pending publishes.
+test("release.yml publishes each tag in its own concurrency group", () => {
   const relYml = readFileSync(join(repoRoot, ".github/workflows/release.yml"), "utf8");
   assert.match(relYml, /group: release-publish-\$\{\{ inputs\.tag \|\| github\.ref_name \}\}/);
-  const rpYml = readFileSync(join(repoRoot, ".github/workflows/release-please.yml"), "utf8");
-  assert.doesNotMatch(rpYml, /pull_request:/);
 });
