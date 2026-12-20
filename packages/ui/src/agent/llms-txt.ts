@@ -1,5 +1,5 @@
 // /llms.txt and /llms-full.txt (llmstxt.org): a site's summary for language models, as Markdown. The builders write
-// what Lighthouse's `llms-txt` audit passes (core/audits/agentic/llms-txt.js, Lighthouse 13.8), and throw when their
+// what Lighthouse's `llms-txt` audit passes (core/audits/agentic/llms-txt.js, Lighthouse 13.9), and throw when their
 // output wouldn't: an H1, at least one Markdown link, 50 characters or more. checkLlmsTxt() runs the same rules on a
 // served response, where the status and content type count too.
 

@@ -120,7 +120,7 @@ function AgentGuidelines() {
     <DocPage
       eyebrow="Agent"
       title="Agent files and WebMCP"
-      summary="@angleos/ui/agent builds the files AI agents read on a site (/llms.txt, /llms-full.txt and /.well-known/ard.json), the headers to serve them with, and WebMCP tools. Each builder throws if its output would fail the matching Lighthouse 13.8 Agentic Browsing audit."
+      summary="@angleos/ui/agent builds the files AI agents read on a site (/llms.txt, /llms-full.txt and /.well-known/ard.json), the headers to serve them with, and WebMCP tools. Each builder throws if its output would fail the matching Lighthouse 13.9 Agentic Browsing audit."
     >
       <DocSection
         title="llms.txt"

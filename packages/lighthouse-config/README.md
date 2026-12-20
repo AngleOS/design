@@ -1,6 +1,6 @@
 # @angleos/lighthouse-config
 
-Shared Lighthouse 13.8 budgets, insight thresholds, explicit agent-readiness assertions (`llms.txt`, ARD, WebMCP) and
+Shared Lighthouse 13.9 budgets, insight thresholds, explicit agent-readiness assertions (`llms.txt`, ARD, WebMCP) and
 CLI runner for Angle web surfaces.
 
 ## What it checks

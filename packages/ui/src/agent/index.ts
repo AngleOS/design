@@ -24,6 +24,7 @@ export {
   ARD_CONTENT_TYPE,
   ARD_LINK_HEADER,
   ARD_PATH,
+  ARD_SPEC_VERSION,
   ardAgentmapLine,
   ardIdentifier,
   ardLinkProps,

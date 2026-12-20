@@ -1,4 +1,4 @@
-// @angleos/ui/agent against Lighthouse 13.8's own code: the `llms-txt` and `ard-schema` audits, and the ARD v0.91
+// @angleos/ui/agent against Lighthouse 13.9's own code: the `llms-txt` and `ard-schema` audits, and the ARD v0.91
 // conformance tester `ard-schema` runs. What the builders write must pass, and checkLlmsTxt / checkArdManifest must
 // call each failing case the way Lighthouse does. Runs against dist/, so after `npm run build`. The WebMCP audits need
 // Chrome: tests/agent.e2e.mjs runs the whole Agentic Browsing category on a fixture page.
@@ -17,6 +17,7 @@ import {
   agentFiles,
   agentHeaderRules,
   ARD_LINK_HEADER,
+  ARD_SPEC_VERSION,
   ardAgentmapLine,
   ardLinkProps,
   ardLinkTag,
@@ -113,6 +114,7 @@ test("checkLlmsTxt fails what Lighthouse fails, and reports a 4xx (which Lightho
 
 test("buildArdManifest writes URN identifiers and absolute URLs, with no conformance error or warning", () => {
   const manifest = buildArdManifest(site.ard);
+  assert.equal(manifest.specVersion, ARD_SPEC_VERSION);
   assert.deepEqual(
     manifest.entries.map((e) => [e.identifier, e.url ?? "data"]),
     [
@@ -143,47 +145,52 @@ const entry = {
   data: { name: "Example Co" },
   representativeQueries: ["one", "two"],
 };
-// [name, manifest, what Lighthouse's tester says: "error", "warning" or "ok"]
+// [name, manifest, what Lighthouse's tester says: "error", "warning" or "ok", and what checkArdManifest says where
+// it is stricter]. Lighthouse 13.9's tester (ARD 0.91 at ed38eb8) relaxed these from errors; checkArdManifest still
+// rejects them, so what it accepts scores 1, and never the other way round.
+const v = { specVersion: ARD_SPEC_VERSION };
 const ardCases = [
-  ["valid", { entries: [entry] }, "ok"],
-  ["both url and data", { entries: [{ ...entry, url: "https://example.com/" }] }, "error"],
-  ["neither url nor data", { entries: [{ ...entry, data: undefined }] }, "error"],
-  ["a bad URN", { entries: [{ ...entry, identifier: "example.com:organization" }] }, "error"],
-  ["a URN with a bad publisher", { entries: [{ ...entry, identifier: "urn:air:exa mple.com:x" }] }, "error"],
-  ["no identifier", { entries: [{ ...entry, identifier: undefined }] }, "error"],
-  ["no displayName", { entries: [{ ...entry, displayName: undefined }] }, "error"],
-  ["no type", { entries: [{ ...entry, type: undefined }] }, "error"],
-  ["no entries", {}, "error"],
-  ["entries not an array", { entries: {} }, "error"],
-  ["an entry not an object", { entries: ["x"] }, "error"],
+  ["no specVersion", { entries: [entry] }, "warning"],
+  ["a numeric specVersion", { specVersion: 0.91, entries: [entry] }, "error"],
+  ["valid", { ...v, entries: [entry] }, "ok"],
+  ["both url and data", { ...v, entries: [{ ...entry, url: "https://example.com/" }] }, "error"],
+  ["neither url nor data", { ...v, entries: [{ ...entry, data: undefined }] }, "error"],
+  ["a bad URN", { ...v, entries: [{ ...entry, identifier: "example.com:organization" }] }, "warning", "error"],
+  ["a URN with a bad publisher", { ...v, entries: [{ ...entry, identifier: "urn:air:exa mple.com:x" }] }, "warning", "error"],
+  ["no identifier", { ...v, entries: [{ ...entry, identifier: undefined }] }, "error"],
+  ["no displayName", { ...v, entries: [{ ...entry, displayName: undefined }] }, "warning", "error"],
+  ["no type", { ...v, entries: [{ ...entry, type: undefined }] }, "error"],
+  ["no entries", { ...v }, "error"],
+  ["entries not an array", { ...v, entries: {} }, "error"],
+  ["an entry not an object", { ...v, entries: ["x"] }, "error"],
   ["malformed JSON", "{", "error"],
-  ["a relative url", { entries: [{ ...entry, data: undefined, url: "/prices.pdf" }] }, "error"],
-  ["data not an object", { entries: [{ ...entry, data: [1] }] }, "error"],
-  ["a query not a string", { entries: [{ ...entry, representativeQueries: ["one", 2] }] }, "error"],
-  ["queries not an array", { entries: [{ ...entry, representativeQueries: "one" }] }, "error"],
-  ["a bad updatedAt", { entries: [{ ...entry, updatedAt: "yesterday" }] }, "error"],
-  ["trustManifest without identity", { entries: [{ ...entry, trustManifest: {} }] }, "error"],
-  ["one query", { entries: [{ ...entry, representativeQueries: ["one"] }] }, "warning"],
-  ["six queries", { entries: [{ ...entry, representativeQueries: ["1", "2", "3", "4", "5", "6"] }] }, "warning"],
-  ["no queries", { entries: [{ ...entry, representativeQueries: undefined }] }, "warning"],
-  ["a text/plain type", { entries: [{ ...entry, type: "text/plain" }] }, "warning"],
-  ["not a media type", { entries: [{ ...entry, type: "pdf" }] }, "warning"],
-  ["a renamed type", { entries: [{ ...entry, type: "application/mcp-server+json" }] }, "warning"],
-  ["a standard type with other parameters", { entries: [{ ...entry, type: "text/markdown; profile=x" }] }, "warning"],
-  ["collections at the root", { entries: [entry], collections: [] }, "warning"],
-  ["an application/* extension type", { entries: [{ ...entry, type: "application/pdf" }] }, "ok"],
-  ["agent skills as Markdown", { entries: [{ ...entry, type: 'text/markdown; profile="urn:air:agent-skills"' }] }, "ok"],
-  ["metadata of scalars", { entries: [{ ...entry, metadata: { a: 1, b: "x", c: null } }] }, "ok"],
+  ["a relative url", { ...v, entries: [{ ...entry, data: undefined, url: "/prices.pdf" }] }, "ok", "error"],
+  ["data not an object", { ...v, entries: [{ ...entry, data: [1] }] }, "error"],
+  ["a query not a string", { ...v, entries: [{ ...entry, representativeQueries: ["one", 2] }] }, "error"],
+  ["queries not an array", { ...v, entries: [{ ...entry, representativeQueries: "one" }] }, "error"],
+  ["a bad updatedAt", { ...v, entries: [{ ...entry, updatedAt: "yesterday" }] }, "ok", "error"],
+  ["trustManifest without identity", { ...v, entries: [{ ...entry, trustManifest: {} }] }, "warning", "error"],
+  ["one query", { ...v, entries: [{ ...entry, representativeQueries: ["one"] }] }, "warning"],
+  ["six queries", { ...v, entries: [{ ...entry, representativeQueries: ["1", "2", "3", "4", "5", "6"] }] }, "warning"],
+  ["no queries", { ...v, entries: [{ ...entry, representativeQueries: undefined }] }, "warning"],
+  ["a text/plain type", { ...v, entries: [{ ...entry, type: "text/plain" }] }, "warning"],
+  ["not a media type", { ...v, entries: [{ ...entry, type: "pdf" }] }, "warning"],
+  ["a renamed type", { ...v, entries: [{ ...entry, type: "application/mcp-server+json" }] }, "warning"],
+  ["a standard type with other parameters", { ...v, entries: [{ ...entry, type: "text/markdown; profile=x" }] }, "warning"],
+  ["collections at the root", { ...v, entries: [entry], collections: [] }, "warning"],
+  ["an application/* extension type", { ...v, entries: [{ ...entry, type: "application/pdf" }] }, "ok"],
+  ["agent skills as Markdown", { ...v, entries: [{ ...entry, type: 'text/markdown; profile="urn:air:agent-skills"' }] }, "ok"],
+  ["metadata of scalars", { ...v, entries: [{ ...entry, metadata: { a: 1, b: "x", c: null } }] }, "ok"],
 ];
 
-test("checkArdManifest finds an error or warning exactly where Lighthouse's ARD tester does", () => {
-  for (const [name, manifest, expected] of ardCases) {
+test("checkArdManifest finds an error or warning wherever Lighthouse's ARD tester does, and is stricter only where a case says", () => {
+  for (const [name, manifest, expected, stricter] of ardCases) {
     const t = tester(manifest);
     const lighthouse = t.errors.length ? "error" : t.warnings.length ? "warning" : "ok";
     assert.equal(lighthouse, expected, `${name}: the case's expectation is wrong`);
     const { errors, warnings } = checkArdManifest(typeof manifest === "string" ? manifest : JSON.parse(JSON.stringify(manifest)));
     const ours = errors.length ? "error" : warnings.length ? "warning" : "ok";
-    assert.equal(ours, expected, `${name}: ${JSON.stringify({ errors, warnings })}`);
+    assert.equal(ours, stricter ?? expected, `${name}: ${JSON.stringify({ errors, warnings })}`);
   }
 });
 
