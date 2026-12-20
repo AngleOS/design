@@ -56,12 +56,12 @@
     "htmlparser2": "^12.0.0",
     "micromatch": "^4.0.8",
     "onetime": "^8.0.0",
-    "react-email": "^6.11.20",
+    "react-email": "^6.11.21",
     "split-lines": "^3.0.0",
     "style-to-object": "^2.0.2"
   },
   "devDependencies": {
-    "@react-email/ui": "6.11.20",
+    "@react-email/ui": "6.11.21",
     "@types/node": "22.20.8",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
