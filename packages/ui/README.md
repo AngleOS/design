@@ -1013,7 +1013,7 @@ Email](#storybook-email)).
 
 ## Agents: llms.txt, ARD and WebMCP
 
-`@angleos/ui/agent` builds the files and tools Lighthouse 13.8's Agentic Browsing category audits (`llms-txt`,
+`@angleos/ui/agent` builds the files and tools Lighthouse 13.9's Agentic Browsing category audits (`llms-txt`,
 `ard-schema`, `webmcp-form-coverage`, `webmcp-registered-tools`, `webmcp-schema-validity`). Each builder checks its
 output the way the audit does and throws `AgentFileError` (with `.problems`) instead of returning a file that would
 fail. anglehq.net hand-wrote the same three (AngleOS/website#80, [website#83](https://github.com/AngleOS/website/pull/83));
@@ -1049,10 +1049,12 @@ await writeAgentFiles("dist", {
 - `checkLlmsTxt(text | { body, status, contentType })` returns the audit's complaints about a served file: a 4xx
   (which the audit reads as no llms.txt), a 5xx or 429, an HTML fallback page, no H1, no `[text](url)` link, under 50
   characters. `assertLlmsTxt()` throws them.
-- `buildArdManifest({ publisher, entries })` writes an [ARD v0.91](https://agenticresourcediscovery.org) manifest.
-  An entry's `name` and `kind` make its identifier, `urn:air:<publisher>:<name>[:<kind>]`; it has exactly one of
+- `buildArdManifest({ publisher, entries })` writes an [ARD v0.91](https://agenticresourcediscovery.org) manifest,
+  with `specVersion: ARD_SPEC_VERSION` (`"0.91"`; Lighthouse 13.9 warns without it). An entry's `name` and `kind` make its identifier, `urn:air:<publisher>:<name>[:<kind>]`; it has exactly one of
   `url` or `data`, and two to five `representativeQueries` (fewer is the audit's warning, which scores 0.9).
-  `checkArdManifest()` returns `{ errors, warnings }` for a manifest from anywhere; `serializeArdManifest()` is the
+  `checkArdManifest()` returns `{ errors, warnings }` for a manifest from anywhere, and still rejects a non-URN
+  identifier, a missing `displayName`, a relative `url`, a bad `updatedAt` and a singular `trustManifest`, which
+  Lighthouse 13.9 only warns about or accepts; `serializeArdManifest()` is the
   file's text.
 - Point pages at the manifest with `ardLinkTag()` (a `<link rel="ard">` string, for Astro's `set:html` or a template)
   or `<link {...ardLinkProps()} />` in React, the `Link` header (`agentHeaderRules({ linkHeader: true })`), or

@@ -1,4 +1,4 @@
-// @angleos/ui/agent against Lighthouse's Agentic Browsing audits (Lighthouse 13.8): a fixture site serves the files
+// @angleos/ui/agent against Lighthouse's Agentic Browsing audits (Lighthouse 13.9): a fixture site serves the files
 // writeAgentFiles() writes, with agentHeaderRules()'s headers, and a page with ardLinkTag(), a form annotated with
 // webMcpFormProps() and webMcpParamProps() (rendered by React, as a site would), and a tool registered by the built
 // registerWebMcpTool(). Lighthouse runs on headless Chromium with WebMCP switched on (--enable-features=WebMCP;

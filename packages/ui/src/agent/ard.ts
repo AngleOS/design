@@ -6,6 +6,8 @@ import { AgentFileError } from "./llms-txt.js";
 
 export const ARD_PATH = "/.well-known/ard.json";
 export const ARD_CONTENT_TYPE = "application/json";
+/** The document format version buildArdManifest writes as `specVersion`, which ARD's tester warns without (§5.1). */
+export const ARD_SPEC_VERSION = "0.91";
 /** The `Link` response header that points a page at its manifest, one of the audit's discovery signals. */
 export const ARD_LINK_HEADER = `<${ARD_PATH}>; rel="ard"`;
 
@@ -52,6 +54,7 @@ export interface ArdEntry {
 }
 
 export interface ArdManifest {
+  specVersion?: string;
   entries: ArdEntry[];
   [key: string]: unknown;
 }
@@ -95,6 +98,7 @@ export function ardIdentifier(publisher: string, name: string, kind?: string): s
 /** The manifest from a publisher and its entries; throws AgentFileError on anything checkArdManifest reports. */
 export function buildArdManifest({ publisher, entries, baseUrl }: ArdManifestInput): ArdManifest {
   const manifest: ArdManifest = {
+    specVersion: ARD_SPEC_VERSION,
     entries: entries.map(({ name, kind, url, data, representativeQueries, capabilities, tags, ...fields }) => ({
       identifier: ardIdentifier(publisher, name, kind),
       ...fields,
@@ -217,6 +221,9 @@ export function checkArdManifest(manifest: unknown): { errors: ArdIssue[]; warni
   }
   if (!isObject(root)) errors.push({ entry: "Root", message: "The manifest must be a JSON object." });
   const top = isObject(root) ? root : {};
+  if (top.specVersion === undefined || top.specVersion === null)
+    warnings.push({ entry: "Root", message: "Missing 'specVersion': a catalog consumer that requires it does not accept the manifest." });
+  else if (typeof top.specVersion !== "string") errors.push({ entry: "Root", message: "'specVersion' must be a string." });
   if ("collections" in top)
     warnings.push({ entry: "Root", message: "Top-level 'collections' were removed from ARD; model hierarchies inside 'entries'." });
   const entries = top.entries;

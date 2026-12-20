@@ -1,4 +1,4 @@
-// End-to-end fixture tests running real Lighthouse 13.8 against local fixture pages (design#233).
+// End-to-end fixture tests running real Lighthouse 13.9 against local fixture pages (design#233).
 // Proves Acceptance Criterion 1: a fast page with no /llms.txt and no /.well-known/ard.json scores Agentic Browsing 100
 // in Lighthouse yet fails our explicit agent-readiness assertions; an unannotated <form> fails WebMCP form coverage;
 // and a compliant page (including an `app` preset `noindex` page) passes both mobile and desktop runs and writes
@@ -21,6 +21,7 @@ const VALID_LLMS_TXT = `# Fixture Site
 
 const VALID_ARD_JSON = JSON.stringify(
   {
+    specVersion: "0.91",
     entries: [
       {
         identifier: "urn:air:example.com:fixture:organization",
