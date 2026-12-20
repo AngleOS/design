@@ -195,7 +195,10 @@ export const AppPaletteWithPages: Story = {
     await expect(canvas.getByRole("button", { name: /Search/ })).toBeVisible();
     await userEvent.keyboard("{Control>}k{/Control}");
     const body = within(document.body);
-    const search = await body.findByRole("combobox", { name: "Search commands" });
+    await waitFor(() =>
+      expect(body.getByRole("dialog", { name: "Search commands" })).toBeVisible(),
+    );
+    const search = body.getByRole("combobox", { name: "Search commands" });
     await userEvent.type(search, "theme");
     await expect(body.getByRole("option", { name: "Dark mode" })).toBeVisible();
     await userEvent.clear(search);
