@@ -168,7 +168,10 @@ export const CommandBox: Story = {
   play: async ({ canvas }) => {
     const body = within(document.body);
     await userEvent.click(canvas.getByRole("button", { name: "Open the command palette" }));
-    await userEvent.type(await body.findByRole("combobox", { name: "Search commands" }), "console");
+    await waitFor(() =>
+      expect(body.getByRole("dialog", { name: "Command Palette" })).toBeVisible(),
+    );
+    await userEvent.type(body.getByRole("combobox", { name: "Search commands" }), "console");
     await expect(body.getByRole("option", { name: "Open console" })).toBeVisible();
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
