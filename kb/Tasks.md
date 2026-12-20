@@ -5,7 +5,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
-- [build(deps): bump the npm group with 10 updates](https://github.com/AngleOS/design/pull/404) `design#404`
 
 ## In Progress
 
