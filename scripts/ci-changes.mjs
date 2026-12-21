@@ -13,7 +13,7 @@
 //   node scripts/ci-changes.mjs <event>    (run in the checkout; appends to $GITHUB_OUTPUT when set)
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { isEntry } from "./is-entry.mjs";
 
 export const JOBS = ["brand", "ui", "ui-themes", "email", "print", "lighthouse-config", "seo", "repo", "no-bloat"];
 
@@ -46,7 +46,7 @@ const ALL = JOBS;
 
 /** Root paths, first match wins: [pattern, the jobs besides `repo` it runs]. Anything unmatched runs all. */
 export const ROOT_PATHS = [
-  [/^(package\.json|package-lock\.json|\.github\/workflows\/ci\.yml|scripts\/ci-changes\.mjs)$/, ALL],
+  [/^(package\.json|package-lock\.json|\.github\/workflows\/ci\.yml|scripts\/(ci-changes|is-entry)\.mjs)$/, ALL],
   // packages/brand/tests/publish.test.mjs lints publish-client-brand.yml with lint-workflows.mjs.
   [/^(scripts\/lint-workflows\.mjs|\.github\/workflows\/publish-client-brand\.yml)$/, ["brand"]],
   // packages/ui/src/marketing/story-copy.test.tsx runs slop-lint.py.
@@ -101,7 +101,7 @@ function prFiles() {
     .filter(Boolean);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isEntry(import.meta.url)) {
   try {
     const jobs = jobsForEvent(process.argv[2], prFiles);
     const lines = JOBS.map((j) => `${j}=${jobs.has(j)}`).join("\n") + "\n";

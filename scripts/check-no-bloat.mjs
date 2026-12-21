@@ -7,10 +7,11 @@
 //      produces zero bytes of increase over scripts/no-bloat-baseline.json and bundles no manifest code.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { build } from "vite";
+import { isEntry } from "./is-entry.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 export const BASELINE_PATH = join(repoRoot, "scripts/no-bloat-baseline.json");
@@ -248,7 +249,7 @@ export async function checkBundleSize(
   return measured;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+if (isEntry(import.meta.url)) {
   const baseline = JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
   if (process.argv.includes("--update")) {
     checkNoMainEntryImportsManifest(repoRoot);

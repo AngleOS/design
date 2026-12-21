@@ -177,6 +177,7 @@ test("the CLI scans its repo's scripts/, tests/ and .github/scripts/ by default,
   // CPU, which CI's `repo` job spends once, in its own `node scripts/lint-regex.mjs` step.
   await withFiles(
     {
+      "scripts/is-entry.mjs": readFileSync(join(repoRoot, "scripts/is-entry.mjs"), "utf8"),
       "scripts/lint-regex.mjs": readFileSync(script, "utf8"),
       "scripts/a.mjs": "export const R = /^a+$/;\n",
       "tests/b.test.mjs": "export const R = /^b+$/;\n",

@@ -2,8 +2,8 @@
 // when a client fixture file is added to `files`, when a runtime dependency is added, or when a main entry imports
 // `@angleos/brand/manifest`.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -103,4 +103,17 @@ test("fixture bundle importing @angleos/ui and @angleos/email matches baseline w
     () => checkBundleSize(repoRoot, baseline, { entryCode: leakyEntry }),
     /Bundle size check failed/,
   );
+});
+
+test("CLI runs when invoked through a symlink instead of silently exiting 0", () => {
+  const tmp = mkdtempSync(join(tmpdir(), "no-bloat-symlink-"));
+  try {
+    const link = join(tmp, "check-no-bloat");
+    symlinkSync(join(repoRoot, "scripts/check-no-bloat.mjs"), link);
+    const res = spawnSync(process.execPath, [link], { encoding: "utf8" });
+    assert.equal(res.status, 0, res.stderr);
+    assert.match(res.stdout, /^no-bloat ok:/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });

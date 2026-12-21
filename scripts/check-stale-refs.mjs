@@ -22,6 +22,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename, extname, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isEntry } from "./is-entry.mjs";
 
 const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
@@ -1377,7 +1378,7 @@ export function parseArgs(argv) {
   return opts;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+if (isEntry(import.meta.url)) {
   try {
     const opts = parseArgs(process.argv.slice(2));
     const prBody = opts.prBodyFile !== undefined ? readFileSync(opts.prBodyFile, "utf8") : opts.prBody;
