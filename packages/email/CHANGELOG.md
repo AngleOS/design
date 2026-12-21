@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.6.5](https://github.com/AngleOS/design/compare/email-v0.6.4...email-v0.6.5) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** write ARD specVersion for Lighthouse 13.9, and bump the npm group ([#404](https://github.com/AngleOS/design/issues/404)) ([0f3fdf5](https://github.com/AngleOS/design/commit/0f3fdf52ef7f548e8a382dc458889ad5ceb74e67))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @angleos/brand bumped from ^1.23.2 to ^1.23.3
+    * @angleos/ui bumped from ^0.39.2 to ^0.39.3
+
 ## [0.6.4](https://github.com/AngleOS/design/compare/email-v0.6.3...email-v0.6.4) (2026-12-19)
 
 

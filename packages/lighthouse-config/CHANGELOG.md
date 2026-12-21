@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/AngleOS/design/compare/lighthouse-config-v0.1.2...lighthouse-config-v0.1.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** write ARD specVersion for Lighthouse 13.9, and bump the npm group ([#404](https://github.com/AngleOS/design/issues/404)) ([0f3fdf5](https://github.com/AngleOS/design/commit/0f3fdf52ef7f548e8a382dc458889ad5ceb74e67))
+
 ## [0.1.2](https://github.com/AngleOS/design/compare/lighthouse-config-v0.1.1...lighthouse-config-v0.1.2) (2026-12-14)
 
 
