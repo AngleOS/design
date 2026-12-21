@@ -262,14 +262,14 @@ test("maps Angle and client brand palette colours to Madeira and Isacord threads
 
   const mPear = matchThreadColor("#E3EF26", { chart: "madeira" });
   assert.equal(mPear.code, "1935");
-  assert.equal(mPear.name, "Fluorescent Yellow");
+  assert.equal(mPear.name, "Fluorescent Yellow Green");
   assert.equal(mPear.printfulStandard, false);
   assert.ok(mPear.deltaE > 0, "real catalog RGB approximation has non-zero Delta E");
   assert.match(mPear.note ?? "", /Printful's 15-thread/i);
 
   const mCastleton = matchThreadColor("#145237", { chart: "madeira" });
   assert.equal(mCastleton.code, "1703");
-  assert.equal(mCastleton.name, "Fir Green");
+  assert.equal(mCastleton.name, "Fir");
   assert.equal(mCastleton.printfulStandard, false);
   assert.ok(mCastleton.deltaE > 0);
 

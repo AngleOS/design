@@ -480,6 +480,16 @@ export interface ThreadSwatch {
   readonly name: string;
   readonly hex: string;
   readonly printfulStandard: boolean;
+  readonly source: string;
+}
+
+export interface GarmentBlankSwatch {
+  readonly id: "black" | "white" | "navy" | "charcoal" | "forest" | "cream";
+  readonly vendor: string;
+  readonly code: string;
+  readonly name: string;
+  readonly hex: string;
+  readonly source: string;
 }
 
 export interface ThreadChartSpec {
@@ -499,6 +509,7 @@ export interface MatchedThread {
   threadHex: string;
   deltaE: number;
   printfulStandard: boolean;
+  source: string;
   note?: string;
 }
 
@@ -543,6 +554,7 @@ export const EMBROIDERY_AREAS: Readonly<Record<EmbroideryProductId, EmbroideryAr
 export const MADEIRA_THREADS: readonly ThreadSwatch[];
 export const ISACORD_THREADS: readonly ThreadSwatch[];
 export const THREAD_CHARTS: Readonly<Record<ThreadChartId, ThreadChartSpec>>;
+export const GARMENT_BLANK_CATALOG: readonly GarmentBlankSwatch[];
 export const GARMENT_BLANKS: Readonly<Record<"black" | "white" | "navy" | "charcoal" | "forest" | "cream", string>>;
 export const TEE_PRINT_DPI: number;
 export const TEE_PLACEMENTS: Readonly<Record<TeePlacementId, TeePlacementSpec>>;

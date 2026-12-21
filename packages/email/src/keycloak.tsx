@@ -10,6 +10,51 @@ import { render } from "react-email";
 import { Layout } from "./layout.js";
 import { angleTheme, type EmailTheme } from "./theme.js";
 
+/** Keycloak `event.getDetail("credential_type")` values handled by the credential notices. */
+export type KeycloakCredentialType =
+  | "password"
+  | "otp"
+  | "webauthn"
+  | "webauthn-passwordless"
+  | "recovery-authn-codes";
+
+/** Keycloak required action IDs passed in `requiredActions` to `executeActions.ftl`. */
+export type KeycloakRequiredAction =
+  | "CONFIGURE_TOTP"
+  | "UPDATE_PASSWORD"
+  | "UPDATE_PROFILE"
+  | "VERIFY_EMAIL"
+  | "UPDATE_EMAIL"
+  | "TERMS_AND_CONDITIONS"
+  | "webauthn-register"
+  | "webauthn-register-passwordless"
+  | "CONFIGURE_RECOVERY_AUTHN_CODES"
+  | "delete_account";
+
+/** Keycloak event identifiers for the `event-*.ftl` security notice templates. */
+export type KeycloakEvent =
+  | "login_error"
+  | "update_password"
+  | "update_totp"
+  | "remove_totp"
+  | "update_credential"
+  | "remove_credential";
+
+/** Enum-typed values Keycloak supplies when rendering its FreeMarker email templates. */
+export interface KeycloakTemplateProps {
+  credential_type: KeycloakCredentialType;
+  action: KeycloakRequiredAction;
+  event: KeycloakEvent;
+}
+
+const credentialLabels: Record<KeycloakCredentialType, string> = {
+  password: "Password",
+  otp: "Authenticator app",
+  webauthn: "Security key",
+  "webauthn-passwordless": "Passkey",
+  "recovery-authn-codes": "Recovery codes",
+};
+
 /** Keycloak's values, as the FreeMarker that writes them. */
 export const FTL = {
   link: "${link}",
@@ -23,9 +68,11 @@ export const FTL = {
   actions: '<#if requiredActions??><#list requiredActions as action>${msg("requiredAction." + action)}<#sep>, </#sep></#list></#if>',
   // Keycloak's credential types in Angle's words: never its identifiers.
   credential:
-    '<#switch event.getDetail("credential_type")!""><#case "password">Password<#break><#case "otp">Authenticator app<#break>' +
-    '<#case "webauthn">Security key<#break><#case "webauthn-passwordless">Passkey<#break>' +
-    '<#case "recovery-authn-codes">Recovery codes<#break><#default>Another sign-in method</#switch>',
+    '<#switch event.getDetail("credential_type")!"">' +
+    Object.entries(credentialLabels)
+      .map(([k, label]) => `<#case "${k}">${label}<#break>`)
+      .join("") +
+    "<#default>Another sign-in method</#switch>",
   accountUrl: "${properties.accountUrl}",
   lang: "${locale.language}",
   nested: "<#nested>",
