@@ -45,6 +45,8 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
   inputs (never silently fall back to `"horizontal"` or `continue` past an unparseable token); every CLI, checker, and
   lookup ships with a negative test passing an invalid input (including prototype keys like `"toString"`). Look at every
   new or changed artwork and component before committing.
+- A device, browser or platform claim in a story, README or PR body is either something you ran (say where) or marked
+  *expected*.
 - CI workflows (`.github/workflows/`): every job sets `timeout-minutes` (its recent p90 runtime ×2) and every action is
   pinned to a full commit SHA with its tag in a trailing comment (`actions/checkout@<sha> # v7.0.1`); CI's `repo` job
   runs `node scripts/lint-workflows.mjs`, which fails on either. A PR runs only the `ci.yml` jobs its diff needs:
