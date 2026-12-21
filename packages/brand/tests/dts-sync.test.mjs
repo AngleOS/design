@@ -13,11 +13,11 @@ import * as angleGames from "../lib/angle-games.js";
 import { angleGamesLockups } from "../lib/angle-games-marks.js";
 import { fonts } from "../lib/fonts.js";
 import { angleBrand } from "../lib/manifest.js";
-import { ogMotif } from "../lib/og.js";
+import { ogLogo, ogMotif, ogTheme } from "../lib/og.js";
 
 const LIB = fileURLToPath(new URL("../lib/", import.meta.url));
 const FIXTURE = fileURLToPath(new URL("./fixtures/dts-sync/", import.meta.url));
-const pairs = (dir) => readdirSync(dir).filter((f) => f.endsWith(".d.ts") && existsSync(join(dir, f.replace(/\.d\.ts$/, ".js"))))
+const pairs = (dir) => readdirSync(dir).filter((f) => f.endsWith(".d.ts")).sort()
   .map((f) => ({ name: f.replace(/\.d\.ts$/, ""), dts: join(dir, f), js: join(dir, f.replace(/\.d\.ts$/, ".js")) }));
 const LIB_PAIRS = pairs(LIB);
 
@@ -66,7 +66,9 @@ const UNIONS = {
   og: {
     AngleOgColourway: Object.keys(index.themes),
     AngleGamesOgColourway: Object.keys(angleGames.themes),
+    OgColourway: [...Object.keys(index.themes), ...Object.keys(angleGames.themes)],
     AngleGamesLockupName: Object.keys(angleGamesLockups),
+    OgLockupName: [...new Set([...Object.keys(index.lockups), ...Object.keys(angleGamesLockups)])],
   },
   signature: { SignatureLogo: Object.keys((await import("../lib/signature.js")).SIGNATURE.logos) },
   manifest: {
@@ -78,12 +80,10 @@ const UNIONS = {
   },
   fonts: { FontName: [...new Set(fonts.map((f) => f.name))] },
 };
-// Unions built from other unions (each part is checked above), or with no table of their own.
+// Unions with no standalone runtime table of their own (verified by calling the runtime APIs directly below).
 const DERIVED = {
   og: {
-    OgColourway: "AngleOgColourway | AngleGamesOgColourway",
-    OgLockupName: "index's LockupName | AngleGamesLockupName",
-    OgBrand: "the brands resolveTarget accepts; checked by calling ogTheme/ogLogo below",
+    OgBrand: "the brands resolveTarget accepts; checked by calling ogLogo below",
   },
 };
 
@@ -91,9 +91,11 @@ const ctx = compile(LIB_PAIRS.map((p) => p.dts), Object.fromEntries(
   Object.entries(SAMPLES).map(([name, exprs]) => [join(LIB, `${name}.d.ts`), exprs]),
 ));
 
-test("the .d.ts files and the sample calls compile without errors", () => {
+test("every lib/*.d.ts has a sibling .js and compiles with the sample calls without errors", () => {
+  const orphans = LIB_PAIRS.filter((p) => !existsSync(p.js)).map((p) => `lib/${p.name}.d.ts`);
+  assert.deepEqual(orphans, [], "every lib/*.d.ts must have a matching .js module");
   assert.deepEqual(ctx.diagnostics, []);
-  assert.ok(LIB_PAIRS.length >= 11, `found ${LIB_PAIRS.length} .d.ts files with a module beside them`);
+  assert.ok(LIB_PAIRS.length >= 11, `found ${LIB_PAIRS.length} .d.ts files`);
 });
 
 for (const { name, dts, js } of LIB_PAIRS) {
@@ -129,14 +131,40 @@ test("each exported option union matches the runtime table it names, both ways",
   assert.deepEqual(problems, []);
 });
 
-test("og's OgBrand members are the brands ogLogo accepts", async () => {
-  const { ogLogo } = await import("../lib/og.js");
-  for (const b of unionMembers(ctx, join(LIB, "og.d.ts"), "OgBrand")) assert.doesNotThrow(() => ogLogo({ brand: b }), b);
+test("og's option-union members are accepted by ogTheme and ogLogo", () => {
+  const ogDts = join(LIB, "og.d.ts");
+  for (const b of unionMembers(ctx, ogDts, "OgBrand")) assert.doesNotThrow(() => ogLogo({ brand: b }), b);
   assert.throws(() => ogLogo({ brand: "angle-gamez" }));
+  assert.throws(() => ogLogo({ brand: "toString" }));
+
+  for (const cw of unionMembers(ctx, ogDts, "OgColourway")) {
+    assert.doesNotThrow(() => ogTheme(cw), `ogTheme(${cw})`);
+    assert.doesNotThrow(() => ogLogo({ colourway: cw }), `ogLogo(${cw})`);
+  }
+  for (const cw of unionMembers(ctx, ogDts, "AngleOgColourway")) {
+    assert.doesNotThrow(() => ogLogo({ brand: "angle", colourway: cw }), `angle/${cw}`);
+  }
+  for (const cw of unionMembers(ctx, ogDts, "AngleGamesOgColourway")) {
+    assert.doesNotThrow(() => ogLogo({ brand: "angle-games", colourway: cw }), `angle-games/${cw}`);
+  }
+  assert.throws(() => ogTheme("mono-night"));
+  assert.throws(() => ogTheme("toString"));
+  assert.throws(() => ogLogo({ brand: "angle", colourway: "cream" }));
+  assert.throws(() => ogLogo({ brand: "angle-games", colourway: "night" }));
+
+  for (const lockup of unionMembers(ctx, join(LIB, "index.d.ts"), "LockupName")) {
+    assert.doesNotThrow(() => ogLogo({ brand: "angle", lockup }), `angle/${lockup}`);
+  }
+  for (const lockup of unionMembers(ctx, ogDts, "AngleGamesLockupName")) {
+    assert.doesNotThrow(() => ogLogo({ brand: "angle-games", lockup }), `angle-games/${lockup}`);
+  }
+  assert.throws(() => ogLogo({ brand: "angle", lockup: "mark" }));
+  assert.throws(() => ogLogo({ brand: "angle-games", lockup: "icon" }));
+  assert.throws(() => ogLogo({ brand: "angle", lockup: "toString" }));
 });
 
 test("the checker reports each kind of drift in a fixture .d.ts", async () => {
-  const [fixture] = pairs(FIXTURE);
+  const fixture = { dts: join(FIXTURE, "mod.d.ts"), js: join(FIXTURE, "mod.js") };
   const fctx = compile([fixture.dts]);
   assert.deepEqual(fctx.diagnostics, []);
   const problems = await checkModule(fctx, fixture.dts, fixture.js);
@@ -154,7 +182,21 @@ test("the checker reports each kind of drift in a fixture .d.ts", async () => {
   ]);
 });
 
-// projects#302: ogMotif({ color: "<palette name>" }) wrote the name into the SVG, so the motif drew nothing.
+test("the checker rejects a .d.ts with broken imports or unresolved type references", async () => {
+  const fixture = { dts: join(FIXTURE, "unresolved.d.ts"), js: join(FIXTURE, "unresolved.js") };
+  const uctx = compile([fixture.dts]);
+  assert.ok(uctx.diagnostics.some((d) => d.includes("./no-such-module.js")), `expected missing-module diagnostic, got: ${uctx.diagnostics}`);
+  assert.ok(uctx.diagnostics.some((d) => d.includes("NoSuchType")), `expected NoSuchType diagnostic, got: ${uctx.diagnostics}`);
+  assert.ok(uctx.diagnostics.some((d) => d.includes("MissingType")), `expected MissingType diagnostic, got: ${uctx.diagnostics}`);
+  const problems = await checkModule(uctx, fixture.dts, fixture.js);
+  assert.deepEqual(problems.sort(), [
+    "BROKEN: unresolved type",
+    "IMPORTED: unresolved type",
+    "OBJ.field: unresolved type",
+  ]);
+});
+
+// design#302: ogMotif({ color: "<palette name>" }) wrote the name into the SVG, so the motif drew nothing.
 const colours = (svg) => [...svg.matchAll(/(?:fill|stroke|stop-color)="([^"]*)"/g)].map((m) => m[1]);
 const valid = (c) => /^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(c) || c === "none" || /^url\(#[\w-]+\)$/.test(c);
 const decoded = (src) => decodeURIComponent(src.replace(/^data:image\/svg\+xml(?:;utf8)?,/, ""));

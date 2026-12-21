@@ -16,7 +16,7 @@ const SAMPLES_FILE = "__dts_sync_samples.ts";
  */
 export function compile(dtsFiles, samples = {}) {
   const options = {
-    strict: true, noEmit: true, skipLibCheck: true, types: [],
+    strict: true, noEmit: true, skipDefaultLibCheck: true, types: [],
     module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, target: ts.ScriptTarget.ES2022,
   };
   const entries = Object.entries(samples).flatMap(([dts, exprs]) => exprs.map((expr) => ({ dts, expr })));
@@ -36,10 +36,18 @@ export function compile(dtsFiles, samples = {}) {
   const roots = entries.length ? [...dtsFiles, virtualPath] : dtsFiles;
   const program = ts.createProgram(roots, options, host);
   const checker = program.getTypeChecker();
-  const diagnostics = ts.getPreEmitDiagnostics(program).map((d) => {
-    const where = d.file ? `${d.file.fileName.slice(dir.length)}:${d.file.getLineAndCharacterOfPosition(d.start ?? 0).line + 1}` : "";
-    return `${where}: ${ts.flattenDiagnosticMessageText(d.messageText, "\n")}`;
-  });
+  const diagnostics = [];
+  for (const f of roots) {
+    const sf = program.getSourceFile(f);
+    if (!sf) {
+      diagnostics.push(`${f.slice(dir.length)}: source file not loaded`);
+      continue;
+    }
+    for (const d of [...program.getSyntacticDiagnostics(sf), ...program.getSemanticDiagnostics(sf)]) {
+      const where = d.file ? `${d.file.fileName.slice(dir.length)}:${d.file.getLineAndCharacterOfPosition(d.start ?? 0).line + 1}` : "";
+      diagnostics.push(`${where}: ${ts.flattenDiagnosticMessageText(d.messageText, "\n")}`);
+    }
+  }
   const sampleTypes = new Map();
   const vsf = program.getSourceFile(virtualPath);
   if (vsf) {
@@ -105,6 +113,10 @@ export async function checkModule(ctx, dtsPath, jsPath) {
  * Error) are taken as declared. For a union of object types, the closest member decides.
  */
 export function checkValue(checker, value, type, path, problems, stack = []) {
+  if (type.intrinsicName === "error") {
+    problems.push(`${path}: unresolved type`);
+    return;
+  }
   if (type.flags & (TF.Any | TF.Unknown)) return;
   const shown = () => checker.typeToString(type);
   if (value === null || value === undefined) {

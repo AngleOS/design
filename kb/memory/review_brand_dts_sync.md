@@ -13,7 +13,7 @@ Whenever you add, remove, or narrow an export, token key, colourway, lockup, or 
 
 ## Guard
 
-`packages/brand/tests/dts-sync.test.mjs` (checker: `tests/dts-check.mjs`) loads every `lib/<name>.d.ts` that has a `.js` beside it with the TypeScript compiler API and fails on drift:
+`packages/brand/tests/dts-sync.test.mjs` (checker: `tests/dts-check.mjs`) loads every `lib/*.d.ts` (and fails if any lacks a sibling `.js` or has TypeScript semantic errors) with the TypeScript compiler API and fails on drift:
 
 - exports, both ways, and each exported value's shape: object keys both ways, recursively, plus literals, arrays and functions;
 - what sample calls return (`ogPreset()`, `angleBrand().toPrint()`, `fills()`, …) against their declared return types;
