@@ -1,7 +1,7 @@
 ---
 name: review_master_merge_semantics
 description: "After merging origin/master: audit semantic interactions with newly landed commits rather than stopping at conflict markers."
-verified: 2026-12-14
+verified: 2026-12-20
 source: "AngleOS/design#351 (#148, #154, #155, #218, #324); AngleOS/projects#1482"
 ---
 
@@ -24,6 +24,7 @@ Prevention: https://github.com/AngleOS/projects/issues/1482
 
 ## Evidence
 
+- 2026-12-19 https://github.com/AngleOS/design/pull/390#pullrequestreview-6420837968 — kept the branch's `package-lock.json` on merge and hand-patched it, reverting master's `packages/seo` release version
 - 2026-12-13 https://github.com/AngleOS/design/pull/324#pullrequestreview-6318374613 — merging `#325` left `injectPngDpi` duplicating master's `setPngDpi`
 - 2026-12-10 https://github.com/AngleOS/design/pull/218#pullrequestreview-6290475713 — master's `verdaccio` job on the same runner with `clean: true` silently wiped deploy's warm `node_modules` cache
 - 2026-12-10 https://github.com/AngleOS/design/pull/155#pullrequestreview-6287775814 — keeping branch `translate-y-(--sheet-drag,0px)` after `#149` overrode master's `Sheet` keyboard lift
