@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.23.4](https://github.com/AngleOS/design/compare/brand-v1.23.3...brand-v1.23.4) (2026-12-21)
+
+
+### Bug Fixes
+
+* **brand:** guard hand-written .d.ts files against runtime drift ([#413](https://github.com/AngleOS/design/issues/413)) ([e44b46b](https://github.com/AngleOS/design/commit/e44b46bb0f315a7ff59f7f4886ba6656bbfa6f64))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.39.3 to ^0.39.4
+
 ## [1.23.3](https://github.com/AngleOS/design/compare/brand-v1.23.2...brand-v1.23.3) (2026-12-21)
 
 

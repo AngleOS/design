@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.7.0](https://github.com/AngleOS/design/compare/email-v0.6.5...email-v0.7.0) (2026-12-21)
+
+
+### Features
+
+* guard email copy against raw IDs and source print vendor catalogs ([#414](https://github.com/AngleOS/design/issues/414)) ([4881009](https://github.com/AngleOS/design/commit/4881009f2f871eb2db88fbf4ff3ed7f900cae8dd))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @angleos/brand bumped from ^1.23.3 to ^1.23.4
+    * @angleos/ui bumped from ^0.39.3 to ^0.39.4
+
 ## [0.6.5](https://github.com/AngleOS/design/compare/email-v0.6.4...email-v0.6.5) (2026-12-21)
 
 
