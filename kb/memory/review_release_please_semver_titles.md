@@ -1,7 +1,7 @@
 ---
 name: review_release_please_semver_titles
 description: "When titling a PR or changing shipped files/defaults under release-please: match commit type and ! marker to real shipped impact and note migrations."
-verified: 2026-12-14
+verified: 2026-12-20
 source: "AngleOS/design#351 (#90, #118, #248, #268, #302); kb/decisions/D-20261212-release-please.md; AngleOS/projects#1484"
 ---
 
@@ -24,6 +24,7 @@ Prevention: https://github.com/AngleOS/projects/issues/1484
 
 ## Evidence
 
+- 2026-12-14 https://github.com/AngleOS/design/pull/374#pullrequestreview-6330380590 — `fix(ui):` on a PR changing only `vitest.config.ts` and tests would cut a spurious `@angleos/ui` patch release
 - 2026-12-12 https://github.com/AngleOS/design/pull/302#pullrequestreview-6315604038 — excluded previously published `github-social-preview.png` from `files` without `!` breaking marker
 - 2026-12-12 https://github.com/AngleOS/design/pull/268#pullrequestreview-6312136529 — used `feat(release):` on a tooling-only PR touching `packages/*`, triggering spurious minor releases on 3 packages
 - 2026-12-11 https://github.com/AngleOS/design/pull/248#pullrequestreview-6294139272 — narrowed `AIComposer` `ref` type (`Ref<AIComposerHandle<P>>`) without flagging the type-level break

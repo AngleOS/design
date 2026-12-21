@@ -1,8 +1,8 @@
 ---
 name: review_verify_user_copy_and_specs
 description: "When writing user copy, vendor specs, or device-check tables: verify external codes and platform/event claims and never leak raw backend IDs."
-verified: 2026-12-14
-source: "AngleOS/design#351 (#151, #165, #243, #324); packages/email/src/keycloak.tsx"
+verified: 2026-12-20
+source: "AngleOS/design#351 (#151, #165, #243, #324); packages/email/src/keycloak.tsx; AngleOS/projects#2093"
 ---
 
 Verify every external catalog code, platform behaviour claim, and event trigger against an authoritative source before putting it into user-facing copy, spec sheets, or Storybook docs:
@@ -20,6 +20,8 @@ Unverified specs cause real-world defects (wrong embroidery thread colours and f
 
 1. Run the `no-slop` checklist (Proof and Leakage checks) on every user-facing string, email template, spec catalog, and Storybook documentation table in the diff.
 2. For every rendered template variable or external catalog row, check all possible runtime values and confirm each maps to verified, accurate copy.
+
+Prevention: https://github.com/AngleOS/projects/issues/2093
 
 ## Evidence
 
