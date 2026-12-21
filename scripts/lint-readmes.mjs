@@ -64,14 +64,13 @@ const NEGATION_OR_AUTOMATED_WORD =
   /\b(?:never|don['’]t|do\s+not|not|no|refuses?|forbids?|rejects?|without|stop|avoid|release-please|release\s+pr)\b/gi;
 
 /** Whether `clause` negates or automates what follows: a NEGATION_OR_AUTOMATED_WORD, where `don't` / `do not` count only
- * when `forget` doesn't follow (`Do not forget to bump version` is an instruction). Each start position is tried in
- * turn, as a `(?!\s+forget\b)` lookahead would, without a lookahead lint-regex's checker can't prove linear. */
+ * when `forget` doesn't follow (`Do not forget to bump version` is an instruction). A skipped `do not` is skipped
+ * whole, so its `not` doesn't count either. */
 function negatesOrAutomates(clause) {
   const re = NEGATION_OR_AUTOMATED_WORD;
   re.lastIndex = 0;
   for (let m; (m = re.exec(clause)) !== null; ) {
     if (!/^do/i.test(m[0]) || !/^\s+forget\b/i.test(clause.slice(m.index + m[0].length))) return true;
-    re.lastIndex = m.index + 1;
   }
   return false;
 }

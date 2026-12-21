@@ -14,7 +14,7 @@
 //
 // Prints `<file>:<line>: <problem>` for each surviving reference and exits 1, unless the PR body lists the token under
 // `Stale-ref ok:` (local pre-push runs also honor `Stale-ref ok:` in branch commit messages or an open PR body via
-// `gh`). Uses Node built-ins only so it runs in CI's `repo` job and `.preflight.toml` without `npm ci`.
+// `gh`). Uses Node built-ins only.
 //
 //   node scripts/check-stale-refs.mjs [--repo <dir>] [--base <ref>] [--head <ref>]
 //                                     [--pr-body <text> | --pr-body-file <path>] [--force]
@@ -82,7 +82,45 @@ const KNOWN_REPO_PREFIX = /^(?:\.github|\.angle|scripts|packages|tests|kb)\//;
 const DIFF_IGNORE_FILE = /^(?:package-lock\.json|packages\/brand\/dist\/|kb\/memory\/|kb\/decisions\/|.*\/CHANGELOG\.md$|CHANGELOG\.md$)/;
 const PACKAGE_JSON_FILE = /^(?:packages\/[^/]+\/)?package\.json$/;
 const WORKFLOW_FILE = /^\.github\/workflows\/[^/]+\.ya?ml$/;
-const URL_RE = /\b[a-z][a-z0-9+.-]*:\/\/[^\s<>)"'`]+/gi;
+const LINE_BREAK = /[\n\r\u2028\u2029]/;
+
+/** `line` with each URL (`scheme://…`, as `/\b[a-z][a-z0-9+.-]*:\/\/[^\s<>)"'`]+/gi` matches) replaced by a space. Found
+ * from each `://` back to its scheme, since that regex backtracks polynomially (scripts/lint-regex.mjs). */
+function withoutUrls(line) {
+  let out = "";
+  let from = 0; // where the last URL ended
+  for (let q = line.indexOf("://", 1); q >= 0; ) {
+    let run = q; // start of the scheme characters before `://`
+    while (run > from && /[a-z0-9+.-]/i.test(line[run - 1])) run--;
+    let start = -1;
+    for (let i = run; i < q && start < 0; i++) {
+      if (/[a-z]/i.test(line[i]) && (i === 0 || !/\w/.test(line[i - 1]))) start = i;
+    }
+    let end = q + 3;
+    while (end < line.length && !/[\s<>)"'`]/.test(line[end])) end++;
+    if (start >= 0 && end > q + 3) {
+      out += `${line.slice(from, start)} `;
+      from = end;
+      q = line.indexOf("://", end);
+    } else q = line.indexOf("://", q + 1);
+  }
+  return out + line.slice(from);
+}
+
+/** Each match of the global regex `re` in `text` for which `ok(m)` holds; a rejected match is retried from the next
+ * character, as a lookbehind or lookahead in `re` would, which lint-regex's checker can't prove linear. */
+function* matchesWhere(re, text, ok) {
+  re.lastIndex = 0;
+  for (let m; (m = re.exec(text)) !== null; ) {
+    if (ok(m)) yield m;
+    else re.lastIndex = m.index + 1;
+  }
+}
+
+/** Whether a version token that ends at `end` stands alone: no `[0-9A-Za-z_-]` or `.<digit>` follows it. */
+const versionEnds = (text, end) => !/[0-9A-Za-z_-]/.test(text[end] ?? "") && !(text[end] === "." && /\d/.test(text[end + 1] ?? ""));
+/** Whether a name token starting at `start` stands alone: no `[A-Za-z0-9_/@$]` precedes it. */
+const nameStarts = (text, start) => start === 0 || !/[A-Za-z0-9_/@$]/.test(text[start - 1]);
 const UNIT_SUFFIX = /^(?:px|rem|em|pt|vh|vw|%|ms|s|m|h|kb|mb|gb|gib|mib|dpi|x|in|mm|cm)\b/i;
 
 function escapeRegExp(str) {
@@ -439,8 +477,8 @@ export function extractWorkflowJobs(source) {
   if (!source) return new Set();
   const lines = source.split(/\r?\n/);
   const key = (line) => {
-    const m = /^( *)(['"]?)([A-Za-z0-9_.-]+)\2:(\s|$)/.exec(line);
-    return m ? [m[1].length, m[3]] : null;
+    const m = /^( *)(?:'([A-Za-z0-9_.-]+)'|"([A-Za-z0-9_.-]+)"|([A-Za-z0-9_.-]+)):(\s|$)/.exec(line);
+    return m ? [m[1].length, m[2] ?? m[3] ?? m[4]] : null;
   };
   const top = lines.findIndex((l) => key(l)?.join() === "0,jobs");
   if (top < 0) return new Set();
@@ -457,14 +495,26 @@ export function extractWorkflowJobs(source) {
   return jobs;
 }
 
+/** [a, b] from `diff --git a/<a> b/<b>`, splitting at the first ` b/` that leaves <b> non-empty; null when the line
+ * has a line break. What `/^diff --git a\/(.+?) b\/(.+)$/` captures, without its polynomial backtracking. */
+function diffGitPaths(line) {
+  const prefix = "diff --git a/";
+  if (!line.startsWith(prefix) || LINE_BREAK.test(line)) return null;
+  const rest = line.slice(prefix.length);
+  for (let i = rest.indexOf(" b/", 1); i >= 0; i = rest.indexOf(" b/", i + 1)) {
+    if (i + 3 < rest.length) return [rest.slice(0, i), rest.slice(i + 3)];
+  }
+  return null;
+}
+
 /** Parse unified diff text into per-file `{ file, removed: string[], added: string[] }`. */
 export function parseUnifiedDiff(diffText) {
   const files = [];
   let current = null;
   for (const line of diffText.split(/\r?\n/)) {
     if (line.startsWith("diff --git ")) {
-      const m = /^diff --git a\/(.+?) b\/(.+)$/.exec(line);
-      current = { oldFile: m?.[1] ?? "", file: m?.[2] ?? "", removed: [], added: [] };
+      const [oldFile, file] = diffGitPaths(line) ?? ["", ""];
+      current = { oldFile, file, removed: [], added: [] };
       files.push(current);
       continue;
     }
@@ -476,16 +526,38 @@ export function parseUnifiedDiff(diffText) {
   return files;
 }
 
+const SCOPED_NAME = /@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*/y;
+const PLAIN_NAME = /[A-Za-z][A-Za-z0-9._-]{1,30}/y;
+const VERSION_AFTER_NAME = /(?:([ \t]+)|@)(v?\d+\.\d+(?:\.\d+)?|v\d+)/y;
+
+/** Each match, as [text, name, blanks or undefined, version] with `index`, of
+ * `/(?<![A-Za-z0-9_/@$])(@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*|[A-Za-z][A-Za-z0-9._-]{1,30})(?:([ \t]+)|@)(v?\d+\.\d+(?:\.\d+)?|v\d+)(?![0-9A-Za-z_-]|\.\d)/g`.
+ * That regex takes lint-regex's checker over a minute, so it runs here as a start character, then the name, then the
+ * version, each read greedily: a shorter name or version would leave a name or version character next, which the
+ * separator and the lookahead reject. */
+function* versionedNames(text) {
+  const starts = /[A-Za-z@]/g;
+  for (let s; (s = starts.exec(text)) !== null; ) {
+    if (!nameStarts(text, s.index)) continue;
+    const nameRe = s[0] === "@" ? SCOPED_NAME : PLAIN_NAME;
+    nameRe.lastIndex = s.index;
+    if (!nameRe.exec(text)) continue;
+    VERSION_AFTER_NAME.lastIndex = nameRe.lastIndex;
+    const v = VERSION_AFTER_NAME.exec(text);
+    const end = VERSION_AFTER_NAME.lastIndex;
+    if (!v || !versionEnds(text, end)) continue;
+    yield Object.assign([text.slice(s.index, end), text.slice(s.index, nameRe.lastIndex), v[1], v[2]], { index: s.index });
+    starts.lastIndex = end;
+  }
+}
+
 /** Extract versioned-name tokens (`{ key, display, name, version, bareInt }`) from a line of prose/code/comments. */
 export function extractVersionTokensFromLine(line) {
   const tokens = [];
-  const stripped = line.replace(URL_RE, " ");
+  const stripped = withoutUrls(line);
 
   // Pattern A: `<Name> v?<major>.<minor>[.<patch>]` or `<Name> v<major>` or `<Name>@<major>.<minor>[.<patch>]`
-  const dottedOrV =
-    /(?<![A-Za-z0-9_/@$])(@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*|[A-Za-z][A-Za-z0-9._-]{1,30})(?:([ \t]+)|@)(v?\d+\.\d+(?:\.\d+)?|v\d+)(?![0-9A-Za-z_-]|\.\d)/g;
-  let m;
-  while ((m = dottedOrV.exec(stripped)) !== null) {
+  for (const m of versionedNames(stripped)) {
     const name = m[1];
     const sep = m[2] ? " " : "@";
     const rawVer = m[3];
@@ -506,8 +578,10 @@ export function extractVersionTokensFromLine(line) {
   }
 
   // Pattern B: known runtime/tool name + integer major >= 2 (e.g. `Node 22`, `React 19`, `Tailwind 4`).
-  const intRe = /(?<![A-Za-z0-9_/@$])([A-Za-z][A-Za-z0-9._-]{1,24})[ \t]+(\d{1,3})(?![0-9A-Za-z_-]|\.\d)/g;
-  while ((m = intRe.exec(stripped)) !== null) {
+  // nameStarts/versionEnds stand in for a lookbehind and lookahead: the greedy match is the only one they can pass.
+  const intRe = /([A-Za-z][A-Za-z0-9._-]{1,24})[ \t]+(\d{1,3})/g;
+  const standsAlone = (m) => nameStarts(stripped, m.index) && versionEnds(stripped, m.index + m[0].length);
+  for (const m of matchesWhere(intRe, stripped, standsAlone)) {
     const name = m[1];
     const ver = m[2];
     if (!INTEGER_VERSION_NAMES.has(name.toLowerCase())) continue;
@@ -549,8 +623,8 @@ function normalizeCandidatePath(raw, sourceFile, knownPaths) {
   let cleaned = raw
     .replace(/\\\//g, "/")
     .replace(/\\\./g, ".")
-    .replace(/^['"`(\[<]+/, "")
-    .replace(/['"`)\]>.,;:!?]+$/, "");
+    .replace(/^['"`(\[<]+/, "");
+  while (cleaned && "'\"`)]>.,;:!?".includes(cleaned.at(-1))) cleaned = cleaned.slice(0, -1);
   if (!cleaned || cleaned.includes("*") || cleaned.includes("?") || cleaned.includes("://")) return null;
   if (cleaned.startsWith("@") || cleaned.startsWith("/")) return null;
 
@@ -573,26 +647,75 @@ function normalizeCandidatePath(raw, sourceFile, knownPaths) {
 /** Extract repo-relative paths referenced on a line in `sourceFile`. */
 export function extractPathTokensFromLine(line, sourceFile, knownPaths) {
   const found = new Set();
-  const stripped = line.replace(URL_RE, " ");
+  const stripped = withoutUrls(line);
 
   // 1. Delimited spans (quotes, backticks, markdown link targets) — handles spaces in paths (e.g. `kb/Email signature.md`).
-  const delimRe = /(?:"([^"\n]+)"|'([^'\n]+)'|`([^`\n]+)`|\]\(([^)\s\n][^)\n]*?)(?:#[^)\n]*)?\))/g;
+  // A link target is read on from `](` by LINK_TARGET (one regex for both backtracks polynomially, lint-regex).
+  const delimRe = /"([^"\n]+)"|'([^'\n]+)'|`([^`\n]+)`|\]\(/g;
+  const LINK_TARGET = /([^)\s][^)#\n]*)(?:#[^)\n]*)?\)/y;
   let m;
   while ((m = delimRe.exec(stripped)) !== null) {
-    const inner = (m[1] ?? m[2] ?? m[3] ?? m[4] ?? "").trim();
+    let link = null;
+    if (m[0] === "](") {
+      LINK_TARGET.lastIndex = delimRe.lastIndex;
+      link = LINK_TARGET.exec(stripped);
+      delimRe.lastIndex = link ? LINK_TARGET.lastIndex : m.index + 1;
+      if (!link) continue;
+    }
+    const inner = (m[1] ?? m[2] ?? m[3] ?? link?.[1] ?? "").trim();
     if (!inner || !inner.includes("/")) continue;
     const direct = normalizeCandidatePath(inner, sourceFile, knownPaths);
     if (direct) found.add(direct);
   }
 
   // 2. General path-like tokens (including regex-escaped `\.github\/workflows\/...` and `../../../...`).
-  const tokenRe = /(?<![A-Za-z0-9_@/-])((?:\.\.\/|\.\/|\\?\.[A-Za-z0-9_-]+\\?\/|[A-Za-z0-9_-]+\\?\/)(?:[A-Za-z0-9_./-]|\\\.|\\\/)+)/g;
+  // The second branch steps over a run that a path can't start inside (one a `[A-Za-z0-9_@/-]` precedes), plus the
+  // character after it, in place of a lookbehind lint-regex's checker can't prove linear.
+  const tokenRe = /((?:\.\.\/|\.\/|\\?\.[A-Za-z0-9_-]+\\?\/|[A-Za-z0-9_-]+\\?\/)(?:[A-Za-z0-9_./-]|\\\.|\\\/)+)|[A-Za-z0-9_@/-]+[^A-Za-z0-9_@/-]?/g;
   while ((m = tokenRe.exec(stripped)) !== null) {
+    if (m[1] === undefined) continue;
     const candidate = normalizeCandidatePath(m[1], sourceFile, knownPaths);
     if (candidate) found.add(candidate);
   }
 
   return [...found];
+}
+
+/** `text` up to a ` — reason` / ` -- reason` / ` - reason` with no line break after its second blank run, as
+ * `text.replace(/\s+(?:—|–|--|-)\s+.*$/, "")` does without its polynomial backtracking (lint-regex). */
+function withoutDashReason(text) {
+  const lastBreak = Math.max(...["\n", "\r", "\u2028", "\u2029"].map((c) => text.lastIndexOf(c)));
+  const blanks = /\s+/g;
+  const dash = /(?:—|–|--|-)\s+/y;
+  for (let m; (m = blanks.exec(text)) !== null; ) {
+    dash.lastIndex = blanks.lastIndex;
+    if (dash.exec(text) && dash.lastIndex > lastBreak) return text.slice(0, m.index);
+  }
+  return text;
+}
+
+/** `text` without a trailing ` (reason)`, as `text.replace(/\s+\([^)]*\)\s*$/, "")` does without its polynomial
+ * backtracking (lint-regex): the first `(` after a blank with no `)` between it and the final `)`. */
+function withoutParenReason(text) {
+  const end = text.trimEnd();
+  if (!end.endsWith(")")) return text;
+  for (let o = end.indexOf("(", end.lastIndexOf(")", end.length - 2) + 1); o >= 0 && o < end.length - 1; o = end.indexOf("(", o + 1)) {
+    if (o === 0 || !/\s/.test(end[o - 1])) continue;
+    let p = o - 1;
+    while (p > 0 && /\s/.test(end[p - 1])) p--;
+    return text.slice(0, p);
+  }
+  return text;
+}
+
+/** `/^[ \t]*(`{3,}|~{3,})/`'s match for an opening fence, else null: a backtick fence's info string can't hold a
+ * backtick (before a line break), checked here in place of a lookahead lint-regex's checker can't prove linear. */
+function fenceOpen(line) {
+  const m = /^[ \t]*(`{3,}|~{3,})/.exec(line);
+  if (!m || m[1][0] !== "`") return m;
+  const rest = line.slice(m[0].length);
+  const eol = rest.search(LINE_BREAK);
+  return (eol < 0 ? rest : rest.slice(0, eol)).includes("`") ? null : m;
 }
 
 /** Parse `Stale-ref ok:` exemptions from a PR body (outside fenced code blocks). Returns a lowercase Set of exempted
@@ -617,9 +740,7 @@ export function parseStaleRefExemptions(prBody) {
       return;
     }
     // Strip trailing rationale (` — reason`, ` -- reason`, ` - reason`, ` (reason)`).
-    const stripped = trimmed
-      .replace(/\s+(?:—|–|--|-)\s+.*$/, "")
-      .replace(/\s+\([^)]*\)\s*$/, "")
+    const stripped = withoutParenReason(withoutDashReason(trimmed))
       .replace(/^['"]|['"]$/g, "")
       .trim();
     if (stripped) exempt.add(stripped.toLowerCase());
@@ -654,7 +775,7 @@ export function parseStaleRefExemptions(prBody) {
       }
       continue;
     }
-    const open = /^[ \t]*(`{3,}(?!.*`)|~{3,})/.exec(line);
+    const open = fenceOpen(line);
     if (open) {
       fenceChar = open[1][0];
       fenceLen = open[1].length;
@@ -662,7 +783,7 @@ export function parseStaleRefExemptions(prBody) {
       continue;
     }
 
-    const header = /^[ \t]*(?:#{1,6}[ \t]+)?(?:\*\*|__)?stale-ref\s+ok(?:\*\*|__)?:[ \t]*(.*)$/i.exec(line);
+    const header = /^[ \t]*(?:#{1,6}[ \t]+)?(?:\*\*|__)?stale-ref\s+ok(?:\*\*|__)?:(.*)$/i.exec(line);
     if (header) {
       const rest = header[1].trim();
       if (rest) {
@@ -675,7 +796,7 @@ export function parseStaleRefExemptions(prBody) {
     }
 
     if (inListBlock) {
-      const bullet = /^[ \t]*(?:[-*+]|\d+\.)[ \t]+(.+)$/.exec(line);
+      const bullet = /^[ \t]*(?:[-*+]|\d+\.)[ \t](.+)$/.exec(line); // addRawItem trims the blanks after the first
       if (bullet) {
         addRawItem(bullet[1]);
       } else if (line.trim() !== "") {
@@ -776,7 +897,8 @@ export async function fetchPullRequestBody({
   if (!repo || !prNumber) return null;
   const num = String(prNumber).trim();
   if (!/^\d+$/.test(num)) return null;
-  const base = apiBase.replace(/\/+$/, "");
+  let base = apiBase;
+  while (base.endsWith("/")) base = base.slice(0, -1);
   const url = `${base}/repos/${repo}/pulls/${num}`;
   const headers = {
     Accept: "application/vnd.github+json",

@@ -187,6 +187,8 @@ test("a superseded instruction matches across a line break, by any package.json 
     ["Bump\n\nversion in package.json.", []],
     ["Commit new `.changes/` files and adding a\nchange file.", ["Commit new `.changes/` files", "adding a change file"]],
     ["Don't forget to bump the version by hand; do not bump version by hand.", ["bump the version by hand"]],
+    ["Do not forget to bump the version by hand.", ["bump the version by hand"]],
+    ["Do not forget: never bump the version by hand.", []],
   ]) {
     assert.deepEqual(found(text), want, text);
   }
