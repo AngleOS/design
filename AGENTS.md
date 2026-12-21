@@ -40,7 +40,8 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
   A new colourway, lockup or palette colour is an owner decision (`kb/02 - Decisions.md`).
 - Source: the owner's `guidelines/Branding Guidelines_Angle.pdf`; cite its page ("p. n") for any rule taken from it.
 - New behaviour ships with a test in the package's `tests/` (`npm test`); a UI component with a story and its `play`
-  test, which runs once (neutral light) while the story's colour contrast is checked under every theme. CLI flags,
+  test, which runs once (neutral light) while the story's colour contrast is checked under every theme; a story whose
+  component takes a className override asserts the override's computed style in its `play` test. CLI flags,
   brand/print option lookups (`colourway`, `lockup`), and static checkers fail loudly on explicit unknown or unparseable
   inputs (never silently fall back to `"horizontal"` or `continue` past an unparseable token); every CLI, checker, and
   lookup ships with a negative test passing an invalid input (including prototype keys like `"toString"`). Look at every
