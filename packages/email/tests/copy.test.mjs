@@ -44,7 +44,8 @@ function stringLiteralUnion(type, checker) {
 function collectEnumProps(type, checker, prefix = [], seen = new Set()) {
   const nonNull = checker.getNonNullableType(type);
   if (seen.has(nonNull)) return [];
-  seen.add(nonNull);
+  const nextSeen = new Set(seen);
+  nextSeen.add(nonNull);
 
   const out = [];
   for (const sym of nonNull.getProperties()) {
@@ -58,12 +59,17 @@ function collectEnumProps(type, checker, prefix = [], seen = new Set()) {
       continue;
     }
 
-    // Descend into array element object types (e.g. DigestProps.sections[].items[].badge.variant)
+    // Descend into array elements (both enum-string arrays like `readonly Action[]` and object arrays like `sections[].items[].badge.variant`)
     if (checker.isArrayType(propNonNull) || checker.isTupleType(propNonNull)) {
       const args = checker.getTypeArguments(propNonNull);
       const elem = args[0];
-      if (elem && elem.getProperties().length > 0 && !(elem.flags & ts.TypeFlags.StringLike)) {
-        out.push(...collectEnumProps(elem, checker, [...path, "[]"], seen));
+      if (elem) {
+        const elemValues = stringLiteralUnion(elem, checker);
+        if (elemValues) {
+          out.push({ path: [...path, "[]"], values: elemValues });
+        } else if (elem.getProperties().length > 0 && !(elem.flags & ts.TypeFlags.StringLike)) {
+          out.push(...collectEnumProps(elem, checker, [...path, "[]"], nextSeen));
+        }
       }
       continue;
     }
@@ -72,7 +78,7 @@ function collectEnumProps(type, checker, prefix = [], seen = new Set()) {
     const isObject = (propNonNull.flags & ts.TypeFlags.Object) !== 0;
     const isCallable = propNonNull.getCallSignatures().length > 0;
     if (isObject && !isCallable && propNonNull.getProperties().length > 0) {
-      out.push(...collectEnumProps(propNonNull, checker, path, seen));
+      out.push(...collectEnumProps(propNonNull, checker, path, nextSeen));
     }
   }
   return out;
@@ -203,6 +209,7 @@ function setAtPath(obj, path, value) {
   const [head, ...rest] = path;
   if (head === "[]") {
     if (!Array.isArray(obj)) return obj;
+    if (obj.length === 0 && rest.length === 0) return [value];
     return obj.map((item) => setAtPath(item, rest, value));
   }
   if (!obj || typeof obj !== "object") return obj;

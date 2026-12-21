@@ -122,7 +122,7 @@ function validateVendorCatalog(catalogName, rows, paletteHexes = BRAND_HEXES) {
 function exportedCatalogs() {
   const found = [];
   for (const [exportName, value] of Object.entries(printPkg)) {
-    if (Array.isArray(value) && value.length > 0 && value.every((r) => r && typeof r === "object" && "hex" in r)) {
+    if (Array.isArray(value) && value.length > 0 && value.some((r) => r && typeof r === "object" && "hex" in r)) {
       found.push([exportName, value]);
     }
   }
