@@ -5,12 +5,14 @@
 // string known before it runs (literals, `${}` and `+` of top-level `const` strings), and runs each through recheck.
 // Prints one `<file>:<line>: <problem>` per finding and exits 1; a file acorn can't parse, a pattern recheck can't
 // decide, or a scan that finds no files or no regexes is a finding too. Patterns built from runtime values are listed
-// as not checked.
+// as not checked. recheck's automaton checker proves each verdict with no time budget, so a slow or loaded runner
+// changes how long the lint takes, never what it reports; a regex still being checked after a minute is named on
+// stderr, so a job killed at its `timeout-minutes` shows which one it was.
 //
 //   node scripts/lint-regex.mjs [file.mjs… | dir…]   (default: this repo's scripts/, tests/, .github/scripts/)
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { availableParallelism } from "node:os";
-import { join, relative, resolve } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "acorn";
 import { check } from "recheck";
@@ -128,12 +130,13 @@ export function collectRegexes(source) {
   return { regexes, dynamic };
 }
 
-/** → a problem for a super-linear or undecidable regex, else null. Only recheck's automaton checker runs: it proves a
- * result, where its fuzz fallback (for lookarounds and backreferences) samples within a time budget, so it can pass
- * or fail the same regex on a slower runner. A regex the automaton can't analyse is a finding. recheck's 10 s default
- * timeout reports `unknown` on a loaded CI runner, so it gets a minute; the slowest regex here takes ~3 s alone. */
+/** → a problem for a super-linear or undecidable regex, else null. Only recheck's automaton checker runs, and with
+ * no time budget: it proves its result, where its fuzz fallback (for lookarounds and backreferences) samples within a
+ * time budget, and a wall-clock timeout made the verdict depend on the runner (ci-light's CPU-capped runners passed
+ * this repo's 304 regexes in 44 s on one run and timed seven of them out at 60 s on the next, with the same code).
+ * A regex the automaton can't analyse is a finding. */
 export async function regexProblem(pattern, flags) {
-  const r = await check(pattern, flags, { checker: "automaton", timeout: 60_000 });
+  const r = await check(pattern, flags, { checker: "automaton", timeout: null });
   if (r.status === "safe") return null;
   if (r.status === "vulnerable") {
     return `/${pattern}/${flags} has ${r.complexity.summary} backtracking (attack: ${r.attack.pattern}); ` +
@@ -145,8 +148,11 @@ export async function regexProblem(pattern, flags) {
 
 /** → {problems: ["<file>:<line>: <problem>"], checked, dynamic: ["<file>:<line>"]} for the files given: `checked`
  * counts the regexes recheck ran on, `dynamic` lists the `RegExp(…)` calls built at runtime, which it can't check.
- * recheck runs on one regex per CPU at a time, which halves the wall time of checking them one by one. */
-export async function lintRegexes(paths) {
+ * One check per CPU is in flight at a time: recheck's native agent runs them in parallel (this repo's eight slowest
+ * regexes take 9 s together against 47 s one by one on 10 cores), and a CPU-capped runner shares its quota among them
+ * at the same throughput. A check still running after `slowMs` is reported through `warn` (stderr by default), so a
+ * job killed at its `timeout-minutes` names the regex it was stuck on. */
+export async function lintRegexes(paths, { slowMs = 60_000, warn = (msg) => console.error(msg) } = {}) {
   const problems = [];
   const dynamic = [];
   const regexes = [];
@@ -166,15 +172,31 @@ export async function lintRegexes(paths) {
   const worker = async () => {
     for (let i = next++; i < regexes.length; i = next++) {
       const [at, pattern, flags] = regexes[i];
-      const problem = await regexProblem(pattern, flags);
-      found[i] = problem && `${at}: ${problem}`;
+      const slow = setTimeout(() => warn(`lint-regex: still checking ${at} after ${slowMs / 1000} s`), slowMs);
+      slow.unref();
+      try {
+        const problem = await regexProblem(pattern, flags);
+        found[i] = problem && `${at}: ${problem}`;
+      } finally {
+        clearTimeout(slow);
+      }
     }
   };
   await Promise.all(Array.from({ length: availableParallelism() }, worker));
   return { problems: [...problems, ...found.filter(Boolean)], checked: regexes.length, dynamic };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+/** Whether this file is the entry script. argv[1] can name it through a symlink (macOS's tmpdir is one), and a lint
+ * that takes itself for an import exits 0 without checking anything, so both sides are real paths. */
+function isEntry() {
+  try {
+    return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isEntry()) {
   const args = process.argv.slice(2);
   const bad = args.filter((a) => a.startsWith("-")).map((a) => `lint-regex: unknown option ${a}`);
   bad.push(...args.filter((a) => !a.startsWith("-") && !existsSync(a)).map((a) => `lint-regex: ${a}: no such file or directory`));

@@ -2,11 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { collectRegexes, lintRegexes, regexFiles, regexProblem } from "../scripts/lint-regex.mjs";
+import { DEFAULT_DIRS, collectRegexes, lintRegexes, regexFiles, regexProblem } from "../scripts/lint-regex.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const script = join(repoRoot, "scripts/lint-regex.mjs");
@@ -156,12 +156,49 @@ test("fails loudly on a file that doesn't parse, an empty scan, and files withou
   });
 });
 
-test("this repo passes, and the CLI scans scripts/, tests/ and .github/scripts/ by default", () => {
-  const files = regexFiles(["scripts", "tests", ".github/scripts"].map((d) => join(repoRoot, d)));
+test("names a regex still being checked after slowMs, and only that one", async () => {
+  // ~0.5 s for the automaton checker on a laptop, longer on ci-light; `^a$` takes milliseconds.
+  await withFiles({ "slow.mjs": "export const R = /[A-Za-z][A-Za-z0-9._-]{1,12}[ \\t]+\\d{1,3}/g;\n", "fast.mjs": "export const R = /^a$/;\n" }, async (dir) => {
+    const notes = [];
+    const warn = (msg) => notes.push(msg);
+    assert.deepEqual((await lintRegexes([join(dir, "slow.mjs")], { slowMs: 50, warn })).problems, []);
+    assert.deepEqual(notes, [`lint-regex: still checking ${join(dir, "slow.mjs")}:1 after 0.05 s`]);
+    assert.deepEqual((await lintRegexes([join(dir, "fast.mjs")], { slowMs: 10_000, warn })).problems, []);
+    assert.equal(notes.length, 1);
+  });
+});
+
+test("the CLI scans its repo's scripts/, tests/ and .github/scripts/ by default, from any cwd", async () => {
+  const files = regexFiles(DEFAULT_DIRS.map((d) => join(repoRoot, d)));
   for (const f of ["scripts/release.mjs", "tests/lint-regex.test.mjs", ".github/scripts/r2-upload.mjs"]) {
     assert.ok(files.includes(join(repoRoot, f)), f);
   }
-  const [code, out] = cli();
-  assert.equal(code, 0, out);
-  assert.match(out, /^lint-regex: ok \(\d+ regexes in \d+ files/);
+  // A copy of the script in a small repo stands in for this one: proving this repo's 300 regexes takes a minute of
+  // CPU, which CI's `repo` job spends once, in its own `node scripts/lint-regex.mjs` step.
+  await withFiles(
+    {
+      "scripts/lint-regex.mjs": readFileSync(script, "utf8"),
+      "scripts/a.mjs": "export const R = /^a+$/;\n",
+      "tests/b.test.mjs": "export const R = /^b+$/;\n",
+      ".github/scripts/c.mjs": "export const R = /(?:c|c)*$/;\n",
+      "docs/d.mjs": "export const R = /(?:d|d)*$/;\n",
+    },
+    (dir) => {
+      symlinkSync(join(repoRoot, "node_modules"), join(dir, "node_modules"), "dir");
+      mkdirSync(join(dir, "bin"));
+      symlinkSync(join(dir, "scripts/lint-regex.mjs"), join(dir, "bin/lint-regex"));
+      // From the repo root, from a subdirectory, and through a symlink: paths print relative to the cwd.
+      for (const [entry, cwd, prefix] of [
+        ["scripts/lint-regex.mjs", dir, ""],
+        ["scripts/lint-regex.mjs", join(dir, "tests"), "../"],
+        ["bin/lint-regex", dir, ""],
+      ]) {
+        const r = spawnSync(process.execPath, [join(dir, entry)], { encoding: "utf8", cwd });
+        assert.equal(r.status, 1, r.stdout);
+        assert.equal(r.stdout.trim().split("\n").length, 1, r.stdout);
+        assert.ok(r.stdout.startsWith(`${prefix}.github/scripts/c.mjs:1: /(?:c|c)*$/ has exponential backtracking`), r.stdout);
+        assert.equal(r.stderr, "");
+      }
+    },
+  );
 });
