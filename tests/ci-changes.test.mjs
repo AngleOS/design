@@ -36,7 +36,7 @@ test("a package's change runs its jobs, no-bloat, and the jobs of every package 
 });
 
 test("root files run the jobs that read them; workspace config, ci.yml and unplaced paths run all", () => {
-  for (const f of ["package.json", "package-lock.json", ".github/workflows/ci.yml", "scripts/ci-changes.mjs"]) {
+  for (const f of ["package.json", "package-lock.json", ".github/workflows/ci.yml", "scripts/ci-changes.mjs", "scripts/is-entry.mjs"]) {
     assert.deepEqual(sorted(jobsFor([f])), sorted(JOBS), f);
   }
   // Not placed by any rule: a new root file, a new package, a file directly under packages/.

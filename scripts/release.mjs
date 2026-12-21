@@ -39,8 +39,8 @@ import { execFile as execFileCb } from "node:child_process";
 import { promisify } from "node:util";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { isEntry } from "./is-entry.mjs";
 
 const execFile = promisify(execFileCb);
 
@@ -931,7 +931,7 @@ export async function publishCanaries({
   return summary;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+if (isEntry(import.meta.url)) {
   const steps = { check: checkVersions, npm: releaseToNpm, verdaccio: publishToVerdaccio, canary: publishCanaries };
   const step = steps[process.argv[2]];
   if (!step) {

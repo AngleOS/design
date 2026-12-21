@@ -10,12 +10,13 @@
 // stderr, so a job killed at its `timeout-minutes` shows which one it was.
 //
 //   node scripts/lint-regex.mjs [file.mjs… | dir…]   (default: this repo's scripts/, tests/, .github/scripts/)
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "acorn";
 import { check } from "recheck";
+import { isEntry } from "./is-entry.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 export const DEFAULT_DIRS = ["scripts", "tests", ".github/scripts"];
@@ -186,17 +187,7 @@ export async function lintRegexes(paths, { slowMs = 60_000, warn = (msg) => cons
   return { problems: [...problems, ...found.filter(Boolean)], checked: regexes.length, dynamic };
 }
 
-/** Whether this file is the entry script. argv[1] can name it through a symlink (macOS's tmpdir is one), and a lint
- * that takes itself for an import exits 0 without checking anything, so both sides are real paths. */
-function isEntry() {
-  try {
-    return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
-  } catch {
-    return false;
-  }
-}
-
-if (isEntry()) {
+if (isEntry(import.meta.url)) {
   const args = process.argv.slice(2);
   const bad = args.filter((a) => a.startsWith("-")).map((a) => `lint-regex: unknown option ${a}`);
   bad.push(...args.filter((a) => !a.startsWith("-") && !existsSync(a)).map((a) => `lint-regex: ${a}: no such file or directory`));

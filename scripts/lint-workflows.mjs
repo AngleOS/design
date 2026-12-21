@@ -8,8 +8,9 @@
 //
 //   node scripts/lint-workflows.mjs [workflow.yml… | repo dir…]   (default: this repo)
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isEntry } from "./is-entry.mjs";
 
 const USES = /^\s*(?:-\s+)?uses:\s*['"]?([^\s'"#]+)['"]?\s*(#.*)?$/;
 const PINNED = /@[0-9a-f]{40}$/;
@@ -69,7 +70,7 @@ export function lintWorkflows(paths) {
   return paths.flatMap((p) => workflowProblems(readFileSync(p, "utf8")).map(([line, msg]) => `${p}:${line}: ${msg}`));
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+if (isEntry(import.meta.url)) {
   const args = process.argv.slice(2);
   const targets = args.length ? args : [fileURLToPath(new URL("..", import.meta.url))];
   const found = lintWorkflows(targets.flatMap((t) => (statSync(t).isDirectory() ? workflowFiles(t) : [t])));
