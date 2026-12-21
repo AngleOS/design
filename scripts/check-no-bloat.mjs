@@ -157,7 +157,7 @@ export function checkNoMainEntryImportsManifest(rootDir = repoRoot) {
     const full = join(rootDir, "packages/brand", rel);
     if (!existsSync(full)) continue;
     const src = readFileSync(full, "utf8");
-    if (/(?:from|\bimport\s*\(?)\s*["'][^"']*(?:manifest|angle-design)/.test(src)) {
+    if (/(?:from|\bimport(?:\s*\()?)\s*["'][^"']*(?:manifest|angle-design)/.test(src)) {
       violations.push(`packages/brand/${rel} imports the optional manifest subpath`);
     }
   }
@@ -165,7 +165,7 @@ export function checkNoMainEntryImportsManifest(rootDir = repoRoot) {
   const manifestRuntime = join(rootDir, "packages/brand/lib/manifest.js");
   if (existsSync(manifestRuntime)) {
     const src = readFileSync(manifestRuntime, "utf8");
-    if (/(?:from|\bimport\s*\(?)\s*["'][^"']*manifest-(?:init|publish|cli)/.test(src)) {
+    if (/(?:from|\bimport(?:\s*\()?)\s*["'][^"']*manifest-(?:init|publish|cli)/.test(src)) {
       violations.push("packages/brand/lib/manifest.js imports the manifest init/publish/CLI module");
     }
   }

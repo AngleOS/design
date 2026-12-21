@@ -44,8 +44,12 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
   component takes a className override asserts the override's computed style in its `play` test. CLI flags,
   brand/print option lookups (`colourway`, `lockup`), and static checkers fail loudly on explicit unknown or unparseable
   inputs (never silently fall back to `"horizontal"` or `continue` past an unparseable token); every CLI, checker, and
-  lookup ships with a negative test passing an invalid input (including prototype keys like `"toString"`). Look at every
-  new or changed artwork and component before committing.
+  lookup ships with a negative test passing an invalid input (including prototype keys like `"toString"`). A checker
+  that matches by regex has a test case for each form the real tool accepts (version-pinned and alternate invocations,
+  multi-line forms) and for each near-miss it rejects (indented footers, negated phrasing), and asserts it scanned at
+  least one file; CI's `repo` job runs `node scripts/lint-regex.mjs`, which fails on any regex in `scripts/`, `tests/`
+  or `.github/scripts/` that backtracks exponentially or polynomially. Look at every new or changed artwork and
+  component before committing.
 - A device, browser or platform claim in a story, README or PR body is either something you ran (say where) or marked
   *expected*.
 - CI workflows (`.github/workflows/`): every job sets `timeout-minutes` (its recent p90 runtime ×2) and every action is

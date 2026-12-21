@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { lintReadmes, readmeFiles, readmeProblems } from "../scripts/lint-readmes.mjs";
+import { extractH2Headings, lintReadmes, readmeFiles, readmeProblems } from "../scripts/lint-readmes.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const script = join(repoRoot, "scripts/lint-readmes.mjs");
@@ -107,6 +107,32 @@ Second phase.
   assert.deepEqual(readmeProblems(ok), []);
 });
 
+test("parses closing `#`s, `: ` / ` - ` qualifiers and `(qualifier)` leads as the backtracking regexes did", () => {
+  // AngleOS/projects#2094 rewrote these regexes to run in linear time; the expected values are the old code's output.
+  const got = (h) => {
+    const [x] = extractH2Headings(h);
+    return [h, x.raw, x.leadKey, x.hasQualifier];
+  };
+  for (const want of [
+    ["## Usage ##", "Usage", "usage", false],
+    ["##\tUsage\t#\t", "Usage", "usage", false],
+    ["## C#", "C#", "c", false],
+    ["## Setup#", "Setup#", "setup", false],
+    ["## Setup   (Linux)  ", "Setup   (Linux)", "setup", true],
+    ["## Setup(Linux)x", "Setup(Linux)x", "setup linux x", false],
+    ["## Setup ()", "Setup ()", "setup", false],
+    ["## Setup (a) (b)", "Setup (a) (b)", "setup", true],
+    ["## Setup - Linux", "Setup - Linux", "setup", true],
+    ["## Setup-Linux", "Setup-Linux", "setup linux", false],
+    ["## Setup — Linux", "Setup — Linux", "setup", true],
+    ["## Setup: Linux", "Setup: Linux", "setup", true],
+    ["## (Linux)", "(Linux)", "linux", false],
+    ["## a [b](c) d", "a [b](c) d", "b d", false],
+  ]) {
+    assert.deepEqual(got(want[0]), want);
+  }
+});
+
 test("catches superseded release instructions while allowing current release-please wording", () => {
   const bad = `# @angleos/ui
 
@@ -148,6 +174,24 @@ Do not bump \`version\` by hand or add \`.changes/\` files.
 CI's \`repo\` job refuses hand edits to \`version\` and new \`.changes/\` files on feature PRs.
 `;
   assert.deepEqual(readmeProblems(ok), []);
+});
+
+test("a superseded instruction matches across a line break, by any package.json path, or by hand", () => {
+  const found = (text) => readmeProblems(text).map(([, msg]) => /"([^"]*)"/.exec(msg)?.[1] ?? msg);
+  for (const [text, want] of [
+    ["Bump the version in packages/ui/package.json.", ["Bump the version in packages/ui/package.json"]],
+    ["Bump version in /package.json.", ["Bump version in /package.json"]],
+    ["Set the `version`\n  in `a/*/package.json`.", ["Set the `version` in `a/*/package.json`"]],
+    ["Updating version by hand.", ["Updating version by hand"]],
+    ["Bump version in package.jsonx, or bump the versions in package.json.", []],
+    ["Bump\n\nversion in package.json.", []],
+    ["Commit new `.changes/` files and adding a\nchange file.", ["Commit new `.changes/` files", "adding a change file"]],
+    ["Don't forget to bump the version by hand; do not bump version by hand.", ["bump the version by hand"]],
+    ["Do not forget to bump the version by hand.", ["bump the version by hand"]],
+    ["Do not forget: never bump the version by hand.", []],
+  ]) {
+    assert.deepEqual(found(text), want, text);
+  }
 });
 
 test("this repo's READMEs pass, and the CLI lints the repo by default", () => {

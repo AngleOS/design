@@ -62,7 +62,7 @@ test("runtime dependency check passes for @angleos/brand, @angleos/ui and @angle
       if (pkg === "ui") orig.dependencies = { ...orig.dependencies, ajv: "^8.20.0" };
       writeFileSync(join(tmp, "packages", pkg, "package.json"), JSON.stringify(orig));
     }
-    assert.throws(() => checkRuntimeDependencies(tmp, baseline), /new runtime dependency.*ajv/);
+    assert.throws(() => checkRuntimeDependencies(tmp, baseline), /new runtime dependency\(ies\) not in baseline: ajv/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
