@@ -32,15 +32,22 @@ import {
 
 const esc = (s) => String(s).replace(/[&"<>]/g, (c) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" })[c]);
 
+const PRINTFUL_BELLA_CANVAS_3001_SOURCE = "https://api.printful.com/products/71";
+
+/** Sourced Bella+Canvas 3001 garment blank fabric catalog (Printful catalog product 71). */
+export const GARMENT_BLANK_CATALOG = Object.freeze([
+  Object.freeze({ id: "black", vendor: "bella-canvas-3001", code: "Black", name: "Black", hex: "#0C0C0C", source: PRINTFUL_BELLA_CANVAS_3001_SOURCE }),
+  Object.freeze({ id: "white", vendor: "bella-canvas-3001", code: "White", name: "White", hex: "#FFFFFF", source: PRINTFUL_BELLA_CANVAS_3001_SOURCE }),
+  Object.freeze({ id: "navy", vendor: "bella-canvas-3001", code: "Navy", name: "Navy", hex: "#212642", source: PRINTFUL_BELLA_CANVAS_3001_SOURCE }),
+  Object.freeze({ id: "charcoal", vendor: "bella-canvas-3001", code: "Dark Grey", name: "Dark Grey", hex: "#2A2929", source: PRINTFUL_BELLA_CANVAS_3001_SOURCE }),
+  Object.freeze({ id: "forest", vendor: "bella-canvas-3001", code: "Forest", name: "Forest", hex: "#223E25", source: PRINTFUL_BELLA_CANVAS_3001_SOURCE }),
+  Object.freeze({ id: "cream", vendor: "bella-canvas-3001", code: "Vintage White", name: "Vintage White", hex: "#FCF4E8", source: PRINTFUL_BELLA_CANVAS_3001_SOURCE }),
+]);
+
 /** Garment blank colour presets used when pairing a mono colourway with a neutral garment. */
-export const GARMENT_BLANKS = Object.freeze({
-  black: "#111413",
-  white: "#F7F7F5",
-  navy: "#1C273B",
-  charcoal: "#2C2C2C",
-  forest: "#145237",
-  cream: "#FAF5EE",
-});
+export const GARMENT_BLANKS = Object.freeze(
+  Object.fromEntries(GARMENT_BLANK_CATALOG.map((row) => [row.id, row.hex])),
+);
 
 /**
  * Lists the approved apparel colourways for a brand: flagship solid-ground colourways first,

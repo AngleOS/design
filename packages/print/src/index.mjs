@@ -52,6 +52,7 @@ export {
 } from "./threads.mjs";
 
 export {
+  GARMENT_BLANK_CATALOG,
   GARMENT_BLANKS,
   approvedApparelColourways,
   availableApparelLockups,

@@ -1,15 +1,20 @@
 // Embroidery thread-colour matching (Madeira Polyneon 40 and Isacord 40 Polyester) using perceptual CIE Lab Delta E.
 // Pure JS (runs identically in Node CLI and Storybook browser).
 //
-// Sources:
-// - Printful 15-colour standard Madeira Polyneon 40 set: Printful API v2 catalog schema (kb/Print kit ordering.md).
-// - Extended commercial Madeira Polyneon 40 spot shades: verified against Madeira USA Polyneon 40 shade cards
-//   (https://www.madeirausa.com/resources) and standard digital RGB approximations.
-// - Isacord 40 Polyester shades: verified against Amann / OESD Isacord 40 shade cards
-//   (https://www.isacordthread.com/, https://oesd.com/) and standard digital RGB approximations.
+// Sources (each row carries its `source` URL):
+// - Printful 15-colour standard Madeira Polyneon 40 set: Printful catalog API (https://api.printful.com/products/206).
+// - Extended commercial Madeira Polyneon 40 spot shades: Madeira USA Polyneon 40 color names & chart
+//   (https://www.madeirausa.com/_resources/common/userfiles/file/Resources/Madeira%20Color%20names/Polyneon%20ColorNames2015.pdf).
+// - Isacord 40 Polyester shades: OESD / Amann Isacord 40 thread chart
+//   (https://oesd.com/content/assets/Isacord-Thread-Chart.pdf).
 // Digital hex values are catalog approximations (never copied from brand palettes); always confirm critical runs
 // against a physical manufacturer shade card.
 import { normalizeHex, rgb } from "./color.mjs";
+
+const PRINTFUL_MADEIRA_SOURCE = "https://api.printful.com/products/206";
+const MADEIRA_POLYNEON_SOURCE =
+  "https://www.madeirausa.com/_resources/common/userfiles/file/Resources/Madeira%20Color%20names/Polyneon%20ColorNames2015.pdf";
+const ISACORD_CHART_SOURCE = "https://oesd.com/content/assets/Isacord-Thread-Chart.pdf";
 
 /**
  * Madeira Polyneon 40 thread catalog.
@@ -17,76 +22,76 @@ import { normalizeHex, rgb } from "./color.mjs";
  * Additional entries are verified commercial Madeira Polyneon 40 spot threads.
  */
 export const MADEIRA_THREADS = Object.freeze([
-  // Printful 15-colour standard Madeira Polyneon 40 set (Printful API v2 catalog)
-  Object.freeze({ chart: "madeira", code: "1801", name: "Super White", hex: "#FFFFFF", printfulStandard: true }),
-  Object.freeze({ chart: "madeira", code: "1800", name: "Black", hex: "#000000", printfulStandard: true }),
-  Object.freeze({ chart: "madeira", code: "1718", name: "Grey", hex: "#96A1A8", printfulStandard: true }),
-  Object.freeze({ chart: "madeira", code: "1672", name: "Old Gold", hex: "#A67843", printfulStandard: true }),
-  Object.freeze({ chart: "madeira", code: "1951", name: "Gold", hex: "#FFCC00", printfulStandard: true }),
-  Object.freeze({ chart: "madeira", code: "1987", name: "Orange", hex: "#E25C27", printfulStandard: true }),
-  Object.freeze({ chart: "madeira", code: "1910", name: "Flamingo", hex: "#CC3366", printfulStandard: true }),
-  Object.freeze({ chart: "madeira", code: "1839", name: "Red", hex: "#CC3333", printfulStandard: true }),
-  Object.freeze({ chart: "madeira", code: "1784", name: "Maroon", hex: "#660000", printfulStandard: true }),
-  Object.freeze({ chart: "madeira", code: "1966", name: "Navy", hex: "#333366", printfulStandard: true }),
-  Object.freeze({ chart: "madeira", code: "1842", name: "Royal", hex: "#005397", printfulStandard: true }),
-  Object.freeze({ chart: "madeira", code: "1695", name: "Aqua", hex: "#3399FF", printfulStandard: true }),
-  Object.freeze({ chart: "madeira", code: "1832", name: "Purple", hex: "#6B5294", printfulStandard: true }),
-  Object.freeze({ chart: "madeira", code: "1751", name: "Kelly Green", hex: "#01784E", printfulStandard: true }),
-  Object.freeze({ chart: "madeira", code: "1848", name: "Kiwi Green", hex: "#7BA35A", printfulStandard: true }),
+  // Printful 15-colour standard Madeira Polyneon 40 set (Printful catalog API)
+  Object.freeze({ chart: "madeira", code: "1801", name: "Super White", hex: "#FFFFFF", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1800", name: "Black", hex: "#000000", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1718", name: "Grey", hex: "#96A1A8", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1672", name: "Old Gold", hex: "#A67843", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1951", name: "Gold", hex: "#FFCC00", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1987", name: "Orange", hex: "#E25C27", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1910", name: "Flamingo", hex: "#CC3366", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1839", name: "Red", hex: "#CC3333", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1784", name: "Maroon", hex: "#660000", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1966", name: "Navy", hex: "#333366", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1842", name: "Royal", hex: "#005397", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1695", name: "Aqua", hex: "#3399FF", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1832", name: "Purple", hex: "#6B5294", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1751", name: "Kelly Green", hex: "#01784E", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1848", name: "Kiwi Green", hex: "#7BA35A", printfulStandard: true, source: PRINTFUL_MADEIRA_SOURCE }),
 
   // Verified commercial Madeira Polyneon 40 spot threads (Madeira USA Polyneon 40 color card)
-  Object.freeze({ chart: "madeira", code: "1804", name: "Natural White", hex: "#ECECE6", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1803", name: "Off White", hex: "#EDECDF", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1687", name: "Sterling Silver", hex: "#BDC5C3", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1641", name: "Charcoal", hex: "#35393D", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1659", name: "Dark Oak", hex: "#523834", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1773", name: "Autumn Gold", hex: "#B06632", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1870", name: "Orange Sorbet", hex: "#EBA66D", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1626", name: "Sunset Gold", hex: "#F8C578", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1935", name: "Fluorescent Yellow", hex: "#E8FF00", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1703", name: "Fir Green", hex: "#0A5D42", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1900", name: "Celadon", hex: "#9ABA9B", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1991", name: "Malachite", hex: "#007379", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1815", name: "Baby Pink", hex: "#FCBED2", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1917", name: "Heather Pink", hex: "#CB7387", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1631", name: "Laurie Lilac", hex: "#8D679D", printfulStandard: false }),
-  Object.freeze({ chart: "madeira", code: "1997", name: "Plum Pudding", hex: "#3B303D", printfulStandard: false }),
+  Object.freeze({ chart: "madeira", code: "1804", name: "Natural White", hex: "#ECECE6", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1803", name: "Cream White", hex: "#EDECDF", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1687", name: "Sterling Silver", hex: "#BDC5C3", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1641", name: "Obsidian", hex: "#35393D", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1659", name: "Coffee Bean", hex: "#523834", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1773", name: "Autumn Gold", hex: "#B06632", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1870", name: "Orange Sorbet", hex: "#EBA66D", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1626", name: "Peaches 'n' Cream", hex: "#F8C578", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1935", name: "Fluorescent Yellow Green", hex: "#E8FF00", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1703", name: "Fir", hex: "#0A5D42", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1900", name: "Celadon", hex: "#9ABA9B", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1991", name: "Malachite", hex: "#007379", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1815", name: "Baby Pink", hex: "#FCBED2", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1917", name: "Dusty Rose", hex: "#CB7387", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1631", name: "Velvet Violet", hex: "#8D679D", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
+  Object.freeze({ chart: "madeira", code: "1997", name: "Plum Pudding", hex: "#3B303D", printfulStandard: false, source: MADEIRA_POLYNEON_SOURCE }),
 ]);
 
 /** Verified Amann / OESD Isacord 40 Polyester thread catalog. */
 export const ISACORD_THREADS = Object.freeze([
-  Object.freeze({ chart: "isacord", code: "0015", name: "White", hex: "#FFFFFF", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "0020", name: "Black", hex: "#000000", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "2170", name: "Chiffon", hex: "#FFFAF5", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "0003", name: "Ghost White", hex: "#E9E8DE", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "3971", name: "Silver", hex: "#CCCCCC", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "0112", name: "Leadville", hex: "#7F7F7F", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "1776", name: "Blackberry", hex: "#312E2F", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "1375", name: "Dark Charcoal", hex: "#282821", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "1115", name: "Copper", hex: "#9E540A", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "1342", name: "Rust", hex: "#BE7D41", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "1321", name: "Dark Orange", hex: "#D25E1E", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "1720", name: "Not Quite Red", hex: "#D82C30", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "2022", name: "Rio Red", hex: "#8C2633", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "1906", name: "Tulip", hex: "#CC3366", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "2222", name: "Burgundy", hex: "#994B66", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "2241", name: "Mauve", hex: "#CC8C96", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "2560", name: "Azalea Pink", hex: "#FFB9CC", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "2920", name: "Purple", hex: "#8977BA", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "3211", name: "Twilight", hex: "#624A93", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "2954", name: "Aubergine", hex: "#2B253E", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "3363", name: "Midnight Blue", hex: "#242E46", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "3332", name: "Forget Me Not", hex: "#3E5AA0", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "3900", name: "Cerulean", hex: "#007FCC", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "4116", name: "Dark Teal", hex: "#006D75", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "5324", name: "Bright Green", hex: "#024930", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "5326", name: "Evergreen", hex: "#007350", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "5450", name: "Basic Seafoam", hex: "#A6D8B1", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "5933", name: "Grasshopper", hex: "#8CA05A", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "6010", name: "Mountain Dew", hex: "#FFFF3F", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "0811", name: "Candlelight", hex: "#FFCC00", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "0741", name: "Wheat", hex: "#DEBE69", printfulStandard: false }),
-  Object.freeze({ chart: "isacord", code: "0941", name: "Golden Grain", hex: "#B48246", printfulStandard: false }),
+  Object.freeze({ chart: "isacord", code: "0015", name: "White", hex: "#FFFFFF", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "0020", name: "Black", hex: "#000000", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "2170", name: "Chiffon", hex: "#FFFAF5", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "0003", name: "Ghost White", hex: "#E9E8DE", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "3971", name: "Silver", hex: "#CCCCCC", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "0112", name: "Leadville", hex: "#7F7F7F", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "1776", name: "Blackberry", hex: "#312E2F", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "1375", name: "Dark Charcoal", hex: "#282821", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "1115", name: "Copper", hex: "#9E540A", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "1342", name: "Rust", hex: "#BE7D41", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "1321", name: "Dark Orange", hex: "#D25E1E", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "1720", name: "Not Quite Red", hex: "#D82C30", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "2022", name: "Rio Red", hex: "#8C2633", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "1906", name: "Tulip", hex: "#CC3366", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "2222", name: "Burgundy", hex: "#994B66", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "2241", name: "Mauve", hex: "#CC8C96", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "2560", name: "Azalea Pink", hex: "#FFB9CC", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "2920", name: "Purple", hex: "#8977BA", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "3211", name: "Twilight", hex: "#624A93", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "2954", name: "Aubergine", hex: "#2B253E", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "3363", name: "Midnight Blue", hex: "#242E46", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "3332", name: "Forget Me Not", hex: "#3E5AA0", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "3900", name: "Cerulean", hex: "#007FCC", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "4116", name: "Dark Teal", hex: "#006D75", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "5324", name: "Bright Green", hex: "#024930", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "5326", name: "Evergreen", hex: "#007350", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "5450", name: "Basic Seafoam", hex: "#A6D8B1", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "5933", name: "Grasshopper", hex: "#8CA05A", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "6010", name: "Mountain Dew", hex: "#FFFF3F", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "0811", name: "Candlelight", hex: "#FFCC00", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "0741", name: "Wheat", hex: "#DEBE69", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
+  Object.freeze({ chart: "isacord", code: "0941", name: "Golden Grain", hex: "#B48246", printfulStandard: false, source: ISACORD_CHART_SOURCE }),
 ]);
 
 export const THREAD_CHARTS = Object.freeze({
@@ -181,6 +186,7 @@ export function matchThreadColor(hex, { chart = "madeira", printfulOnly = false,
     threadHex: best.hex,
     deltaE: +bestDist.toFixed(2),
     printfulStandard: best.printfulStandard,
+    source: best.source,
     ...(note ? { note } : {}),
   };
 }
