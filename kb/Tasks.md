@@ -10,7 +10,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
-- [Verify first live client-repo publish to `cdn.anglehq.net/brands/<slug>/` via `publish-client-brand.yml](https://github.com/AngleOS/design/issues/342) `design#342` · Low
 
 ## Todo
 
