@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.39.4](https://github.com/AngleOS/design/compare/ui-v0.39.3...ui-v0.39.4) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** enforce Tailwind cascade and merge hygiene checks ([#411](https://github.com/AngleOS/design/issues/411)) ([784cf3f](https://github.com/AngleOS/design/commit/784cf3f0db3100ef5909f6d2377111e03fc7fe73))
+
 ## [0.39.3](https://github.com/AngleOS/design/compare/ui-v0.39.2...ui-v0.39.3) (2026-12-21)
 
 
