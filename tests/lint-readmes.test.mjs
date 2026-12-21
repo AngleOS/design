@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { lintReadmes, readmeFiles, readmeProblems } from "../scripts/lint-readmes.mjs";
+import { extractH2Headings, lintReadmes, readmeFiles, readmeProblems } from "../scripts/lint-readmes.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const script = join(repoRoot, "scripts/lint-readmes.mjs");
@@ -105,6 +105,32 @@ Second phase.
 \`\`\`
 `;
   assert.deepEqual(readmeProblems(ok), []);
+});
+
+test("parses closing `#`s, `: ` / ` - ` qualifiers and `(qualifier)` leads as the backtracking regexes did", () => {
+  // AngleOS/projects#2094 rewrote these regexes to run in linear time; the expected values are the old code's output.
+  const got = (h) => {
+    const [x] = extractH2Headings(h);
+    return [h, x.raw, x.leadKey, x.hasQualifier];
+  };
+  for (const want of [
+    ["## Usage ##", "Usage", "usage", false],
+    ["##\tUsage\t#\t", "Usage", "usage", false],
+    ["## C#", "C#", "c", false],
+    ["## Setup#", "Setup#", "setup", false],
+    ["## Setup   (Linux)  ", "Setup   (Linux)", "setup", true],
+    ["## Setup(Linux)x", "Setup(Linux)x", "setup linux x", false],
+    ["## Setup ()", "Setup ()", "setup", false],
+    ["## Setup (a) (b)", "Setup (a) (b)", "setup", true],
+    ["## Setup - Linux", "Setup - Linux", "setup", true],
+    ["## Setup-Linux", "Setup-Linux", "setup linux", false],
+    ["## Setup — Linux", "Setup — Linux", "setup", true],
+    ["## Setup: Linux", "Setup: Linux", "setup", true],
+    ["## (Linux)", "(Linux)", "linux", false],
+    ["## a [b](c) d", "a [b](c) d", "b d", false],
+  ]) {
+    assert.deepEqual(got(want[0]), want);
+  }
 });
 
 test("catches superseded release instructions while allowing current release-please wording", () => {

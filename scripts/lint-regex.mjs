@@ -1,0 +1,147 @@
+#!/usr/bin/env node
+// Super-linear regex lint (AngleOS/projects#2094): a regex that backtracks exponentially or polynomially hangs a
+// checker on a long or hostile line (design#363 nested `+` inside `*`). It parses every .mjs under scripts/, tests/
+// and .github/scripts/ with acorn, collects regex literals and `RegExp(…)`/`new RegExp(…)` calls whose pattern is a
+// string known before it runs (literals, `${}` and `+` of file-level `const` strings), and runs each through recheck.
+// Prints one `<file>:<line>: <problem>` per finding and exits 1; a file acorn can't parse, a pattern recheck can't
+// decide, or a scan that finds no files or no regexes is a finding too. Patterns built from runtime values are listed
+// as not checked.
+//
+//   node scripts/lint-regex.mjs [file.mjs… | dir…]   (default: this repo's scripts/, tests/, .github/scripts/)
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { availableParallelism } from "node:os";
+import { join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parse } from "acorn";
+import { check } from "recheck";
+
+const repoRoot = fileURLToPath(new URL("..", import.meta.url));
+export const DEFAULT_DIRS = ["scripts", "tests", ".github/scripts"];
+
+/** The .mjs files under each dir, recursively and sorted, skipping node_modules; a file argument is kept as is. */
+export function regexFiles(targets) {
+  const walk = (dir) =>
+    readdirSync(dir, { withFileTypes: true })
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .flatMap((e) =>
+        e.isDirectory()
+          ? e.name === "node_modules" ? [] : walk(join(dir, e.name))
+          : e.name.endsWith(".mjs") ? [join(dir, e.name)] : [],
+      );
+  return targets.flatMap((t) => (statSync(t).isDirectory() ? walk(t) : [t]));
+}
+
+/** The string `node` always evaluates to: a string literal, a template or `+` of such parts, or the name of a `const`
+ * declared once in the file with such a value (`consts`); else null. */
+function staticString(node, consts, seen = new Set()) {
+  if (node?.type === "Literal" && typeof node.value === "string") return node.value;
+  if (node?.type === "TemplateLiteral") {
+    let out = node.quasis[0].value.cooked;
+    for (let i = 0; i < node.expressions.length; i++) {
+      const part = staticString(node.expressions[i], consts, seen);
+      if (part === null || node.quasis[i + 1].value.cooked === undefined) return null;
+      out += part + node.quasis[i + 1].value.cooked;
+    }
+    return out;
+  }
+  if (node?.type === "BinaryExpression" && node.operator === "+") {
+    const [a, b] = [staticString(node.left, consts, seen), staticString(node.right, consts, seen)];
+    return a === null || b === null ? null : a + b;
+  }
+  if (node?.type === "Identifier" && consts.has(node.name) && !seen.has(node.name)) {
+    return staticString(consts.get(node.name), consts, new Set([...seen, node.name]));
+  }
+  return null;
+}
+
+/** Every AST node under `node`, depth first. */
+function* nodes(node) {
+  if (Array.isArray(node)) for (const n of node) yield* nodes(n);
+  else if (node && typeof node.type === "string") {
+    yield node;
+    for (const [k, v] of Object.entries(node)) if (k !== "loc" && v && typeof v === "object") yield* nodes(v);
+  }
+}
+
+/** → {regexes: [[line, pattern, flags]], dynamic: [line]} for `source`: each regex literal and `RegExp(…)` /
+ * `new RegExp(…)` whose pattern is static (see staticString), and the lines of those whose pattern isn't.
+ * Throws acorn's SyntaxError when `source` doesn't parse. */
+export function collectRegexes(source) {
+  const ast = parse(source, { ecmaVersion: "latest", sourceType: "module", locations: true, allowHashBang: true });
+  const declared = new Map(); // name → [init or null] per declaration; a name declared twice is ambiguous
+  for (const n of nodes(ast)) {
+    if (n.type !== "VariableDeclaration") continue;
+    for (const d of n.declarations) {
+      if (d.id.type === "Identifier") declared.set(d.id.name, [...(declared.get(d.id.name) ?? []), n.kind === "const" ? d.init : null]);
+    }
+  }
+  const consts = new Map([...declared].filter(([, inits]) => inits.length === 1 && inits[0]).map(([k, [v]]) => [k, v]));
+  const regexes = [];
+  const dynamic = [];
+  for (const n of nodes(ast)) {
+    if (n.type === "Literal" && n.regex) regexes.push([n.loc.start.line, n.regex.pattern, n.regex.flags]);
+    if ((n.type === "NewExpression" || n.type === "CallExpression") && n.callee.type === "Identifier" &&
+        n.callee.name === "RegExp" && n.arguments.length) {
+      const pattern = staticString(n.arguments[0], consts);
+      const flags = n.arguments[1] ? staticString(n.arguments[1], consts) : "";
+      if (pattern === null || flags === null) dynamic.push(n.loc.start.line);
+      else regexes.push([n.loc.start.line, pattern, flags]);
+    }
+  }
+  return { regexes, dynamic };
+}
+
+/** → a problem for a super-linear or undecidable regex, else null. recheck's 10 s default timeout reports `unknown`
+ * on a loaded CI runner, so it gets a minute; the slowest regex here takes ~2 s alone. */
+export async function regexProblem(pattern, flags) {
+  const r = await check(pattern, flags, { timeout: 60_000 });
+  if (r.status === "safe") return null;
+  if (r.status === "vulnerable") {
+    return `/${pattern}/${flags} has ${r.complexity.summary} backtracking (attack: ${r.attack.pattern}); ` +
+      "rewrite it so no two quantified parts can match the same text";
+  }
+  return `/${pattern}/${flags} could not be checked: ${r.error?.kind ?? "unknown"}${r.error?.message ? ` ${r.error.message}` : ""}`;
+}
+
+/** → {problems: ["<file>:<line>: <problem>"], checked, dynamic: ["<file>:<line>"]} for the files given: `checked`
+ * counts the regexes recheck ran on, `dynamic` lists the `RegExp(…)` calls built at runtime, which it can't check.
+ * recheck runs on one regex per CPU at a time, which halves the wall time of checking them one by one. */
+export async function lintRegexes(paths) {
+  const problems = [];
+  const dynamic = [];
+  const regexes = [];
+  for (const p of paths) {
+    let found;
+    try {
+      found = collectRegexes(readFileSync(p, "utf8"));
+    } catch (err) {
+      problems.push(`${p}:${err.loc?.line ?? 1}: does not parse: ${err.message}`);
+      continue;
+    }
+    dynamic.push(...found.dynamic.map((line) => `${p}:${line}`));
+    regexes.push(...found.regexes.map(([line, pattern, flags]) => [`${p}:${line}`, pattern, flags]));
+  }
+  const found = new Array(regexes.length);
+  let next = 0;
+  const worker = async () => {
+    for (let i = next++; i < regexes.length; i = next++) {
+      const [at, pattern, flags] = regexes[i];
+      const problem = await regexProblem(pattern, flags);
+      found[i] = problem && `${at}: ${problem}`;
+    }
+  };
+  await Promise.all(Array.from({ length: availableParallelism() }, worker));
+  return { problems: [...problems, ...found.filter(Boolean)], checked: regexes.length, dynamic };
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  const args = process.argv.slice(2);
+  const targets = args.length ? args : DEFAULT_DIRS.map((d) => relative(process.cwd(), join(repoRoot, d)) || ".");
+  const files = regexFiles(targets);
+  const { problems, checked, dynamic } = await lintRegexes(files);
+  if (!files.length) problems.push("lint-regex: no .mjs files found to scan");
+  else if (!checked) problems.push(`lint-regex: no regexes found in ${files.length} files`);
+  const skipped = dynamic.length ? `; built at runtime, not checked: ${dynamic.join(", ")}` : "";
+  console.log(problems.join("\n") || `lint-regex: ok (${checked} regexes in ${files.length} files${skipped})`);
+  process.exitCode = problems.length ? 1 : 0;
+}

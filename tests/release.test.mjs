@@ -472,7 +472,7 @@ test("checkVersions fails when shipped packed files or exports are removed witho
         prBody: "Trims the tarball.",
         log: () => {},
       }),
-      /removed packed files: dist\/social\/github-social-preview\.png[\s\S]*mark the PR breaking with "!"/,
+      /removed packed files: dist\/social\/github-social-preview\.png\nEither restore the removed file\(s\)\/export\(s\), or mark the PR breaking with "!"/,
     );
 
     // Same diff passes with `!` in PR title, with `BREAKING CHANGE:` in PR body, or on a landing train branch.
@@ -860,7 +860,7 @@ test("publishToVerdaccio mirrors npm's exact tarball, publishes from workspace b
     npm.seed("@angleos/ui", "0.1.0");
     await assert.rejects(
       publishToVerdaccio({ rootDir: ws.dir, tag: "ui-v0.2.0", ...verdaccioOpts(verdSrv, npmSrv) }),
-      /@angleos\/ui@0\.2\.0 isn't on .*: the npm release job publishes it first/,
+      /@angleos\/ui@0\.2\.0 isn't on http:\/\/127\.0\.0\.1:\d+\/: the npm release job publishes it first/,
     );
 
     // Publish ui@0.2.0 to npm, then mirror: Verdaccio gets byte-for-byte identical integrity hash.

@@ -13,15 +13,19 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const FENCE_OPEN = /^[ \t]*(`{3,}(?!.*`)|~{3,})/;
+// `[^`\n\r\u2028\u2029]` is `.` without the backticks, so the run of backticks can't backtrack into the lookahead.
+const FENCE_OPEN = /^[ \t]*(`{3,}(?![^`\n\r\u2028\u2029]*`)|~{3,})/;
 const FENCE_CLOSE = /^[ \t]*(`{3,}|~{3,})[ \t]*$/;
-const H2 = /^##[ \t]+(.+?)(?:[ \t]+#+[ \t]*)?$/;
+// A closing `#` sequence is dropped by withoutClosingHashes(): a regex for it backtracks polynomially (lint-regex).
+const H2 = /^##[ \t](.+)$/;
 const ARTICLES = new Set(["a", "an", "the"]);
 const WS = "(?:[ \\t]+|[ \\t]*\\r?\\n[ \\t]*)";
+// Zero or more WS, written so no two quantifiers can match the same blank: `${WS}*` backtracks exponentially.
+const WS_ANY = "[ \\t]*(?:\\r?\\n[ \\t]*)*";
 
 const SUPERSEDED_RULES = [
   {
-    re: new RegExp(`\\bchore\\(master\\):${WS}*release\\b`, "gi"),
+    re: new RegExp(`\\bchore\\(master\\):${WS_ANY}release\\b`, "gi"),
     allowNegated: false,
     message: () => "superseded release PR title `chore(master): release` (release-please uses `chore: release master`)",
   },
@@ -58,7 +62,7 @@ const NEGATION_OR_AUTOMATED =
 
 function stripInlineMarkdown(text) {
   return text
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\][]+)\]\([^)[]*\)/g, "$1") // a `[` inside a link ends it, which keeps the scan linear
     .replace(/[`*_]/g, "");
 }
 
@@ -75,19 +79,34 @@ function normalizeWords(text) {
   return filtered.length ? filtered : tokens;
 }
 
+/** The heading text before a closing `#` sequence (`## Usage ##` → `Usage`); a `#` without a space before it stays. */
+function withoutClosingHashes(text) {
+  const t = text.replace(/^[ \t]*/, "").trimEnd();
+  let i = t.length;
+  while (i > 0 && t[i - 1] === "#") i--;
+  return i > 0 && i < t.length && (t[i - 1] === " " || t[i - 1] === "\t") ? t.slice(0, i) : t;
+}
+
+/** The lead of `Lead (qualifier)`: the text before the first `(` after which only the final `)` closes, else null.
+ * The same split as `/^(.+?)\s*\(([^)]+)\)\s*$/` without its polynomial backtracking (lint-regex). */
+function parenLead(raw) {
+  const t = raw.trimEnd();
+  if (!t.endsWith(")")) return null;
+  const open = t.indexOf("(", Math.max(t.lastIndexOf(")", t.length - 2) + 1, 1));
+  return open < 0 || open > t.length - 3 ? null : t.slice(0, open);
+}
+
 function parseHeading(line, raw) {
   const fullWords = normalizeWords(raw);
   const fullKey = fullWords.join(" ");
   let hasQualifier = false;
   let lead = raw;
-  const delim = /^(.+?)(?::|\s+[—–-]\s+)(.+)$/.exec(raw);
-  const paren = !delim && /^(.+?)\s*\(([^)]+)\)\s*$/.exec(raw);
-  const split = delim || paren;
-  if (split) {
-    const leadWords = normalizeWords(split[1]);
+  const split = /^(.+?)(?::|\s[—–-]\s)(?=.)/.exec(raw)?.[1] ?? parenLead(raw);
+  if (split !== null) {
+    const leadWords = normalizeWords(split);
     if (leadWords.length) {
       hasQualifier = true;
-      lead = split[1].trim();
+      lead = split.trim();
     }
   }
   const leadKey = hasQualifier ? normalizeWords(lead).join(" ") : fullKey;
@@ -134,7 +153,7 @@ export function extractH2Headings(source) {
       return;
     }
     const m = H2.exec(line);
-    if (m) headings.push(parseHeading(i + 1, m[1].trim()));
+    if (m) headings.push(parseHeading(i + 1, withoutClosingHashes(m[1]).trim()));
   });
 
   return headings;

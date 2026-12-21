@@ -43,8 +43,12 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
   test, which runs once (neutral light) while the story's colour contrast is checked under every theme. CLI flags,
   brand/print option lookups (`colourway`, `lockup`), and static checkers fail loudly on explicit unknown or unparseable
   inputs (never silently fall back to `"horizontal"` or `continue` past an unparseable token); every CLI, checker, and
-  lookup ships with a negative test passing an invalid input (including prototype keys like `"toString"`). Look at every
-  new or changed artwork and component before committing.
+  lookup ships with a negative test passing an invalid input (including prototype keys like `"toString"`). A checker
+  that matches by regex has a test case for each form the real tool accepts (version-pinned and alternate invocations,
+  multi-line forms) and for each near-miss it rejects (indented footers, negated phrasing), and asserts it scanned at
+  least one file; CI's `repo` job runs `node scripts/lint-regex.mjs`, which fails on any regex in `scripts/`, `tests/`
+  or `.github/scripts/` that backtracks exponentially or polynomially. Look at every new or changed artwork and
+  component before committing.
 - CI workflows (`.github/workflows/`): every job sets `timeout-minutes` (its recent p90 runtime ×2) and every action is
   pinned to a full commit SHA with its tag in a trailing comment (`actions/checkout@<sha> # v7.0.1`); CI's `repo` job
   runs `node scripts/lint-workflows.mjs`, which fails on either. A PR runs only the `ci.yml` jobs its diff needs:

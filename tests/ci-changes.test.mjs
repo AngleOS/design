@@ -173,7 +173,7 @@ function* codeFiles(dir) {
 }
 
 const IMPORT = /(?:\bfrom\s+|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["'](?:(@angleos\/[a-z0-9-]+)(?:\/[^"']*)?|(\.\.\/[^"']*))["']/g;
-const RELATIVE = /(?:\bnew URL\(\s*|import\.meta\.dirname\s*,\s*)["'`]((?:\.\.\/)+[^"'`$]*)["'`]/g;
+const RELATIVE = /(?:\bnew URL\(\s*|import\.meta\.dirname\s*,\s*)["'`]((?:\.\.\/)+(?!\.\.\/)[^"'`$]*)["'`]/g;
 
 /** The repo-root file a package file's tests read by a path that resolves to the root itself, named here by hand. */
 const ROOT_READS = {

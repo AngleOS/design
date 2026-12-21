@@ -58,7 +58,7 @@ export const MANIFEST_FILE = ".release-please-manifest.json";
 const PLAIN_VERSION = /^\d+\.\d+\.\d+$/;
 // The fields where a package names a workspace sibling it needs at runtime. devDependencies stay as they are.
 const SIBLING_FIELDS = ["dependencies", "optionalDependencies", "peerDependencies"];
-const CONVENTIONAL_TITLE = /^([a-z]+)(?:\(([^)]*)\))?(!)?:\s*(.*)$/i;
+const CONVENTIONAL_TITLE = /^([a-z]+)(?:\(([^)]*)\))?(!)?:\s*(?!\s)(.*)$/i; // (?!\s): \s* can't give back to .*
 const BREAKING_FOOTER = /^BREAKING[ -]CHANGE:\s*\S/m;
 const PACKAGE_FILE = /^packages\/([^/]+)\/(.+)$/;
 // Paths inside `packages/<pkg>/` that are dev/test/docs only and do not ship functional code or assets.
@@ -382,7 +382,7 @@ export async function fetchPullRequestMetadata({
   if (!repo || !prNumber) return null;
   const num = String(prNumber).trim();
   if (!/^\d+$/.test(num)) return null;
-  const base = apiBase.replace(/\/+$/, "");
+  const base = apiBase.replace(/(?<!\/)\/+$/, "");
   const url = `${base}/repos/${repo}/pulls/${num}`;
   const headers = {
     Accept: "application/vnd.github+json",

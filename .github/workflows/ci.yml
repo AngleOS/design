@@ -251,8 +251,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
+      # The root's own devDependencies (acorn and recheck for lint-regex), not the workspaces': ~2 s, not a full npm ci.
+      - run: npm ci --no-audit --no-fund --workspaces=false --include-workspace-root
       - run: node --test tests/*.test.mjs
       - run: node scripts/lint-workflows.mjs
+      - run: node scripts/lint-regex.mjs
       - name: Check package versions, breaking changes, and release title
         if: github.event_name == 'pull_request'
         env:
