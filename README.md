@@ -137,7 +137,11 @@ the PR picks up the updated metadata). On normal PRs, it refuses hand edits to `
 `README.md`, or `devDependencies`-only `package.json` edits). On `release-please` PRs, it verifies that every edited
 `package.json` version matches `.release-please-manifest.json`. `package-lock.json` and
 `packages/brand/dist/**` are marked `merge=angle-generated` in `.gitattributes` with generators in
-`.angle/generators.toml` so merges regenerate them instead of conflicting.
+`.angle/generators.toml` so merges regenerate them instead of conflicting. `repo` also runs
+`scripts/check-stale-refs.mjs` on pull requests (and `.preflight.toml` runs it locally before push) to fail when a
+versioned name, repo-relative path, or workflow job name removed or replaced by the diff survives in an unchanged
+README, workflow, script comment, or `kb/` page (excluding `kb/memory/`), unless listed under `Stale-ref ok:` in the
+PR body.
 
 ## License
 
