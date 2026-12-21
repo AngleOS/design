@@ -13,7 +13,8 @@
 //   - `kb/**` (excluding `kb/memory/**`)
 //
 // Prints `<file>:<line>: <problem>` for each surviving reference and exits 1, unless the PR body lists the token under
-// `Stale-ref ok:`. Uses Node built-ins only so it runs in CI's `repo` job and `.preflight.toml` without `npm ci`.
+// `Stale-ref ok:` (local pre-push runs also honor `Stale-ref ok:` in branch commit messages or an open PR body via
+// `gh`). Uses Node built-ins only so it runs in CI's `repo` job and `.preflight.toml` without `npm ci`.
 //
 //   node scripts/check-stale-refs.mjs [--repo <dir>] [--base <ref>] [--head <ref>]
 //                                     [--pr-body <text> | --pr-body-file <path>] [--force]
@@ -25,6 +26,19 @@ import { fileURLToPath } from "node:url";
 const REPO_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
 const MAX_BUFFER = 32 * 1024 * 1024;
+const MAX_BLOB_BYTES = 2 * 1024 * 1024;
+const MAX_BATCH_BYTES = 8 * 1024 * 1024;
+const BATCH_HEADER_OVERHEAD = 128;
+const BATCH_CHECK_CHUNK = 1000;
+
+// Known binary asset extensions skipped before calling `git cat-file --batch`.
+const BINARY_EXTS = new Set([
+  ".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif", ".bmp", ".ico", ".icns", ".tif", ".tiff", ".heic", ".heif",
+  ".pdf", ".woff", ".woff2", ".ttf", ".otf", ".eot",
+  ".mp4", ".webm", ".mov", ".m4v", ".mp3", ".wav", ".ogg", ".flac",
+  ".zip", ".tar", ".gz", ".tgz", ".7z", ".bz2", ".xz",
+  ".psd", ".ai", ".sketch", ".fig", ".dmg", ".exe", ".dll", ".so", ".dylib", ".wasm",
+]);
 
 // Words that frequently precede a decimal number in prose/code without forming a product/tool version.
 const VERSION_STOPWORDS = new Set([
@@ -75,12 +89,12 @@ function escapeRegExp(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function git(repoRoot, args, { allowFail = false, encoding = "utf8", input = undefined } = {}) {
+function git(repoRoot, args, { allowFail = false, encoding = "utf8", input = undefined, maxBuffer = MAX_BUFFER } = {}) {
   try {
     return execFileSync("git", ["-C", repoRoot, ...args], {
       encoding,
       input,
-      maxBuffer: MAX_BUFFER,
+      maxBuffer,
       stdio: [input !== undefined ? "pipe" : "ignore", "pipe", "pipe"],
     });
   } catch (err) {
@@ -337,31 +351,86 @@ function listTreeFiles(repoRoot, ref) {
   return out ? out.split("\0").filter(Boolean) : [];
 }
 
-/** Batch-read UTF-8 contents of `paths` at git `ref` in a single `git cat-file --batch` call. */
-function readTreeFiles(repoRoot, ref, paths) {
+/** Batch-read UTF-8 contents of `paths` at git `ref`. Skips binary extensions and oversized blobs via
+ * `git cat-file --batch-check` before streaming text blobs in bounded `git cat-file --batch` chunks so large binary
+ * assets or many files never exceed `maxBuffer`. */
+export function readTreeFiles(
+  repoRoot,
+  ref,
+  paths,
+  { maxBlobBytes = MAX_BLOB_BYTES, maxBatchBytes = MAX_BATCH_BYTES, maxBuffer = MAX_BUFFER } = {},
+) {
   const result = new Map();
   if (!paths.length) return result;
-  const input = paths.map((p) => `${ref}:${p}\n`).join("");
-  const buf = git(repoRoot, ["cat-file", "--batch"], { encoding: null, input });
-  let offset = 0;
-  let idx = 0;
-  while (offset < buf.length && idx < paths.length) {
-    const nl = buf.indexOf(10, offset);
-    if (nl < 0) break;
-    const header = buf.subarray(offset, nl).toString("utf8");
-    offset = nl + 1;
-    const filePath = paths[idx++];
-    if (header.endsWith(" missing")) continue;
-    const parts = header.split(" ");
-    const size = Number.parseInt(parts[2], 10);
-    if (!Number.isFinite(size) || size < 0) break;
-    const contentBuf = buf.subarray(offset, offset + size);
-    offset += size + 1; // trailing LF after object payload
-    // Skip binary blobs (NUL byte in first 4 KiB).
-    const probe = contentBuf.subarray(0, Math.min(contentBuf.length, 4096));
-    if (probe.includes(0)) continue;
-    result.set(filePath, contentBuf.toString("utf8"));
+
+  const candidates = paths.filter((p) => !p.includes("\n") && !BINARY_EXTS.has(extname(p).toLowerCase()));
+  if (!candidates.length) return result;
+
+  const effectiveMaxBlob = Math.min(maxBlobBytes, Math.max(0, maxBatchBytes - BATCH_HEADER_OVERHEAD));
+  if (effectiveMaxBlob <= 0) return result;
+
+  // 1. Query object type and size via --batch-check in bounded chunks; keep only text-sized blobs.
+  const toRead = []; // { path, size }
+  const checkMaxBuffer = Math.max(maxBuffer, 1024 * 1024);
+  for (let start = 0; start < candidates.length; start += BATCH_CHECK_CHUNK) {
+    const slice = candidates.slice(start, start + BATCH_CHECK_CHUNK);
+    const input = slice.map((p) => `${ref}:${p}\n`).join("");
+    const out = git(repoRoot, ["cat-file", "--batch-check=%(objecttype) %(objectsize)"], {
+      input,
+      maxBuffer: checkMaxBuffer,
+    });
+    const lines = out.split(/\r?\n/);
+    for (let i = 0; i < slice.length && i < lines.length; i++) {
+      const m = /^blob (\d+)$/.exec(lines[i]);
+      if (!m) continue;
+      const size = Number.parseInt(m[1], 10);
+      if (size > 0 && size <= effectiveMaxBlob) {
+        toRead.push({ path: slice[i], size });
+      }
+    }
   }
+  if (!toRead.length) return result;
+
+  // 2. Pack kept blobs into batches whose combined header + payload bytes fit within maxBatchBytes.
+  const flushBatch = (batchPaths) => {
+    if (!batchPaths.length) return;
+    const input = batchPaths.map((p) => `${ref}:${p}\n`).join("");
+    const buf = git(repoRoot, ["cat-file", "--batch"], { encoding: null, input, maxBuffer });
+    let offset = 0;
+    let idx = 0;
+    while (offset < buf.length && idx < batchPaths.length) {
+      const nl = buf.indexOf(10, offset);
+      if (nl < 0) break;
+      const header = buf.subarray(offset, nl).toString("utf8");
+      offset = nl + 1;
+      const filePath = batchPaths[idx++];
+      if (header.endsWith(" missing")) continue;
+      const m = /^[0-9a-f]{40,} blob (\d+)$/.exec(header);
+      if (!m) break;
+      const size = Number.parseInt(m[1], 10);
+      if (!Number.isFinite(size) || size < 0) break;
+      const contentBuf = buf.subarray(offset, offset + size);
+      offset += size + 1; // trailing LF after object payload
+      // Defense-in-depth: skip extensionless binary blobs (NUL byte in first 4 KiB).
+      const probe = contentBuf.subarray(0, Math.min(contentBuf.length, 4096));
+      if (probe.includes(0)) continue;
+      result.set(filePath, contentBuf.toString("utf8"));
+    }
+  };
+
+  let batch = [];
+  let batchBytes = 0;
+  for (const { path: filePath, size } of toRead) {
+    const needed = size + BATCH_HEADER_OVERHEAD;
+    if (batch.length && batchBytes + needed > maxBatchBytes) {
+      flushBatch(batch);
+      batch = [];
+      batchBytes = 0;
+    }
+    batch.push(filePath);
+    batchBytes += needed;
+  }
+  flushBatch(batch);
   return result;
 }
 
@@ -732,8 +801,45 @@ export async function fetchPullRequestBody({
   }
 }
 
+/** Parse `owner/repo` from `git remote get-url origin` when it points to github.com, else `""`. */
+export function originGitHubRepo(repoRoot = REPO_ROOT) {
+  const url = git(repoRoot, ["remote", "get-url", "origin"], { allowFail: true }).trim();
+  if (!url) return "";
+  const m = /(?:^|[@/])github\.com[:/]([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?)(?:\.git)?\/?$/i.exec(url);
+  return m ? m[1] : "";
+}
+
+/** Read an open PR's body for the current branch via `gh` (used only on local/pre-push runs when findings remain
+ * after checking commit messages). Never throws if `gh` is unavailable, offline, or unauthenticated. */
+export function fetchLocalPullRequestBody({ repoRoot = REPO_ROOT, head = "HEAD", branch = "" } = {}) {
+  let resolvedBranch = branch;
+  if (!resolvedBranch) {
+    if (head === "HEAD") {
+      resolvedBranch = git(repoRoot, ["symbolic-ref", "-q", "--short", "HEAD"], { allowFail: true }).trim();
+    } else {
+      const abbrev = git(repoRoot, ["rev-parse", "--abbrev-ref", head], { allowFail: true }).trim();
+      if (abbrev && abbrev !== "HEAD") resolvedBranch = abbrev;
+    }
+  }
+  if (!resolvedBranch) return "";
+  const ghRepo = originGitHubRepo(repoRoot);
+  if (!ghRepo) return "";
+  try {
+    const out = execFileSync(
+      "gh",
+      ["pr", "list", "-R", ghRepo, "--head", resolvedBranch, "--state", "open", "--limit", "1", "--json", "body"],
+      { encoding: "utf8", timeout: 5000, stdio: ["ignore", "pipe", "pipe"] },
+    );
+    const prs = JSON.parse(out);
+    if (Array.isArray(prs) && typeof prs[0]?.body === "string") return prs[0].body;
+    return "";
+  } catch {
+    return "";
+  }
+}
+
 /** Collect removed/replaced versioned names, repo-relative paths, and workflow job names from `mergeBase..head`. */
-export function collectRemovedTokens({ repoRoot = REPO_ROOT, mergeBase, head = "HEAD" }) {
+export function collectRemovedTokens({ repoRoot = REPO_ROOT, mergeBase, head = "HEAD", readOptions = {} }) {
   const headFiles = listTreeFiles(repoRoot, head);
   const headFileSet = new Set(headFiles);
   const baseFiles = listTreeFiles(repoRoot, mergeBase);
@@ -771,7 +877,7 @@ export function collectRemovedTokens({ repoRoot = REPO_ROOT, mergeBase, head = "
 
   // Read HEAD content of modified files (so we know whether a removed token still appears elsewhere in the same file).
   const modifiedExisting = diffFiles.map((d) => d.file).filter((f) => headFileSet.has(f));
-  const modifiedHeadContents = readTreeFiles(repoRoot, head, modifiedExisting);
+  const modifiedHeadContents = readTreeFiles(repoRoot, head, modifiedExisting, readOptions);
 
   // Track everything added on `+` lines across the whole diff, so tokens moved across files aren't treated as retired.
   const addedVersionKeys = new Set();
@@ -935,8 +1041,8 @@ export function collectRemovedTokens({ repoRoot = REPO_ROOT, mergeBase, head = "
   const changedWorkflows = [...changedFiles].filter((f) => WORKFLOW_FILE.test(f));
   if (changedWorkflows.length) {
     const allHeadWorkflows = headFiles.filter((f) => WORKFLOW_FILE.test(f));
-    const headWorkflowContents = readTreeFiles(repoRoot, head, allHeadWorkflows);
-    const baseWorkflowContents = readTreeFiles(repoRoot, mergeBase, changedWorkflows);
+    const headWorkflowContents = readTreeFiles(repoRoot, head, allHeadWorkflows, readOptions);
+    const baseWorkflowContents = readTreeFiles(repoRoot, mergeBase, changedWorkflows, readOptions);
 
     const remainingWorkflowJobs = new Map(); // job -> Set<workflowFile>
     for (const [wf, content] of headWorkflowContents) {
@@ -980,7 +1086,7 @@ export function collectRemovedTokens({ repoRoot = REPO_ROOT, mergeBase, head = "
     const nonTargetFiles = headFiles.filter(
       (f) => !isTargetFile(f) && !DIFF_IGNORE_FILE.test(f) && !f.startsWith("kb/"),
     );
-    const nonTargetContents = readTreeFiles(repoRoot, head, nonTargetFiles);
+    const nonTargetContents = readTreeFiles(repoRoot, head, nonTargetFiles, readOptions);
     for (const tok of needsCodeCheck) {
       const re = tokenMatcher(tok);
       let stillUsedInCode = false;
@@ -1011,12 +1117,15 @@ export async function checkStaleRefs({
   base,
   head = "HEAD",
   prBody = undefined,
+  prBodyEnv = process.env.PR_BODY || "",
   prNumber = "",
   repo = "",
   githubToken = "",
   githubApiUrl = process.env.GITHUB_API_URL || "https://api.github.com",
   branch = "",
   force = false,
+  readOptions = {},
+  fetchLocalPrBody = fetchLocalPullRequestBody,
   log = () => {},
 } = {}) {
   if (!force && branch && (branch.startsWith("agentd/train/") || branch.startsWith("release-please--"))) {
@@ -1037,27 +1146,16 @@ export async function checkStaleRefs({
     return { skipped: false, tokens: [], findings: [], exempt: new Set() };
   }
 
-  const { changedFiles, headFiles, tokens } = collectRemovedTokens({ repoRoot, mergeBase, head: headSha });
+  const { changedFiles, headFiles, tokens } = collectRemovedTokens({ repoRoot, mergeBase, head: headSha, readOptions });
   if (!tokens.length) {
     return { skipped: false, tokens: [], findings: [], exempt: new Set() };
   }
 
-  let resolvedBody = prBody;
-  if (resolvedBody === undefined) {
-    const liveBody = await fetchPullRequestBody({ repo, prNumber, token: githubToken, apiBase: githubApiUrl, log });
-    resolvedBody = liveBody !== null ? liveBody : (process.env.PR_BODY || "");
-  }
-  const exempt = parseStaleRefExemptions(resolvedBody);
-  const activeTokens = tokens.filter((t) => !isTokenExempt(t, exempt));
-  if (!activeTokens.length) {
-    return { skipped: false, tokens, findings: [], exempt };
-  }
-
   const targetFiles = headFiles.filter((f) => isTargetFile(f) && !changedFiles.has(f)).sort();
-  const targetContents = readTreeFiles(repoRoot, headSha, targetFiles);
-  const compiled = activeTokens.map((t) => ({ token: t, re: tokenMatcher(t) }));
+  const targetContents = readTreeFiles(repoRoot, headSha, targetFiles, readOptions);
+  const compiled = tokens.map((t) => ({ token: t, re: tokenMatcher(t) }));
 
-  const findings = [];
+  const rawFindings = [];
   for (const file of targetFiles) {
     const content = targetContents.get(file);
     if (!content) continue;
@@ -1066,17 +1164,48 @@ export async function checkStaleRefs({
       for (const { token, re } of compiled) {
         if (token.kind === "path" && file === token.path) continue;
         if (re.test(text)) {
-          findings.push({
+          rawFindings.push({
             file,
             line: lineNo,
             kind: token.kind,
             token: token.display,
+            tokenObj: token,
             removedIn: [...token.removedIn].sort(),
           });
         }
       }
     }
   }
+
+  if (!rawFindings.length) {
+    return { skipped: false, tokens, findings: [], exempt: new Set() };
+  }
+
+  const exempt = new Set();
+  const addExemptionsFrom = (text) => {
+    for (const item of parseStaleRefExemptions(text)) exempt.add(item);
+  };
+
+  if (prBody !== undefined) {
+    addExemptionsFrom(prBody);
+  } else if (prNumber) {
+    const liveBody = await fetchPullRequestBody({ repo, prNumber, token: githubToken, apiBase: githubApiUrl, log });
+    addExemptionsFrom(liveBody !== null ? liveBody : prBodyEnv);
+  } else if (prBodyEnv) {
+    addExemptionsFrom(prBodyEnv);
+  } else {
+    // Local / pre-push run (no PR_NUMBER or PR_BODY): honor Stale-ref ok: from branch commit messages first,
+    // and fall back to the open PR body via `gh` only when findings still remain.
+    const commitMsgs = git(repoRoot, ["log", "--format=%B", `${mergeBase}..${headSha}`], { allowFail: true });
+    addExemptionsFrom(commitMsgs);
+    if (rawFindings.some((f) => !isTokenExempt(f.tokenObj, exempt))) {
+      addExemptionsFrom(fetchLocalPrBody({ repoRoot, head, branch }));
+    }
+  }
+
+  const findings = rawFindings
+    .filter((f) => !isTokenExempt(f.tokenObj, exempt))
+    .map(({ tokenObj: _tokenObj, ...f }) => f);
 
   findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.token.localeCompare(b.token));
   return { skipped: false, tokens, findings, exempt };
@@ -1149,7 +1278,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1
     } else if (res.findings.length) {
       console.log(formatFindings(res.findings).join("\n"));
       process.stderr.write(
-        "\nUpdate the surviving references above, or list intentional exceptions in the PR body under `Stale-ref ok: <token>`.\n",
+        "\nUpdate the surviving references above, or list intentional exceptions under `Stale-ref ok: <token>` in the PR body (or in a branch commit message for local pre-push).\n",
       );
       process.exitCode = 1;
     } else {

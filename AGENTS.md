@@ -50,7 +50,8 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
   runs `node scripts/lint-workflows.mjs`, which fails on either. On pull requests, `repo` also runs
   `node scripts/check-stale-refs.mjs` (and `.preflight.toml` runs it pre-push): removed or replaced versioned names,
   repo-relative paths, and workflow job names fail if they survive in unchanged READMEs, `.github/**`, `scripts/**`
-  comments, or `kb/` (`kb/memory/` excluded), unless listed under `Stale-ref ok:` in the PR body. A PR runs only the `ci.yml` jobs its diff needs:
+  comments, or `kb/` (`kb/memory/` excluded), unless listed under `Stale-ref ok:` in the PR body (local pre-push runs
+  also honor `Stale-ref ok:` in branch commit messages or an open PR body via `gh`). A PR runs only the `ci.yml` jobs its diff needs:
   `scripts/ci-changes.mjs` maps each package to the packages and root files its tests read. A test that reads
   something new outside its package (an `@angleos/*` import, a `../` path) needs an entry there, or
   `tests/ci-changes.test.mjs` fails. A master push runs only the `verdaccio` canaries, and a daily scheduled run

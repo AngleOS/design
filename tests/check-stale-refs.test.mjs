@@ -15,7 +15,9 @@ import { promisify } from "node:util";
 
 const execFile = promisify(execFileCb);
 import {
+  checkStaleRefs,
   extractScriptCommentLines,
+  originGitHubRepo,
   parseArgs,
   parseStaleRefExemptions,
 } from "../scripts/check-stale-refs.mjs";
@@ -45,7 +47,7 @@ function writeFiles(root, files) {
 }
 
 /** Create a real git repository on `master` with `baseFiles`, branch `feature`, apply `mutate(dir)`, and commit. */
-function makeGitFixture(t, baseFiles, mutate) {
+function makeGitFixture(t, baseFiles, mutate, { commitMessage = "feature" } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "check-stale-refs-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   writeFiles(dir, baseFiles);
@@ -55,7 +57,7 @@ function makeGitFixture(t, baseFiles, mutate) {
   git(dir, ["checkout", "-qb", "feature"]);
   mutate(dir);
   git(dir, ["add", "-A"]);
-  git(dir, ["commit", "-qm", "feature"]);
+  git(dir, ["commit", "-qm", commitMessage]);
   return dir;
 }
 
@@ -412,4 +414,109 @@ test("automated branches (agentd/train/* and release-please--*) skip cleanly unl
   const forced = runCli(["--repo", dir, "--base", "master", "--force"], { GITHUB_HEAD_REF: "agentd/train/123" });
   assert.equal(forced.status, 1);
   assert.match(forced.stdout, /README\.md:3: stale version reference `Lighthouse 13\.8`/);
+});
+
+test("non-target blobs larger than MAX_BUFFER (binary extension and unknown extension) do not fail git cat-file --batch", (t) => {
+  const big = Buffer.alloc(34 * 1024 * 1024);
+  const dir = makeGitFixture(
+    t,
+    {
+      "README.md": "# Design\n\nUses Lighthouse 13.8 for web audits.\n",
+      "packages/a/README.md": "# A\n\nRuns Lighthouse 13.8.\n",
+      "packages/brand/photography/big.png": big,
+      "packages/brand/photography/big.dat": big,
+    },
+    (root) => {
+      // Remove Lighthouse 13.8 without replacing it so collectRemovedTokens runs the non-target code scan.
+      writeFiles(root, { "packages/a/README.md": "# A\n\nWeb audits.\n" });
+    },
+  );
+
+  const res = runCli(["--repo", dir, "--base", "master"]);
+  assert.equal(res.status, 1, `expected stale-ref exit 1 (not ENOBUFS exit 2), stderr: ${res.stderr}`);
+  assert.match(res.stdout, /^README\.md:3: stale version reference `Lighthouse 13\.8`/m);
+});
+
+test("readTreeFiles chunks non-target text blobs under tight maxBatchBytes/maxBuffer and reads later chunks", async (t) => {
+  const pad = "a".repeat(12 * 1024) + "\n";
+  const oversized = "b".repeat(40 * 1024) + "\n";
+  const dir = makeGitFixture(
+    t,
+    {
+      "README.md": "# Design\n\nUses `scripts/shared-helper.mjs`.\n",
+      "scripts/shared-helper.mjs": "// Helper\nexport const x = 1;\n",
+      "tests/drop.test.mjs": 'import { x } from "../scripts/shared-helper.mjs";\nconsole.log(x);\n',
+      "packages/p/src/pad-0.txt": pad,
+      "packages/p/src/pad-1.txt": pad,
+      "packages/p/src/pad-2.txt": pad,
+      "packages/p/src/pad-3.txt": pad,
+      "packages/p/src/pad-4.txt": pad,
+      "packages/p/src/pad-5.txt": pad,
+      "packages/p/src/oversized.txt": oversized,
+      "packages/p/src/zz-keeper.mjs": 'import { x } from "../../../scripts/shared-helper.mjs";\nconsole.log(x);\n',
+    },
+    (root) => {
+      writeFiles(root, { "tests/drop.test.mjs": 'console.log("dropped");\n' });
+    },
+  );
+
+  // Total non-target text blobs (~72 KiB) and oversized.txt (40 KiB) both exceed the 32 KiB buffer cap;
+  // zz-keeper.mjs lands in a later chunk and still suppresses the stale-path finding.
+  const res = await checkStaleRefs({
+    repoRoot: dir,
+    base: "master",
+    readOptions: { maxBlobBytes: 16 * 1024, maxBatchBytes: 32 * 1024, maxBuffer: 32 * 1024 },
+  });
+  assert.deepEqual(res.findings, []);
+});
+
+test("local pre-push honors Stale-ref ok: from branch commit messages and open PR fallback, while explicit PR metadata stays authoritative", async (t) => {
+  const dir = makeGitFixture(
+    t,
+    {
+      "README.md": "# Design\n\nUses Lighthouse 13.8.\n",
+      "packages/a/README.md": "# A\n\nUses Lighthouse 13.8.\n",
+    },
+    (root) => {
+      writeFiles(root, { "packages/a/README.md": "# A\n\nUses Lighthouse 13.9.\n" });
+    },
+    { commitMessage: "chore: bump lighthouse\n\nStale-ref ok: Lighthouse 13.8 — historical baseline note" },
+  );
+
+  // Local pre-push (no PR_NUMBER, no PR_BODY, no --pr-body): commit message exemption applies.
+  const local = runCli(["--repo", dir, "--base", "master"]);
+  assert.equal(local.status, 0, `${local.stdout}\n${local.stderr}`);
+  assert.equal(local.stdout.trim(), "check-stale-refs: ok");
+
+  // When PR body metadata is provided without the exemption (as in CI), commit message does not bypass it.
+  const withPrBody = runCli(["--repo", dir, "--base", "master"], { PR_BODY: "Fixes #2090" });
+  assert.equal(withPrBody.status, 1);
+  assert.match(withPrBody.stdout, /Lighthouse 13\.8/);
+
+  // Without a commit-message exemption, local pre-push falls back to the open PR body lookup.
+  const dir2 = makeGitFixture(
+    t,
+    {
+      "README.md": "# Design\n\nUses Lighthouse 13.8.\n",
+      "packages/a/README.md": "# A\n\nUses Lighthouse 13.8.\n",
+    },
+    (root) => {
+      writeFiles(root, { "packages/a/README.md": "# A\n\nUses Lighthouse 13.9.\n" });
+    },
+  );
+  const fromOpenPr = await checkStaleRefs({
+    repoRoot: dir2,
+    base: "master",
+    prBodyEnv: "",
+    fetchLocalPrBody: () => "Stale-ref ok: Lighthouse 13.8 — kept in archive table",
+  });
+  assert.deepEqual(fromOpenPr.findings, []);
+
+  // originGitHubRepo parses HTTPS/SSH GitHub remotes and rejects lookalike hosts.
+  git(dir2, ["remote", "add", "origin", "https://github.com/AngleOS/design.git"]);
+  assert.equal(originGitHubRepo(dir2), "AngleOS/design");
+  git(dir2, ["remote", "set-url", "origin", "git@github.com:AngleOS/design.git"]);
+  assert.equal(originGitHubRepo(dir2), "AngleOS/design");
+  git(dir2, ["remote", "set-url", "origin", "https://evilgithub.com/AngleOS/design.git"]);
+  assert.equal(originGitHubRepo(dir2), "");
 });

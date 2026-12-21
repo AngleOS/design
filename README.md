@@ -141,7 +141,7 @@ the PR picks up the updated metadata). On normal PRs, it refuses hand edits to `
 `scripts/check-stale-refs.mjs` on pull requests (and `.preflight.toml` runs it locally before push) to fail when a
 versioned name, repo-relative path, or workflow job name removed or replaced by the diff survives in an unchanged
 README, workflow, script comment, or `kb/` page (excluding `kb/memory/`), unless listed under `Stale-ref ok:` in the
-PR body.
+PR body (local pre-push runs also honor `Stale-ref ok:` in branch commit messages or an open PR body via `gh`).
 
 ## License
 
