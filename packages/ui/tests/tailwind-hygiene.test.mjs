@@ -5,9 +5,10 @@
 //      `@media (hover: hover)`).
 //   2. Every `@utility <name>` in styles.css preserves `bg-background`, `p-2`, and `w-full` through `cn()` so custom
 //      utilities never collide with tailwind-merge class groups.
-//   3. No descendant (`[&_x]:`, `[&>x]:`) or element-list (`[a,b]:`) arbitrary variant that overlaps a component's
-//      `*ClassName` / `className` prop unless the line carries `// specificity-ok: <reason>`.
-//   4. No new `@layer components` blocks or rules in styles.css (existing slot-scoped exceptions are allowlisted).
+//   3. No descendant (`[&_x]:`, `[&>x]:`) or element-list / `:where()` / `:is()` (`[a,b]:`, `[&:where(...)]:`)
+//      arbitrary variant that overlaps a component's `*ClassName` / `className` prop unless the line carries
+//      `// specificity-ok: <reason>`.
+//   4. No new `@layer components` blocks or rules in styles.css (exact existing slot selectors are allowlisted).
 //   5. No ancestor-settable public `--*` custom property declared directly on a component (in styles.css, TSX class
 //      strings, inline `style`, or `setProperty`); store internal defaults in `--_*` and read `var(--pub, var(--_int))`.
 import assert from "node:assert/strict";
@@ -38,34 +39,71 @@ const ANCESTOR_SETTABLE_PROPS = [
 ];
 
 /**
- * Existing `@layer components` slot families in packages/ui/styles.css that pre-date rule 4.
- * Every rule added inside `@layer components` outside these four slot families fails loudly so a state override like
- * `[data-slot="site-header"][data-over-hero="top"]` can never silently lose to `@layer utilities` again.
+ * Exact existing `@layer components` selectors in packages/ui/styles.css that pre-date rule 4.
+ * Every new rule added inside `@layer components` — even inside one of these four slot families — fails loudly so a
+ * state override like `[data-slot="toaster"][data-state="x"]` or `[data-slot="site-header"][data-over-hero="top"]`
+ * can never silently lose to `@layer utilities`.
  */
 const EXISTING_LAYER_COMPONENT_ALLOWLIST = [
   {
     name: "toaster-deck",
-    match: /^(?:\[data-expanded\]\s+)?\[data-slot="toast(?:er)?"\]/,
     reason:
       "Toaster/toast popover deck UA reset and geometry intentionally sit below @layer utilities so caller className utilities override them.",
+    selectors: [
+      '[data-slot="toaster"]',
+      '[data-slot="toaster"]:not(:popover-open):not(:has(li))',
+      '[data-slot="toaster"] > ol',
+      '[data-slot="toaster"][data-expanded] > ol',
+      '[data-slot="toast"]',
+      '[data-slot="toast"][data-front]',
+      '[data-expanded] [data-slot="toast"]',
+      '[data-slot="toast"] > [data-slot="toast-body"]',
+      '[data-slot="toaster"]:not([data-expanded]) [data-slot="toast"]:not([data-front]) > [data-slot="toast-body"]',
+      '[data-slot="toast"]::after',
+      '[data-slot="toast"][data-beyond]',
+      '[data-slot="toast"][data-leaving]',
+      '[data-slot="toast"][data-leaving="fade"]',
+      '[data-slot="toast"][data-swiping]',
+    ],
   },
   {
     name: "message-scroller",
-    match:
-      /^(?:(?:\[data-slot="(?:sidebar|card)"\]|:is\([^)]+\))\s+)?\[data-slot="message-scroller(?:-viewport)?"\]/,
     reason:
       "MessageScroller pseudo-element edge fades, internal --_scroller-surface defaults, and follow-scrollbar hiding have no competing utility classes.",
+    selectors: [
+      '[data-slot="message-scroller"][data-fade-edges]',
+      '[data-slot="sidebar"] [data-slot="message-scroller"][data-fade-edges]',
+      ':is([data-slot="popover-content"], [data-slot="dialog-content"], [data-slot="sheet-content"]) [data-slot="message-scroller"][data-fade-edges]',
+      '[data-slot="card"] [data-slot="message-scroller"][data-fade-edges]',
+      '[data-slot="message-scroller"][data-fade-edges]::before',
+      '[data-slot="message-scroller"][data-fade-edges]::after',
+      '[data-slot="message-scroller"][data-fade-edges][data-scrollable~="start"]:not([data-pending-scroll])::before',
+      '[data-slot="message-scroller"][data-fade-edges][data-scrollable~="end"]:not([data-pending-scroll])::after',
+      '[data-slot="message-scroller-viewport"][data-hide-scrollbar-following][data-autoscrolling]',
+    ],
   },
   {
     name: "attachment-group",
-    match: /^\[data-slot="attachment-group"\]\[data-fade-edges\]/,
     reason: "AttachmentGroup scroll edge mask-image rules have no competing mask utility classes on the element.",
+    selectors: [
+      '[data-slot="attachment-group"][data-fade-edges][data-scrollable="start"]',
+      '[data-slot="attachment-group"][data-fade-edges][data-scrollable="end"]',
+      '[data-slot="attachment-group"][data-fade-edges][data-scrollable="start end"]',
+      '[data-slot="attachment-group"][data-fade-edges][data-scrollable="start"]:where([dir="rtl"], [dir="rtl"] *)',
+      '[data-slot="attachment-group"][data-fade-edges][data-scrollable="end"]:where([dir="rtl"], [dir="rtl"] *)',
+      '[data-slot="attachment-group"][data-fade-edges][data-scrollable="start end"]:where([dir="rtl"], [dir="rtl"] *)',
+    ],
   },
   {
     name: "color-scheme-toggle",
-    match: /^(?::root\.dark\s+)?\[data-slot="color-scheme-toggle"\]\s+\[data-scheme-glyph="(?:moon|sun)"\]$/,
     reason:
       "ColorSchemeToggle syncs glyph opacity strictly to :root.dark; its Moon/Sun icons carry no Tailwind opacity utilities.",
+    selectors: [
+      '[data-slot="color-scheme-toggle"] [data-scheme-glyph="moon"]',
+      '[data-slot="color-scheme-toggle"] [data-scheme-glyph="sun"]',
+      ':root.dark [data-slot="color-scheme-toggle"] [data-scheme-glyph="moon"]',
+      ':root.dark [data-slot="color-scheme-toggle"] [data-scheme-glyph="sun"]',
+    ],
   },
 ];
 
@@ -483,31 +521,10 @@ function checkUtilityTwMerge(css, filePath) {
 }
 
 // ---------------------------------------------------------------------------
-// Rule 3: Descendant (`[&_x]:`, `[&>x]:`) or element-list (`[a,b]:`) arbitrary
-// variants overlapping a component's `*ClassName` / `className` prop
+// Rule 3: Descendant (`[&_x]:`, `[&>x]:`) or element-list / `:where()` / `:is()`
+// (`[a,b]:`, `[&:where(a,b)]:`) arbitrary variants overlapping a component's
+// `*ClassName` / `className` prop
 // ---------------------------------------------------------------------------
-
-function stripWhereArgs(selector) {
-  let out = "";
-  let i = 0;
-  while (i < selector.length) {
-    if (selector.slice(i, i + 7) === ":where(") {
-      let depth = 1;
-      let j = i + 7;
-      while (j < selector.length && depth > 0) {
-        if (selector[j] === "(") depth++;
-        else if (selector[j] === ")") depth--;
-        j++;
-      }
-      out += ":where()";
-      i = j;
-      continue;
-    }
-    out += selector[i];
-    i++;
-  }
-  return out;
-}
 
 function classifyHighSpecificityVariant(seg) {
   if (!seg.startsWith("[") || !seg.endsWith("]")) return null;
@@ -519,10 +536,11 @@ function classifyHighSpecificityVariant(seg) {
     return "descendant";
   }
 
-  // Element-list arbitrary variant: `[button,a]`, `[input,textarea]`, `[&:is(button,a)]`, etc.
-  // `:where(...)` adds (0,0,0) specificity so commas inside `:where(...)` are safe.
-  const withoutWhere = stripWhereArgs(inner);
-  if (withoutWhere.includes(",")) {
+  // Element-list or self `:where()`/`:is()` arbitrary variant: `[button,a]`, `[input,textarea]`, `[&:is(button,a)]`,
+  // `[&:where(button,a)]`, `[&:where(button)]`, etc. Even `:where(...)` (which stays at (0,1,0) specificity) is
+  // emitted by Tailwind v4 after plain utilities and static variants like `pointer-coarse:*`, and tailwind-merge keeps
+  // both classes because their modifiers differ — so a caller's `className` still loses.
+  if (inner.includes(",") || /^&?:(?:where|is)\(/i.test(inner)) {
     return "element-list";
   }
 
@@ -738,8 +756,9 @@ function findSpecificityVariants(source, filePath) {
                 kind === "descendant"
                   ? `Component ${name} accepts ${propList} and uses descendant variant "${seg}" in "${token}" (0,1,1 specificity beats caller overrides); ` +
                     `move the default onto the child's cn(..., ${[...subClassNameProps][0]}) or add "// specificity-ok: <reason>".`
-                  : `Component ${name} accepts ${propList} and uses element-list variant "${seg}" in "${token}" (0,1,1 specificity via :is() beats caller overrides); ` +
-                    `use "[&:where(...)]:" for (0,1,0) specificity or add "// specificity-ok: <reason>".`,
+                  : `Component ${name} accepts ${propList} and uses element-list arbitrary variant "${seg}" in "${token}" ` +
+                    `(Tailwind v4 emits arbitrary variants after plain utilities and static variants, and tailwind-merge keeps both, so caller overrides lose); ` +
+                    `apply conditional plain utilities merged with cn() (for example under asChild) or add "// specificity-ok: <reason>".`,
             });
           }
         }
@@ -762,9 +781,23 @@ function findLayerComponentsViolations(css, filePath, options = {}) {
   if (!Array.isArray(allowedSelectors)) {
     throw new TypeError("findLayerComponentsViolations: allowedSelectors must be an array");
   }
+  const exactAllowed = new Set();
   for (const entry of allowedSelectors) {
-    if (!entry || typeof entry.name !== "string" || !(entry.match instanceof RegExp) || typeof entry.reason !== "string" || !entry.reason.trim()) {
-      throw new TypeError("findLayerComponentsViolations: each allowedSelectors entry must have { name, match: RegExp, reason }");
+    if (
+      !entry ||
+      typeof entry.name !== "string" ||
+      typeof entry.reason !== "string" ||
+      !entry.reason.trim() ||
+      !Array.isArray(entry.selectors) ||
+      entry.selectors.length === 0 ||
+      entry.selectors.some((s) => typeof s !== "string" || !s.trim())
+    ) {
+      throw new TypeError(
+        "findLayerComponentsViolations: each allowedSelectors entry must have { name, reason, selectors: string[] }",
+      );
+    }
+    for (const sel of entry.selectors) {
+      exactAllowed.add(sel);
     }
   }
 
@@ -790,9 +823,8 @@ function findLayerComponentsViolations(css, filePath, options = {}) {
 
   for (const rule of componentRules) {
     for (const part of selectors(rule.selector)) {
-      const allowed = allowedSelectors.find((entry) => entry.match.test(part));
-      if (allowed) {
-        matchedAllowlist.add(allowed.name);
+      if (exactAllowed.has(part)) {
+        matchedAllowlist.add(part);
       } else {
         violations.push({
           rule: "no-layer-components",
@@ -971,12 +1003,14 @@ test("rule 4: packages/ui/styles.css contains no un-exempted @layer components r
     [],
     violations.map((v) => `${v.file}:${v.line}: ${v.message}`).join("\n"),
   );
-  // Keep the allowlist honest: fail if an exempted slot is removed from styles.css without removing its exemption.
+  // Keep the allowlist honest: fail if any exempted selector is removed from styles.css without removing its exemption.
   for (const entry of EXISTING_LAYER_COMPONENT_ALLOWLIST) {
-    assert.ok(
-      matchedAllowlist.has(entry.name),
-      `Stale @layer components allowlist entry "${entry.name}" matched no rules in styles.css`,
-    );
+    for (const sel of entry.selectors) {
+      assert.ok(
+        matchedAllowlist.has(sel),
+        `Stale @layer components allowlist selector "${sel}" (${entry.name}) matched no rules in styles.css`,
+      );
+    }
   }
 });
 
@@ -1063,8 +1097,8 @@ test("negative fixture — rule 2 rejects @utility names that strip bg-backgroun
   assert.deepEqual(checkUtilityTwMerge(okCss, "fixture-utilities-ok.css").violations, []);
 });
 
-test("negative fixture — rule 3 rejects un-exempted descendant/element-list variants overlapping *ClassName props and honours // specificity-ok:", () => {
-  // Mirrors design#348 ([&_tr]:border-b vs rowClassName) and design#291 ([button,a]:duration-150 vs className).
+test("negative fixture — rule 3 rejects un-exempted descendant/element-list/:where variants overlapping *ClassName props and honours // specificity-ok:", () => {
+  // Mirrors design#348 ([&_tr]:border-b vs rowClassName) and design#291 ([button,a]:duration-150 and [&:where(button,a)]:duration-* vs className).
   const bad = `
     type HeaderProps = { className?: string; rowClassName?: string };
     export function BadTableHeader({ className, rowClassName }: HeaderProps) {
@@ -1077,6 +1111,9 @@ test("negative fixture — rule 3 rejects un-exempted descendant/element-list va
     export function BadBubble({ className }: { className?: string }) {
       return <div className={cn("[button,a]:duration-150", className)} />;
     }
+    export function BadWhereBubble({ className }: { className?: string }) {
+      return <div className={cn("[&:where(button)]:text-left [&:where(button,a)]:duration-(--duration-fast)", className)} />;
+    }
     export function BadEmptyExemption({ rowClassName }: { rowClassName?: string }) {
       return <div className="[&_tr]:border-b" />; // specificity-ok:
     }
@@ -1085,12 +1122,16 @@ test("negative fixture — rule 3 rejects un-exempted descendant/element-list va
   assert.ok(hits.some((h) => h.component === "BadTableHeader" && h.token === "[&_tr]:border-b"));
   assert.ok(hits.some((h) => h.component === "BadTableHeader" && h.token === "[&_tr]:border-border"));
   assert.ok(hits.some((h) => h.component === "BadBubble" && h.token === "[button,a]:duration-150"));
+  assert.ok(hits.some((h) => h.component === "BadWhereBubble" && h.token === "[&:where(button)]:text-left"));
+  assert.ok(hits.some((h) => h.component === "BadWhereBubble" && h.token === "[&:where(button,a)]:duration-(--duration-fast)"));
   assert.ok(hits.some((h) => h.component === "BadEmptyExemption" && h.token === "[&_tr]:border-b"));
+  const whereHit = hits.find((h) => h.component === "BadWhereBubble" && h.token === "[&:where(button,a)]:duration-(--duration-fast)");
+  assert.match(whereHit.message, /cn\(\)/);
 
-  // Safe forms: zero-specificity :where(), descendant variant in component with no sub-element *ClassName, or explicit reason.
+  // Safe forms: conditional plain utilities merged with cn(), descendant variant in component with no sub-element *ClassName, or explicit reason.
   const ok = `
-    export function GoodBubble({ className }: { className?: string }) {
-      return <div className={cn("[&:where(button,a)]:duration-(--duration-fast)", className)} />;
+    export function GoodBubble({ asChild, className }: { asChild?: boolean; className?: string }) {
+      return <div className={cn(asChild && "text-left duration-(--duration-fast)", className)} />;
     }
     export function IconButton({ className }: { className?: string }) {
       return <button className={cn("[&_svg]:size-4", className)} />;
@@ -1106,25 +1147,38 @@ test("negative fixture — rule 3 rejects un-exempted descendant/element-list va
   assert.deepEqual(findSpecificityVariants(ok, "fixture-specificity-ok.tsx"), []);
 });
 
-test("negative fixture — rule 4 rejects @layer components blocks and new rules added inside @layer components", () => {
-  // Mirrors design#315: adding [data-slot="site-header"][data-over-hero="top"] inside @layer components.
+test("negative fixture — rule 4 rejects @layer components blocks and new rules added inside @layer components (even in allowlisted families)", () => {
+  // Mirrors design#315: adding [data-slot="site-header"][data-over-hero="top"] or a new state rule in an allowlisted family.
   const bad = `
     @layer components {
       [data-slot="site-header"][data-over-hero="top"] {
         background-color: var(--background);
         border-bottom-color: transparent;
       }
+      [data-slot="toaster"][data-state="x"] {
+        opacity: 0.5;
+      }
+      [data-slot="message-scroller"][data-state="x"] {
+        opacity: 0.5;
+      }
     }
   `;
   const strict = findLayerComponentsViolations(bad, "fixture-layer.css");
-  assert.equal(strict.violations.length, 1);
+  assert.equal(strict.violations.length, 3);
   assert.equal(strict.violations[0].selector, '[data-slot="site-header"][data-over-hero="top"]');
 
-  // Even with the real styles.css allowlist, a new selector inside @layer components still fails.
+  // Even with the real styles.css allowlist, every new selector (including inside allowlisted slot families) fails.
   const withAllowlist = findLayerComponentsViolations(bad, "fixture-layer.css", {
     allowedSelectors: EXISTING_LAYER_COMPONENT_ALLOWLIST,
   });
-  assert.equal(withAllowlist.violations.length, 1);
+  assert.deepEqual(
+    withAllowlist.violations.map((v) => v.selector),
+    [
+      '[data-slot="site-header"][data-over-hero="top"]',
+      '[data-slot="toaster"][data-state="x"]',
+      '[data-slot="message-scroller"][data-state="x"]',
+    ],
+  );
 
   // Empty @layer components block also fails.
   const empty = findLayerComponentsViolations("@layer components { }", "fixture-empty-layer.css");

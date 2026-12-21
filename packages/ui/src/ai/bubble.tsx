@@ -72,8 +72,9 @@ function BubbleContent({
       data-slot="bubble-content"
       className={cn(
         asChild && pressRow,
-        asChild && "relative",
-        "w-fit max-w-full min-w-0 overflow-hidden rounded-xl border border-transparent px-3 py-2 text-sm leading-relaxed wrap-break-word group-data-[align=end]/bubble:self-end [&:where(button)]:text-left [&:where(button,a)]:transition-colors [&:where(button,a)]:duration-(--duration-fast) [&:where(button,a)]:ease-out [&:where(button,a)]:outline-none [&:where(button,a)]:focus-visible:border-ring [&:where(button,a)]:focus-visible:ring-3 [&:where(button,a)]:focus-visible:ring-ring/50",
+        asChild &&
+          "relative text-left transition-colors duration-(--duration-fast) ease-out outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+        "w-fit max-w-full min-w-0 overflow-hidden rounded-xl border border-transparent px-3 py-2 text-sm leading-relaxed wrap-break-word group-data-[align=end]/bubble:self-end",
         className,
       )}
       {...props}

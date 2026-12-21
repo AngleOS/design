@@ -57,3 +57,30 @@ export const Actionable: Story = {
     await expect(retry).toHaveBeenCalled();
   },
 };
+
+// Caller className overrides win over BubbleContent's asChild defaults (text alignment and transition duration).
+export const ClassNameOverride: Story = {
+  render: () => (
+    <BubbleGroup className="gap-4">
+      <Bubble variant="secondary">
+        <BubbleContent asChild>
+          <button type="button">Default actionable bubble</button>
+        </BubbleContent>
+      </Bubble>
+      <Bubble variant="secondary">
+        <BubbleContent asChild className="text-center duration-300">
+          <button type="button">Centred, slower bubble</button>
+        </BubbleContent>
+      </Bubble>
+    </BubbleGroup>
+  ),
+  play: async ({ canvas }) => {
+    const defaultBtn = canvas.getByRole("button", { name: "Default actionable bubble" });
+    await expect(getComputedStyle(defaultBtn).textAlign).toBe("left");
+    await expect(getComputedStyle(defaultBtn).transitionDuration).toBe("0.15s");
+
+    const overriddenBtn = canvas.getByRole("button", { name: "Centred, slower bubble" });
+    await expect(getComputedStyle(overriddenBtn).textAlign).toBe("center");
+    await expect(getComputedStyle(overriddenBtn).transitionDuration).toBe("0.3s");
+  },
+};
