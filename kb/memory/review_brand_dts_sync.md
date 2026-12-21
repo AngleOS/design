@@ -1,8 +1,8 @@
 ---
 name: review_brand_dts_sync
 description: "When editing packages/brand/lib/*.js: update matching .d.ts declarations in the same commit."
-verified: 2026-12-14
-source: "AngleOS/design#351 (#25, #59, #296, #302); packages/brand/lib/"
+verified: 2026-12-20
+source: "AngleOS/design#351 (#25, #59, #296, #302); packages/brand/lib/; AngleOS/projects#2091"
 ---
 
 Whenever you add, remove, or narrow an export, token key, colourway, lockup, or option in `packages/brand/lib/*.js`, update the corresponding hand-written `.d.ts` file (`lib/index.d.ts`, `lib/manifest.d.ts`, `lib/og.d.ts`, `lib/signature.d.ts`, etc.) in the same commit so TypeScript types exactly match runtime behaviour.
@@ -15,6 +15,8 @@ Whenever you add, remove, or narrow an export, token key, colourway, lockup, or 
 
 1. For every modified `packages/brand/lib/<name>.js`, open the sibling `packages/brand/lib/<name>.d.ts` (and `lib/index.d.ts`) and compare every exported symbol, object key, and union literal against the runtime implementation.
 2. Run `npm test -w @angleos/brand` and verify any TypeScript consumer usage or type-level test covers the added or changed keys.
+
+Prevention: https://github.com/AngleOS/projects/issues/2091
 
 ## Evidence
 
