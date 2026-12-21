@@ -33,7 +33,7 @@ export const SIGNATURE: {
   page: string;
 };
 
-export const SIGNATURE_INK: { name: string; text: string; rule: string };
+export const SIGNATURE_INK: { text: string; rule: string };
 
 export function escapeHtml(value: unknown): string;
 export function normalizeSignature(input?: SignatureInput): SignatureFields;

@@ -1,7 +1,7 @@
 ---
 name: review_brand_dts_sync
 description: "When editing packages/brand/lib/*.js: update matching .d.ts declarations in the same commit."
-verified: 2026-12-20
+verified: 2026-12-21
 source: "AngleOS/design#351 (#25, #59, #296, #302); packages/brand/lib/; AngleOS/projects#2091"
 ---
 
@@ -11,12 +11,20 @@ Whenever you add, remove, or narrow an export, token key, colourway, lockup, or 
 
 `packages/brand/lib/` ships plain JavaScript paired with hand-maintained `.d.ts` files, so `tsc` does not verify that declarations match the runtime code. Drifted declarations either cause compile errors for newly shipped keys (`ThemeColor`) or let invalid calls compile and fail at runtime (`SIGNATURE_INK.name`, `logoSvg({ lockup: "mono-dark" })`, invalid `ogMotif` colours).
 
+## Guard
+
+`packages/brand/tests/dts-sync.test.mjs` (checker: `tests/dts-check.mjs`) loads every `lib/<name>.d.ts` that has a `.js` beside it with the TypeScript compiler API and fails on drift:
+
+- exports, both ways, and each exported value's shape: object keys both ways, recursively, plus literals, arrays and functions;
+- what sample calls return (`ogPreset()`, `angleBrand().toPrint()`, `fills()`, …) against their declared return types;
+- each exported literal union against the runtime table it names (`UNIONS` in the test). A new union fails until it is added there, or to `DERIVED` with a reason;
+- `ogMotif` with every palette name draws hex colours only.
+
 ## Check before pushing
 
-1. For every modified `packages/brand/lib/<name>.js`, open the sibling `packages/brand/lib/<name>.d.ts` (and `lib/index.d.ts`) and compare every exported symbol, object key, and union literal against the runtime implementation.
-2. Run `npm test -w @angleos/brand` and verify any TypeScript consumer usage or type-level test covers the added or changed keys.
-
-Prevention: https://github.com/AngleOS/projects/issues/2091
+1. Run `npm test -w @angleos/brand`; a `dts-sync` failure names the drifted export, key or union member.
+2. A new export that returns an object: add a sample call to `SAMPLES` in `tests/dts-sync.test.mjs`. A new option union: add its runtime table to `UNIONS`.
+3. The test doesn't see literal unions written inline in a parameter (`themeTres(name: "cream" | "dusk")`); compare those by hand.
 
 ## Evidence
 
