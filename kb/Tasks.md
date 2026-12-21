@@ -25,10 +25,10 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 - [UI/UX library: brand-agnostic @angleos/ui for Angle and client apps](https://github.com/AngleOS/design/issues/2) `design#2` · High
 - [@angleos/ui primitives from angle-ai's components/ui](https://github.com/AngleOS/design/issues/4) `design#4` · High
-- [@angleos/ui marketing and docs blocks](https://github.com/AngleOS/design/issues/5) `design#5` · Medium
-- [Weekly dependency / CVE review (2026-W49)](https://github.com/AngleOS/design/issues/9) `design#9`
-- [Monthly instruction-file lint (2026-12)](https://github.com/AngleOS/design/issues/10) `design#10`
-- [Weekly memory consolidation (2026-W49)](https://github.com/AngleOS/design/issues/11) `design#11`
-- [Weekly review-findings mining (2026-W49)](https://github.com/AngleOS/design/issues/12) `design#12`
 - [kb: sync from ca-macbook-pro (conflicts with master)](https://github.com/AngleOS/design/pull/7) `design#7`
-- [Publish @angleos/brand and @angleos/ui to private Verdaccio in release workflow (D-007)](https://github.com/AngleOS/design/issues/15) `design#15` · High
+- [Storybook as "Angle Design": dark app UI via the dark-mode addon, in brand colours](https://github.com/AngleOS/design/issues/36) `design#36` · Medium
+- [ci: the ui job's 15-minute timeout cancels master CI under load, which skips the Storybook deploy](https://github.com/AngleOS/design/issues/37) `design#37` · High
+- [Test diet: story tests run play functions once, and only the contrast check under every theme](https://github.com/AngleOS/design/issues/38) `design#38` · High
+- [CI hygiene: timeout-minutes on every job, SHA-pinned actions, and a workflow lint](https://github.com/AngleOS/design/issues/40) `design#40` · Low
+- [secrets: run the hub's secret-scan (gitleaks) on every PR, gated by ci-ok](https://github.com/AngleOS/design/issues/43) `design#43` · Medium
+- [DESIGN.md from any theme: brand-agnostic generator in @angleos/ui, Angle as one input](https://github.com/AngleOS/design/issues/48) `design#48` · High
