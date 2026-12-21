@@ -439,6 +439,56 @@ test("reusable workflow passes lint-workflows and stubbed rclone proves copy-onl
   // Never name custom env vars RCLONE_* (design#60).
   assert.doesNotMatch(wfSource, /^\s+RCLONE_(?!CONFIG_R2_)/m);
 
+  // Fallback CLI install must resolve @angleos/* from packages.anglehq.net (mirrors every release; works before and after design#92).
+  const cliInstallScript = extractWorkflowStepRun(wfSource, "Locate or install brand CLI");
+  assert.match(cliInstallScript, /--@angleos:registry=https:\/\/packages\.anglehq\.net\//);
+  withTmp((tmp) => {
+    const repoDir = join(tmp, "caller-repo");
+    const runnerTemp = join(tmp, "runner-temp");
+    const binDir = join(tmp, "bin");
+    const npmLog = join(tmp, "npm-args.json");
+    const ghOutput = join(tmp, "github-output");
+    mkdirSync(repoDir, { recursive: true });
+    mkdirSync(runnerTemp, { recursive: true });
+    mkdirSync(binDir, { recursive: true });
+    writeFileSync(ghOutput, "");
+    const stubNpm = join(binDir, "npm");
+    writeFileSync(
+      stubNpm,
+      `#!${process.execPath}
+const fs = require("node:fs");
+const path = require("node:path");
+const args = process.argv.slice(2);
+fs.writeFileSync(process.env.NPM_LOG, JSON.stringify(args));
+const prefixIdx = args.indexOf("--prefix");
+const prefixDir = args[prefixIdx + 1];
+const binPath = path.join(prefixDir, "node_modules/.bin/angle-brand-manifest");
+fs.mkdirSync(path.dirname(binPath), { recursive: true });
+fs.writeFileSync(binPath, "#!/bin/sh\\nexit 0\\n");
+fs.chmodSync(binPath, 0o755);
+`,
+    );
+    chmodSync(stubNpm, 0o755);
+    execFileSync("bash", ["-c", cliInstallScript], {
+      cwd: repoDir,
+      env: {
+        ...process.env,
+        PATH: `${binDir}:${process.env.PATH}`,
+        RUNNER_TEMP: runnerTemp,
+        GITHUB_OUTPUT: ghOutput,
+        BRAND_PACKAGE: "@angleos/brand",
+        NPM_LOG: npmLog,
+      },
+      encoding: "utf8",
+    });
+    const npmArgs = JSON.parse(readFileSync(npmLog, "utf8"));
+    assert.equal(npmArgs[0], "install");
+    assert.ok(npmArgs.includes("--ignore-scripts"));
+    assert.ok(npmArgs.includes("--@angleos:registry=https://packages.anglehq.net/"));
+    assert.equal(npmArgs.at(-1), "@angleos/brand");
+    assert.match(readFileSync(ghOutput, "utf8"), /bin=.*brand-cli\/node_modules\/\.bin\/angle-brand-manifest/);
+  });
+
   const uploadScript = extractWorkflowStepRun(wfSource, "Upload hashed public assets (rclone copy only, no deletes)");
 
   withTmp((tmp) => {
