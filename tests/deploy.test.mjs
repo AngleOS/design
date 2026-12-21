@@ -29,9 +29,11 @@ function jobBlock(name) {
 /** Extracts the inline python3 pull script from deploy.yml's deploy job. */
 function extractDeployPullPython() {
   const deploy = jobBlock("deploy");
-  const m = deploy.match(/python3 - <<'PY'\n([\s\S]*?)\n\s+PY/);
-  assert.ok(m, "deploy job must contain inline python3 pull script");
-  const lines = m[1].split("\n");
+  const all = deploy.split("\n");
+  const start = all.findIndex((l) => l.endsWith("python3 - <<'PY'"));
+  const end = all.findIndex((l, i) => i > start && l.trim() === "PY");
+  assert.ok(start >= 0 && end > start, "deploy job must contain inline python3 pull script");
+  const lines = all.slice(start + 1, end);
   const indent = Math.min(...lines.filter((l) => l.trim()).map((l) => l.match(/^ */)[0].length));
   return lines.map((l) => l.slice(indent)).join("\n");
 }

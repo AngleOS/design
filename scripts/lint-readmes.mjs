@@ -5,7 +5,7 @@
 // 2. Superseded release instructions (hand-bumping `version` in `package.json`, adding `.changes/` change files,
 //    `.changes/README.md`, or writing `chore(master): release` instead of `chore: release master` — design#176, #268).
 //
-// Uses Node built-ins only so it runs in CI's `repo` job and `.preflight.toml` without `npm ci`.
+// Uses Node built-ins only.
 // Prints one `<file>:<line>: <problem>` per finding and exits 1.
 //
 //   node scripts/lint-readmes.mjs [README.md… | repo dir…]   (default: this repo)
@@ -13,15 +13,24 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const FENCE_OPEN = /^[ \t]*(`{3,}(?!.*`)|~{3,})/;
+// A backtick fence's info string has no backtick (fenceOpen()); lint-regex's checker can't prove a lookahead linear.
+const FENCE_OPEN = /^[ \t]*(`{3,}|~{3,})/;
 const FENCE_CLOSE = /^[ \t]*(`{3,}|~{3,})[ \t]*$/;
-const H2 = /^##[ \t]+(.+?)(?:[ \t]+#+[ \t]*)?$/;
+// A closing `#` sequence is dropped by withoutClosingHashes(): a regex for it backtracks polynomially (lint-regex).
+const H2 = /^##[ \t](.+)$/;
 const ARTICLES = new Set(["a", "an", "the"]);
-const WS = "(?:[ \\t]+|[ \\t]*\\r?\\n[ \\t]*)";
+// Blanks with at most one line break; the branches start differently so they can't both match the same blank.
+const WS = "(?:[ \\t]+(?:\\r?\\n[ \\t]*)?|\\r?\\n[ \\t]*)";
+// Zero or more WS, written so no two quantifiers can match the same blank: `${WS}*` backtracks exponentially.
+const WS_ANY = "[ \\t]*(?:\\r?\\n[ \\t]*)*";
+const PACKAGE_JSON = "(?:[\\w*.-]*\\/)*package\\.json";
 
+// Each rule matches `re`, then each `then` regex from where the last one ended. A rule written as one regex takes
+// lint-regex's checker a minute to prove linear; split at points where only one way to match can continue, it takes
+// a second and finds the same text.
 const SUPERSEDED_RULES = [
   {
-    re: new RegExp(`\\bchore\\(master\\):${WS}*release\\b`, "gi"),
+    re: new RegExp(`\\bchore\\(master\\):${WS_ANY}release\\b`, "gi"),
     allowNegated: false,
     message: () => "superseded release PR title `chore(master): release` (release-please uses `chore: release master`)",
   },
@@ -31,34 +40,71 @@ const SUPERSEDED_RULES = [
     message: () => "superseded release doc `.changes/README.md` (releases use Conventional Commit PR titles via release-please, design#192)",
   },
   {
-    re: new RegExp(
-      `\\b(?:bump(?:ing)?|edit(?:ing)?|update|updating|increment(?:ing)?|set(?:ting)?|change|changing)${WS}` +
-        `(?:the${WS})?(?:\`version\`|version\\b)` +
-        `(?:${WS}in${WS}(?:\`(?:[\\w/*.-]+\\/)?package\\.json\`|(?:[\\w/*.-]+\\/)?package\\.json\\b)|${WS}by${WS}hand\\b)`,
-      "gi",
-    ),
+    re: /\b(?:bump(?:ing)?|edit(?:ing)?|update|updating|increment(?:ing)?|set(?:ting)?|change|changing)/gi,
+    then: [
+      new RegExp(`${WS}(?:the${WS})?(?:\`version\`|version\\b)`, "iy"),
+      new RegExp(`${WS}in${WS}(?:\`${PACKAGE_JSON}\`|${PACKAGE_JSON}\\b)|${WS}by${WS}hand\\b`, "iy"),
+    ],
     allowNegated: true,
     message: (matched) =>
       `superseded release instruction "${matched}" (never hand-edit \`version\`; release-please bumps versions from Conventional Commit PR titles, design#192)`,
   },
   {
-    re: new RegExp(
-      `\\b(?:add(?:ing)?|create|creating|write|writing|commit(?:ting)?|include|including)${WS}` +
-        `(?:(?:a|an|new)${WS})?(?:(?:\`\\.changes\\/?\`|\\.changes\\/?)${WS}files?\\b|change${WS}files?\\b)`,
-      "gi",
-    ),
+    re: /\b(?:add(?:ing)?|create|creating|write|writing|commit(?:ting)?|include|including)/gi,
+    then: [
+      new RegExp(`${WS}(?:(?:a|an|new)${WS})?(?:(?:\`\\.changes\\/?\`|\\.changes\\/?)${WS}files?\\b|change${WS}files?\\b)`, "iy"),
+    ],
     allowNegated: true,
     message: (matched) =>
       `superseded release instruction "${matched}" (\`.changes/\` files were replaced by release-please Conventional Commit PR titles, design#192)`,
   },
 ];
 
-const NEGATION_OR_AUTOMATED =
-  /\b(?:never|don['’]t(?!\s+forget\b)|do\s+not(?!\s+forget\b)|not|no|refuses?|forbids?|rejects?|without|stop|avoid|release-please|release\s+pr)\b/i;
+const NEGATION_OR_AUTOMATED_WORD =
+  /\b(?:never|don['’]t|do\s+not|not|no|refuses?|forbids?|rejects?|without|stop|avoid|release-please|release\s+pr)\b/gi;
+
+/** Whether `clause` negates or automates what follows: a NEGATION_OR_AUTOMATED_WORD, where `don't` / `do not` count only
+ * when `forget` doesn't follow (`Do not forget to bump version` is an instruction). A skipped `do not` is skipped
+ * whole, so its `not` doesn't count either. */
+function negatesOrAutomates(clause) {
+  const re = NEGATION_OR_AUTOMATED_WORD;
+  re.lastIndex = 0;
+  for (let m; (m = re.exec(clause)) !== null; ) {
+    if (!/^do/i.test(m[0]) || !/^\s+forget\b/i.test(clause.slice(m.index + m[0].length))) return true;
+  }
+  return false;
+}
+
+/** Each [index, text] where `rule.re` matches and every `rule.then` regex matches straight after the previous one. */
+function* ruleMatches(rule, source) {
+  rule.re.lastIndex = 0;
+  for (let m; (m = rule.re.exec(source)) !== null; ) {
+    let end = m.index + m[0].length;
+    for (const next of rule.then ?? []) {
+      next.lastIndex = end;
+      end = next.exec(source) ? next.lastIndex : -1;
+      if (end < 0) break;
+    }
+    if (end >= 0) {
+      yield [m.index, source.slice(m.index, end)];
+      rule.re.lastIndex = end;
+    } else rule.re.lastIndex = m.index + 1;
+  }
+}
+
+/** FENCE_OPEN's match for an opening fence, else null: a backtick fence's info string can't hold a backtick (`.`'s
+ * line terminators end it). */
+function fenceOpen(line) {
+  const m = FENCE_OPEN.exec(line);
+  if (!m || m[1][0] !== "`") return m;
+  const rest = line.slice(m[0].length);
+  const eol = rest.search(/[\n\r\u2028\u2029]/);
+  return (eol < 0 ? rest : rest.slice(0, eol)).includes("`") ? null : m;
+}
 
 function stripInlineMarkdown(text) {
   return text
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\][]+)\]\([^)[]*\)/g, "$1") // a `[` inside a link ends it, which keeps the scan linear
     .replace(/[`*_]/g, "");
 }
 
@@ -75,19 +121,34 @@ function normalizeWords(text) {
   return filtered.length ? filtered : tokens;
 }
 
+/** The heading text before a closing `#` sequence (`## Usage ##` → `Usage`); a `#` without a space before it stays. */
+function withoutClosingHashes(text) {
+  const t = text.replace(/^[ \t]*/, "").trimEnd();
+  let i = t.length;
+  while (i > 0 && t[i - 1] === "#") i--;
+  return i > 0 && i < t.length && (t[i - 1] === " " || t[i - 1] === "\t") ? t.slice(0, i) : t;
+}
+
+/** The lead of `Lead (qualifier)`: the text before the first `(` after which only the final `)` closes, else null.
+ * The same split as `/^(.+?)\s*\(([^)]+)\)\s*$/` without its polynomial backtracking (lint-regex). */
+function parenLead(raw) {
+  const t = raw.trimEnd();
+  if (!t.endsWith(")")) return null;
+  const open = t.indexOf("(", Math.max(t.lastIndexOf(")", t.length - 2) + 1, 1));
+  return open < 0 || open > t.length - 3 ? null : t.slice(0, open);
+}
+
 function parseHeading(line, raw) {
   const fullWords = normalizeWords(raw);
   const fullKey = fullWords.join(" ");
   let hasQualifier = false;
   let lead = raw;
-  const delim = /^(.+?)(?::|\s+[—–-]\s+)(.+)$/.exec(raw);
-  const paren = !delim && /^(.+?)\s*\(([^)]+)\)\s*$/.exec(raw);
-  const split = delim || paren;
-  if (split) {
-    const leadWords = normalizeWords(split[1]);
+  const split = /^(.+?)(?::|\s[—–-]\s)./.exec(raw)?.[1] ?? parenLead(raw);
+  if (split !== null) {
+    const leadWords = normalizeWords(split);
     if (leadWords.length) {
       hasQualifier = true;
-      lead = split[1].trim();
+      lead = split.trim();
     }
   }
   const leadKey = hasQualifier ? normalizeWords(lead).join(" ") : fullKey;
@@ -127,14 +188,14 @@ export function extractH2Headings(source) {
       }
       return;
     }
-    const open = FENCE_OPEN.exec(line);
+    const open = fenceOpen(line);
     if (open) {
       fenceChar = open[1][0];
       fenceLen = open[1].length;
       return;
     }
     const m = H2.exec(line);
-    if (m) headings.push(parseHeading(i + 1, m[1].trim()));
+    if (m) headings.push(parseHeading(i + 1, withoutClosingHashes(m[1]).trim()));
   });
 
   return headings;
@@ -194,12 +255,9 @@ export function readmeProblems(source) {
   }
 
   for (const rule of SUPERSEDED_RULES) {
-    rule.re.lastIndex = 0;
-    let m;
-    while ((m = rule.re.exec(source)) !== null) {
-      if (rule.allowNegated && NEGATION_OR_AUTOMATED.test(precedingClause(source, m.index))) continue;
-      const matched = m[0].replace(/\s+/g, " ").trim();
-      out.push([lineNumberAt(source, m.index), m.index, rule.message(matched)]);
+    for (const [index, text] of ruleMatches(rule, source)) {
+      if (rule.allowNegated && negatesOrAutomates(precedingClause(source, index))) continue;
+      out.push([lineNumberAt(source, index), index, rule.message(text.replace(/\s+/g, " ").trim())]);
     }
   }
 

@@ -2,7 +2,7 @@
 // DESIGN.md freshness check triggers on packages/ui/src/design-md/, packages/ui/src/theme.ts,
 // packages/ui/src/checks/{theme,types}.ts, and packages/brand/src/ changes, skips unrelated changes cleanly,
 // always rebuilds @angleos/ui (including after merging master with a stale gitignored dist/), and fails when
-// packages/brand/dist/DESIGN.md is stale. Runs with Node builtins only so CI's `repo` job needs no `npm ci`.
+// packages/brand/dist/DESIGN.md is stale. Runs with Node builtins only.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
