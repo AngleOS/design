@@ -16,8 +16,8 @@ const PINNED = /@[0-9a-f]{40}$/;
 
 /** [indent, key] of a `key:` mapping line, else null (blank, comment, list item, scalar continuation). */
 function key(line) {
-  const m = /^( *)(['"]?)([A-Za-z0-9_.-]+)\2:(\s|$)/.exec(line);
-  return m ? [m[1].length, m[3]] : null;
+  const m = /^( *)(?:'([A-Za-z0-9_.-]+)'|"([A-Za-z0-9_.-]+)"|([A-Za-z0-9_.-]+)):(\s|$)/.exec(line);
+  return m ? [m[1].length, m[2] ?? m[3] ?? m[4]] : null;
 }
 
 /** → [[line, message]], sorted by line: jobs without `timeout-minutes`, and `uses:` not pinned to a commit SHA with

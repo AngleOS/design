@@ -1,12 +1,12 @@
 // Tests for scripts/lint-regex.mjs (AngleOS/projects#2094).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { collectRegexes, lintRegexes, regexFiles } from "../scripts/lint-regex.mjs";
+import { collectRegexes, lintRegexes, regexFiles, regexProblem } from "../scripts/lint-regex.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const script = join(repoRoot, "scripts/lint-regex.mjs");
@@ -33,6 +33,33 @@ async function withFiles(files, fn) {
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+test("resolves only top-level consts nothing else binds: params, destructuring, catch, imports and locals shadow", () => {
+  const src = `import { IMP } from "x";
+const A = "a+";
+const B = "b+";
+const C = "c+";
+const D = "d+";
+const E = "e+";
+const F = "f+";
+export const G = "g+";
+function f(A) { return new RegExp(A); }
+const g = ({ B }) => new RegExp(B);
+const h = ([, ...C]) => new RegExp(C);
+try {} catch (D) { new RegExp(D); }
+function i() { const L = "l+"; return new RegExp(L); }
+function j() { return new RegExp(L); }
+{ class E {} }
+const k = function F() { return new RegExp(F); };
+new RegExp(IMP);
+new RegExp(G + "$");
+new RegExp(E);
+`;
+  assert.deepEqual(collectRegexes(src), {
+    regexes: [[18, "g+$", ""]],
+    dynamic: [9, 10, 11, 12, 13, 14, 16, 17, 19],
+  });
+});
 
 test("collects regex literals and RegExp calls, resolving file-level const strings in templates and `+`", () => {
   const src = `const WS = "(?:[ \\\\t]+|x)";
@@ -84,6 +111,34 @@ test("passes safe regexes and lists the RegExp calls it can't check", async () =
       assert.deepEqual(cli(dir), [0, `lint-regex: ok (1 regexes in 1 files; built at runtime, not checked: ${join(dir, "a.mjs")}:2)\n`]);
     },
   );
+});
+
+test("fails closed on a pattern recheck can't parse or can't prove, and treats an undeclared name as runtime", async () => {
+  assert.match(await regexProblem("(", ""), /^\/\(\/ could not be checked: invalid parsing failure/);
+  // recheck's fuzz checker passes this one; the automaton checker can't analyse the lookahead, so it's a finding.
+  assert.match(await regexProblem("(?=x)(?:a|a)*$", ""), /could not be checked: unsupported look-ahead assertion; rewrite it/);
+  assert.match(await regexProblem("(?:a|a)*$", ""), /has exponential backtracking/);
+  assert.deepEqual(collectRegexes('new RegExp("(");\nnew RegExp(toString);\nnew RegExp(constructor + "x");\n'), {
+    regexes: [[1, "(", ""]],
+    dynamic: [2, 3],
+  });
+  await withFiles({ "a.mjs": 'export const R = new RegExp("(");\n' }, (dir) => {
+    const [code, out] = cli(dir);
+    assert.equal(code, 1);
+    assert.match(out, /a\.mjs:1: \/\(\/ could not be checked: invalid /);
+  });
+});
+
+test("rejects an unknown option and a path that doesn't exist", async () => {
+  await withFiles({ "a.mjs": "export const R = /^a$/;\n" }, (dir) => {
+    for (const [args, err] of [
+      [["--unknown", dir], "lint-regex: unknown option --unknown\n"],
+      [[join(dir, "missing.mjs")], `lint-regex: ${join(dir, "missing.mjs")}: no such file or directory\n`],
+    ]) {
+      const r = spawnSync(process.execPath, [script, ...args], { encoding: "utf8", cwd: repoRoot });
+      assert.deepEqual([r.status, r.stdout, r.stderr], [2, "", err]);
+    }
+  });
 });
 
 test("fails loudly on a file that doesn't parse, an empty scan, and files without a regex", async () => {

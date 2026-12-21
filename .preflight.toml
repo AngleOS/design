@@ -1,17 +1,17 @@
 # What `preflight` (AngleOS/projects bin/preflight, lib/angleops/preflight.py) runs before an agent pushes here.
 # Repo-level lint and tests need only the root's own devDependencies (acorn and recheck for `lint-regex.mjs`): the
-# commands below install them alone (~2 s) when a worktree has no node_modules/recheck, and finish in a few seconds
+# commands below install them alone (~2 s) when a worktree lacks either, and finish in a few seconds
 # (`check-design-md.mjs` exits immediately unless design-md, brand sources, or a generated DESIGN.md changed); edits
 # under `packages/ui/src/**` (and its styles, themes, typecheck, or invariant tests) also run `@angleos/ui` typecheck,
 # build, and package invariant tests (`package.test.mjs`, `press.test.mjs`). Browser story tests run in CI
 # (.github/workflows/ci.yml).
 lint = [
   "node scripts/lint-workflows.mjs",
-  "[ -d node_modules/recheck ] || npm ci --no-audit --no-fund --workspaces=false --include-workspace-root; node scripts/lint-regex.mjs",
+  "([ -d node_modules/recheck ] && [ -d node_modules/acorn ] || npm ci --no-audit --no-fund --workspaces=false --include-workspace-root) && node scripts/lint-regex.mjs",
   "node scripts/lint-readmes.mjs",
   "node scripts/check-design-md.mjs",
 ]
-fast = "[ -d node_modules/recheck ] || npm ci --no-audit --no-fund --workspaces=false --include-workspace-root; node --test tests/*.test.mjs"
+fast = "([ -d node_modules/recheck ] && [ -d node_modules/acorn ] || npm ci --no-audit --no-fund --workspaces=false --include-workspace-root) && node --test tests/*.test.mjs"
 skip = ["kb/*"]
 docs = ["*.md"]
 

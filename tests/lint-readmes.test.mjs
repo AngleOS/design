@@ -176,6 +176,22 @@ CI's \`repo\` job refuses hand edits to \`version\` and new \`.changes/\` files 
   assert.deepEqual(readmeProblems(ok), []);
 });
 
+test("a superseded instruction matches across a line break, by any package.json path, or by hand", () => {
+  const found = (text) => readmeProblems(text).map(([, msg]) => /"([^"]*)"/.exec(msg)?.[1] ?? msg);
+  for (const [text, want] of [
+    ["Bump the version in packages/ui/package.json.", ["Bump the version in packages/ui/package.json"]],
+    ["Bump version in /package.json.", ["Bump version in /package.json"]],
+    ["Set the `version`\n  in `a/*/package.json`.", ["Set the `version` in `a/*/package.json`"]],
+    ["Updating version by hand.", ["Updating version by hand"]],
+    ["Bump version in package.jsonx, or bump the versions in package.json.", []],
+    ["Bump\n\nversion in package.json.", []],
+    ["Commit new `.changes/` files and adding a\nchange file.", ["Commit new `.changes/` files", "adding a change file"]],
+    ["Don't forget to bump the version by hand; do not bump version by hand.", ["bump the version by hand"]],
+  ]) {
+    assert.deepEqual(found(text), want, text);
+  }
+});
+
 test("this repo's READMEs pass, and the CLI lints the repo by default", () => {
   const files = readmeFiles(repoRoot);
   assert.ok(files.some((f) => f.endsWith("/README.md") && !f.includes("/packages/")));

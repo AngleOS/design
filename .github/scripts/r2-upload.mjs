@@ -244,7 +244,8 @@ export async function upload(env = process.env) {
   if (!repository || !runId) throw new Error("GITHUB_REPOSITORY and GITHUB_RUN_ID must be set");
   const endpoint = (env.ARTIFACTS_ENDPOINT || "").trim();
   const bucket = (env.ARTIFACTS_BUCKET || "angle-ci-artifacts").trim();
-  const base = (env.ARTIFACTS_BASE_URL || "https://artifacts.anglehq.net").trim().replace(/(?<!\/)\/+$/, "");
+  let base = (env.ARTIFACTS_BASE_URL || "https://artifacts.anglehq.net").trim();
+  while (base.endsWith("/")) base = base.slice(0, -1);
   if (!endpoint) throw new Error("ARTIFACTS_ENDPOINT: empty");
 
   const r2 = new R2Client({ endpoint, bucket, accessKeyId, secretAccessKey });

@@ -2,13 +2,13 @@
 // Super-linear regex lint (AngleOS/projects#2094): a regex that backtracks exponentially or polynomially hangs a
 // checker on a long or hostile line (design#363 nested `+` inside `*`). It parses every .mjs under scripts/, tests/
 // and .github/scripts/ with acorn, collects regex literals and `RegExp(…)`/`new RegExp(…)` calls whose pattern is a
-// string known before it runs (literals, `${}` and `+` of file-level `const` strings), and runs each through recheck.
+// string known before it runs (literals, `${}` and `+` of top-level `const` strings), and runs each through recheck.
 // Prints one `<file>:<line>: <problem>` per finding and exits 1; a file acorn can't parse, a pattern recheck can't
 // decide, or a scan that finds no files or no regexes is a finding too. Patterns built from runtime values are listed
 // as not checked.
 //
 //   node scripts/lint-regex.mjs [file.mjs… | dir…]   (default: this repo's scripts/, tests/, .github/scripts/)
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,8 +31,8 @@ export function regexFiles(targets) {
   return targets.flatMap((t) => (statSync(t).isDirectory() ? walk(t) : [t]));
 }
 
-/** The string `node` always evaluates to: a string literal, a template or `+` of such parts, or the name of a `const`
- * declared once in the file with such a value (`consts`); else null. */
+/** The string `node` always evaluates to: a string literal, a template or `+` of such parts, or the name of a
+ * top-level `const` with such a value that nothing else in the file binds (`consts`); else null. */
 function staticString(node, consts, seen = new Set()) {
   if (node?.type === "Literal" && typeof node.value === "string") return node.value;
   if (node?.type === "TemplateLiteral") {
@@ -54,6 +54,40 @@ function staticString(node, consts, seen = new Set()) {
   return null;
 }
 
+/** The names a binding pattern binds: `x`, `{ a, b: [c, ...d] = e }`, `...f`. */
+function patternNames(p) {
+  if (!p) return [];
+  if (p.type === "Identifier") return [p.name];
+  if (p.type === "ObjectPattern") return p.properties.flatMap((q) => patternNames(q.type === "RestElement" ? q.argument : q.value));
+  if (p.type === "ArrayPattern") return p.elements.flatMap(patternNames);
+  if (p.type === "RestElement") return patternNames(p.argument);
+  if (p.type === "AssignmentPattern") return patternNames(p.left);
+  return [];
+}
+
+/** The names `n` binds in whatever scope it opens or sits in: declarations, params, catch and import bindings. */
+function boundNames(n) {
+  switch (n.type) {
+    case "VariableDeclarator":
+      return patternNames(n.id);
+    case "FunctionDeclaration":
+    case "FunctionExpression":
+    case "ArrowFunctionExpression":
+      return [...patternNames(n.id), ...n.params.flatMap(patternNames)];
+    case "ClassDeclaration":
+    case "ClassExpression":
+      return patternNames(n.id);
+    case "CatchClause":
+      return patternNames(n.param);
+    case "ImportSpecifier":
+    case "ImportDefaultSpecifier":
+    case "ImportNamespaceSpecifier":
+      return [n.local.name];
+    default:
+      return [];
+  }
+}
+
 /** Every AST node under `node`, depth first. */
 function* nodes(node) {
   if (Array.isArray(node)) for (const n of node) yield* nodes(n);
@@ -68,14 +102,17 @@ function* nodes(node) {
  * Throws acorn's SyntaxError when `source` doesn't parse. */
 export function collectRegexes(source) {
   const ast = parse(source, { ecmaVersion: "latest", sourceType: "module", locations: true, allowHashBang: true });
-  const declared = new Map(); // name → [init or null] per declaration; a name declared twice is ambiguous
-  for (const n of nodes(ast)) {
-    if (n.type !== "VariableDeclaration") continue;
-    for (const d of n.declarations) {
-      if (d.id.type === "Identifier") declared.set(d.id.name, [...(declared.get(d.id.name) ?? []), n.kind === "const" ? d.init : null]);
+  const bindings = new Map(); // name → how many times the file binds it, in any scope
+  for (const n of nodes(ast)) for (const name of boundNames(n)) bindings.set(name, (bindings.get(name) ?? 0) + 1);
+  // Only a top-level `const` bound nowhere else is the same value wherever its name appears.
+  const consts = new Map();
+  for (const stmt of ast.body) {
+    const decl = stmt.type === "ExportNamedDeclaration" ? stmt.declaration : stmt;
+    if (decl?.type !== "VariableDeclaration" || decl.kind !== "const") continue;
+    for (const d of decl.declarations) {
+      if (d.id.type === "Identifier" && d.init && bindings.get(d.id.name) === 1) consts.set(d.id.name, d.init);
     }
   }
-  const consts = new Map([...declared].filter(([, inits]) => inits.length === 1 && inits[0]).map(([k, [v]]) => [k, v]));
   const regexes = [];
   const dynamic = [];
   for (const n of nodes(ast)) {
@@ -91,16 +128,19 @@ export function collectRegexes(source) {
   return { regexes, dynamic };
 }
 
-/** → a problem for a super-linear or undecidable regex, else null. recheck's 10 s default timeout reports `unknown`
- * on a loaded CI runner, so it gets a minute; the slowest regex here takes ~2 s alone. */
+/** → a problem for a super-linear or undecidable regex, else null. Only recheck's automaton checker runs: it proves a
+ * result, where its fuzz fallback (for lookarounds and backreferences) samples within a time budget, so it can pass
+ * or fail the same regex on a slower runner. A regex the automaton can't analyse is a finding. recheck's 10 s default
+ * timeout reports `unknown` on a loaded CI runner, so it gets a minute; the slowest regex here takes ~3 s alone. */
 export async function regexProblem(pattern, flags) {
-  const r = await check(pattern, flags, { timeout: 60_000 });
+  const r = await check(pattern, flags, { checker: "automaton", timeout: 60_000 });
   if (r.status === "safe") return null;
   if (r.status === "vulnerable") {
     return `/${pattern}/${flags} has ${r.complexity.summary} backtracking (attack: ${r.attack.pattern}); ` +
       "rewrite it so no two quantified parts can match the same text";
   }
-  return `/${pattern}/${flags} could not be checked: ${r.error?.kind ?? "unknown"}${r.error?.message ? ` ${r.error.message}` : ""}`;
+  const hint = r.error?.kind === "unsupported" ? "; rewrite it without the lookaround or backreference, or test that part in code" : "";
+  return `/${pattern}/${flags} could not be checked: ${r.error?.kind ?? "unknown"}${r.error?.message ? ` ${r.error.message}` : ""}${hint}`;
 }
 
 /** → {problems: ["<file>:<line>: <problem>"], checked, dynamic: ["<file>:<line>"]} for the files given: `checked`
@@ -136,6 +176,12 @@ export async function lintRegexes(paths) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);
+  const bad = args.filter((a) => a.startsWith("-")).map((a) => `lint-regex: unknown option ${a}`);
+  bad.push(...args.filter((a) => !a.startsWith("-") && !existsSync(a)).map((a) => `lint-regex: ${a}: no such file or directory`));
+  if (bad.length) {
+    console.error(bad.join("\n"));
+    process.exit(2);
+  }
   const targets = args.length ? args : DEFAULT_DIRS.map((d) => relative(process.cwd(), join(repoRoot, d)) || ".");
   const files = regexFiles(targets);
   const { problems, checked, dynamic } = await lintRegexes(files);
