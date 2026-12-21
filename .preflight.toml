@@ -8,6 +8,7 @@ lint = [
   "node scripts/lint-workflows.mjs",
   "node scripts/lint-readmes.mjs",
   "node scripts/check-design-md.mjs",
+  "node scripts/check-stale-refs.mjs",
 ]
 fast = "node --test tests/*.test.mjs"
 skip = ["kb/*"]
@@ -32,6 +33,10 @@ run = "node --test tests/lint-readmes.test.mjs"
 [[tests]]
 match = 'scripts/check-design-md\.mjs'
 run = "node --test tests/check-design-md.test.mjs"
+
+[[tests]]
+match = 'scripts/check-stale-refs\.mjs'
+run = "node --test tests/check-stale-refs.test.mjs"
 
 [[tests]]
 match = '(?:scripts/release\.mjs|release-please-config\.json|\.release-please-manifest\.json|\.github/workflows/release.*\.yml)'
