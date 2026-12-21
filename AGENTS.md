@@ -40,7 +40,8 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
   A new colourway, lockup or palette colour is an owner decision (`kb/02 - Decisions.md`).
 - Source: the owner's `guidelines/Branding Guidelines_Angle.pdf`; cite its page ("p. n") for any rule taken from it.
 - New behaviour ships with a test in the package's `tests/` (`npm test`); a UI component with a story and its `play`
-  test, which runs once (neutral light) while the story's colour contrast is checked under every theme. CLI flags,
+  test, which runs once (neutral light) while the story's colour contrast is checked under every theme; a story whose
+  component takes a className override asserts the override's computed style in its `play` test. CLI flags,
   brand/print option lookups (`colourway`, `lockup`), and static checkers fail loudly on explicit unknown or unparseable
   inputs (never silently fall back to `"horizontal"` or `continue` past an unparseable token); every CLI, checker, and
   lookup ships with a negative test passing an invalid input (including prototype keys like `"toString"`). A checker
@@ -53,7 +54,11 @@ rendered from them into `dist/` by `npm run build` (Node 22, resvg; no ImageMagi
   *expected*.
 - CI workflows (`.github/workflows/`): every job sets `timeout-minutes` (its recent p90 runtime ×2) and every action is
   pinned to a full commit SHA with its tag in a trailing comment (`actions/checkout@<sha> # v7.0.1`); CI's `repo` job
-  runs `node scripts/lint-workflows.mjs`, which fails on either. A PR runs only the `ci.yml` jobs its diff needs:
+  runs `node scripts/lint-workflows.mjs`, which fails on either. On pull requests, `repo` also runs
+  `node scripts/check-stale-refs.mjs` (and `.preflight.toml` runs it pre-push): removed or replaced versioned names,
+  repo-relative paths, and workflow job names fail if they survive in unchanged READMEs, `.github/**`, `scripts/**`
+  comments, or `kb/` (`kb/memory/` excluded), unless listed under `Stale-ref ok:` in the PR body (local pre-push runs
+  also honor `Stale-ref ok:` in branch commit messages or an open PR body via `gh`). A PR runs only the `ci.yml` jobs its diff needs:
   `scripts/ci-changes.mjs` maps each package to the packages and root files its tests read. A test that reads
   something new outside its package (an `@angleos/*` import, a `../` path) needs an entry there, or
   `tests/ci-changes.test.mjs` fails. A master push runs only the `verdaccio` canaries, and a daily scheduled run

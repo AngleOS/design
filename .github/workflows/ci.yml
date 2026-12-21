@@ -234,6 +234,10 @@ jobs:
   # title/body via the GitHub API (`pull-requests: read`, falling back to `PR_TITLE`/`PR_BODY`) so re-running the
   # failed job after `gh pr edit` sees the updated metadata. release-please PRs (`release-please--*`) and agentd
   # landing candidates (`agentd/train/*`) pass when every edited package version matches `.release-please-manifest.json`.
+  # Also on a pull request, `scripts/check-stale-refs.mjs` (AngleOS/projects#2090) checks that versioned names,
+  # repo-relative paths, and workflow job names removed or replaced by the diff do not survive in unchanged READMEs,
+  # workflows, script comments, or `kb/` pages (`kb/memory/` excluded), unless listed under `Stale-ref ok:` in the PR
+  # body (fetched live with `PR_BODY` fallback).
   repo:
     needs: [changes]
     if: needs.changes.outputs.repo == 'true'
@@ -264,6 +268,13 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/release.mjs check
+      - name: Check for stale references in docs, workflows, and scripts
+        if: github.event_name == 'pull_request'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/check-stale-refs.mjs
 
   # No-bloat guard (design#208, design#215): inspects packed tarballs for every @angleos/* package, verifies no new
   # runtime dependencies in brand/ui/email, checks subpath isolation, and bundles a ui+email fixture app against the
