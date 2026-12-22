@@ -27,10 +27,10 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 - [UI/UX library: brand-agnostic @angleos/ui for Angle and client apps](https://github.com/AngleOS/design/issues/2) `design#2` · High
 - [kb: sync from ca-macbook-pro (conflicts with master)](https://github.com/AngleOS/design/pull/7) `design#7`
-- [DESIGN.md from any theme: brand-agnostic generator in @angleos/ui, Angle as one input](https://github.com/AngleOS/design/issues/48) `design#48` · High
 - [filmkit: vendor @angleos/brand at vendor/angle-brand and build the Angle theme from it, so a vendor-only PR is self-consistent](https://github.com/AngleOS/design/issues/50) `design#50` · High
-- [design: add filmkit to consumers.json (vendor mode) and confirm a brand bump lands in filmkit with no person involved](https://github.com/AngleOS/design/issues/51) `design#51` · High
 - [angle-ai mobile: keep @angleos/brand current through design-sync instead of the pinned 1.2.1 tarball](https://github.com/AngleOS/design/issues/52) `design#52` · High
-- [angle-ai: repo-wide guard that no brand hex, mark path or brand font lives outside @angleos/brand](https://github.com/AngleOS/design/issues/53) `design#53` · High
 - [fix master: ui](https://github.com/AngleOS/design/issues/61) `design#61`
 - [fix master: publish](https://github.com/AngleOS/design/issues/60) `design#60`
+- [Publish @angleos/* publicly via packages.anglehq.net; drop consumers.json](https://github.com/AngleOS/design/issues/68) `design#68` · High
+- [SiteHeader: responsive menu for phones (sheet below md, inline links above)](https://github.com/AngleOS/design/issues/70) `design#70` · Urgent
+- [Marketing blocks for the anglehq.net rewrite: Section tones, Steps, ProjectCard, ThemePreview](https://github.com/AngleOS/design/issues/71) `design#71` · Urgent
