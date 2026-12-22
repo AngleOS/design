@@ -15,6 +15,8 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [Native feel across @angleos/ui and AngleOS apps (tracking)](https://github.com/AngleOS/design/issues/135) `design#135` · High
 - [Real-device session: haptics, keyboard, sidebar swipe, press feedback, sheet physics (design#179/#131/#143/#139/#140), speculation rules and React Compiler (angle-ai#6389/#6387)](https://github.com/AngleOS/design/issues/195) `design#195` · Medium
+- [feat(brand): Night's focus rings in castleton-300, Pear kept for actions and the mark](https://github.com/AngleOS/design/issues/424) `design#424` · Medium
+- [feat(brand): a Night shade scale and a sunken surface token for inset fields](https://github.com/AngleOS/design/issues/425) `design#425` · Medium
 
 ## Backlog
 
