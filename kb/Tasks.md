@@ -25,12 +25,12 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## Done
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
-- [UI/UX library: brand-agnostic @angleos/ui for Angle and client apps](https://github.com/AngleOS/design/issues/2) `design#2` · High
 - [kb: sync from ca-macbook-pro (conflicts with master)](https://github.com/AngleOS/design/pull/7) `design#7`
-- [filmkit: vendor @angleos/brand at vendor/angle-brand and build the Angle theme from it, so a vendor-only PR is self-consistent](https://github.com/AngleOS/design/issues/50) `design#50` · High
-- [angle-ai mobile: keep @angleos/brand current through design-sync instead of the pinned 1.2.1 tarball](https://github.com/AngleOS/design/issues/52) `design#52` · High
-- [fix master: ui](https://github.com/AngleOS/design/issues/61) `design#61`
-- [fix master: publish](https://github.com/AngleOS/design/issues/60) `design#60`
-- [Publish @angleos/* publicly via packages.anglehq.net; drop consumers.json](https://github.com/AngleOS/design/issues/68) `design#68` · High
-- [SiteHeader: responsive menu for phones (sheet below md, inline links above)](https://github.com/AngleOS/design/issues/70) `design#70` · Urgent
-- [Marketing blocks for the anglehq.net rewrite: Section tones, Steps, ProjectCard, ThemePreview](https://github.com/AngleOS/design/issues/71) `design#71` · Urgent
+- [Layout layer: apps compose from Page to Text, and @angleos/ui owns every margin and padding](https://github.com/AngleOS/design/issues/73) `design#73` · Urgent
+- [React Native build of the layout layer for Expo apps](https://github.com/AngleOS/design/issues/78) `design#78` · Low
+- [MIT licence for the code, Angle marks reserved: the repo is public](https://github.com/AngleOS/design/pull/69) `design#69`
+- [ColorSchemeToggle + useColorScheme: light by default, a tasteful dark toggle, no flash](https://github.com/AngleOS/design/issues/83) `design#83` · Urgent
+- [ui coverage: measure how much of each app is @angleos/ui, ratchet toward 100%, and turn repeated JSX into component candidates](https://github.com/AngleOS/design/issues/89) `design#89`
+- [ci: a master run that can release is never cancelled in progress](https://github.com/AngleOS/design/pull/111) `design#111`
+- [Weekly UI candidates (2026-W50)](https://github.com/AngleOS/design/issues/125) `design#125`
+- [Brand: publish Geist and Geist Mono web fonts (woff2) to cdn.anglehq.net for email and web](https://github.com/AngleOS/design/issues/127) `design#127`
