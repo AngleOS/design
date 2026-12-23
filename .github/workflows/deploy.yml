@@ -16,9 +16,10 @@ run-name: deploy ${{ github.sha }}
 # It doesn't wait for master's `ci` (design#204): that run also waits for `ci-light` runners, `verdaccio` and the
 # release, and a queued master `ci` that a newer push replaces ends `cancelled`, so deploying on its success left
 # merged commits off the site for up to 2 h. The PR's own CI has already tested the code, and building Storybook here
-# is the gate: if it fails, nothing is published. A newer push cancels an older deploy still in progress, so the newest
-# commit is the one published; publish.sh swaps the release in with one rename, so a cancelled deploy leaves the live
-# site as it was. kb/ isn't on the site, so a push that changes only kb/ doesn't deploy (as `ci` skips it).
+# is the gate: if it fails, nothing is published. A deploy in progress finishes and the newest push waits
+# for it, so the newest commit is published last; cancelling instead would keep the site from updating while merges
+# arrive faster than a deploy takes (AngleOS/projects#2539). kb/ isn't on the site, so a push that changes only kb/
+# doesn't deploy (as `ci` skips it).
 # `build.json` names the commit the live site was built from: https://design.ca-server/build.json and the Welcome page.
 on:
   push:
@@ -28,7 +29,7 @@ on:
 
 concurrency:
   group: deploy-design
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
