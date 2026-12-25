@@ -17,6 +17,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Real-device session: haptics, keyboard, sidebar swipe, press feedback, sheet physics (design#179/#131/#143/#139/#140), speculation rules and React Compiler (angle-ai#6389/#6387)](https://github.com/AngleOS/design/issues/195) `design#195` · Medium
 - [feat(brand): Night's focus rings in castleton-300, Pear kept for actions and the mark](https://github.com/AngleOS/design/issues/424) `design#424` · Medium
 - [feat(brand): a Night shade scale and a sunken surface token for inset fields](https://github.com/AngleOS/design/issues/425) `design#425` · Medium
+- [fix(alert): Route: design.ca-server down](https://github.com/AngleOS/design/issues/427) `design#427` · High
 
 ## Backlog
 
@@ -27,10 +28,10 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
 - [kb: sync from ca-macbook-pro (conflicts with master)](https://github.com/AngleOS/design/pull/7) `design#7`
 - [Layout layer: apps compose from Page to Text, and @angleos/ui owns every margin and padding](https://github.com/AngleOS/design/issues/73) `design#73` · Urgent
-- [React Native build of the layout layer for Expo apps](https://github.com/AngleOS/design/issues/78) `design#78` · Low
 - [MIT licence for the code, Angle marks reserved: the repo is public](https://github.com/AngleOS/design/pull/69) `design#69`
-- [ColorSchemeToggle + useColorScheme: light by default, a tasteful dark toggle, no flash](https://github.com/AngleOS/design/issues/83) `design#83` · Urgent
-- [ui coverage: measure how much of each app is @angleos/ui, ratchet toward 100%, and turn repeated JSX into component candidates](https://github.com/AngleOS/design/issues/89) `design#89`
 - [ci: a master run that can release is never cancelled in progress](https://github.com/AngleOS/design/pull/111) `design#111`
-- [Weekly UI candidates (2026-W50)](https://github.com/AngleOS/design/issues/125) `design#125`
-- [Brand: publish Geist and Geist Mono web fonts (woff2) to cdn.anglehq.net for email and web](https://github.com/AngleOS/design/issues/127) `design#127`
+- [AI components in @angleos/ui: a generic Composer in core, AIComposer + messages and tool blocks in @angleos/ui/ai, and one shared Command](https://github.com/AngleOS/design/issues/130) `design#130` · Medium
+- [Mobile keyboard and composer UX pass: one keyboard engine for every ui text field and the Composer, tested on real iOS Safari, iOS PWA and Android Chrome](https://github.com/AngleOS/design/issues/131) `design#131`
+- [Press feedback and motion tokens for every pressable ui component](https://github.com/AngleOS/design/issues/139) `design#139`
+- [Native sheet physics for Sheet and BottomSheet: detents, body drag, rubber-band, velocity snapping](https://github.com/AngleOS/design/issues/140) `design#140` · Low
+- [Open the sidebar from anywhere with a sideways pan (app-shell option)](https://github.com/AngleOS/design/issues/143) `design#143` · High
