@@ -8,7 +8,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 ## In Progress
 
-- [@angleos/ui UX guidelines from angle-ai's UI direction and consistency rules](https://github.com/AngleOS/design/issues/6) `design#6` · Medium
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
 
 ## Todo
@@ -33,4 +32,4 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Mobile keyboard and composer UX pass: one keyboard engine for every ui text field and the Composer, tested on real iOS Safari, iOS PWA and Android Chrome](https://github.com/AngleOS/design/issues/131) `design#131`
 - [Press feedback and motion tokens for every pressable ui component](https://github.com/AngleOS/design/issues/139) `design#139`
 - [Native sheet physics for Sheet and BottomSheet: detents, body drag, rubber-band, velocity snapping](https://github.com/AngleOS/design/issues/140) `design#140` · Low
-- [Open the sidebar from anywhere with a sideways pan (app-shell option)](https://github.com/AngleOS/design/issues/143) `design#143` · High
+- [Haptics on by default for selection controls, with a HapticsProvider level](https://github.com/AngleOS/design/issues/180) `design#180` · Medium
