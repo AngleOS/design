@@ -15,7 +15,8 @@ export function Save({ onSave }: { onSave: () => void }) {
 }
 `,
   },
-  decorators: [(Story) => <div className="max-w-xl">{Story()}</div>],
+  parameters: { layout: "padded" },
+  decorators: [(Story) => <div className="mx-auto w-full max-w-xl">{Story()}</div>],
 } satisfies Meta<typeof CodeBlock>;
 export default meta;
 type Story = StoryObj<typeof meta>;

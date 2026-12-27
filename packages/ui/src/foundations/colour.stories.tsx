@@ -3,6 +3,7 @@ import { CodeSnippet, DataTable, DoDont, DocPage, DocSection, RuleCard } from ".
 
 const SURFACE_PAIRS = [
   { name: "Page", bg: "bg-background", fg: "text-foreground", tokens: "--background / --foreground" },
+  { name: "Sunken", bg: "bg-sunken", fg: "text-foreground", tokens: "--sunken / --foreground" },
   { name: "Card", bg: "bg-card", fg: "text-card-foreground", tokens: "--card / --card-foreground" },
   { name: "Popover", bg: "bg-popover", fg: "text-popover-foreground", tokens: "--popover / --popover-foreground" },
   { name: "Primary", bg: "bg-primary", fg: "text-primary-foreground", tokens: "--primary / --primary-foreground" },
@@ -120,6 +121,7 @@ function ColourGuidelines() {
           headers={["Surface", "Required tokens", "Contrast target"]}
           rows={[
             ["Base page", "--background, --foreground, --muted-foreground", ">= 4.5:1"],
+            ["Sunken well", "--sunken, --foreground, --muted-foreground", ">= 4.5:1"],
             ["Raised surfaces", "--card, --popover (with -foreground)", ">= 4.5:1"],
             ["Actions", "--primary, --secondary, --accent (with -foreground)", ">= 4.5:1"],
             ["Errors & danger", "--destructive on --background and bg-destructive/10", ">= 4.5:1"],

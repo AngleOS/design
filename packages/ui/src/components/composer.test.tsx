@@ -59,6 +59,12 @@ afterEach(() => {
 });
 
 describe("Composer", () => {
+  it("renders on the sunken surface token", () => {
+    composer();
+    const form = document.querySelector('[data-slot="composer"]');
+    expect(form).toHaveClass("bg-sunken", "text-foreground");
+  });
+
   it("sends the text with Enter and empties the box", async () => {
     const { onSubmit, box } = composer();
 

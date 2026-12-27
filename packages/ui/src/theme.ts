@@ -4,6 +4,7 @@
 /** Colours, mostly pairs: a surface (`card`) and the text on it (`card-foreground`). `.dark` sets them again. */
 export const themeColors = [
   "background", "foreground",
+  "sunken",
   "card", "card-foreground",
   "popover", "popover-foreground",
   "primary", "primary-foreground",

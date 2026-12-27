@@ -49,7 +49,7 @@ export const mdxComponents = {
   pre: ({ className, ...props }: React.ComponentPropsWithoutRef<"pre">) => (
     <pre
       className={cn(
-        "my-4 overflow-x-auto rounded-xl border border-border bg-muted p-4 font-mono text-sm leading-relaxed text-foreground",
+        "my-4 overflow-x-auto rounded-xl border border-border bg-sunken p-4 font-mono text-sm leading-relaxed text-foreground",
         className,
       )}
       {...props}

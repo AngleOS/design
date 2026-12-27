@@ -1,7 +1,7 @@
 {
   "bundle": {
-    "rawBytes": 95585,
-    "gzipBytes": 32740
+    "rawBytes": 95756,
+    "gzipBytes": 32804
   },
   "runtimeDependencies": {
     "@angleos/brand": [],

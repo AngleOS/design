@@ -12,7 +12,7 @@ export function CodeLine({ code, label = "Copy", className }: { code: string; la
       dir="ltr"
       data-slot="code-line"
       className={cn(
-        "not-prose flex min-w-0 items-center gap-1 rounded-2xl border bg-muted py-1 pr-1 pl-3 text-foreground sm:pl-4",
+        "not-prose flex min-w-0 items-center gap-1 rounded-2xl border bg-sunken py-1 pr-1 pl-3 text-foreground sm:pl-4",
         className,
       )}
     >
