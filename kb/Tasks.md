@@ -27,9 +27,9 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [kb: sync from ca-macbook-pro (conflicts with master)](https://github.com/AngleOS/design/pull/7) `design#7`
 - [MIT licence for the code, Angle marks reserved: the repo is public](https://github.com/AngleOS/design/pull/69) `design#69`
 - [ci: a master run that can release is never cancelled in progress](https://github.com/AngleOS/design/pull/111) `design#111`
-- [AI components in @angleos/ui: a generic Composer in core, AIComposer + messages and tool blocks in @angleos/ui/ai, and one shared Command](https://github.com/AngleOS/design/issues/130) `design#130` · Medium
-- [Native sheet physics for Sheet and BottomSheet: detents, body drag, rubber-band, velocity snapping](https://github.com/AngleOS/design/issues/140) `design#140` · Low
-- [Haptics on by default for selection controls, with a HapticsProvider level](https://github.com/AngleOS/design/issues/180) `design#180` · Medium
 - [Client brand manifest: brand.json + schema + createBrand() loader, published to cdn.anglehq.net/brands/<slug>/, with no client data in @angleos packages](https://github.com/AngleOS/design/issues/208) `design#208` · Medium
-- [Physical brand kit: business cards, merch and print assets from @angleos/brand](https://github.com/AngleOS/design/issues/207) `design#207` · Low
-- [Print kit: business cards for Angle and Saltmarsh, with CLI and a Storybook Print & Merch section](https://github.com/AngleOS/design/issues/211) `design#211` · High
+- [Publish a client's brand assets to cdn.anglehq.net/brands/<slug>/ from its own repo's CI](https://github.com/AngleOS/design/issues/216) `design#216` · Medium
+- [release: publish to packages.anglehq.net; npm.ca-server and its CA certificate go](https://github.com/AngleOS/design/pull/229) `design#229`
+- [brand: Angle Games, a client brand, at @angleos/brand/angle-games](https://github.com/AngleOS/design/pull/236) `design#236`
+- [Verify design#192 release-please flow on master and update projects' angleos.breaking()](https://github.com/AngleOS/design/issues/273) `design#273` · High
+- [build(deps): bump the npm group across 1 directory with 10 updates](https://github.com/AngleOS/design/pull/278) `design#278`
