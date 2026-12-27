@@ -6,13 +6,11 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
 - [feat(brand): Night's focus rings in castleton-300, Pear kept for actions and the mark](https://github.com/AngleOS/design/issues/424) `design#424` · Medium
-- [ci(deps): bump the actions group with 2 updates](https://github.com/AngleOS/design/pull/428) `design#428`
-- [fix(deps): bump the npm group with 17 updates](https://github.com/AngleOS/design/pull/429) `design#429`
+- [feat(brand): a Night shade scale and a sunken surface token for inset fields](https://github.com/AngleOS/design/issues/425) `design#425` · Medium
 
 ## In Progress
 
 - [UI candidates: what @angleos/ui should have next](https://github.com/AngleOS/design/issues/122) `design#122` · Low
-- [feat(brand): a Night shade scale and a sunken surface token for inset fields](https://github.com/AngleOS/design/issues/425) `design#425` · Medium
 
 ## Todo
 
