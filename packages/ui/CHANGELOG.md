@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.39.5](https://github.com/AngleOS/design/compare/ui-v0.39.4...ui-v0.39.5) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** bump the npm group with 17 updates ([#429](https://github.com/AngleOS/design/issues/429)) ([b91eb90](https://github.com/AngleOS/design/commit/b91eb90822ae2b1666462a7377add25380f2fd73))
+* **deps:** bump ts-morph from 28.0.0 to 29.1.0 ([#430](https://github.com/AngleOS/design/issues/430)) ([c66c296](https://github.com/AngleOS/design/commit/c66c29674d4a1e389ac0de7642090d9f67ad6785))
+
 ## [0.39.4](https://github.com/AngleOS/design/compare/ui-v0.39.3...ui-v0.39.4) (2026-12-21)
 
 
