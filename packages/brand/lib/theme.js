@@ -2,6 +2,7 @@
 // library's theming contract (packages/ui/README.md). The values are angle-ai's (apps/web/src/app/globals.css), tuned
 // there for contrast; npm run build writes them to dist/tokens/theme.css (@angleos/brand/theme.css). The scheme says
 // which are dark: the theme's light default is Paper and its dark one Night.
+import { scales } from "./brand.js";
 
 const darkCode = {
   "code-keyword": "#FFC9C2",
@@ -29,9 +30,9 @@ export const themes = {
       popover: "#0C1D18", "popover-foreground": "#EEF3EC", primary: "#E3EF26", "primary-foreground": "#07120F",
       secondary: "#12291F", "secondary-foreground": "#EEF3EC", muted: "#12291F", "muted-foreground": "#A9BDB2",
       accent: "#12291F", "accent-foreground": "#EEF3EC", destructive: "#FF6467", caution: "#FFC35C", success: "#C4F5CC",
-      border: "#162E23", input: "#1F3F31", ring: "#E3EF26",
+      border: "#162E23", input: "#1F3F31", ring: scales.castleton[300],
       sidebar: "#0A1814", "sidebar-foreground": "#EEF3EC", "sidebar-primary": "#E3EF26", "sidebar-primary-foreground": "#07120F",
-      "sidebar-accent": "#12291F", "sidebar-accent-foreground": "#EEF3EC", "sidebar-border": "#142A20", "sidebar-ring": "#E3EF26",
+      "sidebar-accent": "#12291F", "sidebar-accent-foreground": "#EEF3EC", "sidebar-border": "#142A20", "sidebar-ring": scales.castleton[300],
       ...darkCode,
     },
   },

@@ -103,7 +103,7 @@
   --pf-v5-global--link--Color--hover: color-mix(in srgb, #E3EF26, #EEF3EC 20%);
   --pf-v5-global--link--Color--dark: #E3EF26;
   --pf-v5-global--link--Color--dark--hover: color-mix(in srgb, #E3EF26, #EEF3EC 20%);
-  --pf-v5-global--active-color--100: #E3EF26;
+  --pf-v5-global--active-color--100: #729787;
   --pf-v5-global--BackgroundColor--100: #0B1C17;
   --pf-v5-global--BackgroundColor--150: #12291F;
   --pf-v5-global--BackgroundColor--200: #07120F;
@@ -124,7 +124,7 @@
   --angle-primary: #E3EF26;
   --angle-primary-foreground: #07120F;
   --angle-primary-hover: color-mix(in srgb, #E3EF26, #EEF3EC 20%);
-  --angle-ring: #E3EF26;
+  --angle-ring: #729787;
   --angle-field: #07120F;
   --angle-muted: #12291F;
   --angle-foreground: #EEF3EC;
