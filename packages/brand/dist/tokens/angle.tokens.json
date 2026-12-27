@@ -122,6 +122,52 @@
         "$type": "color",
         "$value": "#020806"
       }
+    },
+    "night-scale": {
+      "50": {
+        "$type": "color",
+        "$value": "#E6E7E7"
+      },
+      "100": {
+        "$type": "color",
+        "$value": "#CDD0CF"
+      },
+      "200": {
+        "$type": "color",
+        "$value": "#9CA09F"
+      },
+      "300": {
+        "$type": "color",
+        "$value": "#6A716F"
+      },
+      "400": {
+        "$type": "color",
+        "$value": "#39413F"
+      },
+      "500": {
+        "$type": "color",
+        "$value": "#07120F"
+      },
+      "600": {
+        "$type": "color",
+        "$value": "#060E0C"
+      },
+      "700": {
+        "$type": "color",
+        "$value": "#040B09"
+      },
+      "800": {
+        "$type": "color",
+        "$value": "#030706"
+      },
+      "900": {
+        "$type": "color",
+        "$value": "#010403"
+      },
+      "950": {
+        "$type": "color",
+        "$value": "#010202"
+      }
     }
   },
   "colourway": {

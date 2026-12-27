@@ -6,7 +6,7 @@ export type LockupName = "horizontal" | "vertical" | "icon" | "wordmark";
 export type ScaleStep = 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 | 950;
 
 export const palette: Record<PaletteName, { hex: string; name: string; role: string }>;
-export const scales: Record<"pear" | "castleton", Record<ScaleStep, string>>;
+export const scales: Record<"pear" | "castleton" | "night", Record<ScaleStep, string>>;
 export function scale(hex: string): Record<ScaleStep, string>;
 export const colourways: Record<ColourwayName, { ground: PaletteName | null; mark: PaletteName; word: PaletteName; note?: string }>;
 export const type: Record<"display" | "sans" | "mono", { family: string; use: string; file?: string; stands_in_for?: string }>;
@@ -69,7 +69,7 @@ export function motifDataUri(o?: MotifOptions & { title?: string }): string;
 
 /** The Angle theme for @angleos/ui (lib/theme.js): each UI colourway's semantic colour tokens. */
 export type ThemeColor =
-  | "background" | "foreground" | "card" | "card-foreground" | "popover" | "popover-foreground"
+  | "background" | "foreground" | "sunken" | "card" | "card-foreground" | "popover" | "popover-foreground"
   | "primary" | "primary-foreground" | "secondary" | "secondary-foreground" | "muted" | "muted-foreground"
   | "accent" | "accent-foreground" | "destructive" | "caution" | "success" | "border" | "input" | "ring"
   | "sidebar" | "sidebar-foreground" | "sidebar-primary" | "sidebar-primary-foreground"

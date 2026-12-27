@@ -68,6 +68,7 @@ export const fontSizes = { caption: 14, body: 18, callout: 20, title3: 24, title
 const C = color;
 const light = {
   background: C("cream"), foreground: C("ink"),
+  sunken: "#F3E6D6",
   card: "#FFFDF8", "card-foreground": C("ink"),
   popover: "#FFFDF8", "popover-foreground": C("ink"),
   primary: C("petal-700"), "primary-foreground": C("cream"),
@@ -80,6 +81,7 @@ const light = {
 };
 const dusk = {
   background: C("dusk"), foreground: "#F8EEE6",
+  sunken: scale(C("dusk"))[700],
   card: "#2D2339", "card-foreground": "#F8EEE6",
   popover: "#2D2339", "popover-foreground": "#F8EEE6",
   primary: C("petal-300"), "primary-foreground": C("dusk"),
@@ -103,7 +105,8 @@ export function themePairs(theme) {
   }
   const c = themes[theme].colors;
   const text = [
-    ["foreground", "background"], ["card-foreground", "card"], ["popover-foreground", "popover"],
+    ["foreground", "background"], ["foreground", "sunken"], ["muted-foreground", "sunken"],
+    ["card-foreground", "card"], ["popover-foreground", "popover"],
     ["primary-foreground", "primary"], ["secondary-foreground", "secondary"], ["muted-foreground", "muted"],
     ["muted-foreground", "background"], ["accent-foreground", "accent"], ["highlight-foreground", "highlight"],
     ["primary", "background"], ["destructive", "background"], ["caution", "background"], ["success", "background"],

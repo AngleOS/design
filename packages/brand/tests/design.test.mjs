@@ -33,6 +33,16 @@ test("DESIGN.md names every semantic token of the Angle theme, each theme, the r
   assert.ok(committed.includes(`--chart-${chartColors.length}`));
 });
 
+test("DESIGN.md lists the Night scale in §2 and explains sunken depth in §6", () => {
+  const paletteSection = committed.split("## 3. Typography")[0];
+  assert.match(paletteSection, /\| Step \| Pear \| Castleton Green \| Night \|/);
+  for (const step of [600, 700, 800, 900, 950]) {
+    assert.ok(paletteSection.includes(scales.night[step]), `§2 includes night-${step} (${scales.night[step]})`);
+  }
+  const layoutSection = committed.split("## 6. Layout: spacing, radius, depth")[1]?.split("## 7.")[0] ?? "";
+  assert.match(layoutSection, /`sunken` sits a step below `background` for inset wells/);
+});
+
 test("DESIGN.md carries every logo rule, citing the guide's page where it has one", () => {
   for (const r of [...logoRules.do, ...logoRules.dont]) {
     assert.ok(committed.includes(r.page ? `${r.text.replace(/\.$/, "")} (p. ${r.page}).` : r.text), r.text);

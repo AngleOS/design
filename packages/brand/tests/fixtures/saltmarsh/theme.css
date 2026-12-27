@@ -8,6 +8,7 @@
   --radius: 1rem;
   --background: oklch(0.975 0.012 80);
   --foreground: oklch(0.27 0.03 50);
+  --sunken: oklch(0.93 0.015 80);
   --card: oklch(0.99 0.008 80);
   --card-foreground: oklch(0.27 0.03 50);
   --popover: oklch(0.99 0.008 80);
@@ -51,6 +52,7 @@
   color-scheme: dark;
   --background: oklch(0.21 0.02 50);
   --foreground: oklch(0.94 0.02 80);
+  --sunken: oklch(0.16 0.02 50);
   --card: oklch(0.25 0.02 50);
   --card-foreground: oklch(0.94 0.02 80);
   --popover: oklch(0.25 0.02 50);

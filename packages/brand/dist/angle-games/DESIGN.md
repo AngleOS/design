@@ -90,6 +90,7 @@ theme works. App code that needs a new colour role adds a token to the theme, no
 | --- | --- | --- | --- |
 | `--background` | `#FFF7EC` | `#241B2F` | the page |
 | `--foreground` | `#2B1F33` | `#F8EEE6` | text on the page |
+| `--sunken` | `#F3E6D6` | `#16101C` | recessed wells below `background`: search and address fields, code blocks, composers |
 | `--card` | `#FFFDF8` | `#2D2339` | cards |
 | `--card-foreground` | `#2B1F33` | `#F8EEE6` | text on `card` |
 | `--popover` | `#FFFDF8` | `#2D2339` | menus, popovers, tooltips |
@@ -116,7 +117,7 @@ theme works. App code that needs a new colour role adds a token to the theme, no
 | `--sidebar-accent-foreground` | `#2B1F33` | `#F8EEE6` | text on `sidebar-accent` |
 | `--sidebar-border` | `#EBDCCB` | `#46385A` | the sidebar's `border` |
 | `--sidebar-ring` | `#625380` | `#C8B9E6` | the sidebar's `ring` |
-| `--code-keyword` | `#9A0D22` | `#FFC9C2` | syntax highlighting and diffs (4.5:1 on `muted`) |
+| `--code-keyword` | `#9A0D22` | `#FFC9C2` | syntax highlighting and diffs (4.5:1 on `sunken` and `muted`) |
 | `--code-string` | `#0A3069` | `#CFE6FF` | syntax highlighting |
 | `--code-title` | `#5A2FA8` | `#E6D0FF` | syntax highlighting |
 | `--code-number` | `#034090` | `#BCDCFF` | syntax highlighting |
@@ -137,7 +138,9 @@ Text pairs hold WCAG AA (4.5:1), checked by `checkThemeContrast` from `@angleos/
 | Pair | Cream (light) | Dusk (dark) |
 | --- | --- | --- |
 | `--foreground` on `--background` | 14.6:1 | 14.4:1 |
+| `--foreground` on `--sunken` | 12.6:1 | 16.3:1 |
 | `--muted-foreground` on `--background` | 6.0:1 | 9.4:1 |
+| `--muted-foreground` on `--sunken` | 5.2:1 | 10.7:1 |
 | `--muted-foreground` on `--card` | 6.3:1 | 8.5:1 |
 | `--muted-foreground` on `--muted` | 5.4:1 | 7.2:1 |
 | `--card-foreground` on `--card` | 15.3:1 | 13.0:1 |
@@ -287,8 +290,9 @@ One component per job: reach for the one below before building another, and keep
   `h-dvh` or `min-h-svh`, never `100vh`.
 - Radius: `--radius` is `1rem` (`rounded-lg`); `rounded-sm` ×0.6, `rounded-md` ×0.8, `rounded-xl` ×1.4,
   `rounded-2xl` ×1.8, `rounded-3xl` ×2.2, `rounded-4xl` ×2.6.
-- Depth comes from surface tokens, not shadows: `card` and `popover` sit a step off `background`, divided by
-  `border`. Focus shows `ring`.
+- Depth comes from surface tokens, not shadows: `card` and `popover` sit raised a step off `background`, while
+  `sunken` sits a step below `background` for inset wells (search and address fields, code blocks, composer fields),
+  divided by `border`. Focus shows `ring`.
 - Marketing and static sites: alternate `Section` `band` grounds (`default`, `muted`, `inverse`) and use
   `Section`'s `pattern="grid" | "grid-subtle"` and `rule="hatch"` (or `Separator variant="hatch"`) for
   architectural structure. Pair an inverse dark hero with `SiteHeader` `sticky overHero` (and

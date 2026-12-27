@@ -28,6 +28,17 @@
   --color-castleton-800: #082116;
   --color-castleton-900: #04100B;
   --color-castleton-950: #020806;
+  --color-night-50: #E6E7E7;
+  --color-night-100: #CDD0CF;
+  --color-night-200: #9CA09F;
+  --color-night-300: #6A716F;
+  --color-night-400: #39413F;
+  --color-night-500: #07120F;
+  --color-night-600: #060E0C;
+  --color-night-700: #040B09;
+  --color-night-800: #030706;
+  --color-night-900: #010403;
+  --color-night-950: #010202;
   --font-display: "Michroma", "Michroma Fallback", "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, "SF Mono", Menlo, Consolas, monospace;

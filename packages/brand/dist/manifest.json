@@ -126,37 +126,37 @@
    "path": "angle-games/CONTRAST.md",
    "group": "angle-games",
    "note": "",
-   "bytes": 3919
+   "bytes": 4206
   },
   {
    "path": "angle-games/DESIGN.md",
    "group": "angle-games",
    "note": "the design system for coding agents: read it before writing UI",
-   "bytes": 32853
+   "bytes": 33229
   },
   {
    "path": "angle-games/godot/angle_games_cream.tres",
    "group": "angle-games",
    "note": "for a game's res://brand/",
-   "bytes": 17618
+   "bytes": 17677
   },
   {
    "path": "angle-games/godot/angle_games_dusk.tres",
    "group": "angle-games",
    "note": "for a game's res://brand/",
-   "bytes": 17678
+   "bytes": 17738
   },
   {
    "path": "angle-games/godot/angle_games_tokens.cfg",
    "group": "angle-games",
    "note": "for a game's res://brand/",
-   "bytes": 4160
+   "bytes": 4239
   },
   {
    "path": "angle-games/godot/angle_games_tokens.json",
    "group": "angle-games",
    "note": "for a game's res://brand/",
-   "bytes": 3311
+   "bytes": 3365
   },
   {
    "path": "angle-games/godot/boot_splash.png",
@@ -1360,7 +1360,7 @@
    "path": "angle-games/tokens/angle-games.tokens.json",
    "group": "angle-games",
    "note": "",
-   "bytes": 9706
+   "bytes": 9868
   },
   {
    "path": "angle-games/tokens/fonts.css",
@@ -1372,7 +1372,7 @@
    "path": "angle-games/tokens/theme.css",
    "group": "angle-games",
    "note": "",
-   "bytes": 5088
+   "bytes": 5172
   },
   {
    "path": "app-icon/angle.icns",
@@ -1798,7 +1798,7 @@
    "path": "DESIGN.md",
    "group": "tokens",
    "note": "the design system for coding agents: read it before writing UI",
-   "bytes": 32496
+   "bytes": 33087
   },
   {
    "path": "email/angle-email-logo-chip.png",
@@ -1960,7 +1960,7 @@
    "path": "index.html",
    "group": "book",
    "note": "the brand book: open in a browser",
-   "bytes": 135962
+   "bytes": 137162
   },
   {
    "path": "index.json",
@@ -3242,43 +3242,43 @@
    "path": "tokens/angle.ase",
    "group": "tokens",
    "note": "Adobe Swatch Exchange: Illustrator, Photoshop, InDesign, Affinity",
-   "bytes": 1462
+   "bytes": 1966
   },
   {
    "path": "tokens/angle.css",
    "group": "tokens",
    "note": "",
-   "bytes": 2720
+   "bytes": 3049
   },
   {
    "path": "tokens/angle.gpl",
    "group": "tokens",
    "note": "GIMP, Inkscape, Krita",
-   "bytes": 735
+   "bytes": 976
   },
   {
    "path": "tokens/angle.scss",
    "group": "tokens",
    "note": "",
-   "bytes": 1873
+   "bytes": 2169
   },
   {
    "path": "tokens/angle.tokens.json",
    "group": "tokens",
    "note": "",
-   "bytes": 6397
+   "bytes": 7281
   },
   {
    "path": "tokens/tailwind.css",
    "group": "tokens",
    "note": "",
-   "bytes": 1357
+   "bytes": 1686
   },
   {
    "path": "tokens/theme.css",
    "group": "tokens",
    "note": "",
-   "bytes": 9286
+   "bytes": 9454
   },
   {
    "path": "wallpaper/angle-castleton-4k.png",
