@@ -92,7 +92,9 @@ softly rounded inner corners (p. 5), echoed by the line motif: 45° lines rising
   beforeFinishing: ["the logo untouched"],
   lead: { palette: "The palette (pp. 12–14)." },
   more: {
-    palette: `Tints and shades: 50–400 mix the colour into white, 600–950 into black, 500 is the colour (p. 12 shows Pear's).
+    palette: `On Night, outlines and focus rings use Castleton 300 (\`castleton-300\`, \`${scales.castleton[300]}\`, \`--ring\` and \`--sidebar-ring\`), matching Paper's Castleton ring (\`${themes.paper.colors.ring}\`); Pear is for actions, active indicators and the mark.
+
+Tints and shades: 50–400 mix the colour into white, 600–950 into black, 500 is the colour (p. 12 shows Pear's).
 
 ${table(["Step", ...Object.keys(scales).map(name)], Object.keys(scales.pear).map((s) =>
     [s, ...Object.values(scales).map((sc) => `\`${sc[s]}\``)]))}
