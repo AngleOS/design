@@ -243,6 +243,7 @@ when a theme here, or Angle's, misses one.
 | Token | Is |
 |---|---|
 | `--background` · `--foreground` | the page and its text |
+| `--sunken` | recessed wells below `--background`: search and address fields, code blocks, composers (`--foreground` / `--muted-foreground` text) |
 | `--card` · `--popover` (each with `-foreground`) | raised surfaces: cards; menus, popovers, tooltips |
 | `--primary` · `--primary-foreground` | the main action and the brand's colour |
 | `--secondary` · `--muted` · `--accent` (each with `-foreground`) | a quieter action; subdued surfaces and secondary text; hover and selected rows |
@@ -252,7 +253,7 @@ when a theme here, or Angle's, misses one.
 | `--border` · `--input` · `--ring` | dividers; form control edges; the focus ring |
 | `--chart-1` … `--chart-5` | data series |
 | `--sidebar`, `--sidebar-foreground`, `-primary`, `-accent` (with `-foreground`), `-border`, `-ring` | the app sidebar's own set |
-| `--code-keyword`, `--code-string`, `--code-title`, `--code-number`, `--code-attr`, `--code-green` | syntax-highlighting and diff tokens (4.5:1 on `--muted`) |
+| `--code-keyword`, `--code-string`, `--code-title`, `--code-number`, `--code-attr`, `--code-green` | syntax-highlighting and diff tokens (4.5:1 on `--sunken` and `--muted`) |
 | `--radius` | the base corner; `rounded-sm` … `rounded-4xl` scale from it |
 | `--font-sans` · `--font-mono` · `--font-display` | text and UI; code; headlines |
 

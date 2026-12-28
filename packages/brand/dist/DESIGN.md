@@ -33,22 +33,22 @@ On Night, outlines and focus rings use Castleton 300 (`castleton-300`, `#729787`
 
 Tints and shades: 50–400 mix the colour into white, 600–950 into black, 500 is the colour (p. 12 shows Pear's).
 
-| Step | Pear | Castleton Green |
-| --- | --- | --- |
-| 50 | `#FCFDE9` | `#E8EEEB` |
-| 100 | `#F9FCD4` | `#D0DCD7` |
-| 200 | `#F4F9A8` | `#A1BAAF` |
-| 300 | `#EEF57D` | `#729787` |
-| 400 | `#E9F251` | `#43755F` |
-| 500 | `#E3EF26` | `#145237` |
-| 600 | `#B6BF1E` | `#10422C` |
-| 700 | `#888F17` | `#0C3121` |
-| 800 | `#5B600F` | `#082116` |
-| 900 | `#2D3008` | `#04100B` |
-| 950 | `#171804` | `#020806` |
+| Step | Pear | Castleton Green | Night |
+| --- | --- | --- | --- |
+| 50 | `#FCFDE9` | `#E8EEEB` | `#E6E7E7` |
+| 100 | `#F9FCD4` | `#D0DCD7` | `#CDD0CF` |
+| 200 | `#F4F9A8` | `#A1BAAF` | `#9CA09F` |
+| 300 | `#EEF57D` | `#729787` | `#6A716F` |
+| 400 | `#E9F251` | `#43755F` | `#39413F` |
+| 500 | `#E3EF26` | `#145237` | `#07120F` |
+| 600 | `#B6BF1E` | `#10422C` | `#060E0C` |
+| 700 | `#888F17` | `#0C3121` | `#040B09` |
+| 800 | `#5B600F` | `#082116` | `#030706` |
+| 900 | `#2D3008` | `#04100B` | `#010403` |
+| 950 | `#171804` | `#020806` | `#010202` |
 
-As tokens: `@angleos/brand/css` (`--angle-<name>`, `--angle-pear-500`), `@angleos/brand/tailwind.css` (`bg-night`,
-`text-pear`, `pear-50` … `950`), `@angleos/brand/scss`, `@angleos/brand/tokens.json` (W3C design tokens).
+As tokens: `@angleos/brand/css` (`--angle-<name>`, `--angle-pear-500`, `--angle-night-700`), `@angleos/brand/tailwind.css` (`bg-night`,
+`text-pear`, `pear-50` … `950`, `castleton-50` … `950`, `night-50` … `950`), `@angleos/brand/scss`, `@angleos/brand/tokens.json` (W3C design tokens).
 
 ## 3. Typography
 
@@ -99,6 +99,7 @@ theme works. App code that needs a new colour role adds a token to the theme, no
 | --- | --- | --- | --- |
 | `--background` | `#FFFFFF` | `#07120F` | the page |
 | `--foreground` | `#07120F` | `#EEF3EC` | text on the page |
+| `--sunken` | `#EEF2ED` | `#040B09` | recessed wells below `background`: search and address fields, code blocks, composers |
 | `--card` | `#FFFFFF` | `#0B1C17` | cards |
 | `--card-foreground` | `#07120F` | `#EEF3EC` | text on `card` |
 | `--popover` | `#FFFFFF` | `#0C1D18` | menus, popovers, tooltips |
@@ -125,7 +126,7 @@ theme works. App code that needs a new colour role adds a token to the theme, no
 | `--sidebar-accent-foreground` | `#07120F` | `#EEF3EC` | text on `sidebar-accent` |
 | `--sidebar-border` | `#E1E6DF` | `#142A20` | the sidebar's `border` |
 | `--sidebar-ring` | `#145237` | `#729787` | the sidebar's `ring` |
-| `--code-keyword` | `#9A0D22` | `#FFC9C2` | syntax highlighting and diffs (4.5:1 on `muted`) |
+| `--code-keyword` | `#9A0D22` | `#FFC9C2` | syntax highlighting and diffs (4.5:1 on `sunken` and `muted`) |
 | `--code-string` | `#0A3069` | `#CFE6FF` | syntax highlighting |
 | `--code-title` | `#5A2FA8` | `#E6D0FF` | syntax highlighting |
 | `--code-number` | `#034090` | `#BCDCFF` | syntax highlighting |
@@ -150,7 +151,9 @@ Text pairs hold WCAG AA (4.5:1), checked by `checkThemeContrast` from `@angleos/
 | Pair | Paper (light) | Night (dark) |
 | --- | --- | --- |
 | `--foreground` on `--background` | 19.0:1 | 16.9:1 |
+| `--foreground` on `--sunken` | 16.8:1 | 17.6:1 |
 | `--muted-foreground` on `--background` | 6.0:1 | 9.6:1 |
+| `--muted-foreground` on `--sunken` | 5.3:1 | 10.0:1 |
 | `--muted-foreground` on `--card` | 6.0:1 | 8.8:1 |
 | `--muted-foreground` on `--muted` | 5.4:1 | 7.7:1 |
 | `--card-foreground` on `--card` | 19.0:1 | 15.6:1 |
@@ -300,8 +303,9 @@ One component per job: reach for the one below before building another, and keep
   `h-dvh` or `min-h-svh`, never `100vh`.
 - Radius: `--radius` is `0.625rem` (`rounded-lg`); `rounded-sm` ×0.6, `rounded-md` ×0.8, `rounded-xl` ×1.4,
   `rounded-2xl` ×1.8, `rounded-3xl` ×2.2, `rounded-4xl` ×2.6.
-- Depth comes from surface tokens, not shadows: `card` and `popover` sit a step off `background`, divided by
-  `border`. Focus shows `ring`.
+- Depth comes from surface tokens, not shadows: `card` and `popover` sit raised a step off `background`, while
+  `sunken` sits a step below `background` for inset wells (search and address fields, code blocks, composer fields),
+  divided by `border`. Focus shows `ring`.
 - Marketing and static sites: alternate `Section` `band` grounds (`default`, `muted`, `inverse`) and use
   `Section`'s `pattern="grid" | "grid-subtle"` and `rule="hatch"` (or `Separator variant="hatch"`) for
   architectural structure. Pair an inverse dark hero with `SiteHeader` `sticky overHero` (and

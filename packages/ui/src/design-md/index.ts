@@ -191,6 +191,7 @@ const blocksList: { path: string; names: string[]; use: string }[] = [
 const IS: Record<string, string> = {
   background: "the page",
   foreground: "text on the page",
+  sunken: "recessed wells below `background`: search and address fields, code blocks, composers",
   card: "cards",
   popover: "menus, popovers, tooltips",
   primary: "the main action and the brand's colour",
@@ -204,7 +205,7 @@ const IS: Record<string, string> = {
   input: "form control edges",
   ring: "the focus ring",
   sidebar: "the app sidebar's own set",
-  "code-keyword": "syntax highlighting and diffs (4.5:1 on `muted`)",
+  "code-keyword": "syntax highlighting and diffs (4.5:1 on `sunken` and `muted`)",
 };
 const isOf = (t: string): string =>
   IS[t] ??
@@ -456,8 +457,9 @@ export function designMd({ theme, brand = {}, themeImport = "./theme.css" }: Des
           "  `h-dvh` or `min-h-svh`, never `100vh`.",
           `- Radius: \`--radius\` is \`${radius}\` (\`rounded-lg\`); \`rounded-sm\` ×0.6, \`rounded-md\` ×0.8, \`rounded-xl\` ×1.4,`,
           "  `rounded-2xl` ×1.8, `rounded-3xl` ×2.2, `rounded-4xl` ×2.6.",
-          "- Depth comes from surface tokens, not shadows: `card` and `popover` sit a step off `background`, divided by",
-          "  `border`. Focus shows `ring`.",
+          "- Depth comes from surface tokens, not shadows: `card` and `popover` sit raised a step off `background`, while",
+          "  `sunken` sits a step below `background` for inset wells (search and address fields, code blocks, composer fields),",
+          "  divided by `border`. Focus shows `ring`.",
           "- Marketing and static sites: alternate `Section` `band` grounds (`default`, `muted`, `inverse`) and use",
           "  `Section`'s `pattern=\"grid\" | \"grid-subtle\"` and `rule=\"hatch\"` (or `Separator variant=\"hatch\"`) for",
           "  architectural structure. Pair an inverse dark hero with `SiteHeader` `sticky overHero` (and",

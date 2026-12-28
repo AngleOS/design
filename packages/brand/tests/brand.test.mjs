@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { checkThemeContrast, parseThemeBlocks } from "@angleos/ui/checks";
-import { colourways, contrast, lockups, palette, place, scales, ICON, WORD } from "../lib/brand.js";
+import { colourways, contrast, lockups, luminance, palette, place, rgb, scale, scales, ICON, WORD } from "../lib/brand.js";
 import { ase, icns, ico, jpegSize, png, pngAsync, pngSize } from "../src/formats.mjs";
 import { themes } from "../lib/theme.js";
 import { tokens } from "../src/tokens.mjs";
@@ -81,6 +81,65 @@ test("jpegSize reads a JPEG's frame size", () => {
   // SOI, then a baseline SOF0 for 7×5.
   const j = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x00, 0x05, 0x00, 0x07, 0x03]);
   assert.deepEqual(jpegSize(j), { w: 7, h: 5 });
+});
+
+test("night scale shades 600–950 follow the black-mix shade rule and ship in every token format", () => {
+  const expectedShades = {
+    500: "#07120F",
+    600: "#060E0C",
+    700: "#040B09",
+    800: "#030706",
+    900: "#010403",
+    950: "#010202",
+  };
+  const weights = { 600: 0.8, 700: 0.6, 800: 0.4, 900: 0.2, 950: 0.1 };
+  const baseRgb = rgb(palette.night.hex);
+  assert.equal(scales.night[500], expectedShades[500]);
+  for (const [step, weight] of Object.entries(weights)) {
+    const computed =
+      "#" + baseRgb.map((v) => Math.round(v * weight).toString(16).padStart(2, "0")).join("").toUpperCase();
+    assert.equal(scales.night[step], computed, `night-${step} follows black-mix rule`);
+    assert.equal(scales.night[step], expectedShades[step], `night-${step} matches expected hex`);
+  }
+
+  const t = tokens();
+  const json = JSON.parse(t["angle.tokens.json"]);
+  const gpl = readFileSync(new URL("../dist/tokens/angle.gpl", import.meta.url), "utf8");
+  const aseBuf = readFileSync(new URL("../dist/tokens/angle.ase", import.meta.url));
+  for (const [step, hex] of Object.entries(scales.night)) {
+    assert.ok(t["angle.css"].includes(`--angle-night-${step}: ${hex};`), `angle.css night-${step}`);
+    assert.ok(t["angle.scss"].includes(`$angle-night-${step}: ${hex};`), `angle.scss night-${step}`);
+    assert.ok(t["tailwind.css"].includes(`--color-night-${step}: ${hex};`), `tailwind.css night-${step}`);
+    assert.equal(json.color["night-scale"][step].$value, hex, `angle.tokens.json night-${step}`);
+    assert.ok(gpl.includes(`Night ${step}`), `angle.gpl Night ${step}`);
+    // ASE stores swatch names as UTF-16BE.
+    const utf16be = Buffer.from(`Night ${step}`, "utf16le").swap16();
+    assert.ok(aseBuf.includes(utf16be), `angle.ase Night ${step}`);
+  }
+});
+
+test("sunken differs from and sits below background on every theme, with AA contrast for text and code", () => {
+  const css = readFileSync(new URL("../dist/tokens/theme.css", import.meta.url), "utf8");
+  assert.equal(themes.night.colors.sunken, scales.night[700]);
+  assert.equal(themes.jet.colors.sunken, scale(palette.jet.hex)[700]);
+  assert.equal(themes.castleton.colors.sunken, scales.castleton[700]);
+
+  for (const [k, t] of Object.entries(themes)) {
+    const { background, sunken } = t.colors;
+    assert.notEqual(sunken.toUpperCase(), background.toUpperCase(), `${k}: sunken differs from background`);
+    assert.ok(luminance(sunken) < luminance(background), `${k}: sunken (${sunken}) is darker than background (${background})`);
+    if (t.scheme === "light") {
+      assert.ok(contrast(sunken, background) >= 1.1, `${k}: light sunken is visibly distinct from background (${contrast(sunken, background).toFixed(2)}:1)`);
+    }
+    for (const fg of ["foreground", "muted-foreground", "destructive", "code-keyword", "code-string", "code-title", "code-number", "code-attr", "code-green"]) {
+      assert.ok(contrast(t.colors[fg], sunken) >= 4.5, `${k}: ${fg} on sunken (${contrast(t.colors[fg], sunken).toFixed(2)}:1)`);
+    }
+    const blockMatch = css.match(new RegExp(`\\.angle-${k} \\{[^}]*--sunken: ([^;]+);`));
+    assert.ok(blockMatch, `.angle-${k} sets --sunken in theme.css`);
+    assert.equal(blockMatch[1].trim(), sunken, `.angle-${k} --sunken matches theme.js`);
+  }
+  assert.match(css, /^:root \{[^}]*--sunken: #EEF2ED;/m);
+  assert.match(css, /^\.dark \{[^}]*--sunken: #040B09;/m);
 });
 
 test("the Angle UI theme: each one a colourway, its text pairs readable (WCAG AA), in theme.css", () => {

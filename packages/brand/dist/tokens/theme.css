@@ -20,6 +20,7 @@
   color-scheme: light;
   --background: #FFFFFF;
   --foreground: #07120F;
+  --sunken: #EEF2ED;
   --card: #FFFFFF;
   --card-foreground: #07120F;
   --popover: #FFFFFF;
@@ -59,6 +60,7 @@
   color-scheme: dark;
   --background: #07120F;
   --foreground: #EEF3EC;
+  --sunken: #040B09;
   --card: #0B1C17;
   --card-foreground: #EEF3EC;
   --popover: #0C1D18;
@@ -99,6 +101,7 @@
   color-scheme: dark;
   --background: #07120F;
   --foreground: #EEF3EC;
+  --sunken: #040B09;
   --card: #0B1C17;
   --card-foreground: #EEF3EC;
   --popover: #0C1D18;
@@ -138,6 +141,7 @@
   color-scheme: dark;
   --background: #2C2C2C;
   --foreground: #F2F2F0;
+  --sunken: #1A1A1A;
   --card: #333333;
   --card-foreground: #F2F2F0;
   --popover: #333333;
@@ -177,6 +181,7 @@
   color-scheme: dark;
   --background: #145237;
   --foreground: #F4F8F3;
+  --sunken: #0C3121;
   --card: #185C3E;
   --card-foreground: #F4F8F3;
   --popover: #185C3E;
@@ -216,6 +221,7 @@
   color-scheme: light;
   --background: #EDF47A;
   --foreground: #07120F;
+  --sunken: #DCE645;
   --card: #F4F8B8;
   --card-foreground: #07120F;
   --popover: #F7FAD0;
@@ -255,6 +261,7 @@
   color-scheme: light;
   --background: #D4D4D4;
   --foreground: #1A1A1A;
+  --sunken: #C0C0C0;
   --card: #DEDEDE;
   --card-foreground: #1A1A1A;
   --popover: #E6E6E6;
@@ -294,6 +301,7 @@
   color-scheme: light;
   --background: #FFFFFF;
   --foreground: #07120F;
+  --sunken: #EEF2ED;
   --card: #FFFFFF;
   --card-foreground: #07120F;
   --popover: #FFFFFF;

@@ -23,7 +23,7 @@ export const fontSizes: Record<"caption" | "body" | "callout" | "title3" | "titl
 export type ThemeName = "cream" | "dusk";
 /** The semantic tokens @angleos/ui reads, plus `highlight`. */
 export type ThemeToken =
-  | "background" | "foreground" | "card" | "card-foreground" | "popover" | "popover-foreground"
+  | "background" | "foreground" | "sunken" | "card" | "card-foreground" | "popover" | "popover-foreground"
   | "primary" | "primary-foreground" | "secondary" | "secondary-foreground" | "muted" | "muted-foreground"
   | "accent" | "accent-foreground" | "destructive" | "caution" | "success" | "border" | "input" | "ring"
   | "highlight" | "highlight-foreground";

@@ -5,6 +5,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { deflateSync } from "node:zlib";
+import { scale } from "./brand.js";
 import { BRAND_MANIFEST_SCHEMA_ID, createBrand, validateBrandManifest } from "./manifest.js";
 
 export const USER_AGENT = "angle-brand (+https://github.com/AngleOS/design)";
@@ -1253,15 +1254,20 @@ function buildPaletteAndTheme({ accentHex, ground, fonts, isTemplate }) {
   // Light scheme
   const lightBg = ground?.mode === "light" && luminance(ground.hex) > 0.7 ? ground.hex : "#FFFFFF";
   const lightFg = ensureContrast(hasAccent ? hslToHex(h, Math.min(s, 0.25), 0.1) : "#141414", lightBg, 7);
+  const lightSunken = hasAccent ? hslToHex(h, Math.min(s, 0.12), 0.93) : "#EFEFEF";
   const lightCard = lightBg === "#FFFFFF" ? "#FFFFFF" : ensureContrast("#FFFFFF", lightFg, 7);
   const lightMuted = hasAccent ? hslToHex(h, Math.min(s, 0.12), 0.95) : "#F5F5F5";
   const lightMutedFg = ensureContrast(
     ensureContrast(
-      ensureContrast(hasAccent ? hslToHex(h, Math.min(s, 0.12), 0.36) : "#525252", lightBg, 4.6),
-      lightCard,
+      ensureContrast(
+        ensureContrast(hasAccent ? hslToHex(h, Math.min(s, 0.12), 0.36) : "#525252", lightBg, 4.6),
+        lightCard,
+        4.6,
+      ),
+      lightMuted,
       4.6,
     ),
-    lightMuted,
+    lightSunken,
     4.6,
   );
   const lightSecondary = hasAccent ? hslToHex(h, Math.min(s, 0.15), 0.94) : "#F4F4F5";
@@ -1284,16 +1290,21 @@ function buildPaletteAndTheme({ accentHex, ground, fonts, isTemplate }) {
   // Dark scheme
   const darkBg = ground?.mode === "dark" && luminance(ground.hex) < 0.14 ? ground.hex : hasAccent ? hslToHex(h, Math.min(s, 0.25), 0.08) : "#111111";
   const darkFg = ensureContrast(hasAccent ? hslToHex(h, Math.min(s, 0.12), 0.95) : "#F5F5F5", darkBg, 7);
+  const darkSunken = scale(darkBg)[700];
   const darkCard = hasAccent ? hslToHex(h, Math.min(s, 0.2), 0.12) : "#1A1A1A";
   const darkCardFg = ensureContrast(darkFg, darkCard, 7);
   const darkMuted = hasAccent ? hslToHex(h, Math.min(s, 0.16), 0.17) : "#262626";
   const darkMutedFg = ensureContrast(
     ensureContrast(
-      ensureContrast(hasAccent ? hslToHex(h, Math.min(s, 0.12), 0.72) : "#B5B5B5", darkBg, 4.6),
-      darkCard,
+      ensureContrast(
+        ensureContrast(hasAccent ? hslToHex(h, Math.min(s, 0.12), 0.72) : "#B5B5B5", darkBg, 4.6),
+        darkCard,
+        4.6,
+      ),
+      darkMuted,
       4.6,
     ),
-    darkMuted,
+    darkSunken,
     4.6,
   );
   const darkSecondary = hasAccent ? hslToHex(h, Math.min(s, 0.16), 0.18) : "#262626";
@@ -1374,6 +1385,7 @@ function buildPaletteAndTheme({ accentHex, ground, fonts, isTemplate }) {
   /* Surfaces and text */
   --background: ${lightBg};
   --foreground: ${lightFg};
+  --sunken: ${lightSunken};
   --card: ${lightCard};
   --card-foreground: ${lightFg};
   --popover: ${lightCard};
@@ -1430,6 +1442,7 @@ function buildPaletteAndTheme({ accentHex, ground, fonts, isTemplate }) {
   /* Surfaces and text */
   --background: ${darkBg};
   --foreground: ${darkFg};
+  --sunken: ${darkSunken};
   --card: ${darkCard};
   --card-foreground: ${darkCardFg};
   --popover: ${darkCard};

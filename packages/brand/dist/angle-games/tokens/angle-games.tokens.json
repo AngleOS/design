@@ -236,6 +236,10 @@
         "$type": "color",
         "$value": "#2B1F33"
       },
+      "sunken": {
+        "$type": "color",
+        "$value": "#F3E6D6"
+      },
       "card": {
         "$type": "color",
         "$value": "#FFFDF8"
@@ -325,6 +329,10 @@
       "foreground": {
         "$type": "color",
         "$value": "#F8EEE6"
+      },
+      "sunken": {
+        "$type": "color",
+        "$value": "#16101C"
       },
       "card": {
         "$type": "color",

@@ -30,7 +30,11 @@ export function scale(hex) {
     ...Object.fromEntries(Object.entries(dark).map(([k, t]) => [k, mix("#000000", hex, t)])),
   };
 }
-export const scales = { pear: scale(palette.pear.hex), castleton: scale(palette.castleton.hex) };
+export const scales = {
+  pear: scale(palette.pear.hex),
+  castleton: scale(palette.castleton.hex),
+  night: scale(palette.night.hex),
+};
 
 // WCAG 2 relative luminance and contrast ratio.
 export function luminance(hex) {

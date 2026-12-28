@@ -62,7 +62,7 @@ export function book(manifest) {
       `<dt>Contrast</dt><dd>${onNight}:1 on Night · ${onWhite}:1 on white</dd></dl></div>`;
   };
   const scaleRow = (k) => `<div class="scale"><span class="label">${palette[k].name}</span>` +
-    Object.entries(scales[k]).map(([step, h]) => `<div style="background:${h};color:${contrast(h, "#000") > 8 ? "#000" : "#fff"}" title="${h}"><b>${step}</b><span>${h}</span></div>`).join("") + "</div>";
+    Object.entries(scales[k]).map(([step, h]) => `<div style="background:${h};color:${contrast(h, "#000000") >= contrast(h, "#FFFFFF") ? "#000000" : "#FFFFFF"}" title="${h}"><b>${step}</b><span>${h}</span></div>`).join("") + "</div>";
 
   const group = (title, g, note = "") => {
     const list = files(g);
@@ -221,7 +221,7 @@ ${clearSpace}
 Keep Pear to accents and marks; it is a light, not a fill for text.</p>
 <div class="grid" style="--min:230px">${Object.entries(palette).map(swatch).join("")}</div>
 <h3>Tints and shades</h3>
-${scaleRow("pear")}${scaleRow("castleton")}
+${Object.keys(scales).map(scaleRow).join("")}
 <p>As files: <a href="tokens/angle.css">angle.css</a> · <a href="tokens/tailwind.css">tailwind.css</a> ·
 <a href="tokens/angle.scss">angle.scss</a> · <a href="tokens/angle.tokens.json">angle.tokens.json</a> ·
 <a href="tokens/angle.ase" download>angle.ase</a> · <a href="tokens/angle.gpl" download>angle.gpl</a></p>

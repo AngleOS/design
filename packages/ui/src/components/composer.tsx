@@ -239,7 +239,7 @@ export function Composer({
         }}
         className={cn(
           // A phone's row is one control tall, so its padding is tighter, to keep the composer one short row.
-          "group/composer flex flex-wrap items-end gap-1 rounded-2xl border border-border bg-card p-1 text-card-foreground transition-colors focus-within:border-ring/50 data-dragging:border-ring data-dragging:bg-muted md:p-2 md:data-[layout=responsive]:rounded-3xl",
+          "group/composer flex flex-wrap items-end gap-1 rounded-2xl border border-border bg-sunken p-1 text-foreground transition-colors focus-within:border-ring/50 data-dragging:border-ring data-dragging:bg-muted md:p-2 md:data-[layout=responsive]:rounded-3xl",
           className,
         )}
         {...props}

@@ -30,6 +30,14 @@ async function highlighted(): Promise<HTMLElement[]> {
 }
 
 describe("CodeBlock", () => {
+  it("renders on the sunken surface token and fades folded blocks into sunken", () => {
+    const { container } = render(
+      <CodeBlock code={Array.from({ length: 20 }, (_, i) => `line ${i + 1}`).join("\n")} fold />,
+    );
+    expect(container.firstElementChild).toHaveClass("bg-sunken");
+    expect(container.querySelector(".from-sunken")).not.toBeNull();
+  });
+
   it("names the language and colours its tokens", async () => {
     render(<CodeBlock code={'print("hi")'} language="py" />);
 

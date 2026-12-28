@@ -8,6 +8,8 @@ below its minimum. WCAG 2 ratios: text needs 4.5:1 (AA), UI edges and the focus 
 | Text / token | On | Ratio | Needs | |
 | --- | --- | --- | --- | --- |
 | `foreground` #2B1F33 | `background` #FFF7EC | 14.68:1 | 4.5:1 | pass |
+| `foreground` #2B1F33 | `sunken` #F3E6D6 | 12.70:1 | 4.5:1 | pass |
+| `muted-foreground` #6A5873 | `sunken` #F3E6D6 | 5.25:1 | 4.5:1 | pass |
 | `card-foreground` #2B1F33 | `card` #FFFDF8 | 15.34:1 | 4.5:1 | pass |
 | `popover-foreground` #2B1F33 | `popover` #FFFDF8 | 15.34:1 | 4.5:1 | pass |
 | `primary-foreground` #FFF7EC | `primary` #774655 | 7.08:1 | 4.5:1 | pass |
@@ -30,6 +32,8 @@ below its minimum. WCAG 2 ratios: text needs 4.5:1 (AA), UI edges and the focus 
 | Text / token | On | Ratio | Needs | |
 | --- | --- | --- | --- | --- |
 | `foreground` #F8EEE6 | `background` #241B2F | 14.43:1 | 4.5:1 | pass |
+| `foreground` #F8EEE6 | `sunken` #16101C | 16.32:1 | 4.5:1 | pass |
+| `muted-foreground` #CDBFD8 | `sunken` #16101C | 10.70:1 | 4.5:1 | pass |
 | `card-foreground` #F8EEE6 | `card` #2D2339 | 13.01:1 | 4.5:1 | pass |
 | `popover-foreground` #F8EEE6 | `popover` #2D2339 | 13.01:1 | 4.5:1 | pass |
 | `primary-foreground` #241B2F | `primary` #DDACBB | 8.40:1 | 4.5:1 | pass |

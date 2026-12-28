@@ -27,7 +27,9 @@ export type ContrastPair = {
 
 export const DEFAULT_CONTRAST_PAIRS: readonly ContrastPair[] = [
   { foreground: "foreground", background: "background", minRatio: 4.5 },
+  { foreground: "foreground", background: "sunken", minRatio: 4.5 },
   { foreground: "muted-foreground", background: "background", minRatio: 4.5 },
+  { foreground: "muted-foreground", background: "sunken", minRatio: 4.5 },
   { foreground: "muted-foreground", background: "card", minRatio: 4.5 },
   { foreground: "muted-foreground", background: "muted", minRatio: 4.5 },
   { foreground: "card-foreground", background: "card", minRatio: 4.5 },

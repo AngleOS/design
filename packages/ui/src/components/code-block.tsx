@@ -63,7 +63,7 @@ export function CodeBlock({
     <div
       dir="ltr"
       className={cn(
-        "not-prose flex min-w-0 flex-col overflow-clip rounded-2xl border bg-muted text-foreground text-sm",
+        "not-prose flex min-w-0 flex-col overflow-clip rounded-2xl border bg-sunken text-foreground text-sm",
         fold && !foldable && "max-h-80",
         className,
       )}
@@ -130,7 +130,7 @@ export function CodeBlock({
       {foldable && (
         <div className="relative flex shrink-0 px-2 pb-1">
           {folded && (
-            <div className="pointer-events-none absolute inset-x-0 bottom-full h-12 bg-gradient-to-t from-muted" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-full h-12 bg-gradient-to-t from-sunken" />
           )}
           <Button
             type="button"
