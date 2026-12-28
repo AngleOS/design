@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.24.0](https://github.com/AngleOS/design/compare/brand-v1.23.4...brand-v1.24.0) (2026-12-27)
+
+
+### Features
+
+* **brand:** set Night focus rings to castleton-300 ([#431](https://github.com/AngleOS/design/issues/431)) ([c601662](https://github.com/AngleOS/design/commit/c601662f8336ddecb87c567706fda41b65d7c9ae))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @angleos/ui bumped from ^0.39.4 to ^0.39.5
+
 ## [1.23.4](https://github.com/AngleOS/design/compare/brand-v1.23.3...brand-v1.23.4) (2026-12-21)
 
 
