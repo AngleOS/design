@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.40.0](https://github.com/AngleOS/design/compare/ui-v0.39.5...ui-v0.40.0) (2026-12-28)
+
+
+### Features
+
+* **brand:** add Night shade scale and sunken surface token ([#432](https://github.com/AngleOS/design/issues/432)) ([52c1178](https://github.com/AngleOS/design/commit/52c1178e73d39c83b641bbfe5ee7e31957c105c7))
+
 ## [0.39.5](https://github.com/AngleOS/design/compare/ui-v0.39.4...ui-v0.39.5) (2026-12-27)
 
 
