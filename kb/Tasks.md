@@ -18,6 +18,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Weekly review-findings mining (2026-W53)](https://github.com/AngleOS/design/issues/437) `design#437`
 - [Weekly dependency / CVE review (2026-W53)](https://github.com/AngleOS/design/issues/438) `design#438`
 - [Weekly memory consolidation (2026-W53)](https://github.com/AngleOS/design/issues/439) `design#439`
+- [Weekly UI candidates (2026-W53)](https://github.com/AngleOS/design/issues/440) `design#440`
 
 ## Backlog
 
