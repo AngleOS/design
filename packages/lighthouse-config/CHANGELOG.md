@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/AngleOS/design/compare/lighthouse-config-v0.1.3...lighthouse-config-v0.1.4) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** bump the npm group with 17 updates ([#429](https://github.com/AngleOS/design/issues/429)) ([b91eb90](https://github.com/AngleOS/design/commit/b91eb90822ae2b1666462a7377add25380f2fd73))
+
 ## [0.1.3](https://github.com/AngleOS/design/compare/lighthouse-config-v0.1.2...lighthouse-config-v0.1.3) (2026-12-21)
 
 

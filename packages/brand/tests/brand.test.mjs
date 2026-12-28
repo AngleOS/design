@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { checkThemeContrast, parseThemeBlocks } from "@angleos/ui/checks";
 import { colourways, contrast, lockups, luminance, palette, place, rgb, scale, scales, ICON, WORD } from "../lib/brand.js";
 import { ase, icns, ico, jpegSize, png, pngAsync, pngSize } from "../src/formats.mjs";
 import { themes } from "../lib/theme.js";
@@ -155,6 +156,56 @@ test("the Angle UI theme: each one a colourway, its text pairs readable (WCAG AA
     assert.match(css, new RegExp(`\\.angle-${k} \\{\\n  color-scheme: ${t.scheme};\\n  --background: ${t.colors.background};`));
   }
   assert.match(css, /^\.dark \{\n  color-scheme: dark;\n  --background: #07120F;/m);
+});
+
+test("Night's built focus rings use castleton-300, keep Pear for primary actions, and hold 3:1 against every Night surface", () => {
+  const css = readFileSync(new URL("../dist/tokens/theme.css", import.meta.url), "utf8");
+  const blocks = parseThemeBlocks(css);
+  const nightSurfaces = [
+    "background",
+    "card",
+    "popover",
+    "secondary",
+    "muted",
+    "accent",
+    "input",
+    "sidebar",
+    "sidebar-accent",
+  ];
+  const ringPairs = [
+    ...nightSurfaces.map((background) => ({ foreground: "ring", background, minRatio: 3 })),
+    ...["background", "sidebar", "sidebar-accent"].map((background) => ({
+      foreground: "sidebar-ring",
+      background,
+      minRatio: 3,
+    })),
+  ];
+
+  for (const selector of [".dark", ".angle-night"]) {
+    assert.equal(blocks[selector]?.ring, scales.castleton[300], `${selector} --ring is castleton-300`);
+    assert.equal(blocks[selector]?.["sidebar-ring"], scales.castleton[300], `${selector} --sidebar-ring is castleton-300`);
+    assert.equal(blocks[selector]?.primary, palette.pear.hex, `${selector} --primary stays Pear`);
+    assert.equal(blocks[selector]?.["sidebar-primary"], palette.pear.hex, `${selector} --sidebar-primary stays Pear`);
+  }
+
+  assert.deepEqual(
+    checkThemeContrast(css, { file: "dist/tokens/theme.css", selectors: [".dark", ".angle-night"], pairs: ringPairs }),
+    [],
+  );
+
+  // Guard against a future darker pick: castleton-400 fails 3:1 on hover/secondary/muted/accent and input surfaces.
+  const darkerCss = css.replaceAll(`--ring: ${scales.castleton[300]};`, `--ring: ${scales.castleton[400]};`);
+  const darkerIssues = checkThemeContrast(darkerCss, {
+    file: "dist/tokens/theme.css",
+    selectors: [".dark", ".angle-night"],
+    pairs: ringPairs,
+  });
+  for (const surface of ["secondary", "muted", "accent", "input", "sidebar-accent"]) {
+    assert.ok(
+      darkerIssues.some((v) => v.message.includes(`.dark: --ring on --${surface}`)),
+      `castleton-400 must fail 3:1 on Night's --${surface}`,
+    );
+  }
 });
 
 test("--angle-line holds 3:1 contrast on every UI colourway across theme.css and brand tokens", () => {

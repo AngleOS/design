@@ -29,6 +29,8 @@ Hard-code none of these in an app: use the semantic tokens (section 4).
 | **Silver** (`silver`) | `#C8C8C8` | 200, 200, 200 | Neutral: a light ground, monochrome on photos | 11.3:1 | 1.6:1 |
 | **White** (`white`) | `#FFFFFF` | 255, 255, 255 | The wordmark on Night; light grounds | 19.0:1 | 1.0:1 |
 
+On Night, outlines and focus rings use Castleton 300 (`castleton-300`, `#729787`, `--ring` and `--sidebar-ring`), matching Paper's Castleton ring (`#145237`); Pear is for actions, active indicators and the mark.
+
 Tints and shades: 50–400 mix the colour into white, 600–950 into black, 500 is the colour (p. 12 shows Pear's).
 
 | Step | Pear | Castleton Green | Night |
@@ -115,7 +117,7 @@ theme works. App code that needs a new colour role adds a token to the theme, no
 | `--success` | `#0B5A26` | `#C4F5CC` | success and done states |
 | `--border` | `#E1E6DF` | `#162E23` | dividers |
 | `--input` | `#E1E6DF` | `#1F3F31` | form control edges |
-| `--ring` | `#145237` | `#E3EF26` | the focus ring |
+| `--ring` | `#145237` | `#729787` | the focus ring |
 | `--sidebar` | `#F6F8F5` | `#0A1814` | the app sidebar's own set |
 | `--sidebar-foreground` | `#07120F` | `#EEF3EC` | text on `sidebar` |
 | `--sidebar-primary` | `#145237` | `#E3EF26` | the sidebar's `primary` |
@@ -123,7 +125,7 @@ theme works. App code that needs a new colour role adds a token to the theme, no
 | `--sidebar-accent` | `#EAEFE8` | `#12291F` | the sidebar's `accent` |
 | `--sidebar-accent-foreground` | `#07120F` | `#EEF3EC` | text on `sidebar-accent` |
 | `--sidebar-border` | `#E1E6DF` | `#142A20` | the sidebar's `border` |
-| `--sidebar-ring` | `#145237` | `#E3EF26` | the sidebar's `ring` |
+| `--sidebar-ring` | `#145237` | `#729787` | the sidebar's `ring` |
 | `--code-keyword` | `#9A0D22` | `#FFC9C2` | syntax highlighting and diffs (4.5:1 on `sunken` and `muted`) |
 | `--code-string` | `#0A3069` | `#CFE6FF` | syntax highlighting |
 | `--code-title` | `#5A2FA8` | `#E6D0FF` | syntax highlighting |

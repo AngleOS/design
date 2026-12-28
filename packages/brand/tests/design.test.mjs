@@ -31,6 +31,10 @@ test("DESIGN.md names every semantic token of the Angle theme, each theme, the r
   }
   assert.ok(committed.includes(radius));
   assert.ok(committed.includes(`--chart-${chartColors.length}`));
+  assert.ok(committed.includes(`| \`--ring\` | \`${themes.paper.colors.ring}\` | \`${scales.castleton[300]}\` |`));
+  assert.ok(committed.includes(`| \`--sidebar-ring\` | \`${themes.paper.colors["sidebar-ring"]}\` | \`${scales.castleton[300]}\` |`));
+  assert.ok(committed.includes(`| \`--primary\` | \`${themes.paper.colors.primary}\` | \`${palette.pear.hex}\` |`));
+  assert.ok(committed.includes("`castleton-300`") && committed.includes("Pear is for actions"));
 });
 
 test("DESIGN.md lists the Night scale in §2 and explains sunken depth in §6", () => {

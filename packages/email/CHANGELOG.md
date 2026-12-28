@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.7.1](https://github.com/AngleOS/design/compare/email-v0.7.0...email-v0.7.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **deps:** bump the npm group with 17 updates ([#429](https://github.com/AngleOS/design/issues/429)) ([b91eb90](https://github.com/AngleOS/design/commit/b91eb90822ae2b1666462a7377add25380f2fd73))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @angleos/brand bumped from ^1.23.4 to ^1.24.0
+    * @angleos/ui bumped from ^0.39.4 to ^0.39.5
+
 ## [0.7.0](https://github.com/AngleOS/design/compare/email-v0.6.5...email-v0.7.0) (2026-12-21)
 
 
