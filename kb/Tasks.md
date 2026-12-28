@@ -30,9 +30,9 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [kb: sync from ca-macbook-pro (conflicts with master)](https://github.com/AngleOS/design/pull/7) `design#7`
 - [MIT licence for the code, Angle marks reserved: the repo is public](https://github.com/AngleOS/design/pull/69) `design#69`
 - [ci: a master run that can release is never cancelled in progress](https://github.com/AngleOS/design/pull/111) `design#111`
-- [Client brand manifest: brand.json + schema + createBrand() loader, published to cdn.anglehq.net/brands/<slug>/, with no client data in @angleos packages](https://github.com/AngleOS/design/issues/208) `design#208` · Medium
-- [Publish a client's brand assets to cdn.anglehq.net/brands/<slug>/ from its own repo's CI](https://github.com/AngleOS/design/issues/216) `design#216` · Medium
 - [release: publish to packages.anglehq.net; npm.ca-server and its CA certificate go](https://github.com/AngleOS/design/pull/229) `design#229`
 - [brand: Angle Games, a client brand, at @angleos/brand/angle-games](https://github.com/AngleOS/design/pull/236) `design#236`
-- [Verify design#192 release-please flow on master and update projects' angleos.breaking()](https://github.com/AngleOS/design/issues/273) `design#273` · High
 - [build(deps): bump the npm group across 1 directory with 10 updates](https://github.com/AngleOS/design/pull/278) `design#278`
+- [Verify first live client-repo publish to `cdn.anglehq.net/brands/<slug>/` via `publish-client-brand.yml](https://github.com/AngleOS/design/issues/342) `design#342` · Low
+- [Weekly memory consolidation (2026-W51)](https://github.com/AngleOS/design/issues/359) `design#359`
+- [Weekly UI candidates (2026-W51)](https://github.com/AngleOS/design/issues/361) `design#361`
