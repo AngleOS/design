@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.2](https://github.com/AngleOS/design/compare/print-v0.5.1...print-v0.5.2) (2026-12-28)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @angleos/brand bumped from ^1.24.0 to ^1.25.0
+
 ## [0.5.1](https://github.com/AngleOS/design/compare/print-v0.5.0...print-v0.5.1) (2026-12-27)
 
 
