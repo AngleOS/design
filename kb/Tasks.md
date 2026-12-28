@@ -33,5 +33,5 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [brand: Angle Games, a client brand, at @angleos/brand/angle-games](https://github.com/AngleOS/design/pull/236) `design#236`
 - [build(deps): bump the npm group across 1 directory with 10 updates](https://github.com/AngleOS/design/pull/278) `design#278`
 - [Verify first live client-repo publish to `cdn.anglehq.net/brands/<slug>/` via `publish-client-brand.yml](https://github.com/AngleOS/design/issues/342) `design#342` · Low
-- [Weekly memory consolidation (2026-W51)](https://github.com/AngleOS/design/issues/359) `design#359`
-- [Weekly UI candidates (2026-W51)](https://github.com/AngleOS/design/issues/361) `design#361`
+- [build(deps-dev): bump jsdom from 29.1.1 to 31.2.0](https://github.com/AngleOS/design/pull/357) `design#357`
+- [build(deps): bump style-to-object from 1.0.14 to 2.0.2](https://github.com/AngleOS/design/pull/356) `design#356`
