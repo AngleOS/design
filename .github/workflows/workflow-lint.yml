@@ -4,13 +4,22 @@ name: workflow-lint
 # `steps.*` a job reads resolves, a job that checks its repo out can read it, every job's token has `permissions:` and
 # no `write` it doesn't use, React Doctor never fails CI, a job a pull request runs reads no secret but the token and
 # the artifact store's, and dependabot.yml declares no registry for packages.anglehq.net and covers every directory
-# with a lockfile, Dockerfile or compose file. A rule that holds in every repo is checked here, not by a test in each
+# with a lockfile, Dockerfile or compose file, a setup step after a failable one shares the `always()`/`!cancelled()`
+# of the steps that use it (infra#1200), and every gitleaks scan runs with `--verbose --redact`. A rule that holds in every repo is checked here, not by a test in each
 # repo that restates its YAML.
 #
-# The canonical copy is the hub's templates/workflows/workflow-lint.yml with its check, the hub's
-# lib/angleops/workflowlint.py and the YAML reader it uses, lib/angleops/runnerlint.py (copied to
-# .github/scripts/workflow-lint/): `pj forms` puts all three in every repo. The hub's `pj audit` runs the same check
-# over every repo's default branch, and agents/guard.py refuses an agent's commit or push that breaks it.
+# In a private repo it also keeps agent branches off GitHub-hosted runners (projects#1163): no job on `macos-*`,
+# `ubuntu-*` or `windows-*` in a workflow an agent branch or a PR can start; only `workflow_dispatch`, `schedule`,
+# `release` or a push to master/tags may. Hosted minutes come out of the org's included quota (macOS counts 10×) and the
+# Actions budget is $0 with a hard stop; on 2026-12-10 one agent branch's push-triggered `macos-26` leg spent most of the
+# month's 3,000 minutes in a day (angle-ai#6385). A public repo's hosted minutes are free: `pj forms` drops that step
+# from its copy (lib/angleops/provision.py PRIVATE_ONLY_STEP).
+#
+# The canonical copy is the hub's templates/workflows/workflow-lint.yml with its checks, the hub's
+# lib/angleops/workflowlint.py and lib/angleops/runnerlint.py (the hosted-runner check and the YAML reader workflowlint
+# uses), copied to .github/scripts/workflow-lint/: `pj forms` puts all three in every repo. The hub's `pj audit` runs
+# the workflow rules over every repo's default branch, its tests/lint.py runs both checks on its own workflows, and
+# agents/guard.py refuses an agent's commit or push that breaks either.
 on:
   pull_request:
     paths:

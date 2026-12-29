@@ -13,16 +13,16 @@ a code identifier never trips it, and matches whole words, case-insensitively.
   words to avoid), negative parallelism ("not just X but Y"), a trailing ", ensuring…" clause, an emoji opening a
   heading or bullet. Any one fails the file.
 - **warn**: words fine in one sense and slop in another ("deliver value", "key benefits", "seamless"), hidden verbs,
-  uncited superlatives, apologetic or vague UI copy ("Submit", "Oops"), Title Case headings (a word the page's prose
-  capitalises mid-sentence is a name), more than one spaced em dash per 200 words. More than MAX_WARNINGS in one file
-  fails it.
+  uncited superlatives, apologetic or vague UI copy ("Submit", "Oops"), a corrective contrast ("days, not months") or
+  a doubled negation ("No contract, no card."), Title Case headings (a word the page's prose capitalises mid-sentence
+  is a name), more than one spaced em dash per 200 words. More than MAX_WARNINGS in one file fails it.
 
 Each hit is printed as `path:line: fail|warn: <what> — <do instead>` with the sentence it came from. A Markdown or
 text line holding `slop-lint: allow` (in a comment, with the reason) is skipped, and in HTML the element after such a
 comment: the skill's single exceptions with a written reason. `--words FILE` adds a repo's own Fail phrases, one per
 line (`#` comments; a line is a regex when wrapped in slashes).
 
-A repo opts in by carrying this file as `.github/scripts/slop-lint.py` and running it from its CI on its README,
+A repo opts in by carrying this file as `AngleOS/<repo>/.github/scripts/slop-lint.py` and running it from its CI on its README,
 landing pages or built HTML; `pj forms` keeps every copy identical to the hub's `bin/slop-lint`. Standard library only:
 the copy runs on any runner with python3. Exit 1 when any file fails.
 """
@@ -125,10 +125,31 @@ WARN = (
             "experts say", "studies show", "research shows", "industry reports")
     + words("apologetic UI copy", "errors don't apologize: say what happened and what to do", "oops", "sorry",
             "unfortunately")
+    # "…takes days, not months.", "A partner, not a vendor.", "Built for people, not for metrics.": ", not" and a short
+    # foil (a noun phrase; "for", "by" or "with" when the clause has it too) ending a sentence of up to ~80 characters.
+    # Not read: an instruction ("Use Castleton, not Pear", "Check state, not calls"), a foil that's a name, a pair of
+    # participles ("Deleted, not rewritten"), and a sentence with code, a table cell or a parenthesis in it: what the
+    # corpus run (projects#1050) showed are plain technical contrasts. The hit is the word before the comma and the foil.
+    + pattern("corrective contrast", "say what it is; keep \"not Y\" only where a reader would otherwise assume Y",
+              r"(?:^|(?<=[.!?:;—])\s)\s*[*_\"“]*(?![\s*_\"“]*(?:use|say|write|keep|lay|judge|follow|ban|check|move|name|put|"
+              r"pick|choose|prefer|add|set|describe|link|cite|call|run|give|show|tell|make|label|count|ask|read|treat|"
+              r"measure|test|fix|answer|state|list|mark|quote|sort|rank|review|report|expand|open)\b)[^.!?:;—\n()|¤]{0,70}?"
+              r"(?P<hit>(?:\b(?P<prep>for|by|with)\s+(?:[\w'’-]+\s+){0,3}?)?\b(?![\w'’-]*ed,)"
+              r"[\w'’-]+,\s+not\s+(?(prep)(?P=prep)\s+|(?!(?:yet|only|just|merely|even|necessarily|always|all|every|"
+              r"quite|really|so|too|very|that|because|if|when|for|to|in|on|by|with|at|from|as|of|into|through|until|"
+              r"since|about|after|before|here|there|now|again|once|ever|much|many|enough|least|exactly|how|what|why|"
+              r"where|who|whether|it|ours|mine|yours|theirs|them|us)\b|[a-z]+ed[*_\"”]*(?:[.!?;:)]|\s—|\s*$)))"
+              r"(?:(?:a|an|the|your|our|their|its|his|her|this|that|one|some|any|every|my)\s+)?(?-i:[a-z])[\w'’-]*"
+              r"(?:\s+[\w'’-]+){0,2}[*_\"”]*)(?=[.!?]|\s*$)")
+    # "No contract, no card.": the whole sentence, or the whole heading or badge; a longer list of noes is a list of
+    # rules
+    + pattern("doubled negation", "say what there is: \"Pay monthly; cancel any time.\"",
+              r"(?:^|(?<=[.!?])\s)\s*[*_\"“]*(?-i:N)o\s+[\w'’-]+(?:\s+[\w'’-]+){0,2},\s+no\s+[\w'’-]+(?:\s+[\w'’-]+)"
+              r"{0,2}[*_\"”]*(?:[.!?][*_\"”]*(?=\s|$)|\s*$)")
 )
 
 EMOJI_OPENER = re.compile(r"^\s*(#{1,6}\s+|[-*+]\s+|\d+\.\s+)(\*\*)?\s*([^\w\s`*\[(<\"'#])")
-HEADING = re.compile(r"^\s*#{1,6}\s+(.+?)\s*#*\s*$")
+HEADING = re.compile(r"^\s*#{1,6}\s+(.+)", re.M)
 MINOR = {"a", "an", "the", "and", "or", "but", "for", "nor", "of", "on", "in", "to", "at", "by", "with", "as", "vs",
          "from", "into", "via"}
 
@@ -330,7 +351,8 @@ def check_blocks(blocks, extra=()):
         for level, rules in (("fail", fail), ("warn", WARN)):
             for rx, label, fix in rules:
                 for m in rx.finditer(text):
-                    hits.append((line, level, f"{label} \"{m.group(0).strip()}\"", fix, sentence(text, m.start())))
+                    g = "hit" if "hit" in rx.groupindex else 0   # a rule's own part of a longer match
+                    hits.append((line, level, f"{label} \"{m.group(g).strip()}\"", fix, sentence(text, m.start(g))))
         if kind == "button" and re.fullmatch(r"\s*submit\s*", text, re.I):
             hits.append((line, "warn", "\"Submit\" button", "say what it does (\"Save changes\")", text.strip()))
         if kind == "heading" and title_case(text, names):

@@ -6,7 +6,7 @@ projects: ["AngleOS/5"]
 body:
   - type: markdown
     attributes:
-      value: "Submitting starts a Claude session on **ca-server** within a minute (agentd): worktree, branch `claude/issue-<n>`, a PR with `Fixes #<n>`, a thread in Mattermost `#agents`. Watch or steer it from the Claude app; review the PR to give feedback. Remove the `agent` label to stop it."
+      value: "Submitting starts a Claude session on **ca-server** within a minute (agentd): worktree, branch `agent/issue-<n>`, a PR with `Fixes #<n>`, a thread in Mattermost `#agents`. Watch or steer it from the Claude app; review the PR to give feedback. Remove the `agent` label to stop it."
   - type: textarea
     id: goal
     attributes:
