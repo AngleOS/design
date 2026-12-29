@@ -55,15 +55,15 @@ Run the same check locally against a static build or a tailnet-only staging host
 npx angleos-lighthouse --serve-dir dist --urls "/" --preset site --no-blocking
 
 # Tailnet staging host (from a Tailscale-connected machine)
-npx angleos-lighthouse --base-url https://docs.angle-ai.dev.ca-server --urls "/" --preset docs --no-blocking
+npx angleos-lighthouse --base-url https://docs.angle-ai.dev.angle.internal --urls "/" --preset docs --no-blocking
 
 # Tailnet staging host over an SSH tunnel to ca-server's Traefik
 ssh -N -L 8443:127.0.0.1:443 ca-server
 npx angleos-lighthouse \
-  --base-url https://angle-ai.dev.ca-server:8443 \
+  --base-url https://angle-ai.dev.angle.internal:8443 \
   --urls "/sign-in" \
   --preset app \
-  --extra-chrome-flags "--host-resolver-rules=MAP *.ca-server 127.0.0.1" \
+  --extra-chrome-flags "--host-resolver-rules=MAP *.angle.internal 127.0.0.1" \
   --no-blocking
 ```
 

@@ -1,6 +1,7 @@
 // The commit this Storybook was built from, on the Welcome page's footer (Welcome.mdx). The deploy writes `build.json`
-// (`{"sha", "built_at"}`) beside index.html (.github/workflows/deploy.yml), so https://design.ca-server/build.json and
-// this line both name the live release (design#204). `storybook dev` and a local build have no build.json: no line.
+// (`{"sha", "built_at"}`) beside index.html (.github/workflows/deploy.yml), so
+// https://design.angle.internal/build.json and this line both name the live release (design#204). `storybook dev`
+// and a local build have no build.json: no line.
 import { useEffect, useState } from "react";
 
 export const REPO = "https://github.com/AngleOS/design";

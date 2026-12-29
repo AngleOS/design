@@ -78,15 +78,15 @@ Reports (`<slug>-mobile.html`, `<slug>-mobile.json`, `<slug>-desktop.html`, `<sl
 
 ### Tailnet-only staging hosts
 
-Staging surfaces such as `https://angle-ai.dev.ca-server`, `https://docs.angle-ai.dev.ca-server`,
-`https://site.angle-ai.dev.ca-server`, and `https://design.ca-server` are only reachable over Tailscale.
+Staging surfaces such as `https://angle-ai.dev.angle.internal`, `https://docs.angle-ai.dev.angle.internal`,
+`https://site.angle-ai.dev.angle.internal`, and `https://design.angle.internal` are only reachable over Tailscale.
 
 On a host connected to the tailnet with split DNS active (such as `ca-server` or a developer workstation on Tailscale),
 run against the staging URL directly:
 
 ```sh
 npx angleos-lighthouse \
-  --base-url https://docs.angle-ai.dev.ca-server \
+  --base-url https://docs.angle-ai.dev.angle.internal \
   --urls "/" \
   --urls "/getting-started" \
   --preset docs \
@@ -100,12 +100,12 @@ point Chrome at the forwarded port with `--host-resolver-rules` (keeping the rea
 # Terminal 1: forward local 8443 to Traefik on ca-server
 ssh -N -L 8443:127.0.0.1:443 ca-server
 
-# Terminal 2: resolve *.ca-server to 127.0.0.1 inside Chrome
+# Terminal 2: resolve *.angle.internal to 127.0.0.1 inside Chrome
 npx angleos-lighthouse \
-  --base-url https://angle-ai.dev.ca-server:8443 \
+  --base-url https://angle-ai.dev.angle.internal:8443 \
   --urls "/sign-in" \
   --preset app \
-  --extra-chrome-flags "--host-resolver-rules=MAP *.ca-server 127.0.0.1" \
+  --extra-chrome-flags "--host-resolver-rules=MAP *.angle.internal 127.0.0.1" \
   --no-blocking
 ```
 

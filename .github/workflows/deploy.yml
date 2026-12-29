@@ -1,7 +1,7 @@
 name: deploy
 run-name: deploy ${{ github.sha }}
 
-# Publishes Storybook (@angleos/ui at /) and the Angle brand book (/brand/) to https://design.ca-server
+# Publishes Storybook (@angleos/ui at /) and the Angle brand book (/brand/) to https://design.angle.internal
 # (AngleOS/infra#395, D-009) on every push to master.
 #
 # Split across two jobs (AngleOS/infra#835, part of infra#443):
@@ -10,8 +10,8 @@ run-name: deploy ${{ github.sha }}
 #      (192.168.0.80:5004/design/site) as a single-layer OCI image, emitting its content-addressed @sha256: digest.
 #   2. `deploy` runs on ca-server's dedicated deploy-design runner without a checkout, node_modules, or local build:
 #      it pulls and SHA-256-verifies that exact digest from 127.0.0.1:5004, runs publish.sh and smoke-test.sh, and
-#      verifies https://design.ca-server/build.json. This keeps Storybook's ~20 GB/day build writes off ca-server's SSD
-#      and leaves ci.yml's verdaccio warm workspace untouched.
+#      verifies https://design.angle.internal/build.json. This keeps Storybook's ~20 GB/day build writes off
+#      ca-server's SSD and leaves ci.yml's verdaccio warm workspace untouched.
 #
 # It doesn't wait for master's `ci` (design#204): that run also waits for `ci-light` runners, `verdaccio` and the
 # release, and a queued master `ci` that a newer push replaces ends `cancelled`, so deploying on its success left
@@ -20,7 +20,8 @@ run-name: deploy ${{ github.sha }}
 # for it, so the newest commit is published last; cancelling instead would keep the site from updating while merges
 # arrive faster than a deploy takes (AngleOS/projects#2539). kb/ isn't on the site, so a push that changes only kb/
 # doesn't deploy (as `ci` skips it).
-# `build.json` names the commit the live site was built from: https://design.ca-server/build.json and the Welcome page.
+# `build.json` names the commit the live site was built from: https://design.angle.internal/build.json and the
+# Welcome page.
 on:
   push:
     branches: [master]
@@ -127,13 +128,13 @@ jobs:
                   tf.extractall(dest, filter="data")
           print(f"pulled design/site@{digest} ({got_size} bytes) into {dest}")
           PY
-      - name: Publish to design.ca-server
+      - name: Publish to design.angle.internal
         run: |
           ~/deploy/infra/design/scripts/publish.sh "${{ runner.temp }}/site" "${GITHUB_SHA:0:12}"
           ~/deploy/infra/design/scripts/smoke-test.sh --published
       - name: The site serves this commit
         run: |
-          live=$(curl -fsS --max-time 10 https://design.ca-server/build.json)
+          live=$(curl -fsS --max-time 10 https://design.angle.internal/build.json)
           echo "$live"
           python3 -c 'import json, os, sys; sha = json.loads(sys.argv[1]).get("sha"); sys.exit(0 if sha == os.environ["GITHUB_SHA"] else 1)' "$live" ||
-            { echo "::error::https://design.ca-server/build.json does not name $GITHUB_SHA"; exit 1; }
+            { echo "::error::https://design.angle.internal/build.json does not name $GITHUB_SHA"; exit 1; }
