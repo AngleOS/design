@@ -1,12 +1,12 @@
 name: "Agent task (Mac)"
-description: "Hand a well-scoped task to a Claude session on the MacBook (label `agent:mac`)"
+description: "Hand a Mac-only task (Xcode, macOS, the desktop) to a Claude session on the MacBook (labels `agent:mac`, `host-only`)"
 type: Task
-labels: ["agent:mac"]
+labels: ["agent:mac", "host-only"]
 projects: ["AngleOS/5"]
 body:
   - type: markdown
     attributes:
-      value: "Submitting starts a Claude session on **the MacBook** within a minute (agentd): worktree, branch `claude/issue-<n>`, a PR with `Fixes #<n>`, a thread in Mattermost `#agents`. Watch or steer it from the Claude app; review the PR to give feedback. Remove the `agent:mac` label to stop it."
+      value: "Submitting starts a Claude session on **the MacBook** within a minute (agentd): worktree, branch `agent/issue-<n>`, a PR with `Fixes #<n>`, a thread in Mattermost `#agents`. Watch or steer it from the Claude app; review the PR to give feedback. Remove the `agent:mac` label to stop it. Use this form only for work that needs the Mac (Xcode, macOS, the desktop); anything else: the Agent task form, which any host can take."
   - type: textarea
     id: goal
     attributes:

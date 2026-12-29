@@ -46,11 +46,41 @@ nothing this check doesn't catch in every repo at once.
   run has the base's ref). A `secrets.<X> != ''` (whether it's set) isn't a read. Never an `env.<X>`, even one the
   workflow sets from such a check, nor a step output: any earlier step of the job, the PR's code, can rewrite
   `env.<X>` through `$GITHUB_ENV` (angle-ai#6797's review), so restate the event or ref in the gate itself.
+- **A merge doesn't cancel the master run a deploy waits for** (`master_cancel`, projects#2539). Read across a repo's
+  workflows (`master_findings`): a workflow another one's `on: workflow_run: workflows:` names, when it runs on a push
+  to master, has no `concurrency:` (its own or a job's) that cancels a master run in progress: `cancel-in-progress`
+  false, or an expression false on every master run (`${{ github.event_name == 'pull_request' }}`, a `github.ref !=
+  'refs/heads/master'`), or a group with `github.run_id`. Else each merge cancels the run before it, and a deploy that
+  takes only a green run doesn't come while merges keep landing (angle-ai-protocol's testnet, 2026-12-22, 90 min).
+- **A master push's change detection doesn't start from the push before** (`master_base`, projects#2539). In such a
+  workflow, or one that deploys from a push to master itself (a job with `environment:`, or `deploy` a word of its id), no
+  step a master push runs reads `github.event.before` (nor the workflow's or job's `env:`), or runs
+  `dorny/paths-filter` / `tj-actions/changed-files` without `base:` / `base_sha:` (they default to it on a push): what
+  a cancelled, replaced or red run before it left untested is outside that range, and nothing tests it. Diff against
+  the last green master run's commit (angle-ai#7142), or run everything on a push. A job or step whose `if:` is false
+  on a push (`github.event_name == 'pull_request'`) isn't read.
+- **A setup step that later `always()`/`!cancelled()` steps depend on isn't skipped on an earlier failure** (`setup_if`,
+  infra#1200). When a step sets up a toolchain (`actions/setup-*`, `*/setup-*`, `foundry-toolchain`, etc.), appends to
+  `$GITHUB_PATH` or `/usr/local/bin`, or exports variables via `$GITHUB_ENV`, sits after an earlier non-checkout step
+  that can fail, and lacks `always()`/`!cancelled()` itself, any failure before it skips the setup and makes later
+  `always()`/`!cancelled()` steps fail with "tool missing" or empty variables — hiding the real failure (infra job
+  162042035187: a gitleaks hit skipped `Install shellcheck` and surfaced as "shellcheck missing"). Give the setup step
+  `always()`/`!cancelled()`, guard the later step on the setup succeeding (or `env.<VAR> != ''` / `hashFiles(…)`), or
+  bake the tool into the runner image.
+- **Every `gitleaks` scan names its finding and redacts the secret** (`gitleaks_flags`, infra#1200). Each command
+  a step runs that scans with gitleaks (`git|detect|dir|protect|stdin`, the binary from any path or as an image, with
+  any persistent flags before the subcommand) passes `--verbose` (or `-v`) and full redaction (a bare `--redact` or
+  `--redact=100`; the last of each flag wins, as in gitleaks), so a failed secret scan names the file and rule in CI
+  logs without printing the secret value. Commands are read one at a time by a small shell tokenizer (quotes, backslashes,
+  continuations, `$(…)`/`<(…)`/`>(…)`, `$'…'`, `#` comments, heredoc bodies and redirections handled; an unclosed quote is
+  read as a literal), so a comment, heredoc or another command can't supply a flag; flags end at `--`, and a value
+  flag's argument is never read as a flag. The guard leaves this rule and `setup_if` out for now (`GUARD_PENDING`).
 
-A `# noqa: <rule> <reason>` on a job's key line, or in the comment lines right above it, exempts that job from the
-rules it names (RULES) and no other: angle-ai's desktop-nightly-report reads the nightly run whether it passed or not
-(`# noqa: the fleet's workflow_run gate`, angle-ai#6759) and keeps the others. A bare `# noqa`, or one that names rules
-but no reason, exempts nothing (D-20261219-1762-delegated).
+A `# noqa: <rule>[,<rule>] — <reason>` (the dash/colon is optional; whitespace also separates the rules from the reason)
+on a job's key line, or in the comment lines right above it at the job's indentation or less, exempts that job from the
+leading comma-separated RULES it names and no other: a rule name mentioned in the English reason never exempts that
+rule. A `# noqa` with no known rule, an unknown rule, or no reason exempts nothing and is itself a finding
+(D-20261219-1762-delegated, projects#1753).
 
 Also `.github/dependabot.yml`: no `registries:` entry for packages.anglehq.net (`dependabot_problems`; the org-level
 registry serves it to every repo's Dependabot, and an inline one fails GitHub's validation, filmkit#201), and **every
@@ -62,7 +92,8 @@ out on purpose is named in `# noqa: dependabot /<dir> <reason>` (anywhere in the
 the `/…` words right after `dependabot` are its directories, not a path in the reason, and `/` is the root alone.
 
 Where it runs: every repo's CI on a PR that touches its workflows or dependabot.yml (`pj forms` copies this file and
-runnerlint.py to .github/scripts/workflow-lint/ beside templates/workflows/workflow-lint.yml), agents/guard.py on an
+runnerlint.py to .github/scripts/workflow-lint/ beside templates/workflows/workflow-lint.yml, which in a private repo
+also runs runnerlint.py itself, the hosted-runner check, projects#2911), agents/guard.py on an
 agent's commit or push, `pj audit` (lib/angleops/repoaudit.py: CHECKS, and `dependabot`, `dependabot_coverage`) over
 every hub repo after the merge, and tests/lint.py over the hub's own (or another repo's with --workflows). Standard library and
 runnerlint's YAML reader only.
@@ -79,11 +110,19 @@ try:
 except ImportError:     # the copy `pj forms` puts in a repo's .github/scripts/workflow-lint/, beside runnerlint.py
     import runnerlint
 
-RULES = ("workflow_run", "outputs", "checkout", "permissions", "react_doctor", "pr_secrets")
+RULES = ("workflow_run", "outputs", "checkout", "permissions", "react_doctor", "pr_secrets", "master_cancel",
+         "master_base", "setup_if", "gitleaks_flags")
 # the `pj audit` check (lib/angleops/repoaudit.py) each rule reports under
 CHECKS = {"workflow_run": "workflow_rules", "outputs": "workflow_rules", "checkout": "workflow_rules",
-          "permissions": "token_permissions", "react_doctor": "react_doctor", "pr_secrets": "pr_secrets"}
+          "permissions": "token_permissions", "react_doctor": "react_doctor", "pr_secrets": "pr_secrets",
+          "master_cancel": "workflow_rules", "master_base": "workflow_rules", "setup_if": "workflow_rules",
+          "gitleaks_flags": "secret_scan", "noqa": "workflow_rules"}
+# Rules the guard (lib/angleops/policy/pr.py) leaves out until angle-ai's Go port, which the live hook runs
+# (`internal/policy/workflowlint.go`), has them, so the Python and Go evaluators decide the shared fixtures alike.
+# CI's workflow-lint, `pj audit` and tests/lint.py apply them now (infra#1200).
+GUARD_PENDING = ("setup_if", "gitleaks_flags")
 NOQA = re.compile(r"#\s*noqa\b:?(.*)")
+_NOQA_RULES = re.compile(r"^([A-Za-z_][\w-]*(?:\s*,\s*[A-Za-z_][\w-]*)*)(?:\s*(?:[:;—–-]+|\s)\s*|\s*$)(.*)")
 _BLOCK = re.compile(r"(^|:\s|-\s)([|>])[+-]?\d?$")
 _EXPR = re.compile(r"\$\{\{(.*?)\}\}", re.S)
 _NEEDS = re.compile(r"\bneeds\.([A-Za-z_][\w-]*)(?:\.outputs\.([A-Za-z_][\w-]*))?")
@@ -118,6 +157,62 @@ PR_EVENTS = ("pull_request", "pull_request_target")
 PR_SECRETS = {"GITHUB_TOKEN", "ARTIFACTS_R2_ACCESS_KEY_ID", "ARTIFACTS_R2_SECRET_ACCESS_KEY", "ARTIFACTS_SIGNING_KEY"}
 _SECRET = re.compile(r"\bsecrets\.([A-Za-z_]\w*)")
 _SECRET_SET = re.compile(r"\bsecrets\.\w+\s*[!=]=\s*''|''\s*[!=]=\s*secrets\.\w+")
+# `setup_if` (infra#1200): setup actions and shell patterns that establish tools or env vars for later steps
+_SAFE_UNGATED_ACTION = re.compile(
+    r"^(?:actions/(?:upload-artifact|cache/save)|AngleOS/infra/\.github/actions/upload-artifact"
+    r"|\./\.github/actions/upload-artifact)(?:@|$)")
+_SETUP_TOOLS = (
+    (re.compile(r"^(?:actions/setup-node|\./.*setup-pnpm|[^/]+/setup-pnpm|[^/]+/setup-node)(?:@|$)"),
+     ("node", "npm", "npx", "pnpm", "yarn", "corepack")),
+    (re.compile(r"^actions/setup-go(?:@|$)"), ("go", "gofmt")),
+    (re.compile(r"^actions/setup-python(?:@|$)"), ("python", "python3", "pip", "pip3", "pytest", "uv")),
+    (re.compile(r"^actions/setup-java(?:@|$)"), ("java", "javac", "mvn", "gradle")),
+    (re.compile(r"^actions/setup-dotnet(?:@|$)"), ("dotnet",)),
+    (re.compile(r"^grafana/setup-k6-action(?:@|$)"), ("k6",)),
+    (re.compile(r"^foundry-rs/foundry-toolchain(?:@|$)"), ("forge", "cast", "anvil", "chisel")),
+    (re.compile(r"^docker/setup-buildx-action(?:@|$)"), ("buildx",)),
+    (re.compile(r"^sigstore/cosign-installer(?:@|$)"), ("cosign",)),
+    (re.compile(r"^(?:actions|[^/]+)/setup-[\w-]+(?:@|$)"), ()),
+)
+_ENV_REDIR = re.compile(r'''>>\s*["']?\$?\{?GITHUB_ENV\}?["']?''')
+_PATH_WRITE = re.compile(r'''>>\s*["']?\$?\{?GITHUB_PATH\}?["']?''')
+_SYS_INSTALL = re.compile(
+    r"(?:(?:^|(?<=[\s;&|(]))install\s+(?:-[^\s;&|(]+\s+)*[^\s;&|(]+\s+/usr/local/bin\b"
+    r"|\bapt-get\s+install\b|\bbrew\s+install\b|\bnpm\s+install\s+-g\b)")
+_CLEANUP_RUN = re.compile(
+    r"^\s*(?:rm\s+-rf|docker\s+image\s+(?:rm|ls\b)|docker\s+compose\s+down"
+    r"|(?:\.\./|\./|\S*/)?(?:ci-buildkit\.sh|e2e\.sh)\s+down"
+    r"|(?:\.\./|\./|\S*/)?memory-watch\.sh\s+report|kill\s+)")
+_FILE_GUARD_EXIT0 = re.compile(r"^\s*\[\s+-[sfe][ \t]+[^\]\s][^\]]*\]\s*\|\|\s*exit\s+0\b")
+_ONLY_OUTPUT = re.compile(r'''^(?:if\s+\[[^\]]+\];\s*then\s+)?echo[ \t]+[^>\s][^>\n]*>>\s*"?\$GITHUB_OUTPUT"?''')
+_TRAILING_EXIT = re.compile(r"&&\s*exit\s+\d+\s*$")
+_REPO_SCRIPT = re.compile(r"(?:^|[\s;&|(])(?:\.?/)?(?:bin|scripts|ci|deploy|ops|hosts)/[\w.-]+|\bmake\b")
+_TOOL_NAME_STOP = frozenset({
+    "install", "setup", "set", "up", "and", "the", "for", "with", "from", "pinned", "in", "on", "to", "of",
+    "tests", "its", "their", "are", "made", "test", "ci", "holds", "none", "keys", "binary", "tool", "cli",
+})
+# `gitleaks_flags` (infra#1200): the subcommands that scan, and gitleaks v8's flags (persistent and per-subcommand)
+# that take a value, so the word after one is neither the subcommand nor a flag. `--redact` takes none: a bare one is
+# 100%, `--redact=<n>` redacts n%.
+_GITLEAKS_SCANS = frozenset({"git", "detect", "dir", "directory", "files", "protect", "stdin"})
+_GITLEAKS_VALUE_FLAGS = frozenset({
+    "-c", "--config", "--exit-code", "-r", "--report-path", "-f", "--report-format", "-b", "--baseline-path", "-l",
+    "--log-level", "--max-target-megabytes", "-i", "--gitleaks-ignore-path", "--enable-rule", "--max-decode-depth",
+    "--report-template", "--diagnostics", "--diagnostics-dir", "--timeout", "--max-archive-depth",
+    "-s", "--source", "--log-opts", "--platform"})
+_GITLEAKS_TRUE = frozenset({"1", "t", "T", "true", "TRUE", "True"})
+_DQUOTED = re.compile(r'"((?:[^"\\]|\\.)*)"', re.S)
+_DQ_ESCAPE = re.compile(r'\\\r?\n|\\([$`"\\])')
+_SQUOTED = re.compile(r"'([^']*)'")
+_DQ_RUN = re.compile(r'[^\\"`$]+')
+_WORD_RUN = re.compile(r"[^ \t\r\n\\'\"`$<>();&|]+")
+_ANSI_C = re.compile(r"\$'((?:[^'\\]|\\.)*)'", re.S)
+_ANSI_ESCAPE = re.compile(r"\\(.)", re.S)
+_REDIR_OP = re.compile(r"&>>?|<<<|<<-?|<>|>>|>\||[<>]&?")
+_ENV_CHECKED = re.compile(r"\benv\.([A-Za-z_]\w*)\s*!=\s*''")
+_ENV_DEFAULT_HEAD = re.compile(r"\$\{[A-Za-z_]\w*:?-")     # `${VAR:-` / `${VAR-`: VAR has a default (its text is kept)
+_ENV_READ = re.compile(r"\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)|\benv\.([A-Za-z_]\w*)\b")
+_STEP_REF = re.compile(r"\bsteps\.([A-Za-z_][\w-]*)\.(?:outcome|conclusion|outputs)\b")
 
 
 def inline_block_scalars(text):
@@ -169,21 +264,53 @@ def _steps(job):
     return [s for s in st if isinstance(s, dict)] if isinstance(st, list) else []
 
 
-def _exempt(text, job_id):
-    """The RULES a `# noqa: <rule>` on the job's key line, or in the comment lines right above it, names."""
+def _parse_noqa(text, job_id):
+    """Parse `# noqa: <rule>[,<rule>] — <reason>` on the job's key line, or in comment lines right above it at the job's
+    indentation or less. Returns (exempt_rules, [(line, message)]): invalid `# noqa` lines exempt nothing and fail."""
     raw = text.splitlines()
     n = runnerlint._line_of(text, job_id)
+    job_ind = len(raw[n - 1]) - len(raw[n - 1].lstrip())
     top = n - 1
-    while top > 0 and raw[top - 1].lstrip().startswith("#"):
+    while (top > 0 and raw[top - 1].lstrip().startswith("#")
+           and len(raw[top - 1]) - len(raw[top - 1].lstrip()) <= job_ind):
         top -= 1
-    said = " ".join(m.group(1) for x in raw[top:n] for m in [NOQA.search(x)] if m)
-    named = {r for r in RULES if re.search(rf"(?<![\w.]){r}(?![\w.])", said)}
-    return named if _reason(said, named) else set()
+    exempt, errors, valid = set(), [], ", ".join(RULES)
+    for idx in range(top, n):
+        line = raw[idx]
+        if idx == n - 1:
+            line = line[len(runnerlint._strip_comment(line)):]
+        m = NOQA.search(line)
+        if not m:
+            continue
+        lno, tail = idx + 1, m.group(1).strip()
+        parsed = _NOQA_RULES.match(tail)
+        if not parsed:
+            errors.append((lno, f"job `{job_id}` has a `# noqa` with no known rule: name the rule(s) first, "
+                                f"`# noqa: <rule>[,<rule>] — <reason>` (rules: {valid})"))
+            continue
+        names = [r.strip() for r in parsed.group(1).split(",")]
+        bad = [r for r in names if r not in RULES]
+        if bad:
+            if not any(r in RULES for r in names):
+                errors.append((lno, f"job `{job_id}` has a `# noqa` with no known rule "
+                                    f"(got {', '.join(f'`{r}`' for r in bad)}): name the rule(s) first, "
+                                    f"`# noqa: <rule>[,<rule>] — <reason>` (rules: {valid})"))
+            else:
+                errors.append((lno, f"job `{job_id}` has a `# noqa` with unknown rule "
+                                    f"{', '.join(f'`{r}`' for r in bad)}: name only known rule(s) first, "
+                                    f"`# noqa: <rule>[,<rule>] — <reason>` (rules: {valid})"))
+            continue
+        if not _reason(parsed.group(2), RULES):
+            errors.append((lno, f"job `{job_id}` has `# noqa: {', '.join(names)}` with no reason: "
+                                f"say why (`# noqa: <rule>[,<rule>] — <reason>`)"))
+            continue
+        exempt.update(names)
+    return exempt, errors
 
 
-def _reason(said, named):
+def _reason(said, named=()):
     """Whether a `# noqa:` says why, past the rules (and the directories) it names: one that doesn't exempts nothing."""
-    rest = re.sub(r"(?<![\w.])(?:" + "|".join(map(re.escape, named | {"dependabot"})) + r")(?![\w.])", " ", said)
+    rest = re.sub(r"(?<![\w.])(?:" + "|".join(map(re.escape, set(named) | {"dependabot"})) + r")(?![\w.])", " ", said)
     return bool(re.search(r"[A-Za-z]{2}", re.sub(r"(?<!\S)/\S*", " ", rest)))
 
 
@@ -394,11 +521,11 @@ def _pr_reached(jobs, prs):
 
     def reached(jid, seen=()):
         if jid not in memo:
-            job = jobs.get(jid) if isinstance(jobs.get(jid), dict) else {}
+            job = jobs.get(jid, {})
             cond = job.get("if") if isinstance(job.get("if"), str) else ""
             memo[jid] = not (cond and _off_prs(cond, prs)) and (
                 bool(cond and _UNGATED.search(cond))
-                or all(reached(n, seen + (jid,)) for n in runnerlint._list(job.get("needs")) if n not in seen))
+                or all(reached(n, seen + (jid,)) for n in runnerlint.needs(job) if n not in seen))
         return memo[jid]
     return {jid for jid in jobs if reached(jid)}
 
@@ -428,13 +555,531 @@ def _pr_secrets():
     return ", ".join(f"`secrets.{n}`" for n in sorted(PR_SECRETS))
 
 
+MASTER = ("master", "main")
+# the change-detection actions that, on a push, diff against `github.event.before` unless handed a base → that input
+_DIFF_ACTIONS = {"dorny/paths-filter": "base", "tj-actions/changed-files": "base_sha"}
+_BEFORE = re.compile(r"\bgithub\.event\.before\b")
+_RUN_ID = re.compile(r"\bgithub\.run_id\b")
+_DEPLOY_JOB = re.compile(r"(?i)(?:^|[-_])deploy(?:[-_]|$)")     # `deploy`, `deploy-staging`; not `deployments`
+_MASTER_REF = "|".join(MASTER)
+
+
+def _term_off_master(term, events):
+    """Whether one `&&` term is false on every master run of `events` (None: of any event a pull request doesn't
+    start): `github.event_name` another event, or a `github.ref` / `github.ref_name` that isn't master's."""
+    t = _unwrap(term)
+    if len(_split(t, "||")) > 1:
+        return _off_master(t, events)
+    if m := re.fullmatch(r"github\.event_name\s*(==|!=)\s*'([\w-]+)'", t):
+        on = m.group(2) not in PR_EVENTS + ("merge_group",) if events is None else m.group(2) in events
+        return not on if m.group(1) == "==" else events is not None and set(events) == {m.group(2)}
+    if re.fullmatch(rf"github\.ref\s*!=\s*'refs/heads/(?:{_MASTER_REF})'|github\.ref_name\s*!=\s*'(?:{_MASTER_REF})'|"
+                    r"github\.ref\s*!=\s*format\(\s*'refs/heads/\{0\}'\s*,\s*github\.event\.repository\."
+                    r"default_branch\s*\)|github\.ref_name\s*!=\s*github\.event\.repository\.default_branch", t):
+        return True
+    if m := re.fullmatch(r"github\.ref\s*==\s*'refs/(heads|tags)/([^']*)'|github\.ref_name\s*==\s*'()([^']*)'", t):
+        return m.group(1) == "tags" or (m.group(2) or m.group(4)) not in MASTER
+    return bool(re.fullmatch(r"startsWith\(\s*github\.ref\s*,\s*'refs/tags/[^']*'\s*\)|github\.ref_type\s*==\s*'tag'",
+                             t))
+
+
+def _off_master(cond, events):
+    """Whether `cond` is false on every master run of `events`: each `||` branch has a term that is."""
+    return all(any(_term_off_master(t, events) for t in terms) for terms in _branches(cond))
+
+
+def _on_master_push(on):
+    """Whether a workflow's `on:` (triggers()) takes a push to master."""
+    if "push" not in on:
+        return False
+    f = on["push"] or {}
+    if "branches" in f:
+        return any(b in MASTER or _GLOB.search(str(b)) for b in runnerlint._list(f["branches"]))
+    if "branches-ignore" in f:
+        return not any(b in MASTER for b in runnerlint._list(f["branches-ignore"]))
+    return "tags" not in f
+
+
+def _cancels_master(conc):
+    """Why a `concurrency:` cancels a master run in progress, or None: `cancel-in-progress` true, or an expression not
+    false on every master run (`${{ github.event_name == 'pull_request' }}` is). A group with `github.run_id` in it
+    never holds another run, so it cancels nothing."""
+    if not isinstance(conc, dict):
+        return None             # `concurrency: <group>` alone queues, it never cancels
+    cancel, group = conc.get("cancel-in-progress"), str(conc.get("group") or "")
+    if not isinstance(cancel, str) or cancel.strip() in ("", "false") or _RUN_ID.search(group):
+        return None
+    if cancel.strip() == "true":
+        return "`cancel-in-progress: true`"
+    return None if _off_master(cancel, None) else f"`cancel-in-progress: {cancel.strip()}` (true on a master run)"
+
+
+def _concurrency_line(text):
+    """The line of the workflow's top-level `concurrency:` (its `cancel-in-progress:` when that's on its own line)."""
+    raw = text.splitlines()
+    top = next((i for i, x in enumerate(raw) if re.match(r"concurrency\s*:", x)), None)
+    if top is None:
+        return 1
+    for i in range(top + 1, len(raw)):
+        if raw[i].strip() and not raw[i][0].isspace() and not raw[i].lstrip().startswith("#"):
+            break
+        if re.match(r"\s+cancel-in-progress\s*:", raw[i]):
+            return i + 1
+    return top + 1
+
+
+def _diffs_from_before(step):
+    """Why a step diffs a master push against the push before it, or None: it reads `github.event.before`, or runs a
+    change-detection action (_DIFF_ACTIONS) without the input that sets its base."""
+    if any(_BEFORE.search(s) for s in _strings(step)):
+        return "reads `github.event.before`"
+    uses = step.get("uses") if isinstance(step.get("uses"), str) else ""
+    action = uses.split("@")[0]
+    if action in _DIFF_ACTIONS:
+        given = step.get("with") if isinstance(step.get("with"), dict) else {}
+        if not str(given.get(_DIFF_ACTIONS[action]) or "").strip():
+            return f"runs `{action}` without `{_DIFF_ACTIONS[action]}:` (on a push it diffs against the push before)"
+    return None
+
+
+def master_findings(texts):
+    """→ [(name, line, rule, message)] across one repo's workflows (`texts`: {file name: text}), for the master runs a
+    deploy depends on: each workflow another's `on: workflow_run: workflows:` names (by its `name:`, else its path),
+    and each that deploys from a push to master itself (a job with `environment:`, or `deploy` a word of its id).
+
+    - `master_cancel` (a workflow a `workflow_run` waits for, when it runs on a push to master): its concurrency, the
+      workflow's or a job's, doesn't cancel a master run in progress. A merge would cancel the run the deploy waits
+      for, and a deploy that runs only on a green run never comes (angle-ai-protocol's testnet, 2026-12-22: 90 min
+      without a deploy). Limit it to pull requests: `${{ github.event_name == 'pull_request' }}`.
+    - `master_base` (both kinds): no step a master push runs diffs against `github.event.before`, nor runs
+      dorny/paths-filter or tj-actions/changed-files without its base: when the run before was cancelled, replaced or
+      red, what it left untested is outside that range and is never tested. Compare with the last green master run's
+      commit, or run everything on a push.
+
+    A job's `# noqa: master_cancel|master_base — <reason>` exempts it, as for the other rules; the workflow's own
+    `concurrency:` is waived in repos.toml (`workflow_rules`)."""
+    docs = {}
+    for name, text in texts.items():
+        try:
+            docs[name] = runnerlint.load(inline_block_scalars(text))
+        except (ValueError, IndexError):
+            continue            # findings() already reports it
+    waited = set()
+    for doc in docs.values():
+        run = runnerlint.triggers(doc).get("workflow_run") or {}
+        waited |= {str(w) for w in runnerlint._list(run.get("workflows"))}
+    out = []
+    for name, doc in sorted(docs.items()):
+        on, jobs, text = runnerlint.triggers(doc), runnerlint.jobs(doc), texts[name]
+        if not _on_master_push(on):
+            continue
+        title = str(doc.get("name") or f".github/workflows/{name}")
+        is_waited = title in waited or f".github/workflows/{name}" in waited
+        deploys = any(isinstance(j, dict) and ("environment" in j or _DEPLOY_JOB.search(jid)) for jid, j in jobs.items())
+        if not (is_waited or deploys):
+            continue
+        who = f"`{title}` (a `workflow_run` deploy waits for it)" if is_waited else f"`{title}` (it deploys)"
+        if is_waited and (why := _cancels_master(doc.get("concurrency"))):
+            out.append((name, _concurrency_line(text), "master_cancel",
+                        f"{who} has {why}: a merge cancels the master run the deploy waits for, so it never deploys "
+                        f"(angle-ai-protocol, 2026-12-22): limit it to pull requests, `cancel-in-progress: "
+                        f"${{{{ github.event_name == 'pull_request' }}}}`"))
+        for jid, job in jobs.items():
+            if not job:
+                continue
+            exempt, _ = _parse_noqa(text, jid)       # findings() reports an invalid `# noqa`
+            line, cond = runnerlint._line_of(text, jid), job.get("if") if isinstance(job.get("if"), str) else ""
+            if "master_cancel" not in exempt and is_waited and (why := _cancels_master(job.get("concurrency"))):
+                out.append((name, line, "master_cancel",
+                            f"job `{jid}` of {who} has {why}: a merge cancels the master run the deploy waits for: "
+                            f"limit it to pull requests"))
+            if "master_base" in exempt or cond and _off_master(cond, ("push",)):
+                continue
+            env = [doc.get("env"), job.get("env")]
+            why = "reads `github.event.before`" if any(_BEFORE.search(s) for s in _strings(env)) else next(
+                (w for st in _steps(job) if not (isinstance(st.get("if"), str) and _off_master(st["if"], ("push",)))
+                 for w in [_diffs_from_before(st)] if w), None)
+            if why:
+                out.append((name, line, "master_base",
+                            f"job `{jid}` of {who} {why} on a master push: what a cancelled, replaced or red run "
+                            f"before it left untested is outside that range and is never tested. Diff against the "
+                            f"last green master run's commit, or run everything on a push"))
+    return out
+
+
+def _env_writes(run):
+    """Variable names written via `echo|printf NAME=... >> "$GITHUB_ENV"` in `run` (linear-time scan)."""
+    found, pos = set(), 0
+    for m in _ENV_REDIR.finditer(run):
+        seg = run[pos:m.start()]
+        pos = m.end()
+        last = max(seg.rfind("echo "), seg.rfind("printf "))
+        if last >= 0:
+            if a := re.match(r'''(?:echo|printf)\s+(?:-[a-zA-Z]+\s+)*["']?([A-Za-z_][A-Za-z0-9_]*)=''', seg[last:]):
+                found.add(a.group(1))
+    return tuple(sorted(found))
+
+
+def _step_label(step, idx):
+    return str(step.get("name") or str(step.get("uses") or "").split("@")[0] or f"step {idx + 1}")
+
+
+def _setup_kinds(step):
+    """[(kind, items)] describing what tools or env vars `step` sets up for later steps."""
+    out = []
+    uses, run = str(step.get("uses") or ""), str(step.get("run") or "")
+    for pat, tools in _SETUP_TOOLS:
+        if pat.match(uses):
+            out.append(("action", tools))
+            break
+    if _PATH_WRITE.search(run) or _SYS_INSTALL.search(run):
+        words = [w.lower() for w in re.findall(r"[A-Za-z][A-Za-z0-9_-]{1,}", str(step.get("name") or ""))
+                 if w.lower() not in _TOOL_NAME_STOP]
+        out.append(("path", tuple(words)))
+    evars = _env_writes(run)
+    if evars:
+        out.append(("env", evars))
+    return out
+
+
+def _unguarded_reads(step):
+    """→ the env var names `step` reads without a default (`${VAR:-...}` / `${VAR-...}`) or an `if:` check
+    `env.VAR != ''`. One pass with static regexes per step, so `setup_if` intersects sets instead of compiling three
+    regexes per (setup, later step, variable) (round-4 security review)."""
+    checked = set(_ENV_CHECKED.findall(str(step.get("if") or "")))
+    joined = "\n".join(s for k, v in step.items() if k != "if" for s in _strings(v))
+    reads = {a or b or c for a, b, c in _ENV_READ.findall(_ENV_DEFAULT_HEAD.sub("", joined))}
+    return reads - checked
+
+
+def _post_setup_reach(steps):
+    """→ for each step k, the latest setup index its `if:` proves ran (`len(steps)` for `hashFiles(...)`, -1 for
+    none): a `steps.<id>` reference to step j proves every setup at or before j when j only runs on `success()`, or
+    else whatever j's own `if:` proves, capped at j. One iterative pass per job (each step resolved once, no
+    recursion), so `setup_if` is a lookup per (setup, later step) pair; a reference cycle proves nothing."""
+    n = len(steps)
+    ids = {}
+    for j, st in enumerate(steps):
+        ids.setdefault(str(st.get("id") or ""), []).append(j)
+    conds = [str(st.get("if") or "") for st in steps]
+    targets = [[] if "hashFiles(" in c else
+               [j for sid in dict.fromkeys(_STEP_REF.findall(c)) for j in ids.get(sid, ())] for c in conds]
+    ungated = [bool(_UNGATED.search(c)) for c in conds]
+    reach = {}
+    for root in range(n):
+        if root in reach:
+            continue
+        stack, open_ = [(root, iter(targets[root]))], {root}
+        while stack:
+            k, it = stack[-1]
+            nxt = next((j for j in it if ungated[j] and j not in reach and j not in open_), None)
+            if nxt is not None:
+                stack.append((nxt, iter(targets[nxt])))
+                open_.add(nxt)
+                continue
+            stack.pop()
+            open_.discard(k)
+            reach[k] = n if "hashFiles(" in conds[k] else max(
+                (min(j, reach.get(j, -1)) if ungated[j] else j for j in targets[k]), default=-1)
+    return [reach[k] for k in range(n)]
+
+
+def _step_dependence(step):
+    """→ how a later step can depend on a setup step, whatever the setup: (`env`: the env var names it reads
+    unguarded, `run`: True (any tool), False (none), or the `run:` text to search for the setup's tool names). Computed
+    once per step, so `setup_if` costs a set intersection or one search per (setup, later step) pair."""
+    uses = str(step.get("uses") or "")
+    run = str(step.get("run") or "").strip()
+    reads = _unguarded_reads(step)
+    if uses and _SAFE_UNGATED_ACTION.match(uses):
+        return reads, False
+    if not run:
+        return set(), False
+    if _CLEANUP_RUN.match(run) or _FILE_GUARD_EXIT0.match(run):
+        return set(), False
+    bare = _TRAILING_EXIT.sub("", run)
+    if _ONLY_OUTPUT.match(run) or (bare.startswith(("echo ", "echo\t")) and not re.search(r"[;&|]", bare)):
+        return reads, False
+    if _REPO_SCRIPT.search(run):
+        return reads, True
+    return reads, run
+
+
+def _step_depends_on_setup(dep, kind, items, pat):
+    """Whether a later step with `_step_dependence` `dep` uses what a setup of `kind` provides: an env var in `items`,
+    or a tool `pat` (the setup's tool names; any tool when it has none) finds in its `run:`."""
+    reads, run = dep
+    if kind == "env":
+        return not reads.isdisjoint(items)
+    if isinstance(run, bool):
+        return run
+    return pat is None or bool(pat.search(run))
+
+
+def _setup_if_problem(job, label):
+    """A setup step after a failable non-checkout step that lacks `always()`/`!cancelled()` while a later
+    `always()`/`!cancelled()` step depends on it (infra#1200)."""
+    steps = _steps(job)
+    reach, deps = None, {}
+    earlier_can_fail = False
+    for i, s in enumerate(steps):
+        if i:
+            prev = steps[i - 1]
+            earlier_can_fail = earlier_can_fail or (
+                not _CHECKOUT.match(str(prev.get("uses") or ""))
+                and str(prev.get("continue-on-error") or "").strip().lower() != "true")
+        if not earlier_can_fail:
+            continue
+        kinds = _setup_kinds(s)
+        if not kinds or _UNGATED.search(str(s.get("if") or "")):
+            continue
+        reach = _post_setup_reach(steps) if reach is None else reach
+        pats = [None if kind == "env" or not items else
+                re.compile(r"(?<![\w./-])(?:" + "|".join(re.escape(x) for x in items) + r")(?![\w-])")
+                for kind, items in kinds]
+        for k in range(i + 1, len(steps)):
+            sk = steps[k]
+            if not _UNGATED.search(str(sk.get("if") or "")) or reach[k] >= i:
+                continue
+            if k not in deps:
+                deps[k] = _step_dependence(sk)
+            for (kind, items), pat in zip(kinds, pats):
+                if _step_depends_on_setup(deps[k], kind, items, pat):
+                    setup_lbl, dep_lbl = _step_label(s, i), _step_label(sk, k)
+                    return (f"{label} runs `{dep_lbl}` under `always()`/`!cancelled()`, but earlier setup step "
+                            f"`{setup_lbl}` has no `always()`/`!cancelled()` and will be skipped if a preceding step "
+                            f"fails: give `{setup_lbl}` the same condition (or guard `{dep_lbl}` on `{setup_lbl}` "
+                            f"succeeding, or bake the tool into the runner image)")
+    return None
+
+
+class _Frame:
+    """One context of `_shell_commands`' scan: the script (kind ``), a `$(…)`/`<(…)`/`>(…)` (`(`, with its depth of
+    plain parens), a backtick, each with its own command's words, or a `"…"` (`"`), whose text goes to the word being
+    built in the frame below it."""
+    __slots__ = ("kind", "pos", "words", "buf", "depth", "heredocs", "redir")
+
+    def __init__(self, kind, pos):
+        self.kind, self.pos, self.words, self.buf, self.depth, self.heredocs, self.redir = kind, pos, [], None, 0, [], None
+
+
+def _shell_commands(run):
+    """Each simple command of a `run:` script as its list of words (quotes removed), including the commands inside
+    `$(…)`, `<(…)`, `>(…)` and backticks, at any depth and inside `"…"`. A small tokenizer rather than shlex: one pass
+    with a stack of frames, so nesting costs nothing extra. `\\<newline>` joins anywhere outside single quotes; `'…'`,
+    `$'…'` (with `\\'`) and `"…"` are one word; a substitution stays in its enclosing word as `\0`; an unquoted `#` at
+    a word's start comments out the rest of its line (inside `$(…)` too); heredoc bodies are skipped; commands split on
+    newlines and `;`, `&`, `|`, `(`, `)`; a redirection (`>f`, `2>&1`, `&>f`, `<f`, `<<<w`) drops its target but stays
+    in its command. When a quote or substitution never closes (a syntax error to bash), the script is read once more
+    with quotes from that opener on paired by plain rules (no nesting; one that doesn't pair is a literal), so one
+    stray quote can't hide the rest of the script and the scan stays linear: two passes at most."""
+    cmds, unclosed = _shell_pass(run, len(run) + 1)
+    return cmds if unclosed is None else _shell_pass(run, unclosed)[0]
+
+
+def _shell_pass(run, plain):
+    """→ (commands, position of the first opener that never closes, or None). From position `plain` on, quotes pair
+    by plain rules without nesting and a quote that doesn't pair is a literal (`_shell_commands`' second pass)."""
+    n, cmds, stack, i = len(run), [], [_Frame("", 0)], 0
+
+    def end_word(f):
+        if f.buf is not None:
+            w, f.buf = "".join(f.buf), None
+            if f.redir is None:
+                f.words.append(w)
+            elif f.redir in ("<<", "<<-"):
+                f.heredocs.append((w, f.redir == "<<-"))
+            f.redir = None
+
+    def end_cmd(f):
+        end_word(f)
+        if f.words:
+            cmds.append(f.words)
+        f.words, f.redir = [], None
+
+    def text(f, t):
+        if f.buf is None:
+            f.buf = []
+        f.buf.append(t)
+
+    def failed(at):
+        return cmds, (stack[1].pos if len(stack) > 1 else at)
+
+    while i < n:
+        f, c = stack[-1], run[i]
+        if f.kind == '"':                       # inside "…": only \, ", ` and $( are special
+            w = stack[-2]
+            if c == '"':
+                stack.pop()
+                i += 1
+            elif c == "\\":
+                nx = run[i + 1:i + 2]
+                if nx == "\n" or run.startswith("\r\n", i + 1):
+                    i += 2 if nx == "\n" else 3
+                else:
+                    text(w, nx if nx and nx in '$`"\\' else c + nx)
+                    i += 2
+            elif c == "`" or run.startswith("$(", i):
+                text(w, "\0")
+                stack.append(_Frame("`" if c == "`" else "(", i))
+                i += 1 if c == "`" else 2
+            else:
+                m = _DQ_RUN.match(run, i)
+                text(w, m.group() if m else c)
+                i = m.end() if m else i + 1
+        elif c == "\\":
+            nx = run[i + 1:i + 2]
+            if nx == "\n" or run.startswith("\r\n", i + 1):
+                i += 2 if nx == "\n" else 3
+            else:
+                text(f, nx)
+                i += 2
+        elif c == "#" and f.buf is None:        # a comment: its quotes and `)` don't count
+            e = run.find("\n", i)
+            i = n if e < 0 else e
+        elif c in " \t\r":
+            end_word(f)
+            i += 1
+        elif c == "\n":
+            end_cmd(f)
+            i += 1
+            for delim, strip in f.heredocs:     # skip each pending heredoc's body, up to its delimiter line
+                while i < n:
+                    e = run.find("\n", i)
+                    e = n if e < 0 else e
+                    line = run[i:e].rstrip("\r")
+                    i = e + 1
+                    if (line.lstrip("\t") if strip else line) == delim:
+                        break
+            f.heredocs = []
+        elif c == "'" or (c == "$" and run.startswith("'", i + 1)):
+            m = (_SQUOTED if c == "'" else _ANSI_C).match(run, i)
+            if m:
+                text(f, m.group(1) if c == "'" else _ANSI_ESCAPE.sub(r"\1", m.group(1)))
+                i = m.end()
+            elif i < plain:
+                return failed(i)
+            else:
+                text(f, c)
+                i += 1
+        elif c == '"' and i >= plain:
+            m = _DQUOTED.match(run, i)
+            text(f, _dq_body(m.group(1)) if m else c)
+            i = m.end() if m else i + 1
+        elif c == '"':
+            text(f, "")
+            stack.append(_Frame('"', i))
+            i += 1
+        elif c == "`" and f.kind == "`":
+            end_cmd(f)
+            stack.pop()
+            i += 1
+        elif i < plain and (c == "`" or (c in "$<>" and run.startswith("(", i + 1))):
+            text(f, "\0")                       # `$(cmd)`, `<(cmd)`, `>(cmd)`, `` `cmd` ``: its commands are read too
+            stack.append(_Frame("`" if c == "`" else "(", i))
+            i += 1 if c == "`" else 2
+        elif c in "<>" or (c == "&" and run.startswith(">", i + 1)):
+            if f.buf is not None and "".join(f.buf).isdigit():
+                f.buf = None                    # `2>`: the fd number isn't a word
+            else:
+                end_word(f)
+            op = _REDIR_OP.match(run, i).group()
+            i += len(op)
+            f.redir = op
+        elif c in "()":
+            end_cmd(f)
+            if f.kind == "(":
+                if c == "(":
+                    f.depth += 1
+                elif f.depth:
+                    f.depth -= 1
+                else:
+                    stack.pop()
+            i += 1
+        elif c in ";&|":
+            end_cmd(f)
+            i += 1
+        else:
+            m = _WORD_RUN.match(run, i)
+            text(f, m.group() if m else c)
+            i = m.end() if m else i + 1
+    if len(stack) > 1:
+        return failed(n)
+    end_cmd(stack[0])
+    return cmds, None
+
+
+def _dq_body(body):
+    """A double-quoted body as the shell reads it: `\\<newline>` joins, `\\$ \\` \\" \\\\` unescape."""
+    return _DQ_ESCAPE.sub(lambda m: m.group(1) or "", body)
+
+
+def _is_gitleaks(word):
+    """`gitleaks` run bare, from a path (`$tmp/gitleaks`), or as an image (`zricethezav/gitleaks:v8`, `…@sha256:…`,
+    `…:v8.30.1@sha256:…`)."""
+    return re.sub(r"(?::[\w.-]+)?(?:@sha256:[0-9a-fA-F]+)?$", "", word.rsplit("/", 1)[-1]) == "gitleaks"
+
+
+def _gitleaks_scan_flags(words):
+    """→ (subcommand, verbose, fully redacted) for the first gitleaks scan in one command's `words`, else None. Read
+    as gitleaks' Cobra/pflag parser does: flags end at `--`, a value flag's argument (`--report-path x`) is skipped,
+    the first other word is the subcommand, and the last of each flag wins; only a bare `--redact` or `--redact=100`
+    hides a whole secret (`--redact=<n>` prints 100-n% of it). Linear: each position's subcommand is resolved in one
+    right-to-left pass, and the flags are read once, for the scan found."""
+    w = len(words)
+    sub_at = [None] * (w + 2)           # sub_at[p]: the subcommand gitleaks would read starting at words[p]
+    for p in range(w - 1, -1, -1):
+        f = words[p]
+        sub_at[p] = (None if f == "--" else sub_at[p + 2] if f in _GITLEAKS_VALUE_FLAGS
+                     else sub_at[p + 1] if f.startswith("-") else f)
+    i = next((i for i, x in enumerate(words) if sub_at[i + 1] in _GITLEAKS_SCANS and _is_gitleaks(x)), None)
+    if i is None:
+        return None
+    verbose = redact = False
+    k = i + 1
+    while k < w and words[k] != "--":
+        f = words[k]
+        k += 1
+        if f in _GITLEAKS_VALUE_FLAGS:
+            k += 1
+        elif f in ("-v", "--verbose"):
+            verbose = True
+        elif f.startswith(("-v=", "--verbose=")):
+            verbose = f.split("=", 1)[1] in _GITLEAKS_TRUE
+        elif f == "--redact" or f.startswith("--redact="):
+            redact = f == "--redact" or f.split("=", 1)[1] == "100"
+    return sub_at[i + 1], verbose, redact
+
+
+def _gitleaks_problem(job, label):
+    """Every `gitleaks` scan a step runs passes `--verbose` (or `-v`) and full `--redact` (infra#1200), each command
+    read on its own so a comment or a later command can't supply a flag."""
+    for s in _steps(job):
+        for words in _shell_commands(str(s.get("run") or "")):
+            scan = _gitleaks_scan_flags(words)
+            if not scan:
+                continue
+            sub, verbose, redact = scan
+            missing = ([] if verbose else ["`--verbose`"]) + ([] if redact else ["`--redact`"])
+            if missing:
+                return (f"{label} runs `gitleaks {sub}` without {' and '.join(missing)}: pass "
+                        f"`--verbose --redact` (a bare `--redact`, which hides the whole secret) so a hit names its "
+                        f"file and rule in CI logs without printing the secret")
+    return None
+
+
 def findings(text):
-    """→ [(line, rule, message)] for each job that breaks a rule above (rule None: a workflow that can't be read)."""
+    """→ [(line, rule, message)] for each job that breaks a rule above (rule "noqa" for an invalid `# noqa`, None for a
+    workflow that can't be read)."""
     try:
         doc = runnerlint.load(inline_block_scalars(text))
     except (ValueError, IndexError) as e:
         return [(1, None, f"can't be read as a workflow ({e}), so its jobs can't be checked")]
-    jobs = doc.get("jobs") if isinstance(doc.get("jobs"), dict) else {}
+    jobs = runnerlint.jobs(doc)
+    try:        # `run: |` with its lines kept, so `gitleaks_flags` reads each command on its own
+        raw_jobs = runnerlint.jobs(runnerlint.load(text, exact_blocks=True))
+    except (ValueError, IndexError):
+        raw_jobs = jobs
     on = runnerlint.triggers(doc)
     filters = runnerlint._list((on.get("workflow_run") or {}).get("branches"))
     on_run, branches = "workflow_run" in on, bool(filters) and not any(_GLOB.search(str(b)) for b in filters)
@@ -442,10 +1087,12 @@ def findings(text):
     reached = _pr_reached(jobs, prs) if prs else set()
     out = []
     for jid, job in jobs.items():
-        if not isinstance(job, dict):
+        if not job:
             continue
-        exempt = _exempt(text, jid)
-        line, label, needs = runnerlint._line_of(text, jid), f"job `{jid}`", runnerlint._list(job.get("needs"))
+        exempt, noqa_errors = _parse_noqa(text, jid)
+        for lno, msg in noqa_errors:
+            out.append((lno, "noqa", msg))
+        line, label, needs = runnerlint._line_of(text, jid), f"job `{jid}`", runnerlint.needs(job)
         cond = job.get("if") if isinstance(job.get("if"), str) else ""
         ungated = bool(needs) and bool(_UNGATED.search(cond)) and not _needs_gated(cond, needs)
         if "workflow_run" not in exempt and on_run and (not needs or ungated):
@@ -473,7 +1120,9 @@ def findings(text):
         for rule, check in (("checkout", lambda: _checkout_problem(job, doc, label)),
                             ("permissions", lambda: _permissions_problem(job, doc, label)),
                             ("react_doctor", lambda: _doctor_problem(job, label)),
-                            ("pr_secrets", lambda: _secrets_problem(job, doc, label, prs) if jid in reached else None)):
+                            ("pr_secrets", lambda: _secrets_problem(job, doc, label, prs) if jid in reached else None),
+                            ("setup_if", lambda: _setup_if_problem(job, label)),
+                            ("gitleaks_flags", lambda: _gitleaks_problem(raw_jobs.get(jid, job), label))):
             why = check() if rule not in exempt else None
             if why:
                 out.append((line, rule, why))
@@ -600,6 +1249,10 @@ def main(argv):
         wfs = [] if bots and p.is_file() else runnerlint.workflow_files(p)
         for f in wfs:
             found += [f"{f}:{line}: {msg}" for line, msg in problems(f.read_text(errors="replace"))]
+        if p.is_dir():          # the cross-file rules read a repo's workflows together
+            by_name = {f.name: f for f in wfs}
+            found += [f"{by_name[n]}:{line}: {msg}" for n, line, _, msg in
+                      master_findings({n: f.read_text(errors="replace") for n, f in by_name.items()})]
         for f in bots:
             text, root = f.read_text(errors="replace"), f.resolve().parent.parent
             found += [f"{f}:{line}: {msg}" for line, msg in dependabot_problems(text)]

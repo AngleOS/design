@@ -21,11 +21,14 @@ caller's triggers aren't followed, so a reusable workflow's hosted job is flagge
 
 Read by agents/guard.py (it refuses an agent's commit or push that brings such a workflow), the hub's tests/lint.py
 (its own workflows, or another repo's with --workflows), and every private repo's CI: `pj forms` copies this file to
-`.github/scripts/runner-lint.py` beside templates/workflows/runner-lint.yml. Standard library only, no hub imports.
+`AngleOS/<repo>/.github/scripts/workflow-lint/runnerlint.py`, and a private repo's copy of
+templates/workflows/workflow-lint.yml runs it as its last step (projects#2911). Every repo's workflowlint.py beside it
+reads YAML through it. Standard library only, no hub imports.
 
-  python3 runner-lint.py [workflow file or repo dir …]     (default .github/workflows; exit 1 on a finding)
+  python3 .github/scripts/workflow-lint/runnerlint.py [workflow file or repo dir …]     (default .github/workflows;
+  exit 1 on a finding)
 """
-import re, sys
+import copy, re, sys
 from pathlib import Path
 
 HOSTED_LABEL = re.compile(r"^(ubuntu|macos|windows)-[\w.-]+$", re.I)
@@ -36,17 +39,34 @@ GATE = re.compile(r"github\.ref\s*==\s*'refs/heads/(master|main)'|startsWith\(\s
                   r"github\.ref_type\s*==\s*'tag'|github\.event_name\s*==\s*'(workflow_dispatch|schedule|release)'")
 
 
-# ---------------------------------------------------------------- a small YAML reader
-# The block YAML workflows are written in, without a YAML library (PyYAML isn't on every host, and it reads the key
-# `on` as True): mappings, `- ` lists, flow `[…]` / `{…}`, quoted and plain scalars, block scalars (`run: |`). Every
-# scalar stays a string. Anchors, tags and multi-line plain scalars aren't workflow idiom and aren't read.
+# ---------------------------------------------------------------- the shared stdlib YAML reader
+# One stdlib YAML reader shared across the hub (runnerlint, workflowlint, uploadlint, composelint, agentd's landing
+# queue and ci.py, projects#1931); a workflow's triggers, jobs and needs are read through triggers(), filters(), jobs()
+# and needs() below (projects#1946) — no PyYAML (not on every host, and it reads the key `on` as True). Covers block mappings
+# and sequences, flow `[…]` / `{…}` (single- and multi-line), quoted and plain scalars (including multi-line plain
+# continuations), block scalars (`|` / `>`), comments, quoted keys, anchors/aliases (`&`/`*`), `<<` merge keys, and
+# tags (`!reset` -> RESET). `typed=False` (default) keeps every scalar a string (workflows); `typed=True` turns
+# unquoted booleans/nulls into bool/None (Docker Compose).
+class _Reset:
+    """Sentinel for Docker Compose's `!reset` YAML tag (marks an overlay clearing a base key)."""
+
+
+RESET = _Reset()
+_TAG_RE = re.compile(r"^!([A-Za-z0-9_.-]+)(?:\s+(\S.*))?$", re.S)
+_ANCHOR_RE = re.compile(r"^&([A-Za-z0-9_.-]+)(?:\s+(\S.*))?$", re.S)
+_ALIAS_RE = re.compile(r"^\*([A-Za-z0-9_.-]+)$")
+_BLOCK_SCALAR = re.compile(r"(^|:\s|-\s)(?:(?:![A-Za-z0-9_.-]+|&[A-Za-z0-9_.-]+)\s+)*([|>])[+-]?\d?$")
+
+
 def _strip_comment(s):
     q, i = None, 0
     while i < len(s):
         c = s[i]
         if q:
-            if c == q == "'" and s[i + 1:i + 2] == "'":
+            if q == "'" and c == "'" and s[i + 1:i + 2] == "'":
                 i += 1          # `''` is a quote inside a single-quoted scalar, not its end
+            elif q == '"' and c == "\\" and i + 1 < len(s):
+                i += 1
             elif c == q:
                 q = None
         elif c in "'\"" and (i == 0 or s[i - 1] in " \t[{,:-"):
@@ -57,32 +77,119 @@ def _strip_comment(s):
     return s.rstrip()
 
 
-def _lines(text):
+def _unquote(s, q):
+    if q == "'":
+        return s.replace("''", "'")
+    out, i = [], 0
+    while i < len(s):
+        if s[i] == "\\" and i + 1 < len(s):
+            nxt = s[i + 1]
+            out.append({"n": "\n", "t": "\t", "r": "\r", "\\": "\\", '"': '"'}.get(nxt, "\\" + nxt))
+            i += 2
+        else:
+            out.append(s[i])
+            i += 1
+    return "".join(out)
+
+
+def _scalar(text, typed=False):
+    if not typed:
+        return text
+    if text in ("true", "True", "TRUE"):
+        return True
+    if text in ("false", "False", "FALSE"):
+        return False
+    if text in ("null", "Null", "NULL", "~", ""):
+        return None
+    return text
+
+
+def _block_body(lines, literal):
+    """For `load(exact_blocks=True)`: a block scalar's lines (block indent removed, blank lines as "") as one string,
+    as YAML 1.2 reads it (§8.1). `|` keeps every line break, blank lines included. `>` folds the break between two
+    lines into a space, keeps each blank line as a line break, and never folds next to a more-indented line (one
+    starting with a space or tab), so a `#` comment line and the command after it stay on separate lines. Each line
+    keeps its indent past the block's own and its trailing spaces (an escaped `\\ ` is not a continuation). Leading
+    and trailing blank lines are dropped."""
+    while lines and not lines[-1]:
+        lines.pop()
+    lines = lines[next((k for k, x in enumerate(lines) if x), len(lines)):]
+    if literal:
+        return "\n".join(lines)
+    out, blanks, prev_more = [], 0, False
+    for x in lines:
+        if not x:
+            blanks += 1
+            continue
+        more = x.startswith((" ", "\t"))
+        if out:
+            out.append("\n" * (blanks + 1) if more or prev_more else "\n" * blanks if blanks else " ")
+        out.append(x)
+        blanks, prev_more = 0, more
+    return "".join(out)
+
+
+def _lines(text, exact_blocks=False):
     """[(line number, indent, text)] of the lines that carry YAML (comments and blank lines dropped), block scalars'
-    bodies folded into their key's line as `\0` (read as an empty string)."""
+    bodies folded onto their key's line after `\0`: each line stripped and joined by a newline (`|`) or a space
+    (`>`), or with `exact_blocks` as YAML joins them (`_block_body`)."""
     raw, out, i = text.splitlines(), [], 0
     while i < len(raw):
         s = _strip_comment(raw[i].replace("\t", "  "))
-        if s.strip() in ("---", "...") or not s.strip():
+        st = s.strip()
+        if st in ("---", "...") or not st:
             i += 1
             continue
         ind = len(s) - len(s.lstrip(" "))
-        if re.search(r"(^|:\s|-\s)[|>][+-]?\d?$", s.strip()):        # `key: |`, `- |`: skip the body
+        m = _BLOCK_SCALAR.search(st)
+        if m:                                   # `key: |`, `- run: |`, `key: &anchor >-`: fold the body onto this line
+            block_ind = ind + 2 if st.startswith("- ") and m.group(1).startswith(":") else ind
             j = i + 1
-            while j < len(raw) and (not raw[j].strip() or len(raw[j]) - len(raw[j].lstrip(" ")) > ind):
+            while j < len(raw) and (not raw[j].strip() or
+                                    len(raw[j].replace("\t", "  ")) - len(raw[j].replace("\t", "  ").lstrip(" ")) > block_ind):
                 j += 1
-            out.append((i + 1, ind, re.sub(r"[|>][+-]?\d?$", "\0", s.strip())))
+            if exact_blocks:
+                body_lines = raw[i + 1:j]       # YAML indents with spaces; a tab is content
+                base = min((len(x) - len(x.lstrip(" ")) for x in body_lines if x.strip()), default=0)
+                body = _block_body([x[base:] for x in body_lines], m.group(2) == "|")
+            else:
+                sep = "\n" if m.group(2) == "|" else " "
+                body = sep.join(x.strip() for x in raw[i + 1:j] if x.strip())
+            head = st[:m.start(2)].rstrip()
+            out.append((i + 1, ind, f"{head} \0{body}" if head else f"\0{body}"))
             i = j
             continue
-        out.append((i + 1, ind, s.strip()))
+        out.append((i + 1, ind, st))
         i += 1
     return out
 
 
-def _flow(s, k=0):
-    """A flow collection or scalar at s[k:] → (value, next k)."""
+def _merge_into(target, val):
+    """Apply YAML `<<` merge value (dict or list of dicts) into `target` without overwriting existing keys."""
+    for src in (val if isinstance(val, list) else [val]):
+        if isinstance(src, dict):
+            for k, v in src.items():
+                if k not in target:
+                    target[k] = copy.deepcopy(v)
+
+
+def _flow(s, k=0, anchors=None, typed=False):
+    """A flow collection, tag/anchor/alias, quoted string or plain scalar at s[k:] → (value, next k)."""
+    if anchors is None:
+        anchors = {}
     while k < len(s) and s[k] == " ":
         k += 1
+    if k < len(s) and s[k] in "!&*" and k + 1 < len(s) and s[k + 1] not in " ,]}*!&":
+        sigil, end = s[k], k + 1
+        while end < len(s) and s[end] not in " ,]}":
+            end += 1
+        name = s[k + 1:end]
+        if sigil == "*":
+            return copy.deepcopy(anchors.get(name)), end
+        val, nxt = _flow(s, end, anchors, typed)
+        if sigil == "&":
+            anchors[name] = val
+        return (RESET if sigil == "!" and name == "reset" else val), nxt
     if k < len(s) and s[k] in "[{":
         close, items, pairs = "]" if s[k] == "[" else "}", [], {}
         k += 1
@@ -93,16 +200,16 @@ def _flow(s, k=0):
                 raise ValueError(f"unclosed flow collection: {s}")
             if s[k] == close:
                 return (items if close == "]" else pairs), k + 1
-            v, k = _flow(s, k)
+            v, k = _flow(s, k, anchors, typed)
             while k < len(s) and s[k] == " ":
                 k += 1
             if close == "}" or (k < len(s) and s[k] == ":"):
-                if k < len(s) and s[k] == ":":
-                    val, k = _flow(s, k + 1)
-                else:
-                    val = None
+                val, k = _flow(s, k + 1, anchors, typed) if (k < len(s) and s[k] == ":") else (None, k)
                 if close == "}":
-                    pairs[v] = val
+                    if v == "<<":
+                        _merge_into(pairs, val)
+                    else:
+                        pairs[v] = val
                 else:
                     items.append({v: val})
             else:
@@ -110,86 +217,181 @@ def _flow(s, k=0):
     if k < len(s) and s[k] in "'\"":
         q, j = s[k], k + 1
         while j < len(s):
-            if s[j] == q and not (q == "'" and s[j + 1:j + 2] == "'"):
+            if q == '"' and s[j] == "\\" and j + 1 < len(s):
+                j += 2
+                continue
+            if s[j] == q:
+                if q == "'" and s[j + 1:j + 2] == "'":
+                    j += 2
+                    continue
                 break
-            j += 2 if q == "'" and s[j:j + 2] == "''" else 1
+            j += 1
         if j >= len(s):
             raise ValueError(f"unclosed quoted string: {s[k:]}")
-        return s[k + 1:j].replace("''", "'") if q == "'" else s[k + 1:j], j + 1
-    j, depth = k, 0
+        return _unquote(s[k + 1:j], q), j + 1
+    j, expr_d, var_d = k, 0, 0
     while j < len(s):
         c = s[j]
         if s.startswith("${{", j):
-            depth += 1
+            expr_d += 1
             j += 3
             continue
-        if depth and s.startswith("}}", j):
-            depth -= 1
+        if expr_d and s.startswith("}}", j):
+            expr_d -= 1
             j += 2
             continue
-        if not depth and (c in ",]}" or c == ":" and (j + 1 == len(s) or s[j + 1] == " ")):
+        if not expr_d and s.startswith("${", j):
+            var_d += 1
+            j += 2
+            continue
+        if not expr_d and var_d and c == "}":
+            var_d -= 1
+            j += 1
+            continue
+        if not expr_d and not var_d and (c in ",]}" or c == ":" and (j + 1 == len(s) or s[j + 1] == " ")):
             break
         j += 1
-    return s[k:j].strip(), j
+    return _scalar(s[k:j].strip(), typed), j
 
 
-def _flow_value(text):
-    if text == "\0":
-        return ""
+def _flow_depth(t):
+    """Bracket/brace depth outside quotes, `${{ ... }}` expressions and `${...}` substitutions."""
+    q, depth, expr_d, var_d, i = None, 0, 0, 0, 0
+    while i < len(t):
+        c = t[i]
+        if q:
+            if q == '"' and c == "\\" and i + 1 < len(t):
+                i += 2
+                continue
+            if q == "'" and c == "'" and t[i + 1:i + 2] == "'":
+                i += 2
+                continue
+            if c == q:
+                q = None
+        elif expr_d:
+            if t.startswith("}}", i):
+                expr_d -= 1
+                i += 2
+                continue
+        elif t.startswith("${{", i):
+            expr_d += 1
+            i += 3
+            continue
+        elif c in "'\"":
+            q = c
+        elif t.startswith("${", i):
+            var_d += 1
+            i += 2
+            continue
+        elif var_d and c == "}":
+            var_d -= 1
+        elif not var_d:
+            if c in "[{":
+                depth += 1
+            elif c in "]}":
+                depth -= 1
+        i += 1
+    return depth
+
+
+def _flow_value(text, anchors=None, typed=False):
+    if text.startswith("\0"):
+        return text[1:]
+    m = _ALIAS_RE.match(text)
+    if m:
+        return copy.deepcopy((anchors or {}).get(m.group(1)))
     if text[:1] in "[{'\"":
-        v, k = _flow(text)
+        v, k = _flow(text, 0, anchors, typed)
         if text[k:].strip():
             raise ValueError(f"after a flow value: {text[k:]!r}")
         return v
-    return text
+    return _scalar(text, typed)
 
 
 def _key(s):
     """`key: rest` → (key, rest), else None. Keys may be quoted."""
-    if s == "-" or s.startswith("- "):
+    if s == "-" or s.startswith(("- ", "\0")):
         return None
-    m = re.match(r"""^("[^"]*"|'[^']*'|[^'"\[\]{}#,\s][^#]*?)\s*:(?:\s+(.*)|$)""", s)
-    return (m.group(1).strip("'\""), (m.group(2) or "").strip()) if m else None
+    m = re.match(r"""^("[^"]*"|'[^']*'|[^'"\[\]{}#,\s][^#\n]*?)\s*:(?:\s+(.*)|$)""", s, re.S)
+    if not m:
+        return None
+    raw_k = m.group(1)
+    k = _unquote(raw_k[1:-1], raw_k[0]) if raw_k[:1] in "'\"" else raw_k
+    return k, (m.group(2) or "").strip()
 
 
-def _depth(t):
-    return sum(t.count(c) for c in "[{") - sum(t.count(c) for c in "]}")
+def _strip_tag_and_anchor(rest):
+    """Strip leading `!tag` and/or `&anchor` prefixes from `rest` → (tag, anchor, remainder)."""
+    tag = anchor = None
+    while rest:
+        if rest.startswith("!") and tag is None:
+            m = _TAG_RE.match(rest)
+            if not m:
+                break
+            tag, rest = m.group(1), (m.group(2) or "").strip()
+        elif rest.startswith("&") and anchor is None:
+            m = _ANCHOR_RE.match(rest)
+            if not m:
+                break
+            anchor, rest = m.group(1), (m.group(2) or "").strip()
+        else:
+            break
+    return tag, anchor, rest
 
 
-def _block(lines, i, ind):
+def _block(lines, i, ind, anchors, typed):
     """The block at lines[i] (indent `ind`) → (value, next i)."""
     if lines[i][2] == "-" or lines[i][2].startswith("- "):
-        return _seq(lines, i, ind)
-    return _map(lines, i, ind)
+        return _seq(lines, i, ind, anchors, typed)
+    return _map(lines, i, ind, anchors, typed)
 
 
-def _value(lines, i, ind, rest, seq_ok):
-    """A key's or item's value: `rest` on its own line (a flow collection may run on over the next lines), else the
-    deeper block from lines[i] (or a `- ` list at the same indent when `seq_ok`) → (value, next i)."""
+def _value(lines, i, ind, rest, seq_ok, anchors, typed):
+    """A key's or item's value: `rest` on its own line (a flow collection or plain scalar may run on over the next
+    lines), else the deeper block from lines[i] (or a `- ` list at the same indent when `seq_ok`) → (value, next i)."""
+    tag, anchor, rest = _strip_tag_and_anchor(rest)
     if rest:
         if rest[:1] in "[{":
-            while _depth(rest) > 0 and i < len(lines):
+            while _flow_depth(rest) > 0 and i < len(lines):
                 rest, i = rest + " " + lines[i][2], i + 1
-        return _flow_value(rest), i
-    if i < len(lines) and (lines[i][1] > ind or seq_ok and lines[i][1] == ind and
-                           (lines[i][2] == "-" or lines[i][2].startswith("- "))):
-        return _block(lines, i, lines[i][1])
-    return None, i
+            val = _flow_value(rest, anchors, typed)
+        else:
+            val = _flow_value(rest, anchors, typed)
+            if isinstance(val, str) and not rest.startswith(("\0", "'", '"', "*")):
+                while (i < len(lines) and lines[i][1] > ind and not _key(lines[i][2])
+                       and lines[i][2] != "-" and not lines[i][2].startswith("- ")):
+                    val, i = val + " " + lines[i][2], i + 1
+    elif i < len(lines) and (lines[i][1] > ind or seq_ok and lines[i][1] == ind and
+                             (lines[i][2] == "-" or lines[i][2].startswith("- "))):
+        val, i = _block(lines, i, lines[i][1], anchors, typed)
+    else:
+        val = None
+    if tag == "reset":
+        val = RESET
+    if anchor is not None:
+        anchors[anchor] = val
+    return val, i
 
 
-def _map(lines, i, ind):
-    out = {}
+def _map(lines, i, ind, anchors, typed):
+    out, merges = {}, []
     while i < len(lines) and lines[i][1] == ind:
         kv = _key(lines[i][2])
         if not kv:
             raise ValueError(f"line {lines[i][0]}: expected `key:`, got {lines[i][2]!r}")
-        out[kv[0]], i = _value(lines, i + 1, ind, kv[1], True)
+        v, i = _value(lines, i + 1, ind, kv[1], True, anchors, typed)
+        if kv[0] == "<<":
+            merges.append(v)
+        else:
+            out[kv[0]] = v
     if i < len(lines) and lines[i][1] > ind:
         raise ValueError(f"line {lines[i][0]}: unexpected indent")
+    for m in merges:
+        _merge_into(out, m)
     return out, i
 
 
-def _seq(lines, i, ind):
+def _seq(lines, i, ind, anchors, typed):
     out = []
     while i < len(lines) and lines[i][1] == ind and (lines[i][2] == "-" or lines[i][2].startswith("- ")):
         n, _, s = lines[i]
@@ -198,21 +400,24 @@ def _seq(lines, i, ind):
             inner, j = ind + len(s) - len(rest), i + 1
             while j < len(lines) and lines[j][1] >= inner:
                 j += 1
-            v, k = _map([(n, inner, rest)] + lines[i + 1:j], 0, inner)
+            v, _ = _map([(n, inner, rest)] + lines[i + 1:j], 0, inner, anchors, typed)
             out.append(v)
             i = j
             continue
-        v, i = _value(lines, i + 1, ind, rest, False)
+        v, i = _value(lines, i + 1, ind, rest, False, anchors, typed)
         out.append(v)
     return out, i
 
 
-def load(text):
-    """A workflow's YAML → dict (every scalar a string). ValueError when it isn't the block YAML this reads."""
-    lines = _lines(text)
+def load(text, typed=False, exact_blocks=False):
+    """YAML mapping → dict (`typed=False`: every scalar a string; `typed=True`: unquoted bool/null converted).
+    `exact_blocks=True` reads block scalars as YAML does (relative indents and a folded scalar's blank-line breaks
+    kept), for `workflowlint`'s shell reading; the default is the stripped form the guard and its Go port share.
+    Raises ValueError when it isn't the YAML subset this reads."""
+    lines = _lines(text, exact_blocks)
     if not lines:
         return {}
-    v, i = _block(lines, 0, lines[0][1])
+    v, i = _block(lines, 0, lines[0][1], {}, typed)
     if i < len(lines):
         raise ValueError(f"line {lines[i][0]}: unexpected {lines[i][2]!r}")
     if not isinstance(v, dict):
@@ -233,6 +438,40 @@ def triggers(doc):
     if isinstance(on, list):
         return {e: None for e in on if isinstance(e, str)}
     return {k: (v if isinstance(v, dict) else None) for k, v in (on or {}).items()} if isinstance(on, dict) else {}
+
+
+def filters(doc, events):
+    """triggers(doc), read strictly (agentd's landing chain must not misread what its candidates run): `events`' filters
+    as {filter: [patterns]} ({} when bare), every other event None. An `on:` that's missing or empty, or a shape GitHub
+    doesn't document — `on:` itself or one of `events`' filters — raises ValueError."""
+    on = doc.get("on")
+    if on in (None, "", {}, []) or not isinstance(on, (str, list, dict)) \
+            or isinstance(on, list) and not all(isinstance(e, str) and e for e in on):
+        raise ValueError(f"on: {on!r}")
+    out = dict.fromkeys(triggers(doc))
+    for ev in [e for e in out if e in events] if isinstance(on, dict) else []:
+        val = on[ev]
+        if val is not None and val not in ("null", "~") and not isinstance(val, dict):
+            raise ValueError(f"on.{ev}: {val!r}")
+        out[ev] = {k: _patterns(f"on.{ev}.{k}", fv) for k, fv in (val if isinstance(val, dict) else {}).items()}
+    return out
+
+
+def _patterns(where, v):
+    if v is None or isinstance(v, str) or isinstance(v, list) and all(isinstance(x, str) for x in v):
+        return _list(v)
+    raise ValueError(f"{where}: {v!r}")
+
+
+def jobs(doc):
+    """{job id: its mapping ({} when it has none)} of a workflow's `jobs:`."""
+    js = doc.get("jobs")
+    return {k: v if isinstance(v, dict) else {} for k, v in js.items()} if isinstance(js, dict) else {}
+
+
+def needs(job):
+    """The job ids a job's `needs:` names: one, a list, or none."""
+    return _list(job.get("needs"))
 
 
 def _main_only(patterns):
@@ -341,9 +580,7 @@ def problems(text):
     if not loose:
         return []
     out = []
-    for job_id, job in (doc.get("jobs") or {}).items() if isinstance(doc.get("jobs"), dict) else []:
-        if not isinstance(job, dict):
-            continue
+    for job_id, job in jobs(doc).items():
         cond = job.get("if")
         if isinstance(cond, str) and "||" not in cond and GATE.search(cond):
             continue
