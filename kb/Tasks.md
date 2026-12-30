@@ -14,11 +14,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 
 - [Native feel across @angleos/ui and AngleOS apps (tracking)](https://github.com/AngleOS/design/issues/135) `design#135` · High
 - [Real-device session: haptics, keyboard, sidebar swipe, press feedback, sheet physics (design#179/#131/#143/#139/#140), speculation rules and React Compiler (angle-ai#6389/#6387)](https://github.com/AngleOS/design/issues/195) `design#195` · Medium
-- [Weekly review-findings mining (2026-W53)](https://github.com/AngleOS/design/issues/437) `design#437`
-- [Weekly dependency / CVE review (2026-W53)](https://github.com/AngleOS/design/issues/438) `design#438`
-- [Weekly memory consolidation (2026-W53)](https://github.com/AngleOS/design/issues/439) `design#439`
-- [Weekly UI candidates (2026-W53)](https://github.com/AngleOS/design/issues/440) `design#440`
-- [@angleos/ui` `styles.css` generates utilities for every component in `dist](https://github.com/AngleOS/design/issues/444) `design#444`
 
 ## Backlog
 
