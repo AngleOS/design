@@ -66,7 +66,8 @@ nothing this check doesn't catch in every repo at once.
   `always()`/`!cancelled()` steps fail with "tool missing" or empty variables — hiding the real failure (infra job
   162042035187: a gitleaks hit skipped `Install shellcheck` and surfaced as "shellcheck missing"). Give the setup step
   `always()`/`!cancelled()`, guard the later step on the setup succeeding (or `env.<VAR> != ''` / `hashFiles(…)`), or
-  bake the tool into the runner image.
+  bake the tool into the runner image. A job too large to check within SETUP_IF_BUDGET is a finding too (fail closed,
+  projects#3213).
 - **Every `gitleaks` scan names its finding and redacts the secret** (`gitleaks_flags`, infra#1200). Each command
   a step runs that scans with gitleaks (`git|detect|dir|protect|stdin`, the binary from any path or as an image, with
   any persistent flags before the subcommand) passes `--verbose` (or `-v`) and full redaction (a bare `--redact` or
@@ -74,7 +75,7 @@ nothing this check doesn't catch in every repo at once.
   logs without printing the secret value. Commands are read one at a time by a small shell tokenizer (quotes, backslashes,
   continuations, `$(…)`/`<(…)`/`>(…)`, `$'…'`, `#` comments, heredoc bodies and redirections handled; an unclosed quote is
   read as a literal), so a comment, heredoc or another command can't supply a flag; flags end at `--`, and a value
-  flag's argument is never read as a flag. The guard leaves this rule and `setup_if` out for now (`GUARD_PENDING`).
+  flag's argument is never read as a flag.
 
 A `# noqa: <rule>[,<rule>] — <reason>` (the dash/colon is optional; whitespace also separates the rules from the reason)
 on a job's key line, or in the comment lines right above it at the job's indentation or less, exempts that job from the
@@ -102,7 +103,7 @@ runnerlint's YAML reader only.
 
 A path that doesn't exist, or a run that finds nothing to check, fails.
 """
-import os, re, sys
+import bisect, os, re, sys
 from pathlib import Path
 
 try:
@@ -118,9 +119,10 @@ CHECKS = {"workflow_run": "workflow_rules", "outputs": "workflow_rules", "checko
           "master_cancel": "workflow_rules", "master_base": "workflow_rules", "setup_if": "workflow_rules",
           "gitleaks_flags": "secret_scan", "noqa": "workflow_rules"}
 # Rules the guard (lib/angleops/policy/pr.py) leaves out until angle-ai's Go port, which the live hook runs
-# (`internal/policy/workflowlint.go`), has them, so the Python and Go evaluators decide the shared fixtures alike.
-# CI's workflow-lint, `pj audit` and tests/lint.py apply them now (infra#1200).
-GUARD_PENDING = ("setup_if", "gitleaks_flags")
+# (`internal/policy/workflowlint.go`), has them, so the Python and Go evaluators decide the shared fixtures alike;
+# CI's workflow-lint, `pj audit` and tests/lint.py apply every rule. Empty: the Go port has them all (`setup_if` and
+# `gitleaks_flags` since angle-ai#7317, projects#3059).
+GUARD_PENDING = ()
 NOQA = re.compile(r"#\s*noqa\b:?(.*)")
 _NOQA_RULES = re.compile(r"^([A-Za-z_][\w-]*(?:\s*,\s*[A-Za-z_][\w-]*)*)(?:\s*(?:[:;—–-]+|\s)\s*|\s*$)(.*)")
 _BLOCK = re.compile(r"(^|:\s|-\s)([|>])[+-]?\d?$")
@@ -212,6 +214,11 @@ _REDIR_OP = re.compile(r"&>>?|<<<|<<-?|<>|>>|>\||[<>]&?")
 _ENV_CHECKED = re.compile(r"\benv\.([A-Za-z_]\w*)\s*!=\s*''")
 _ENV_DEFAULT_HEAD = re.compile(r"\$\{[A-Za-z_]\w*:?-")     # `${VAR:-` / `${VAR-`: VAR has a default (its text is kept)
 _ENV_READ = re.compile(r"\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)|\benv\.([A-Za-z_]\w*)\b")
+_TOOL_WORD = re.compile(r"[\w-]+")
+# `setup_if`'s work cap per job, in (setup, later `always()` step) pairs, (setup, later step, tool name) checks and
+# `steps.<id>` reach edges; the Go port's
+# `wfSetupIfBudget` (angle-ai#7328). Real jobs spend well under a thousand.
+SETUP_IF_BUDGET = 1 << 22
 _STEP_REF = re.compile(r"\bsteps\.([A-Za-z_][\w-]*)\.(?:outcome|conclusion|outputs)\b")
 
 
@@ -752,18 +759,22 @@ def _unguarded_reads(step):
     return reads - checked
 
 
-def _post_setup_reach(steps):
+def _post_setup_reach(steps, budget):
     """→ for each step k, the latest setup index its `if:` proves ran (`len(steps)` for `hashFiles(...)`, -1 for
     none): a `steps.<id>` reference to step j proves every setup at or before j when j only runs on `success()`, or
     else whatever j's own `if:` proves, capped at j. One iterative pass per job (each step resolved once, no
-    recursion), so `setup_if` is a lookup per (setup, later step) pair; a reference cycle proves nothing."""
+    recursion), so `setup_if` is a lookup per (setup, later step) pair; a reference cycle proves nothing. Each
+    reference edge spends one unit of `budget`."""
     n = len(steps)
     ids = {}
     for j, st in enumerate(steps):
         ids.setdefault(str(st.get("id") or ""), []).append(j)
     conds = [str(st.get("if") or "") for st in steps]
-    targets = [[] if "hashFiles(" in c else
-               [j for sid in dict.fromkeys(_STEP_REF.findall(c)) for j in ids.get(sid, ())] for c in conds]
+    targets = []
+    for c in conds:
+        refs = [] if "hashFiles(" in c else [ids.get(sid, ()) for sid in dict.fromkeys(_STEP_REF.findall(c))]
+        budget.spend(sum(len(r) for r in refs))
+        targets.append([j for r in refs for j in r])
     ungated = [bool(_UNGATED.search(c)) for c in conds]
     reach = {}
     for root in range(n):
@@ -786,8 +797,8 @@ def _post_setup_reach(steps):
 
 def _step_dependence(step):
     """→ how a later step can depend on a setup step, whatever the setup: (`env`: the env var names it reads
-    unguarded, `run`: True (any tool), False (none), or the `run:` text to search for the setup's tool names). Computed
-    once per step, so `setup_if` costs a set intersection or one search per (setup, later step) pair."""
+    unguarded, `run`: True (any tool), False (none), or its `_tool_words` to look the setup's tool names up in).
+    Computed once per step, so `setup_if` costs set lookups per (setup, later step) pair."""
     uses = str(step.get("uses") or "")
     run = str(step.get("run") or "").strip()
     reads = _unguarded_reads(step)
@@ -802,24 +813,62 @@ def _step_dependence(step):
         return reads, False
     if _REPO_SCRIPT.search(run):
         return reads, True
-    return reads, run
+    return reads, _tool_words(run)
 
 
-def _step_depends_on_setup(dep, kind, items, pat):
+def _tool_words(run):
+    """→ the words of `run` a tool name can be: each maximal run of `[\\w-]` not straight after a `.` or `/`
+    (`npm` in `npm ci` and `$(npm bin)`; not a path's last part, an extension, or part of `npm-run`). Read once per step, so `setup_if`
+    checks a setup's tools with set lookups instead of one regex search of the script per (setup, later step) pair
+    (projects#3213; angle-ai#7328's `wfToolWords` in the Go port)."""
+    return frozenset(m.group() for m in _TOOL_WORD.finditer(run) if run[m.start() - 1:m.start()] not in (".", "/"))
+
+
+def _step_depends_on_setup(dep, kind, items):
     """Whether a later step with `_step_dependence` `dep` uses what a setup of `kind` provides: an env var in `items`,
-    or a tool `pat` (the setup's tool names; any tool when it has none) finds in its `run:`."""
+    or a tool in `items` (any tool when it names none) among its `run:`'s `_tool_words`."""
     reads, run = dep
     if kind == "env":
         return not reads.isdisjoint(items)
     if isinstance(run, bool):
         return run
-    return pat is None or bool(pat.search(run))
+    return not items or not run.isdisjoint(items)
+
+
+class _Budget:
+    """`setup_if`'s work cap for one job: (setup, later step) checks and `steps.<id>` reach edges each spend a unit,
+    and past SETUP_IF_BUDGET it raises _OverBudget, which the rule reports as a finding (fail closed) rather than
+    leaving a PR-controlled workflow to stall the checker or agentd (projects#3213; angle-ai#7328's
+    `wfSetupIfBudget`)."""
+
+    def __init__(self):
+        self.left = SETUP_IF_BUDGET
+
+    def spend(self, n=1):
+        self.left -= n
+        if self.left < 0:
+            raise _OverBudget
+
+
+class _OverBudget(Exception):
+    pass
 
 
 def _setup_if_problem(job, label):
     """A setup step after a failable non-checkout step that lacks `always()`/`!cancelled()` while a later
-    `always()`/`!cancelled()` step depends on it (infra#1200)."""
-    steps = _steps(job)
+    `always()`/`!cancelled()` step depends on it (infra#1200). A job too large to check within SETUP_IF_BUDGET is a
+    finding too."""
+    try:
+        return _setup_if_scan(_steps(job), label, _Budget())
+    except _OverBudget:
+        return (f"{label} has more setup steps, later `always()`/`!cancelled()` steps and `steps.<id>` references than "
+                f"`setup_if` checks ({SETUP_IF_BUDGET} pairs and edges): split the job so the check can read it")
+
+
+def _setup_if_scan(steps, label, budget):
+    ungated = [k for k, st in enumerate(steps) if _UNGATED.search(str(st.get("if") or ""))]
+    if not ungated:
+        return None
     reach, deps = None, {}
     earlier_can_fail = False
     for i, s in enumerate(steps):
@@ -833,18 +882,18 @@ def _setup_if_problem(job, label):
         kinds = _setup_kinds(s)
         if not kinds or _UNGATED.search(str(s.get("if") or "")):
             continue
-        reach = _post_setup_reach(steps) if reach is None else reach
-        pats = [None if kind == "env" or not items else
-                re.compile(r"(?<![\w./-])(?:" + "|".join(re.escape(x) for x in items) + r")(?![\w-])")
-                for kind, items in kinds]
-        for k in range(i + 1, len(steps)):
-            sk = steps[k]
-            if not _UNGATED.search(str(sk.get("if") or "")) or reach[k] >= i:
+        reach = _post_setup_reach(steps, budget) if reach is None else reach
+        kinds = [(kind, frozenset(items)) for kind, items in kinds]
+        for k in ungated[bisect.bisect_right(ungated, i):]:
+            budget.spend()
+            if reach[k] >= i:
                 continue
+            sk = steps[k]
             if k not in deps:
                 deps[k] = _step_dependence(sk)
-            for (kind, items), pat in zip(kinds, pats):
-                if _step_depends_on_setup(deps[k], kind, items, pat):
+            for kind, items in kinds:
+                budget.spend(max(1, len(items)))
+                if _step_depends_on_setup(deps[k], kind, items):
                     setup_lbl, dep_lbl = _step_label(s, i), _step_label(sk, k)
                     return (f"{label} runs `{dep_lbl}` under `always()`/`!cancelled()`, but earlier setup step "
                             f"`{setup_lbl}` has no `always()`/`!cancelled()` and will be skipped if a preceding step "

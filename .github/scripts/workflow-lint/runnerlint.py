@@ -28,7 +28,7 @@ reads YAML through it. Standard library only, no hub imports.
   python3 .github/scripts/workflow-lint/runnerlint.py [workflow file or repo dir …]     (default .github/workflows;
   exit 1 on a finding)
 """
-import copy, re, sys
+import re, sys
 from pathlib import Path
 
 HOSTED_LABEL = re.compile(r"^(ubuntu|macos|windows)-[\w.-]+$", re.I)
@@ -47,6 +47,52 @@ GATE = re.compile(r"github\.ref\s*==\s*'refs/heads/(master|main)'|startsWith\(\s
 # continuations), block scalars (`|` / `>`), comments, quoted keys, anchors/aliases (`&`/`*`), `<<` merge keys, and
 # tags (`!reset` -> RESET). `typed=False` (default) keeps every scalar a string (workflows); `typed=True` turns
 # unquoted booleans/nulls into bool/None (Docker Compose).
+# The files it reads are PR-controlled and agentd reads them in-process, so it bounds what aliases can build: every
+# `*alias` and `<<` merge copies through _Anchors.copy, which raises ValueError once one load() has copied
+# ALIAS_NODES collections and scalars, or ALIAS_BYTES characters of scalars and keys (a copy shares its strings, but
+# the checks join and scan them), or a copy nests deeper than MAX_DEPTH; a flow collection (or a run of `!tag`/`&anchor`
+# prefixes) or a block mapping/sequence deeper than MAX_DEPTH raises too ("billion laughs": nine lines of ten-alias lists
+# would otherwise build 10^9 nodes, projects#3213; 400 nested block mappings hit RecursionError, projects#3254).
+ALIAS_NODES = 100_000
+ALIAS_BYTES = 1_000_000
+MAX_DEPTH = 64
+
+
+class _Anchors(dict):
+    """One document's anchors ({name: value}) and the alias-copy budget its load() has left."""
+
+    def __init__(self):
+        super().__init__()
+        self.left, self.bytes_left = ALIAS_NODES, ALIAS_BYTES
+
+    def _spend(self, v):
+        self.left -= 1
+        if self.left < 0:
+            raise ValueError(f"aliases expand to more than {ALIAS_NODES} nodes")
+        if isinstance(v, str):
+            self.bytes_left -= len(v)
+        if self.bytes_left < 0:
+            raise ValueError(f"aliases expand to more than {ALIAS_BYTES} characters")
+
+    def copy(self, v, depth=0):
+        """A deep copy of an anchored value (lists and dicts copied, scalars shared), counted against the budget:
+        a node per value, and its characters per string value or key."""
+        self._spend(v)
+        if not isinstance(v, (list, dict)):
+            return v
+        if depth >= MAX_DEPTH:
+            raise ValueError(f"an alias nests deeper than {MAX_DEPTH} levels")
+        if isinstance(v, list):
+            return [self.copy(x, depth + 1) for x in v]
+        out = {}
+        for k, x in v.items():
+            if isinstance(k, str):
+                self.bytes_left -= len(k)
+            out[k] = self.copy(x, depth + 1)
+        return out
+
+    def alias(self, name):
+        return self.copy(self.get(name))
 class _Reset:
     """Sentinel for Docker Compose's `!reset` YAML tag (marks an overlay clearing a base key)."""
 
@@ -164,19 +210,21 @@ def _lines(text, exact_blocks=False):
     return out
 
 
-def _merge_into(target, val):
+def _merge_into(target, val, anchors):
     """Apply YAML `<<` merge value (dict or list of dicts) into `target` without overwriting existing keys."""
     for src in (val if isinstance(val, list) else [val]):
         if isinstance(src, dict):
             for k, v in src.items():
                 if k not in target:
-                    target[k] = copy.deepcopy(v)
+                    target[k] = anchors.copy(v)
 
 
-def _flow(s, k=0, anchors=None, typed=False):
+def _flow(s, k=0, anchors=None, typed=False, depth=0):
     """A flow collection, tag/anchor/alias, quoted string or plain scalar at s[k:] → (value, next k)."""
     if anchors is None:
-        anchors = {}
+        anchors = _Anchors()
+    if depth > MAX_DEPTH:
+        raise ValueError(f"flow collection nests deeper than {MAX_DEPTH} levels: {s[:80]}")
     while k < len(s) and s[k] == " ":
         k += 1
     if k < len(s) and s[k] in "!&*" and k + 1 < len(s) and s[k + 1] not in " ,]}*!&":
@@ -185,8 +233,8 @@ def _flow(s, k=0, anchors=None, typed=False):
             end += 1
         name = s[k + 1:end]
         if sigil == "*":
-            return copy.deepcopy(anchors.get(name)), end
-        val, nxt = _flow(s, end, anchors, typed)
+            return anchors.alias(name), end
+        val, nxt = _flow(s, end, anchors, typed, depth + 1)
         if sigil == "&":
             anchors[name] = val
         return (RESET if sigil == "!" and name == "reset" else val), nxt
@@ -200,20 +248,23 @@ def _flow(s, k=0, anchors=None, typed=False):
                 raise ValueError(f"unclosed flow collection: {s}")
             if s[k] == close:
                 return (items if close == "]" else pairs), k + 1
-            v, k = _flow(s, k, anchors, typed)
+            start = k
+            v, k = _flow(s, k, anchors, typed, depth + 1)
             while k < len(s) and s[k] == " ":
                 k += 1
             if close == "}" or (k < len(s) and s[k] == ":"):
-                val, k = _flow(s, k + 1, anchors, typed) if (k < len(s) and s[k] == ":") else (None, k)
+                val, k = _flow(s, k + 1, anchors, typed, depth + 1) if (k < len(s) and s[k] == ":") else (None, k)
                 if close == "}":
                     if v == "<<":
-                        _merge_into(pairs, val)
+                        _merge_into(pairs, val, anchors)
                     else:
                         pairs[v] = val
                 else:
                     items.append({v: val})
             else:
                 items.append(v)
+            if k == start:      # the other kind's closer (`{a ]}`): nothing read, so stop rather than loop forever
+                raise ValueError(f"unexpected {s[k]!r} in flow collection: {s}")
     if k < len(s) and s[k] in "'\"":
         q, j = s[k], k + 1
         while j < len(s):
@@ -297,9 +348,10 @@ def _flow_depth(t):
 def _flow_value(text, anchors=None, typed=False):
     if text.startswith("\0"):
         return text[1:]
+    anchors = _Anchors() if anchors is None else anchors
     m = _ALIAS_RE.match(text)
     if m:
-        return copy.deepcopy((anchors or {}).get(m.group(1)))
+        return anchors.alias(m.group(1))
     if text[:1] in "[{'\"":
         v, k = _flow(text, 0, anchors, typed)
         if text[k:].strip():
@@ -339,14 +391,16 @@ def _strip_tag_and_anchor(rest):
     return tag, anchor, rest
 
 
-def _block(lines, i, ind, anchors, typed):
-    """The block at lines[i] (indent `ind`) → (value, next i)."""
+def _block(lines, i, ind, anchors, typed, depth=0):
+    """The block at lines[i] (indent `ind`, `depth` blocks deep) → (value, next i)."""
+    if depth > MAX_DEPTH:
+        raise ValueError(f"line {lines[i][0]}: a block nests deeper than {MAX_DEPTH} levels")
     if lines[i][2] == "-" or lines[i][2].startswith("- "):
-        return _seq(lines, i, ind, anchors, typed)
-    return _map(lines, i, ind, anchors, typed)
+        return _seq(lines, i, ind, anchors, typed, depth)
+    return _map(lines, i, ind, anchors, typed, depth)
 
 
-def _value(lines, i, ind, rest, seq_ok, anchors, typed):
+def _value(lines, i, ind, rest, seq_ok, anchors, typed, depth):
     """A key's or item's value: `rest` on its own line (a flow collection or plain scalar may run on over the next
     lines), else the deeper block from lines[i] (or a `- ` list at the same indent when `seq_ok`) → (value, next i)."""
     tag, anchor, rest = _strip_tag_and_anchor(rest)
@@ -363,7 +417,7 @@ def _value(lines, i, ind, rest, seq_ok, anchors, typed):
                     val, i = val + " " + lines[i][2], i + 1
     elif i < len(lines) and (lines[i][1] > ind or seq_ok and lines[i][1] == ind and
                              (lines[i][2] == "-" or lines[i][2].startswith("- "))):
-        val, i = _block(lines, i, lines[i][1], anchors, typed)
+        val, i = _block(lines, i, lines[i][1], anchors, typed, depth + 1)
     else:
         val = None
     if tag == "reset":
@@ -373,13 +427,13 @@ def _value(lines, i, ind, rest, seq_ok, anchors, typed):
     return val, i
 
 
-def _map(lines, i, ind, anchors, typed):
+def _map(lines, i, ind, anchors, typed, depth):
     out, merges = {}, []
     while i < len(lines) and lines[i][1] == ind:
         kv = _key(lines[i][2])
         if not kv:
             raise ValueError(f"line {lines[i][0]}: expected `key:`, got {lines[i][2]!r}")
-        v, i = _value(lines, i + 1, ind, kv[1], True, anchors, typed)
+        v, i = _value(lines, i + 1, ind, kv[1], True, anchors, typed, depth)
         if kv[0] == "<<":
             merges.append(v)
         else:
@@ -387,11 +441,11 @@ def _map(lines, i, ind, anchors, typed):
     if i < len(lines) and lines[i][1] > ind:
         raise ValueError(f"line {lines[i][0]}: unexpected indent")
     for m in merges:
-        _merge_into(out, m)
+        _merge_into(out, m, anchors)
     return out, i
 
 
-def _seq(lines, i, ind, anchors, typed):
+def _seq(lines, i, ind, anchors, typed, depth):
     out = []
     while i < len(lines) and lines[i][1] == ind and (lines[i][2] == "-" or lines[i][2].startswith("- ")):
         n, _, s = lines[i]
@@ -400,11 +454,11 @@ def _seq(lines, i, ind, anchors, typed):
             inner, j = ind + len(s) - len(rest), i + 1
             while j < len(lines) and lines[j][1] >= inner:
                 j += 1
-            v, _ = _map([(n, inner, rest)] + lines[i + 1:j], 0, inner, anchors, typed)
+            v, _ = _block([(n, inner, rest)] + lines[i + 1:j], 0, inner, anchors, typed, depth + 1)
             out.append(v)
             i = j
             continue
-        v, i = _value(lines, i + 1, ind, rest, False, anchors, typed)
+        v, i = _value(lines, i + 1, ind, rest, False, anchors, typed, depth)
         out.append(v)
     return out, i
 
@@ -417,7 +471,7 @@ def load(text, typed=False, exact_blocks=False):
     lines = _lines(text, exact_blocks)
     if not lines:
         return {}
-    v, i = _block(lines, 0, lines[0][1], {}, typed)
+    v, i = _block(lines, 0, lines[0][1], _Anchors(), typed)
     if i < len(lines):
         raise ValueError(f"line {lines[i][0]}: unexpected {lines[i][2]!r}")
     if not isinstance(v, dict):
