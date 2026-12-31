@@ -63,7 +63,9 @@ jobs:
   brand:
     needs: [changes]
     if: needs.changes.outputs.brand == 'true'
-    runs-on: [self-hosted, ci, Linux]
+    # `ci-priority` on agentd's landing candidates (agentd/train/*) and master pushes, so what lands doesn't queue
+    # behind every PR's CI (workflowlint's ci_priority, projects#3465); `ci` on other PRs and other runs.
+    runs-on: ${{ (github.event_name == 'push' || startsWith(github.head_ref, 'agentd/train/')) && fromJSON('["self-hosted","ci-priority","Linux"]') || fromJSON('["self-hosted","ci","Linux"]') }}
     timeout-minutes: 10
     defaults:
       run:
