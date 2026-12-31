@@ -5,7 +5,6 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## In Review
 
 - [Publish @angleos/* releases to public npm; keep packages.anglehq.net for canary builds](https://github.com/AngleOS/design/issues/92) `design#92`
-- [chore(deps): bump minimatch from 11.0.22 to 11.0.31](https://github.com/AngleOS/design/pull/448) `design#448`
 
 ## In Progress
 
