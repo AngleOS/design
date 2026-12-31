@@ -92,7 +92,7 @@ nothing this check doesn't catch in every repo at once.
 
 A `# noqa: <rule>[,<rule>] — <reason>` (the dash/colon is optional; whitespace also separates the rules from the reason)
 on a job's key line, or in the comment lines right above it at the job's indentation or less, exempts that job from the
-leading comma-separated RULES it names and no other: a rule name mentioned in the English reason never exempts that
+leading comma-separated RULES (or AUDIT_RULES, which `pj audit` checks) it names and no other: a rule name mentioned in the English reason never exempts that
 rule. A `# noqa` with no known rule, an unknown rule, or no reason exempts nothing and is itself a finding
 (D-20261219-1762-delegated, projects#1753).
 
@@ -126,6 +126,9 @@ except ImportError:     # the copy `pj forms` puts in a repo's .github/scripts/w
 
 RULES = ("workflow_run", "outputs", "checkout", "permissions", "react_doctor", "pr_secrets", "master_cancel",
          "master_base", "setup_if", "gitleaks_flags", "ci_priority")
+# Job rules `pj audit` alone checks (lib/angleops/repoaudit.py), read from the same `# noqa` so a job carries one form
+# of exemption: this module never reports them, and a `# noqa` naming one is valid here (projects#3420).
+AUDIT_RULES = ("hosted_macos",)
 # the `pj audit` check (lib/angleops/repoaudit.py) each rule reports under
 CHECKS = {"workflow_run": "workflow_rules", "outputs": "workflow_rules", "checkout": "workflow_rules",
           "permissions": "token_permissions", "react_doctor": "react_doctor", "pr_secrets": "pr_secrets",
@@ -300,7 +303,8 @@ def _parse_noqa(text, job_id):
     while (top > 0 and raw[top - 1].lstrip().startswith("#")
            and len(raw[top - 1]) - len(raw[top - 1].lstrip()) <= job_ind):
         top -= 1
-    exempt, errors, valid = set(), [], ", ".join(RULES)
+    known = RULES + AUDIT_RULES
+    exempt, errors, valid = set(), [], ", ".join(known)
     for idx in range(top, n):
         line = raw[idx]
         if idx == n - 1:
@@ -315,9 +319,9 @@ def _parse_noqa(text, job_id):
                                 f"`# noqa: <rule>[,<rule>] — <reason>` (rules: {valid})"))
             continue
         names = [r.strip() for r in parsed.group(1).split(",")]
-        bad = [r for r in names if r not in RULES]
+        bad = [r for r in names if r not in known]
         if bad:
-            if not any(r in RULES for r in names):
+            if not any(r in known for r in names):
                 errors.append((lno, f"job `{job_id}` has a `# noqa` with no known rule "
                                     f"(got {', '.join(f'`{r}`' for r in bad)}): name the rule(s) first, "
                                     f"`# noqa: <rule>[,<rule>] — <reason>` (rules: {valid})"))
@@ -326,7 +330,7 @@ def _parse_noqa(text, job_id):
                                     f"{', '.join(f'`{r}`' for r in bad)}: name only known rule(s) first, "
                                     f"`# noqa: <rule>[,<rule>] — <reason>` (rules: {valid})"))
             continue
-        if not _reason(parsed.group(2), RULES):
+        if not _reason(parsed.group(2), known):
             errors.append((lno, f"job `{job_id}` has `# noqa: {', '.join(names)}` with no reason: "
                                 f"say why (`# noqa: <rule>[,<rule>] — <reason>`)"))
             continue
@@ -360,13 +364,29 @@ def _split(expr, op):
 
 
 def _unwrap(expr):
-    """`expr` without its `${{ }}` and the parentheses around all of it."""
+    """`expr` without its `${{ }}` and the parentheses around all of it, in one pass over it (a PR's workflow is
+    untrusted: peeling a pair at a time and re-reading the rest took 8 s on 5,000 pairs, projects#3576)."""
     e = expr.strip()
     m = re.fullmatch(r"\$\{\{(.*)\}\}", e, re.S)
     e = m.group(1).strip() if m else e
-    while e.startswith("(") and e.endswith(")") and _balanced(e[1:-1]):
-        e = e[1:-1].strip()
-    return e
+    if e.count("'") % 2:       # an unclosed string quotes every `)` after it, so no pair but the outer one can match
+        return e[1:-1].strip() if e.startswith("(") and e.endswith(")") and _balanced(e[1:-1]) else e
+    match, opened, quoted = {}, [], False
+    for i, c in enumerate(e):
+        if c == "'":
+            quoted = not quoted
+        elif not quoted and c == "(":
+            opened.append(i)
+        elif not quoted and c == ")" and opened:
+            match[opened.pop()] = i
+    lo, hi = 0, len(e) - 1
+    while lo < hi and e[lo] == "(" and match.get(lo) == hi:
+        lo, hi = lo + 1, hi - 1
+        while lo <= hi and e[lo].isspace():
+            lo += 1
+        while hi >= lo and e[hi].isspace():
+            hi -= 1
+    return e[lo:hi + 1]
 
 
 def _balanced(expr):
@@ -381,12 +401,24 @@ def _balanced(expr):
     return depth == 0
 
 
-def _branches(cond):
-    """The `||` branches of `cond`, nested ones flattened: [[`&&` term, …], …]."""
+class _TooDeep(ValueError):
+    """An expression (an `if:`, a `${{ }}`, a `runs-on`) nested deeper than runnerlint.MAX_DEPTH: the rules that read
+    it fail closed (a PR's workflow is untrusted, and Python's recursion limit would raise out of findings())."""
+
+
+def _depth(depth):
+    if depth > runnerlint.MAX_DEPTH:
+        raise _TooDeep()
+    return depth + 1
+
+
+def _branches(cond, depth=0):
+    """The `||` branches of `cond`, nested ones flattened: [[`&&` term, …], …]. _TooDeep past MAX_DEPTH."""
+    depth = _depth(depth)
     e = _unwrap(cond)
     parts = _split(e, "||")
     if len(parts) > 1:
-        return [b for p in parts for b in _branches(p)]
+        return [b for p in parts for b in _branches(p, depth)]
     return [[_unwrap(t) for t in _split(e, "&&")]]
 
 
@@ -508,11 +540,11 @@ def _doctor_problem(job, label):
     return None
 
 
-def _term_off_prs(term, prs):
+def _term_off_prs(term, prs, depth=0):
     """Whether one `&&` term is false on every pull request event in `prs`."""
     t = _unwrap(term)
     if len(_split(t, "||")) > 1:
-        return _off_prs(t, prs)
+        return _off_prs(t, prs, depth)
     if m := re.fullmatch(r"github\.event_name\s*(==|!=)\s*'([\w-]+)'", t):
         return m.group(2) not in prs if m.group(1) == "==" else set(prs) == {m.group(2)}
     if re.fullmatch(r"startsWith\(\s*github\.ref\s*,\s*'refs/tags/[^']*'\s*\)|github\.ref\s*==\s*'refs/tags/[^']*'|"
@@ -523,10 +555,11 @@ def _term_off_prs(term, prs):
     return False
 
 
-def _off_prs(cond, prs):
+def _off_prs(cond, prs, depth=0):
     """Whether `cond` (an `if:` or an expression) is false on a pull request: each of its `||` branches has an `&&` term
     that is (`github.event_name` another event, a tag's or a branch's `github.ref`)."""
-    return all(any(_term_off_prs(t, prs) for t in terms) for terms in _branches(cond))
+    depth = _depth(depth)
+    return all(any(_term_off_prs(t, prs, depth) for t in terms) for terms in _branches(cond, depth))
 
 
 def _secret_reads(v, prs):
@@ -556,16 +589,6 @@ def _pr_reached(jobs, prs):
     return {jid for jid in jobs if reached(jid)}
 
 
-class _TooDeep(ValueError):
-    """A `runs-on` expression nested deeper than runnerlint.MAX_DEPTH: `ci_priority` fails closed on it."""
-
-
-def _depth(depth):
-    if depth > runnerlint.MAX_DEPTH:
-        raise _TooDeep()
-    return depth + 1
-
-
 def _on_candidate(term, depth=0):
     """Whether one condition holds on an agentd landing candidate's pull request run: True, False, or None (unknown).
     `!` binds tighter than `&&` and `||`, as in GitHub's expressions."""
@@ -584,7 +607,7 @@ def _on_candidate(term, depth=0):
         return True
     if m := re.fullmatch(r"github\.event_name\s*(==|!=)\s*'([\w-]+)'", t):
         return (m.group(2) == "pull_request") == (m.group(1) == "==")
-    return False if _term_off_prs(t, ("pull_request",)) else None
+    return False if _term_off_prs(t, ("pull_request",), depth) else None
 
 
 def _all_true(terms, depth=0):
@@ -690,12 +713,12 @@ _DEPLOY_JOB = re.compile(r"(?i)(?:^|[-_])deploy(?:[-_]|$)")     # `deploy`, `dep
 _MASTER_REF = "|".join(MASTER)
 
 
-def _term_off_master(term, events):
+def _term_off_master(term, events, depth=0):
     """Whether one `&&` term is false on every master run of `events` (None: of any event a pull request doesn't
     start): `github.event_name` another event, or a `github.ref` / `github.ref_name` that isn't master's."""
     t = _unwrap(term)
     if len(_split(t, "||")) > 1:
-        return _off_master(t, events)
+        return _off_master(t, events, depth)
     if m := re.fullmatch(r"github\.event_name\s*(==|!=)\s*'([\w-]+)'", t):
         on = m.group(2) not in PR_EVENTS + ("merge_group",) if events is None else m.group(2) in events
         return not on if m.group(1) == "==" else events is not None and set(events) == {m.group(2)}
@@ -709,9 +732,10 @@ def _term_off_master(term, events):
                              t))
 
 
-def _off_master(cond, events):
+def _off_master(cond, events, depth=0):
     """Whether `cond` is false on every master run of `events`: each `||` branch has a term that is."""
-    return all(any(_term_off_master(t, events) for t in terms) for terms in _branches(cond))
+    depth = _depth(depth)
+    return all(any(_term_off_master(t, events, depth) for t in terms) for terms in _branches(cond, depth))
 
 
 def _on_master_push(on):
@@ -737,7 +761,11 @@ def _cancels_master(conc):
         return None
     if cancel.strip() == "true":
         return "`cancel-in-progress: true`"
-    return None if _off_master(cancel, None) else f"`cancel-in-progress: {cancel.strip()}` (true on a master run)"
+    try:
+        off = _off_master(cancel, None)
+    except _TooDeep:        # fail closed: an expression that can't be read may be true on a master run
+        return f"a `cancel-in-progress:` nested deeper than {runnerlint.MAX_DEPTH} levels (it can't be read)"
+    return None if off else f"`cancel-in-progress: {cancel.strip()}` (true on a master run)"
 
 
 def _concurrency_line(text):
@@ -819,12 +847,18 @@ def master_findings(texts):
                 out.append((name, line, "master_cancel",
                             f"job `{jid}` of {who} has {why}: a merge cancels the master run the deploy waits for: "
                             f"limit it to pull requests"))
-            if "master_base" in exempt or cond and _off_master(cond, ("push",)):
+            if "master_base" in exempt:
                 continue
-            env = [doc.get("env"), job.get("env")]
-            why = "reads `github.event.before`" if any(_BEFORE.search(s) for s in _strings(env)) else next(
-                (w for st in _steps(job) if not (isinstance(st.get("if"), str) and _off_master(st["if"], ("push",)))
-                 for w in [_diffs_from_before(st)] if w), None)
+            try:
+                if cond and _off_master(cond, ("push",)):
+                    continue
+                env = [doc.get("env"), job.get("env")]
+                why = "reads `github.event.before`" if any(_BEFORE.search(s) for s in _strings(env)) else next(
+                    (w for st in _steps(job) if not (isinstance(st.get("if"), str) and _off_master(st["if"], ("push",)))
+                     for w in [_diffs_from_before(st)] if w), None)
+            except _TooDeep:
+                out.append((name, line, "master_base", _too_deep(f"job `{jid}` of {who}", "an `if:`")))
+                continue
             if why:
                 out.append((name, line, "master_base",
                             f"job `{jid}` of {who} {why} on a master push: what a cancelled, replaced or red run "
@@ -1252,7 +1286,10 @@ def findings(text):
     filters = runnerlint._list((on.get("workflow_run") or {}).get("branches"))
     on_run, branches = "workflow_run" in on, bool(filters) and not any(_GLOB.search(str(b)) for b in filters)
     prs = tuple(e for e in PR_EVENTS if e in on)
-    reached = _pr_reached(jobs, prs) if prs else set()
+    try:
+        reached = _pr_reached(jobs, prs) if prs else set()
+    except _TooDeep:
+        reached = set(jobs)     # fail closed: each job's own rules read it as one a pull request starts
     out = []
     for jid, job in jobs.items():
         if not job:
@@ -1262,13 +1299,16 @@ def findings(text):
             out.append((lno, "noqa", msg))
         line, label, needs = runnerlint._line_of(text, jid), f"job `{jid}`", runnerlint.needs(job)
         cond = job.get("if") if isinstance(job.get("if"), str) else ""
-        ungated = bool(needs) and bool(_UNGATED.search(cond)) and not _needs_gated(cond, needs)
-        if "workflow_run" not in exempt and on_run and (not needs or ungated):
-            why = _gate(jid, job, label, branches)
-            if why and needs:
-                why = (f"{label} runs on `always()`/`!cancelled()` even when the job it needs was skipped: every "
-                       f"branch of its `if:` must check `needs.<job>.result == 'success'` (or `'failure'`) of a job "
-                       f"in its `needs:`, or hold the gate itself — {why.split(': ', 1)[1]}")
+        if "workflow_run" not in exempt and on_run:
+            try:
+                ungated = bool(needs) and bool(_UNGATED.search(cond)) and not _needs_gated(cond, needs)
+                why = _gate(jid, job, label, branches) if not needs or ungated else None
+                if why and needs:
+                    why = (f"{label} runs on `always()`/`!cancelled()` even when the job it needs was skipped: "
+                           f"every branch of its `if:` must check `needs.<job>.result == 'success'` (or `'failure'`) "
+                           f"of a job in its `needs:`, or hold the gate itself — {why.split(': ', 1)[1]}")
+            except _TooDeep:
+                why = _too_deep(label, "its `if:`")
             if why:
                 out.append((line, "workflow_run", why))
         exprs = _exprs(job) if "outputs" not in exempt else []
@@ -1293,10 +1333,18 @@ def findings(text):
                             ("gitleaks_flags", lambda: _gitleaks_problem(raw_jobs.get(jid, job), label)),
                             ("ci_priority", lambda: _priority_problem(jid, job, label) if jid in reached and
                              "pull_request" in prs else None)):
-            why = check() if rule not in exempt else None
+            try:
+                why = check() if rule not in exempt else None
+            except _TooDeep:
+                why = _too_deep(label, "an expression it reads")
             if why:
                 out.append((line, rule, why))
     return out
+
+
+def _too_deep(label, what):
+    return (f"{label}: {what} nests deeper than {runnerlint.MAX_DEPTH} levels (of `(` or `||`), so this rule can't "
+            f"read it: flatten it (projects#3576)")
 
 
 def problems(text):
