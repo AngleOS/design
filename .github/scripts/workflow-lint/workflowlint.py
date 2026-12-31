@@ -76,6 +76,19 @@ nothing this check doesn't catch in every repo at once.
   continuations, `$(…)`/`<(…)`/`>(…)`, `$'…'`, `#` comments, heredoc bodies and redirections handled; an unclosed quote is
   read as a literal), so a comment, heredoc or another command can't supply a flag; flags end at `--`, and a value
   flag's argument is never read as a flag.
+- **A landing candidate's jobs ask for `ci-priority`** (`ci_priority`, projects#3465). agentd lands approved PRs
+  through `agentd/train/<repo>-<id>` candidate PRs (lib/angleops/agentd/landing/queue.py, `PRIORITY_LABEL`), and each
+  pool holds `priority_slots` for jobs asking for `ci-priority`. In a workflow on `pull_request`, a job the PR's run
+  can start doesn't ask for the `ci` pool on such a head. Its `runs-on` is read as a candidate's run would take it:
+  each `||` branch of a `${{ }}` in order, a branch whose `&&` condition fails there passed over (a negated
+  `startsWith(github.head_ref, 'agentd/train/')`, `github.event_name == 'push'`), one that holds taken (the
+  candidate test, also on `github.head_ref || github.ref_name` or `github.event.pull_request.head.ref`;
+  `github.event_name != 'push'`), one it can't tell (a job output, a matrix value) passed over unless it's the last.
+  A runtime value (angle-ai's `needs.changes.outputs.runner`, which its `changes` job routes) is trusted. Else the
+  candidate queues first-in, first-out behind every PR's CI (the hub's `tests` waited 31 min, infra's `ci-ok` 39,
+  2026-12-30). No list or branch asks for `ci` and `ci-priority` both. Not read: a job whose name is an advisory
+  check's (ADVISORY: the merge doesn't wait for it), and a job that calls a reusable workflow (its `runs-on` is the
+  callee's).
 
 A `# noqa: <rule>[,<rule>] — <reason>` (the dash/colon is optional; whitespace also separates the rules from the reason)
 on a job's key line, or in the comment lines right above it at the job's indentation or less, exempts that job from the
@@ -103,7 +116,7 @@ runnerlint's YAML reader only.
 
 A path that doesn't exist, or a run that finds nothing to check, fails.
 """
-import bisect, os, re, sys
+import bisect, json, os, re, sys
 from pathlib import Path
 
 try:
@@ -112,17 +125,17 @@ except ImportError:     # the copy `pj forms` puts in a repo's .github/scripts/w
     import runnerlint
 
 RULES = ("workflow_run", "outputs", "checkout", "permissions", "react_doctor", "pr_secrets", "master_cancel",
-         "master_base", "setup_if", "gitleaks_flags")
+         "master_base", "setup_if", "gitleaks_flags", "ci_priority")
 # the `pj audit` check (lib/angleops/repoaudit.py) each rule reports under
 CHECKS = {"workflow_run": "workflow_rules", "outputs": "workflow_rules", "checkout": "workflow_rules",
           "permissions": "token_permissions", "react_doctor": "react_doctor", "pr_secrets": "pr_secrets",
           "master_cancel": "workflow_rules", "master_base": "workflow_rules", "setup_if": "workflow_rules",
-          "gitleaks_flags": "secret_scan", "noqa": "workflow_rules"}
+          "gitleaks_flags": "secret_scan", "ci_priority": "workflow_rules", "noqa": "workflow_rules"}
 # Rules the guard (lib/angleops/policy/pr.py) leaves out until angle-ai's Go port, which the live hook runs
 # (`internal/policy/workflowlint.go`), has them, so the Python and Go evaluators decide the shared fixtures alike;
-# CI's workflow-lint, `pj audit` and tests/lint.py apply every rule. Empty: the Go port has them all (`setup_if` and
-# `gitleaks_flags` since angle-ai#7317, projects#3059).
-GUARD_PENDING = ()
+# CI's workflow-lint, `pj audit` and tests/lint.py apply every rule. The Go port has every rule but `ci_priority`
+# (`setup_if` and `gitleaks_flags` since angle-ai#7317, projects#3059), which waits for its port (projects#3465).
+GUARD_PENDING = ("ci_priority",)
 NOQA = re.compile(r"#\s*noqa\b:?(.*)")
 _NOQA_RULES = re.compile(r"^([A-Za-z_][\w-]*(?:\s*,\s*[A-Za-z_][\w-]*)*)(?:\s*(?:[:;—–-]+|\s)\s*|\s*$)(.*)")
 _BLOCK = re.compile(r"(^|:\s|-\s)([|>])[+-]?\d?$")
@@ -154,6 +167,12 @@ _DOCTOR = re.compile(r"(?<![\w-])(?:npx|bunx|pnpm\s+(?:dlx|exec)|yarn\s+dlx|npm\
 # only that command)
 _EXIT_0 = re.compile(r"\|\|\s*(?:true|exit\s+0|:)\s*$")
 PR_EVENTS = ("pull_request", "pull_request_target")
+# `ci_priority`: the check names agentd's merge never waits for (AGENTD_ADVISORY_CHECKS' default, read as agentd reads
+# it: a job whose name holds one, any case), and what routes a landing candidate's job to the priority pool
+ADVISORY = ("lighthouse", "loadtest", "screenshots", "capture", "trivy", "pnpm-audit", "govulncheck", "codeql",
+            "analyze (", "tla+")
+_CANDIDATE = re.compile(r"startsWith\(\s*(?:github\.head_ref(?:\s*\|\|\s*github\.ref_name)?|"
+                        r"github\.event\.pull_request\.head\.ref)\s*,\s*'agentd/train/'\s*\)")
 # the secrets a pull request's job may read: the token, and the R2 artifact store's keys (AngleOS/infra's upload- and
 # download-artifact actions, projects#1674), which every repo's PR CI uses for its artifacts
 PR_SECRETS = {"GITHUB_TOKEN", "ARTIFACTS_R2_ACCESS_KEY_ID", "ARTIFACTS_R2_SECRET_ACCESS_KEY", "ARTIFACTS_SIGNING_KEY"}
@@ -535,6 +554,106 @@ def _pr_reached(jobs, prs):
                 or all(reached(n, seen + (jid,)) for n in runnerlint.needs(job) if n not in seen))
         return memo[jid]
     return {jid for jid in jobs if reached(jid)}
+
+
+class _TooDeep(ValueError):
+    """A `runs-on` expression nested deeper than runnerlint.MAX_DEPTH: `ci_priority` fails closed on it."""
+
+
+def _depth(depth):
+    if depth > runnerlint.MAX_DEPTH:
+        raise _TooDeep()
+    return depth + 1
+
+
+def _on_candidate(term, depth=0):
+    """Whether one condition holds on an agentd landing candidate's pull request run: True, False, or None (unknown).
+    `!` binds tighter than `&&` and `||`, as in GitHub's expressions."""
+    depth = _depth(depth)
+    t = _unwrap(term)
+    if len(alts := _split(t, "||")) > 1:
+        vs = [_on_candidate(a, depth) for a in alts]
+        return True if True in vs else False if all(v is False for v in vs) else None
+    if len(terms := _split(t, "&&")) > 1:
+        return _all_true(terms, depth)
+    m = re.match(r"(?:!\s*(?!=))+", t)
+    if m and m.end() < len(t):
+        v = _on_candidate(t[m.end():], depth)
+        return v if v is None or m.group(0).count("!") % 2 == 0 else not v
+    if _CANDIDATE.fullmatch(t):
+        return True
+    if m := re.fullmatch(r"github\.event_name\s*(==|!=)\s*'([\w-]+)'", t):
+        return (m.group(2) == "pull_request") == (m.group(1) == "==")
+    return False if _term_off_prs(t, ("pull_request",)) else None
+
+
+def _all_true(terms, depth=0):
+    vs = [_on_candidate(x, depth) for x in terms]
+    return False if False in vs else True if all(vs) else None
+
+
+def _runner_options(expr):
+    """A `runs-on` expression's results, in order: [(whether its condition holds on a candidate, its labels or None
+    for a runtime value: a job output, a matrix or input)]. `fromJSON('<list>')` and, inside a `fromJSON(…)`, a
+    quoted list are labels; a quoted string elsewhere is one label, as GitHub reads it. _TooDeep past MAX_DEPTH."""
+    e, in_json, depth = _unwrap(expr), False, 0
+    while (m := re.fullmatch(r"fromJSON\((.*)\)", e, re.S)) and _balanced(m.group(1)) and not \
+            re.fullmatch(r"\s*'.*'\s*", m.group(1), re.S):
+        e, in_json, depth = _unwrap(m.group(1)), True, _depth(depth)
+    out = []
+    for branch in _split(e, "||"):
+        *conds, value = _split(branch, "&&")
+        v = _unwrap(value)
+        lit = re.fullmatch(r"(?:fromJSON\(\s*'(.*)'\s*\)|'(.*)')", v, re.S)
+        labels = None
+        if lit:
+            raw = (lit.group(1) if lit.group(1) is not None else lit.group(2)).replace("''", "'")
+            labels = [raw]
+            if lit.group(1) is not None or in_json:
+                if raw.count("[") + raw.count("{") > runnerlint.MAX_DEPTH:
+                    raise _TooDeep()
+                try:
+                    got = json.loads(raw)
+                    labels = [str(x) for x in (got if isinstance(got, list) else [got])]
+                except ValueError:
+                    pass
+        out.append((_all_true(conds, depth) if conds else True, labels))
+    return out
+
+
+def _priority_problem(jid, job, label):
+    """A job a pull request runs that asks for the `ci` pool on agentd's landing candidates (or for `ci` and
+    `ci-priority` both), or None. Each `${{ }}` of its `runs-on` is read branch by branch for a candidate's run: a
+    branch whose condition fails there is passed over, one that holds is taken, and one that can't be told (a job
+    output, a matrix value) is passed over unless it is the last; a runtime value (`needs.changes.outputs.runner`,
+    angle-ai's route) is trusted. An expression nested deeper than runnerlint.MAX_DEPTH is a finding (fail closed)."""
+    name = str(job.get("name") or jid).lower()
+    if "uses" in job or any(a in name for a in ADVISORY):
+        return None
+    runs_on = job.get("runs-on")
+    if isinstance(runs_on, dict):
+        runs_on = runs_on.get("labels")
+    items = [str(x).strip() for x in runnerlint._list(runs_on)]
+    static = {x for x in items if "${{" not in x}
+    try:
+        options = [_runner_options(x) for x in dict.fromkeys(x for x in items if re.fullmatch(r"\$\{\{.*\}\}", x, re.S))]
+    except (_TooDeep, RecursionError):
+        return (f"{label}'s `runs-on` nests deeper than {runnerlint.MAX_DEPTH} levels, so where it sends agentd's "
+                f"landing candidates can't be read: flatten it (projects#3465)")
+    both = {"ci", "ci-priority"}
+    if both <= static or any(both <= static | set(lb) for opts in options for _, lb in opts if lb):
+        return f"{label} asks for both `ci` and `ci-priority`: a runner of each pool carries only one"
+    got = set(static)
+    for opts in options:
+        pick = next((lb for i, (ok, lb) in enumerate(opts) if ok or (ok is None and i == len(opts) - 1)), None)
+        got |= set(pick or ())
+    if "ci" not in got:
+        return None
+    return (f"{label} asks for the `ci` pool on agentd's landing candidates too, so they queue behind every PR's CI: "
+            f"send `agentd/train/*` heads to `ci-priority`, e.g. `runs-on: ${{{{ (github.event_name != "
+            f"'pull_request' || startsWith(github.head_ref, 'agentd/train/')) && fromJSON('[\"self-hosted\","
+            f"\"ci-priority\",\"Linux\"]') || fromJSON('[\"self-hosted\",\"ci\",\"Linux\"]') }}}}`, or route it "
+            f"through a job output as angle-ai's `changes` does (projects#3465)")
 
 
 def _secrets_problem(job, doc, label, prs):
@@ -1171,7 +1290,9 @@ def findings(text):
                             ("react_doctor", lambda: _doctor_problem(job, label)),
                             ("pr_secrets", lambda: _secrets_problem(job, doc, label, prs) if jid in reached else None),
                             ("setup_if", lambda: _setup_if_problem(job, label)),
-                            ("gitleaks_flags", lambda: _gitleaks_problem(raw_jobs.get(jid, job), label))):
+                            ("gitleaks_flags", lambda: _gitleaks_problem(raw_jobs.get(jid, job), label)),
+                            ("ci_priority", lambda: _priority_problem(jid, job, label) if jid in reached and
+                             "pull_request" in prs else None)):
             why = check() if rule not in exempt else None
             if why:
                 out.append((line, rule, why))
