@@ -19,6 +19,8 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [Weekly memory consolidation (2026-W53)](https://github.com/AngleOS/design/issues/439) `design#439`
 - [Weekly UI candidates (2026-W53)](https://github.com/AngleOS/design/issues/440) `design#440`
 - [@angleos/ui` `styles.css` generates utilities for every component in `dist](https://github.com/AngleOS/design/issues/444) `design#444`
+- [fix master: ci-ok](https://github.com/AngleOS/design/issues/446) `design#446` · Urgent
+- [fix(alert): sched:design:.github/workflows/ci.yml](https://github.com/AngleOS/design/issues/452) `design#452` · Urgent
 
 ## Backlog
 
