@@ -21,6 +21,7 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 - [@angleos/ui` `styles.css` generates utilities for every component in `dist](https://github.com/AngleOS/design/issues/444) `design#444`
 - [fix master: ci-ok](https://github.com/AngleOS/design/issues/446) `design#446` · Urgent
 - [fix(alert): sched:design:.github/workflows/ci.yml](https://github.com/AngleOS/design/issues/452) `design#452` · Urgent
+- [Monthly instruction-file lint (2027-01)](https://github.com/AngleOS/design/issues/453) `design#453`
 
 ## Backlog
 
