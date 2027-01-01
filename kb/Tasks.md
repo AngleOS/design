@@ -29,12 +29,12 @@ _Mirror of the [Angle board](https://github.com/orgs/AngleOS/projects/5) — gen
 ## Done
 
 - [Brand: one source of truth for every project (@angleos/brand)](https://github.com/AngleOS/design/issues/1) `design#1` · High
-- [kb: sync from ca-macbook-pro (conflicts with master)](https://github.com/AngleOS/design/pull/7) `design#7`
-- [MIT licence for the code, Angle marks reserved: the repo is public](https://github.com/AngleOS/design/pull/69) `design#69`
-- [ci: a master run that can release is never cancelled in progress](https://github.com/AngleOS/design/pull/111) `design#111`
-- [release: publish to packages.anglehq.net; npm.ca-server and its CA certificate go](https://github.com/AngleOS/design/pull/229) `design#229`
-- [brand: Angle Games, a client brand, at @angleos/brand/angle-games](https://github.com/AngleOS/design/pull/236) `design#236`
-- [build(deps): bump the npm group across 1 directory with 10 updates](https://github.com/AngleOS/design/pull/278) `design#278`
 - [Verify first live client-repo publish to `cdn.anglehq.net/brands/<slug>/` via `publish-client-brand.yml](https://github.com/AngleOS/design/issues/342) `design#342` · Low
 - [build(deps-dev): bump jsdom from 29.1.1 to 31.2.0](https://github.com/AngleOS/design/pull/357) `design#357`
 - [build(deps): bump style-to-object from 1.0.14 to 2.0.2](https://github.com/AngleOS/design/pull/356) `design#356`
+- [Cut the ui job's npm test from 13-16 min with no loss of theme or unit coverage](https://github.com/AngleOS/design/issues/384) `design#384` · Medium
+- [build(deps): bump the npm group with 16 updates](https://github.com/AngleOS/design/pull/390) `design#390`
+- [useBackCloses: hold a navigation that lands while stepOff is under way and replay it once it settles](https://github.com/AngleOS/design/issues/395) `design#395` · High
+- [Prune config pinning tests (Test audit)](https://github.com/AngleOS/design/issues/398) `design#398` · Medium
+- [fix master: ci-ok](https://github.com/AngleOS/design/issues/402) `design#402`
+- [fix(ui): write ARD specVersion for Lighthouse 13.9, and bump the npm group](https://github.com/AngleOS/design/pull/404) `design#404`
