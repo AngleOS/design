@@ -1,12 +1,12 @@
-name: "Agent task (ca-server)"
-description: "Hand a well-scoped task to a Claude session on ca-server (label `agent`)"
+name: "Agent task"
+description: "Hand a well-scoped task to a Claude session on an agent host (label `agent`)"
 type: Task
 labels: ["agent"]
 projects: ["AngleOS/5"]
 body:
   - type: markdown
     attributes:
-      value: "Submitting starts a Claude session on **ca-server** within a minute (agentd): worktree, branch `agent/issue-<n>`, a PR with `Fixes #<n>`, a thread in Mattermost `#agents`. Watch or steer it from the Claude app; review the PR to give feedback. Remove the `agent` label to stop it."
+      value: "Submitting starts a Claude session on an agent host within a minute (agentd): worktree, branch `agent/issue-<n>`, a PR with `Fixes #<n>`, a thread in Mattermost `#agents`. Watch or steer it from the Claude app; review the PR to give feedback. Remove the `agent` label to stop it."
   - type: textarea
     id: goal
     attributes:
